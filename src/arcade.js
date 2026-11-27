@@ -1,0 +1,720 @@
+/* ===================== Spencer arcade: motion games driven by the real hedgehog =====================
+   Source of motion: the hedgehog's MPU-6050, streamed by firmware 0.1.1 over the relay (aboop/PAIR/<me>/imu),
+   or touch / keys when no hedgehog is connected (always the case inside the Claude app: live connections are blocked there). */
+(() => {
+const SP = window.SP, $ = s => document.querySelector(s), EXT = SP.EXT;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
+const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+const MQTT_URL = "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js";
+
+/* ---------- icons ---------- */
+document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+<symbol id="i-horse" viewBox="0 0 24 24"><path d="M7 22 7.5 14C5.5 13 4.4 11 5 9L9 3.2 10.3 5C13.6 4.4 17.4 6.6 18.4 10.5L20.6 15.4C21 17 19.2 17.8 18 16.6L14.6 13.4 14 22Z" fill="#8a5a33"/><path d="M9 3.4C7 6.4 6.2 9.6 7.2 13.4" stroke="#3e2a18" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14.2" cy="8.6" r="1" fill="#1d1712"/></symbol>
+<symbol id="i-sword" viewBox="0 0 24 24"><path d="M19.5 2.5 21.5 4.5 10.5 15.5 8.5 13.5Z" fill="#c9d3dc"/><path d="M19.5 2.5 21.5 4.5 15 11" stroke="#fff" stroke-width=".8" fill="none"/><path d="M6.2 12.6 11.4 17.8" stroke="#c99a2e" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 15.4 4.4 19.6" stroke="#6b4a2e" stroke-width="2.8" stroke-linecap="round"/><circle cx="3.8" cy="20.2" r="1.8" fill="#c99a2e"/></symbol>
+<symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5a3d24"/><circle cx="12" cy="12" r="9" fill="none" stroke="#9a7048" stroke-width="2.4" stroke-dasharray="1.6 2.2"/><circle cx="14.6" cy="14" r="3.4" fill="#e6c9a0"/><circle cx="16.8" cy="15.4" r="1.1" fill="#1d1712"/></symbol>
+<symbol id="i-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="9.5" fill="none" stroke="#8fa3c8" stroke-width="1.6" stroke-dasharray="2.4 2"/><use href="#i-hog" x="3.5" y="3" width="17" height="17"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.8 13a7.4 7.4 0 0 1 10.4 0" stroke="#5f7a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="2.4" fill="#d23a2c"/></symbol>`);
+
+/* ---------- small vector maths ---------- */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const nrm = a => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
+const normq = q => { const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return q.map(v => v / n); };
+const qrot = (q, v) => { const [w, x, y, z] = q; return [
+  (1 - 2 * (y * y + z * z)) * v[0] + 2 * (x * y - w * z) * v[1] + 2 * (x * z + w * y) * v[2],
+  2 * (x * y + w * z) * v[0] + (1 - 2 * (x * x + z * z)) * v[1] + 2 * (y * z - w * x) * v[2],
+  2 * (x * z - w * y) * v[0] + 2 * (y * z + w * x) * v[1] + (1 - 2 * (x * x + y * y)) * v[2]]; };
+const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+// body frame: x = nose, y = left, z = up. roll > 0 = leaning right, pitch > 0 = nose up, yaw > 0 = turned left
+function euler(r, p, y) {
+  const cr = Math.cos(r), sr = Math.sin(r), cp = Math.cos(p), sp = Math.sin(p), cy = Math.cos(y), sy = Math.sin(y);
+  return {F: [cy * cp, sy * cp, sp], L: [-cy * sp * sr - sy * cr, -sy * sp * sr + cy * cr, cp * sr], U: [-cy * sp * cr + sy * sr, -sy * sp * cr - cy * sr, cp * cr]};
+}
+
+/* ---------- link settings (only in this browser) ---------- */
+const NET = window.NET, LK = NET.LK, saveLK = NET.saveLK;     // one relay connection for the whole app (net.js)
+if (!LK.dev) LK.dev = NET.myHog || "hers";
+
+/* ---------- the motion state every game reads ---------- */
+const MO = {src: "touch", q: [1, 0, 0, 0], init: false, roll: 0, pitch: 0, yaw: 0, yaw0: 0, F: [1, 0, 0], L: [0, 1, 0], U: [0, 0, 1],
+  aimX: 0, aimY: 0, lz: 0, nose: false, last: 0, pk: 0, h: {}, want: false, rawA: [], rawG: [], status: ""};
+const emit = (e, d) => { const f = MO.h[e]; if (f) f(d); };
+const live = () => MO.src === "hog" && performance.now() - MO.last < 1500;
+function setEuler(r, p, y) { const e = euler(r, p, y); MO.F = e.F; MO.L = e.L; MO.U = e.U; MO.roll = r; MO.pitch = p; MO.yaw = y; aimFromPose(); }
+function aimFromPose() {
+  const d = angDiff(MO.yaw, MO.yaw0);
+  MO.aimX = Math.tanh(-d / 0.5) * 1.15; MO.aimY = Math.tanh(MO.pitch / 0.45) * 1.15;
+}
+function derive() {
+  MO.pitch = Math.asin(clamp(MO.F[2], -1, 1));
+  MO.roll = Math.atan2(MO.L[2], MO.U[2]);
+  if (Math.abs(MO.F[2]) < 0.96) MO.yaw = Math.atan2(MO.F[1], MO.F[0]);
+  aimFromPose();
+}
+const AS = 1 / 4096, GS = Math.PI / 180 / 16.4, DT = 0.01;
+let still = 0, liftN = 0, liftT = 0;
+function sample(a, gRaw) {
+  MO.rawA.push(a); MO.rawG.push(gRaw); if (MO.rawA.length > 120) { MO.rawA.shift(); MO.rawG.shift(); }
+  const g = [gRaw[0] - LK.bias[0], gRaw[1] - LK.bias[1], gRaw[2] - LK.bias[2]];
+  const an = Math.hypot(a[0], a[1], a[2]), gn = Math.hypot(g[0], g[1], g[2]);
+  if (!MO.init && an > 0.5) { const n = nrm(a), w = 1 + n[2]; MO.q = w < 1e-3 ? [0, 1, 0, 0] : normq([w, n[1], -n[0], 0]); MO.init = true; MO.needYaw = true; }
+  if (gn < 0.05 && Math.abs(an - 1) < 0.05) { if (++still > 50) for (let i = 0; i < 3; i++) LK.bias[i] += 0.01 * g[i]; } else still = 0;   // gyro drift follow-up while he rests
+  // Mahony filter: gyro for speed, gravity to stay level
+  let [w, x, y, z] = MO.q, gx = g[0], gy = g[1], gz = g[2];
+  if (an > 0.4 && an < 1.6) {
+    const ax = a[0] / an, ay = a[1] / an, az = a[2] / an;
+    const vx = 2 * (x * z - w * y), vy = 2 * (w * x + y * z), vz = w * w - x * x - y * y + z * z;
+    const k = Math.abs(an - 1) < 0.12 ? 2.2 : 0.25;
+    gx += k * (ay * vz - az * vy); gy += k * (az * vx - ax * vz); gz += k * (ax * vy - ay * vx);
+  }
+  const hh = DT / 2;
+  MO.q = normq([w + (-x * gx - y * gy - z * gz) * hh, x + (w * gx + y * gz - z * gy) * hh, y + (w * gy - x * gz + z * gx) * hh, z + (w * gz + x * gy - y * gx) * hh]);
+  const m = LK.mount || {f: [1, 0, 0], l: [0, 1, 0], u: [0, 0, 1]};
+  MO.F = qrot(MO.q, m.f); MO.L = qrot(MO.q, m.l); MO.U = qrot(MO.q, m.u);
+  derive();
+  if (MO.needYaw) { MO.needYaw = false; MO.yaw0 = MO.yaw; }
+  // a quick lift = the world-vertical part of the acceleration jumps above 1 g
+  const aw = qrot(MO.q, a); MO.lz = MO.lz * 0.5 + (aw[2] - 1) * 0.5;
+  if (MO.lz > 0.32) { if (++liftN === 3 && performance.now() - liftT > 650) { liftT = performance.now(); emit("lift"); } } else liftN = 0;
+}
+function feed(msg) {
+  const parts = String(msg).split("|"); if (parts.length < 3) return;
+  const nose = parts[1] === "1"; if (nose && !MO.nose) emit("nose"); MO.nose = nose;
+  for (let i = 2; i < parts.length; i++) {
+    const v = parts[i].split(",").map(Number); if (v.length < 6 || v.some(isNaN)) continue;
+    queue.push([[v[0] * AS, v[1] * AS, v[2] * AS], [v[3] * GS, v[4] * GS, v[5] * GS]]);
+  }
+  MO.last = performance.now(); MO.pk++;
+  if (feed.now) drain(1e9);   // tests: process at once
+}
+// the relay allows ~10 messages/s, so samples come in batches of 12 (120 ms): play them back at their real 100 Hz pace
+const queue = []; let playT = 0;
+function drain(n) { while (n-- > 0 && queue.length) { const q = queue.shift(); sample(q[0], q[1]); } }
+(function play(t) {
+  const due = playT ? Math.round((t - playT) / 10) : 1;
+  if (due > 0) { drain(queue.length > 30 ? due + queue.length - 24 : due); playT = t; }   // a backlog (network hiccup) is caught up quickly
+  requestAnimationFrame(play);
+})(0);
+window.SPENCER_DEBUG = {MO, feed, LK, euler};
+feed.now = false;
+
+/* ---------- relay connection (works when the page is opened outside the Claude app) ---------- */
+const loadScript = NET.loadScript;
+/* motion stream from the hedgehog: ask it for "game" every 3 s while a motion game or the link sheet is open */
+const imuTopic = () => `${LK.dev}/imu`;
+function ping() { if (NET.connected && MO.want) NET.cmd(LK.dev, "game"); }
+setInterval(ping, 3000);
+let imuOn = "";
+function want(on) {
+  MO.want = on;
+  const t = imuTopic();
+  if (on && imuOn !== t) { if (imuOn) NET.unsubscribeExtra(imuOn); NET.subscribeExtra(t); imuOn = t; }
+  if (on) ping();
+}
+NET.sub(/^(hers|his)\/imu$/, (m, s, parts) => { if (parts[0] === LK.dev) feed(m.toString()); });
+NET.on("connect", () => { MO.src = "hog"; MO.init = false; ping(); refreshLink(); });
+NET.on("close", () => { MO.src = "touch"; refreshLink(); });
+NET.on("status", () => { if (linkOpen) linkSay(NET.statusMsg || ""); });
+async function connect(say) {
+  if (!NET.configured()) return say("Fill in the relay settings first.");
+  LK.auto = true; saveLK();
+  if (NET.client) NET.stop();
+  const ok = await NET.start();
+  if (!ok) return say(NET.statusMsg || blockedMsg);
+  setTimeout(() => { if (!NET.connected) say(NET.status === "error" ? NET.statusMsg : blockedMsg); }, 10000);
+}
+const blockedMsg = "No connection. Inside the Claude app live connections are blocked, so the games use touch here. Open the copy from HedgeHub in the phone's own browser to play with the real hedgehog (and check the relay settings).";
+function disconnect() { LK.auto = false; saveLK(); NET.stop(); MO.src = "touch"; setEuler(0, 0, 0); refreshLink(); }
+
+/* ---------- 3D hedgehog that copies the real one ---------- */
+let R3 = null;
+async function three() {
+  if (R3) return R3;
+  await loadScript(THREE_URL);
+  const T = window.THREE, renderer = new T.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.1, 60);
+  cam.position.set(4.8, 2.0, 5.0); cam.lookAt(0.1, 0.05, 0);
+  scene.add(new T.HemisphereLight(0xfff4dc, 0x3b4a26, 1.0));
+  const sun = new T.DirectionalLight(0xffffff, 0.7); sun.position.set(3, 6, 5); scene.add(sun);
+  const moss = new T.Mesh(new T.CylinderGeometry(1.8, 1.95, 0.3, 48), new T.MeshLambertMaterial({color: 0x5f7a2c})); moss.position.y = -1.22; scene.add(moss);
+  const hog = buildHog(T, false), ghost = buildHog(T, true); ghost.visible = false; scene.add(hog, ghost);
+  return R3 = {T, renderer, scene, cam, hog, ghost};
+}
+function buildHog(T, ghost) {   // shaped after the v2.6 shell: round body, quill coat up to a diagonal line over the head, ears on that line
+  const g = new T.Group(), SX = 1.12, SY = 0.96, SZ = 1.0;
+  const FACE = new T.Vector3(0.82, -0.57, 0).normalize();
+  const coat = n => n.dot(FACE) < 0.22 && n.y > -0.55;            // n = surface normal
+  const surf = n => new T.Vector3(n.x * SX, n.y * SY, n.z * SZ);   // point on the body for a direction
+  const mat = (c, vc) => ghost ? new T.MeshBasicMaterial({color: 0xbcd4ff, transparent: true, opacity: 0.3, depthWrite: false}) : new T.MeshStandardMaterial({color: c, roughness: 0.8, vertexColors: !!vc});
+  const bodyG = new T.SphereGeometry(1, 48, 32);
+  if (!ghost) {
+    const pos = bodyG.attributes.position, col = [], br = new T.Color(0x4a3220), be = new T.Color(0xeadbc2), v = new T.Vector3();
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const c = coat(v) ? br : be; col.push(c.r, c.g, c.b); }
+    bodyG.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+  }
+  const body = new T.Mesh(bodyG, mat(0xffffff, true)); body.scale.set(SX, SY, SZ); g.add(body);
+  const put = (r, c, sc, n, out = 0) => { const m = new T.Mesh(new T.SphereGeometry(r, 24, 16), mat(c)); m.scale.set(...sc); const d = n.clone().normalize(); m.position.copy(surf(d)).addScaledVector(d, out); g.add(m); return m; };
+  // quills: flat-ish spikes lying back along the coat
+  const cone = new T.ConeGeometry(0.075, 0.34, 4); cone.translate(0, 0.17, 0); cone.scale(1, 1, 0.45);
+  const N = 1400, qm = new T.InstancedMesh(cone, mat(0x5a3a22), N), o = new T.Object3D(), up = new T.Vector3(0, 1, 0), back = new T.Vector3(-1, 0.15, 0);
+  let k = 0;
+  for (let i = 0; i < N; i++) {
+    const t = (i + 0.5) / N, phi = Math.acos(1 - 2 * t), th = Math.PI * (1 + Math.sqrt(5)) * i;
+    const n = new T.Vector3(Math.cos(th) * Math.sin(phi), Math.cos(phi), Math.sin(th) * Math.sin(phi));
+    if (!coat(n) || n.dot(FACE) > 0.16) continue;
+    const nn = new T.Vector3(n.x / SX, n.y / SY, n.z / SZ).normalize();
+    let tg = back.clone().addScaledVector(nn, -back.dot(nn)); if (tg.lengthSq() < 1e-3) tg.set(0, -1, 0); tg.normalize();
+    const dir = tg.multiplyScalar(0.9).addScaledVector(nn, 0.45).normalize();
+    o.position.copy(surf(n)).addScaledVector(nn, -0.04); o.quaternion.setFromUnitVectors(up, dir);
+    const s = 0.85 + Math.random() * 0.35; o.scale.set(s, s, s); o.updateMatrix(); qm.setMatrixAt(k, o.matrix);
+    if (!ghost) qm.setColorAt(k, new T.Color().setHSL(0.07, 0.5, 0.26 + Math.random() * 0.1));
+    k++;
+  }
+  qm.count = k; if (qm.instanceColor) qm.instanceColor.needsUpdate = true; g.add(qm);
+  if (!ghost) {
+    for (const z of [-1, 1]) {
+      const en = new T.Vector3(0.38, 0.84, z * 0.42), ear = put(0.21, 0xeadbc2, [1, 1.05, 0.45], en, 0.06), pink = put(0.13, 0xf3a7a7, [1, 1.05, 0.3], en, 0.06);
+      for (const e of [ear, pink]) e.lookAt(e.position.clone().add(new T.Vector3(1, 0.3, z * 0.45)));   // ears face forward
+      pink.translateZ(0.07);
+      put(0.12, 0x151110, [1, 1.12, 0.7], new T.Vector3(0.8, 0.16, z * 0.5), -0.01).lookAt(new T.Vector3(4, 0.6, z * 2));   // eyes
+      put(0.17, 0xf09aa6, [1, 0.8, 0.25], new T.Vector3(0.58, -0.16, z * 0.78), -0.03).lookAt(new T.Vector3(3, -0.9, z * 3)); // cheeks
+    }
+    put(0.14, 0x151110, [1, 0.92, 1], new T.Vector3(1, -0.3, 0), 0.06);                       // nose
+    for (const [x, z] of [[0.55, 0.55], [0.55, -0.55], [-0.5, 0.6], [-0.5, -0.6]]) put(0.24, 0xeadbc2, [1.2, 0.6, 1], new T.Vector3(x, -0.85, z), -0.1);   // feet
+  }
+  return g;
+}
+function pose(obj, F, L, U, yaw0) {
+  const c = Math.cos(-yaw0), s = Math.sin(-yaw0), rz = v => [c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]];
+  const V3 = v => new R3.T.Vector3(v[0], v[2], -v[1]);
+  const f = V3(rz(F)), u = V3(rz(U)), r = V3(rz(L)).negate();
+  obj.quaternion.setFromRotationMatrix(new R3.T.Matrix4().makeBasis(f, u, r));
+}
+function attach3D(box) {
+  box.appendChild(R3.renderer.domElement);
+  const w = box.clientWidth, h = box.clientHeight;
+  R3.renderer.setSize(w, h, false); Object.assign(R3.renderer.domElement.style, {width: "100%", height: "100%", display: "block"});
+  R3.cam.aspect = w / h; const k = Math.max(1, 1.3 / R3.cam.aspect);   // tall screens: step back so he fits the width
+  R3.cam.position.set(4.8 * k, 2.0 * k, 5.0 * k); R3.cam.lookAt(0.1, 0.05, 0); R3.cam.updateProjectionMatrix();
+}
+const yawRef = () => MO.src === "hog" ? MO.yaw0 : 0;
+
+/* ---------- touch and keys stand in for the hedgehog ---------- */
+function touchSim(cv, mode) {
+  let down = false, x0 = 0, y0 = 0, t0 = 0, lx = 0, ly = 0, travel = 0;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; };
+  cv.onpointerdown = e => {
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    const [x, y, w, h] = pos(e); down = true; x0 = lx = x; y0 = ly = y; t0 = performance.now(); travel = 0;
+    if (live()) { if (mode === "aim" || mode === "turn") MO.yaw0 = MO.yaw; return; }   // a tap re-centres the real hedgehog
+    if (mode === "aim") { MO.aimX = clamp((x / w - 0.5) * 2.3, -1.2, 1.2); MO.aimY = clamp((0.56 - y / h) * 2.6, -1.2, 1.2); }
+  };
+  cv.onpointermove = e => {
+    if (!down) return;
+    const [x, y, w, h] = pos(e); travel += Math.hypot(x - lx, y - ly);
+    if (!live()) {
+      if (mode === "steer") setEuler(clamp((x - x0) / 70, -1, 1) * 0.7, 0, 0);
+      else if (mode === "joy") setEuler(clamp((x - x0) / 60, -1, 1) * 0.6, clamp((y - y0) / 60, -1, 1) * 0.6, 0);
+      else if (mode === "turn") setEuler(MO.roll + (x - lx) * 0.012, clamp(MO.pitch - (y - ly) * 0.012, -1.55, 1.55), 0);
+      else if (mode === "aim") { MO.aimX = clamp((x / w - 0.5) * 2.3, -1.2, 1.2); MO.aimY = clamp((0.56 - y / h) * 2.6, -1.2, 1.2); }
+    }
+    lx = x; ly = y;
+  };
+  cv.onpointerup = cv.onpointercancel = () => {
+    if (!down) return; down = false;
+    if (live()) return;
+    const dt = performance.now() - t0;
+    if (mode === "steer" || mode === "joy") setEuler(0, 0, 0);
+    if (mode === "steer" && ((y0 - ly > 40 && dt < 400) || (travel < 12 && dt < 260))) emit("lift");
+  };
+}
+function keySim(mode) {
+  const held = {};
+  const upd = () => {
+    if (live()) return;
+    const x = (held.ArrowRight ? 1 : 0) - (held.ArrowLeft ? 1 : 0), y = (held.ArrowDown ? 1 : 0) - (held.ArrowUp ? 1 : 0);
+    if (mode === "steer") setEuler(x * 0.6, 0, 0);
+    else if (mode === "joy") setEuler(x * 0.5, y * 0.5, 0);
+    else if (mode === "turn") setEuler(MO.roll + x * 0.25, clamp(MO.pitch - y * 0.25, -1.55, 1.55), 0);
+    else if (mode === "aim") { MO.aimX = x * 0.9; MO.aimY = -y * 0.8; }
+  };
+  SP.G.key = e => {
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
+    if (held[e.key]) return; held[e.key] = true;
+    if (e.key === " " || (mode === "steer" && e.key === "ArrowUp")) emit("lift");
+    upd();
+  };
+  SP.G.keyup = e => { held[e.key] = false; upd(); };
+}
+function fit(cv) { return SP.fitCanvas(cv); }
+const how = (hog, touch) => live() || MO.src === "hog" ? hog : touch;
+function stopMotion() { MO.h = {}; want(false); if (!live()) setEuler(0, 0, 0); }
+const hud = (c, txt, x, y, al = "left", size = 16, col = "#fffdf6") => { c.font = `600 ${size}px Fredoka, Nunito, sans-serif`; c.textAlign = al; c.lineWidth = 4; c.strokeStyle = "#0007"; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
+
+/* ---------- link sheet: connect + calibrate ---------- */
+let linkOpen = false;
+function refreshLink() { if (linkOpen && $("#lk-btns")) linkButtons(); }
+function linkSay(t) { const m = $("#lk-msg"); if (m) m.textContent = t; MO.status = t; }
+function linkButtons() {
+  const b = $("#lk-btns");
+  b.innerHTML = MO.src === "hog" ? `<button id="lk-cal">Calibrate</button><button id="lk-ctr">Face forward</button><button id="lk-off">Disconnect</button>` : `<button id="lk-on" style="background:var(--red);color:#fff">Connect</button>`;
+  const on = id => $(id) || {};
+  on("#lk-on").onclick = () => connect(linkSay);
+  on("#lk-off").onclick = () => { disconnect(); linkSay("Disconnected. The games use touch now."); };
+  on("#lk-ctr").onclick = () => { MO.yaw0 = MO.yaw; linkSay("Facing forward."); };
+  on("#lk-cal").onclick = calibrate;
+}
+function calibrate() {
+  const b = $("#lk-btns");
+  if (!live()) return linkSay("No motion data yet. Press his nose to wake him and keep this open.");
+  const avg = arr => arr.slice(-60).reduce((s, v) => [s[0] + v[0] / 60, s[1] + v[1] / 60, s[2] + v[2] / 60], [0, 0, 0]);
+  linkSay("Step 1 of 2: put him on the table, standing normally, and don't touch him.");
+  b.innerHTML = `<button id="lk-s1" style="background:var(--red);color:#fff">He's on the table</button>`;
+  $("#lk-s1").onclick = () => setTimeout(() => {
+    LK.bias = avg(MO.rawG); const up = nrm(avg(MO.rawA));
+    linkSay("Step 2 of 2: tip his nose up (about halfway to straight up) and hold him still.");
+    b.innerHTML = `<button id="lk-s2" style="background:var(--red);color:#fff">Nose is up</button>`;
+    $("#lk-s2").onclick = () => setTimeout(() => {
+      const a = nrm(avg(MO.rawA)); let f = [a[0] - up[0] * dot(a, up), a[1] - up[1] * dot(a, up), a[2] - up[2] * dot(a, up)];
+      if (Math.hypot(...f) < 0.25) { linkSay("He didn't tip far enough. Try again."); return linkButtons(); }
+      f = nrm(f); LK.mount = {f, l: cross(up, f), u: up}; saveLK(); MO.init = false;
+      setTimeout(() => { MO.yaw0 = MO.yaw; }, 300);
+      linkSay("Calibrated! Spencer on the screen now copies the real one."); SP.SND.level(); linkButtons();
+    }, 500);
+  }, 600);
+}
+function linkSheet() {
+  linkOpen = true; want(true);
+  SP.openSheet(SP.head("Hedgehog link", "Move the real hedgehog and the motion games follow him.") + `
+  <div id="lk-3d" style="height:230px;border-radius:20px;background:linear-gradient(#cfe8d2,#eef2d6);position:relative;overflow:hidden"><small id="lk-live" style="position:absolute;left:12px;top:10px;color:#3a2e1c;z-index:1"></small></div>
+  <p id="lk-msg" style="margin-top:10px">${SP.esc(MO.status || (MO.src === "hog" ? "Connected." : "Not connected: the games use touch. Drag the 3D Spencer to turn him."))}</p>
+  <div class="row" id="lk-btns"></div>
+  <h3>Relay settings</h3>
+  <p style="font-size:14px">The same relay the hedgehogs use (EMQX). Saved only in this browser, never in the page. Easiest: scan the setup QR code once.</p>
+  <label for="lk-host">Relay address</label><input id="lk-host" type="text" autocomplete="off" placeholder="xxxx.ala.eu-central-1.emqxsl.com" value="${SP.esc(LK.host)}">
+  <label for="lk-user">User</label><input id="lk-user" type="text" autocomplete="off" value="${SP.esc(LK.user)}">
+  <label for="lk-pass">Password</label><input id="lk-pass" type="password" autocomplete="off" value="${SP.esc(LK.pass)}">
+  <label for="lk-pair">Pair code</label><input id="lk-pair" type="text" autocomplete="off" value="${SP.esc(LK.pair)}">
+  <label>Which hedgehog</label><div class="row"><button data-dev="hers">${SP.esc(((window.SPENCER_PACK || {}).her || "Her") + "'s")}</button><button data-dev="his">${SP.esc(((window.SPENCER_PACK || {}).him || "His") + "'s")}</button></div>`);
+  for (const k of ["host", "user", "pass", "pair"]) $("#lk-" + k).onchange = e => { LK[k] = e.target.value.trim(); if (k === "user" && NET.myHog) LK.dev = NET.myHog; saveLK(); devs(); };
+  const devs = () => document.querySelectorAll("[data-dev]").forEach(b => { b.style.boxShadow = b.dataset.dev === LK.dev ? "inset 0 0 0 2px var(--red)" : ""; b.onclick = () => { LK.dev = b.dataset.dev; saveLK(); devs(); }; });
+  devs(); linkButtons();
+  const box = $("#lk-3d");
+  three().then(() => {
+    if (!box.isConnected) return;
+    attach3D(box); R3.ghost.visible = false;
+    touchSim(R3.renderer.domElement, "turn");
+    const loop = () => {
+      if (!box.isConnected || !SP.sheet.classList.contains("on")) { linkOpen = false; want(false); return; }
+      pose(R3.hog, MO.F, MO.L, MO.U, yawRef()); R3.renderer.render(R3.scene, R3.cam);
+      const lv = $("#lk-live"); if (lv) lv.textContent = live() ? `live · ${Math.round(MO.roll * 57)}° lean · ${Math.round(MO.pitch * 57)}° nose` : MO.src === "hog" ? "waiting for data…" : "touch: drag to turn";
+      requestAnimationFrame(loop);
+    };
+    loop();
+  }).catch(() => { box.textContent = "The 3D view needs an internet connection."; });
+}
+EXT.link = {open: linkSheet};
+
+/* ===================== 1. Ride to Sofia ===================== */
+const CITIES = [[0, "Enschede"], [370, "Frankfurt"], [595, "Nuremberg"], [815, "Passau"], [1045, "Vienna"], [1290, "Budapest"], [1670, "Belgrade"], [1910, "Niš"], [2070, "Sofia"]];
+const TRIP = 2070;
+const passed = km => { const r = km % TRIP; let i = 0; for (let k = 1; k < CITIES.length; k++) if (CITIES[k][0] <= r) i = k; return Math.floor(km / TRIP) * (CITIES.length - 1) + i; };
+function journey() { const km = (SP.S.rideKm || 0) % TRIP; let i = 0; while (i < CITIES.length - 1 && CITIES[i + 1][0] <= km) i++; return {km, next: CITIES[Math.min(i + 1, CITIES.length - 1)], prev: CITIES[i]}; }
+function hat(c, x, y, s, id) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if (id === "toadstool") { c.fillStyle = "#d23a2c"; c.beginPath(); c.ellipse(0, 0, 22, 14, 0, Math.PI, 0); c.fill(); c.fillStyle = "#fff"; for (const [a, b, r] of [[-9, -6, 3], [4, -9, 3.5], [12, -3, 2.5]]) { c.beginPath(); c.arc(a, b, r, 0, TAU); c.fill(); } }
+  else if (id === "beanie") { c.fillStyle = "#3f6fb5"; c.beginPath(); c.ellipse(0, 0, 20, 16, 0, Math.PI, 0); c.fill(); c.fillStyle = "#f1ecdd"; c.beginPath(); c.arc(0, -17, 6, 0, TAU); c.fill(); }
+  else if (id === "party") { c.fillStyle = "#f2b632"; c.beginPath(); c.moveTo(-12, 0); c.lineTo(0, -32); c.lineTo(12, 0); c.fill(); c.fillStyle = "#e0475f"; c.beginPath(); c.arc(0, -33, 5, 0, TAU); c.fill(); }
+  else if (id === "crown") { c.fillStyle = "#f2c94c"; c.beginPath(); c.moveTo(-16, 0); c.lineTo(-18, -18); c.lineTo(-7, -9); c.lineTo(0, -22); c.lineTo(7, -9); c.lineTo(18, -18); c.lineTo(16, 0); c.fill(); }
+  else if (id === "flowers") { ["#f2b632", "#ff9fb0", "#fffaf0", "#ff9fb0", "#f2b632"].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(-20 + i * 10, -2 - Math.sin(i / 4 * Math.PI) * 5, 5, 0, TAU); c.fill(); }); }
+  c.restore();
+}
+function drawRider(c, x, y, s, lean, ph, look, jy) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = "#0003"; c.beginPath(); c.ellipse(0, 0, 70 - Math.min(30, jy * 6), 12, 0, 0, TAU); c.fill();
+  c.translate(0, -jy * 24 + Math.abs(Math.sin(ph)) * -5); c.rotate(lean * 0.45);
+  const lA = Math.max(0, Math.sin(ph)) * 22, lB = Math.max(0, -Math.sin(ph)) * 22;
+  c.fillStyle = "#7a4e2c"; c.beginPath(); c.ellipse(0, -150, 22, 30, 0, 0, TAU); c.fill();       // neck
+  c.beginPath(); c.ellipse(0, -186, 17, 19, 0, 0, TAU); c.fill();                                  // head (from behind)
+  c.beginPath(); c.moveTo(-14, -196); c.lineTo(-9, -216); c.lineTo(-3, -199); c.moveTo(14, -196); c.lineTo(9, -216); c.lineTo(3, -199); c.fill();
+  c.strokeStyle = "#3e2a18"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -200); c.lineTo(0, -128); c.stroke();   // mane
+  c.fillStyle = "#5e3b20"; c.fillRect(-42, -66 + lA, 18, 62 - lA); c.fillRect(24, -66 + lB, 18, 62 - lB);   // hind legs
+  c.fillStyle = "#2b2418"; c.fillRect(-43, -6 - lA * 0.2, 20, 9); c.fillRect(23, -6 - lB * 0.2, 20, 9);
+  c.fillStyle = "#8a5a33"; c.beginPath(); c.ellipse(0, -92, 64, 46, 0, 0, TAU); c.fill();         // rump
+  c.fillStyle = "#9c6a3e"; c.beginPath(); c.ellipse(-18, -108, 22, 12, -0.3, 0, TAU); c.fill();
+  c.strokeStyle = "#3e2a18"; c.lineWidth = 13; c.beginPath(); c.moveTo(0, -104); c.quadraticCurveTo(Math.sin(ph * 0.5) * 26, -66, Math.sin(ph * 0.5 + 1) * 16, -30); c.stroke();   // tail
+  c.fillStyle = "#d23a2c"; c.beginPath(); c.ellipse(0, -124, 48, 19, 0, 0, TAU); c.fill();         // fly-agaric saddle blanket
+  c.fillStyle = "#fffaf0"; for (const [a, b] of [[-30, -126], [-12, -134], [14, -130], [32, -122], [2, -118]]) { c.beginPath(); c.arc(a, b, 3.4, 0, TAU); c.fill(); }
+  // Spencer from behind
+  c.strokeStyle = "#f3e6cf"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-26, -138); c.lineTo(-10, -186); c.moveTo(26, -138); c.lineTo(10, -186); c.stroke();   // reins
+  c.save(); c.translate(0, -128); c.scale(1.3, 1.3); c.translate(0, 128);   // Spencer a bit bigger than life
+  c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(-30, -136, 9, 7, 0, 0, TAU); c.ellipse(30, -136, 9, 7, 0, 0, TAU); c.fill();
+  if (look > 0.08) { c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(0, -170 - look * 22, 9, 11 + look * 6, 0, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(0, -180 - look * 30, 4, 0, TAU); c.fill(); }
+  c.fillStyle = "#5a3d24"; c.beginPath();
+  for (let i = 0; i <= 18; i++) { const a = Math.PI + i / 18 * Math.PI, r = i % 2 ? 44 : 34; c.lineTo(Math.cos(a) * r, -134 + Math.sin(a) * r * 1.05); }
+  c.fill();
+  c.fillStyle = "#7b5536"; c.beginPath(); c.ellipse(0, -140, 26, 22, 0, Math.PI, 0); c.fill();
+  c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(-20, -170, 7, 0, TAU); c.arc(20, -170, 7, 0, TAU); c.fill();
+  c.fillStyle = "#f3a7a7"; c.beginPath(); c.arc(-20, -170, 3.5, 0, TAU); c.arc(20, -170, 3.5, 0, TAU); c.fill();
+  if (SP.S.wear.neck === "scarf") { c.fillStyle = "#d23a2c"; c.fillRect(-26, -140, 52, 9); c.beginPath(); c.moveTo(18, -136); c.lineTo(48 + Math.sin(ph * 1.3) * 6, -128 + Math.sin(ph) * 6); c.lineTo(44, -120); c.lineTo(14, -130); c.fill(); }
+  hat(c, 0, -170, 1, SP.S.wear.hat);
+  c.restore();
+  c.restore();
+}
+function sprite(c, k, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if (k === "fence") { c.fillStyle = "#8a5a33"; for (const px of [-1.05, -0.35, 0.35, 1.05]) c.fillRect(px - 0.05, -0.5, 0.1, 0.5); c.fillStyle = "#b07a45"; c.fillRect(-1.15, -0.44, 2.3, 0.09); c.fillRect(-1.15, -0.24, 2.3, 0.09); }
+  else if (k === "hay") { c.fillStyle = "#e2b84f"; c.beginPath(); c.roundRect ? c.roundRect(-0.3, -0.38, 0.6, 0.38, 0.08) : c.rect(-0.3, -0.38, 0.6, 0.38); c.fill(); c.strokeStyle = "#b8902f"; c.lineWidth = 0.03; for (const yy of [-0.28, -0.16, -0.06]) { c.beginPath(); c.moveTo(-0.28, yy); c.lineTo(0.28, yy); c.stroke(); } }
+  else if (k === "apple") { c.fillStyle = "#d23a2c"; c.beginPath(); c.arc(0, -0.22 + Math.sin(t * 5) * 0.03, 0.09, 0, TAU); c.fill(); c.fillStyle = "#5f7a2c"; c.fillRect(-0.01, -0.34, 0.02, 0.05); }
+  else if (k === "shoe") { c.strokeStyle = "#f2c94c"; c.lineWidth = 0.05; c.beginPath(); c.arc(0, -0.26 + Math.sin(t * 4) * 0.03, 0.09, 0.15 * Math.PI, 0.85 * Math.PI, true); c.stroke(); }
+  else if (k === "mud") { c.fillStyle = "#6b5a46"; c.beginPath(); c.ellipse(0, -0.02, 0.32, 0.07, 0, 0, TAU); c.fill(); c.fillStyle = "#8aa0b0"; c.beginPath(); c.ellipse(-0.06, -0.03, 0.12, 0.025, 0, 0, TAU); c.fill(); }
+  else if (k === "tree") { c.fillStyle = "#6b4a2e"; c.fillRect(-0.06, -0.6, 0.12, 0.6); c.fillStyle = "#4f6b27"; c.beginPath(); c.arc(0, -0.85, 0.36, 0, TAU); c.arc(-0.22, -0.7, 0.24, 0, TAU); c.arc(0.22, -0.7, 0.24, 0, TAU); c.fill(); }
+  else if (k === "shroom") { c.fillStyle = "#f6f1e4"; c.fillRect(-0.04, -0.2, 0.08, 0.2); c.fillStyle = "#d23a2c"; c.beginPath(); c.ellipse(0, -0.2, 0.16, 0.1, 0, Math.PI, 0); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(-0.06, -0.25, 0.02, 0, TAU); c.arc(0.05, -0.27, 0.025, 0, TAU); c.fill(); }
+  else if (k === "bush") { c.fillStyle = "#5c7d2e"; c.beginPath(); c.arc(-0.12, -0.12, 0.16, 0, TAU); c.arc(0.12, -0.14, 0.18, 0, TAU); c.arc(0, -0.24, 0.16, 0, TAU); c.fill(); }
+  c.restore();
+}
+/* live hooks (live.js): broadcast the ride, receive gusts from the partner */
+const RIDE = window.SPENCER_RIDE = {on: false, s: null, wind: null, gusts: 0, survived: 0, onStart: [], onFrame: [], onEnd: [],
+  gust(dir, from) {
+    if (!RIDE.on || RIDE.gusts >= 3 || RIDE.wind) return false;
+    RIDE.gusts++; RIDE.wind = {at: performance.now(), dur: 3.2, dir: dir < 0 ? -1 : 1, force: 0.95, hit: false};
+    SP.toast(`${from || "Someone"} sends a gust! Hold on…`);
+    for (let i = 0; i < 6; i++) SP.tone(160 + Math.random() * 120, 60, .35, "sawtooth", .025, i * .08);
+    return true;
+  }};
+function rider() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); touchSim(cv, "steer"); keySim("steer"); want(true);
+  const HZ = Math.round(h * 0.33), RW = w * 0.62, sc = Math.min(w / 360, h / 620);
+  let z = 0, px = 0, spd = 18, vj = 0, jy = 0, lives = 3, apples = 0, inv = 0, t = 0, km = 0, bend = 0, nextO = 70, nextS = 0, last = performance.now(), flash = 0;
+  const objs = [];
+  const curve = q => Math.sin(q / 260) * 1.0 + Math.sin(q / 97 + 2) * 0.45;
+  MO.h.lift = MO.h.nose = () => { if (jy === 0 && SP.G.on) { vj = 8.5; SP.tone(320, 640, .14, "triangle", .12); } };
+  const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) setTimeout(() => SP.endGame(), 250); };
+  RIDE.on = true; RIDE.gusts = 0; RIDE.survived = 0; RIDE.wind = null; RIDE.onStart.forEach(f => { try { f(); } catch (e) {} });
+  function spawn() {
+    const r = Math.random(), lane = [-0.55, 0, 0.55][Math.floor(Math.random() * 3)], at = z + 300;
+    if (r < 0.2 && t > 4) objs.push({z: at, k: "fence", x: 0});
+    else if (r < 0.48) objs.push({z: at, k: "hay", x: lane});
+    else if (r < 0.58) objs.push({z: at, k: "mud", x: lane});
+    else if (r < 0.62) objs.push({z: at, k: "shoe", x: lane});
+    else for (let i = 0; i < 4; i++) objs.push({z: at + i * 9, k: "apple", x: lane});
+  }
+  function frame(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    const target = (20 + Math.min(18, t * 0.25)) * (1 + clamp(-MO.pitch, -0.45, 0.6) * 0.55);   // nose down = gallop, nose up = whoa
+    spd += (target - spd) * Math.min(1, dt * 1.5);
+    if (Math.abs(px) > 1) spd *= 1 - dt * 1.6;
+    z += spd * dt; km += spd * dt * 0.011; SP.S.rideKm = (SP.S.rideKm || 0) + spd * dt * 0.011;
+    const W = RIDE.wind, wAge = W ? (now - W.at) / 1000 : 0;
+    px += MO.roll * 2.6 * dt * (spd / 28) * (W ? 0.6 : 1) - curve(z) * spd * dt * 0.011;       // a gust: weaker steering…
+    if (W) {
+      if (wAge < W.dur) px += W.dir * W.force * Math.sin(Math.min(1, wAge / 0.6) * Math.PI / 2) * dt * (spd / 28);   // …and a side wind
+      else { if (!W.hit && lives > 0) { apples += 3; RIDE.survived++; SP.toast("Gust survived! +3 apples"); SP.SND.coin(); } RIDE.wind = null; }
+    }
+    px = clamp(px, -1.7, 1.7);
+    bend += curve(z) * spd * dt * 0.004;
+    if (jy > 0 || vj > 0) { jy += vj * dt; vj -= 24 * dt; if (jy <= 0) { jy = 0; vj = 0; } }
+    inv = Math.max(0, inv - dt); flash = Math.max(0, flash - dt);
+    if (z > nextO) { spawn(); nextO = z + Math.max(26, 60 - t * 0.5) + Math.random() * 30; }
+    while (z + 300 > nextS) { const side = Math.random() < 0.5 ? -1 : 1; objs.push({z: nextS, k: ["tree", "tree", "bush", "shroom"][Math.floor(Math.random() * 4)], x: side * (1.5 + Math.random() * 2.2), sc: 1}); nextS += 14; }
+    const j = journey(), after = passed(SP.S.rideKm);
+    if (after > passed(SP.S.rideKm - spd * dt * 0.011)) { const i = after % (CITIES.length - 1), sofia = i === 0; SP.toast(sofia ? "Spencer rode all the way to Sofia! +200 acorns" : `Spencer rode into ${CITIES[i][1]}! +20 acorns`); SP.S.acorns += sofia ? 200 : 20; SP.SND.level(); }
+    // sky + hills
+    const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#9fd0e8"); g.addColorStop(1, "#e8f1d8"); c.fillStyle = g; c.fillRect(0, 0, w, HZ + 2);
+    c.fillStyle = "#fff6c8"; c.beginPath(); c.arc(w * 0.78 - bend * 20 % w, HZ * 0.35, 18, 0, TAU); c.fill();
+    const far = j.km > 600;
+    c.fillStyle = far ? "#8c9bb0" : "#9cbf7a"; c.beginPath(); c.moveTo(0, HZ);
+    for (let x = 0; x <= w; x += 8) c.lineTo(x, HZ - (far ? 38 : 18) - Math.sin((x + bend * 60) / 50) * (far ? 22 : 9) - Math.sin((x + bend * 60) / 23) * (far ? 10 : 4));
+    c.lineTo(w, HZ); c.fill();
+    if (!far) for (const wx of [0.2, 0.62]) { const X = ((wx * w - bend * 60) % w + w) % w, Y = HZ - 22; c.fillStyle = "#7a6a5a"; c.fillRect(X - 3, Y - 18, 6, 18); c.save(); c.translate(X, Y - 18); c.rotate(t * 1.5); c.fillStyle = "#f1ecdd"; for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.fillRect(-1, 0, 2.4, 14); } c.restore(); }
+    else { c.fillStyle = "#fff"; for (let x = 0; x <= w; x += 8) { const yy = HZ - 38 - Math.sin((x + bend * 60) / 50) * 22 - Math.sin((x + bend * 60) / 23) * 10; if (yy < HZ - 62) c.fillRect(x, yy, 8, 4); } }
+    // road, row by row from the bottom up
+    const rows = []; let slope = 0, X = 0, prevD = 1;
+    for (let y = h; y > HZ + 1; y -= 2) {
+      const p = (y - HZ) / (h - HZ), d = 1 / p, wz = z + d * 6;
+      slope += curve(wz) * 0.012 * (d - prevD); X += slope * (d - prevD); prevD = d;
+      const cx = w / 2 + (X - px) * RW * p, rw = RW * p, alt = Math.floor(wz / 14) % 2;
+      c.fillStyle = alt ? "#7fa33a" : "#739733"; c.fillRect(0, y - 2, w, 2);
+      c.fillStyle = alt ? "#a67f4a" : "#9a7444"; c.fillRect(cx - rw * 1.1, y - 2, rw * 2.2, 2);
+      c.fillStyle = alt ? "#cfac72" : "#c6a36a"; c.fillRect(cx - rw, y - 2, rw * 2, 2);
+      rows.push([d, X]);
+    }
+    const XatD = d => { let lo = 0, hi = rows.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m][0] < d) lo = m + 1; else hi = m; } return rows[lo] ? rows[lo][1] : 0; };
+    // things on and along the road, far to near
+    objs.sort((a, b) => b.z - a.z);
+    for (const o of objs) {
+      const d = (o.z - z) / 6; if (d < 1.15 || d > 52) continue;
+      const p = 1 / d, sx = w / 2 + (XatD(d) + o.x - px) * RW * p, sy = HZ + (h - HZ) * p;
+      if (sx < -RW || sx > w + RW) continue;
+      sprite(c, o.k, sx, sy, RW * p, t);
+    }
+    // collisions where the horse is
+    for (const o of objs) if (!o.sc && !o.done && o.z - z <= 8) {
+      o.done = true; const near = Math.abs(o.x - px) < 0.42, air = jy > 0.75;
+      if (o.k === "fence" && !air) hurt();
+      else if (o.k === "hay" && near && !air) hurt();
+      else if (o.k === "apple" && near) { apples++; o.gone = true; SP.tone(880, 1320, .08, "square", .06); }
+      else if (o.k === "shoe" && near) { apples += 5; o.gone = true; SP.SND.coin(); }
+      else if (o.k === "mud" && near && !air) { spd *= 0.55; SP.tone(200, 90, .2, "sawtooth", .05); }
+    }
+    for (let i = objs.length - 1; i >= 0; i--) if (objs[i].z - z < 3 || objs[i].gone) objs.splice(i, 1);
+    if (!(inv > 0 && Math.floor(t * 12) % 2)) drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(MO.roll, -0.8, 0.8), t * spd * 0.42, clamp(MO.pitch, -0.6, 0.8), jy);
+    if (flash) { c.fillStyle = `rgba(210,58,44,${flash})`; c.fillRect(0, 0, w, h); }
+    if (RIDE.wind) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = HZ + ((i * 53 + t * 90) % (h - HZ)), xx = ((i * 97 + t * 420 * RIDE.wind.dir) % (w + 80) + w + 80) % (w + 80) - 40; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 38 * RIDE.wind.dir, yy - 2); c.stroke(); } }
+    RIDE.s = {km: SP.S.rideKm || 0, z, px, spd, lives, apples, jy, roll: MO.roll, pitch: MO.pitch, t, wind: RIDE.wind ? RIDE.wind.dir : 0, gusts: RIDE.gusts, survived: RIDE.survived};
+    for (const f of RIDE.onFrame) try { f(RIDE.s); } catch (e) {}
+    // HUD + the long road to Sofia
+    hud(c, "♥".repeat(lives), 14, 26, "left", 18, "#ff9fb0");
+    hud(c, `${apples} apples`, w - 14, 26, "right");
+    hud(c, `${Math.round(spd * 1.6)} km/h`, w / 2, 26, "center", 14);
+    const bx = 14, bw = w - 28, by = 40; c.fillStyle = "#0004"; c.fillRect(bx, by, bw, 6); c.fillStyle = "#f2b632"; c.fillRect(bx, by, bw * j.km / TRIP, 6);
+    for (const [k] of CITIES) { c.fillStyle = "#fffdf6"; c.fillRect(bx + bw * k / TRIP - 1, by - 2, 2, 10); }
+    hud(c, `${Math.round(TRIP - j.km)} km to Sofia · next: ${j.next[1]}`, w / 2, by + 24, "center", 13);
+    SP.G.score = apples + Math.floor(km); $("#g-score").textContent = SP.G.score;
+    SP.G.loop = requestAnimationFrame(frame);
+  }
+  SP.G.loop = requestAnimationFrame(frame);
+}
+window.SPENCER_ARC = {drawRider, sprite, hud, CITIES, TRIP, journey, MO, fit, live, want, ping};
+EXT.rider = {title: "Ride to Sofia", icon: "i-horse",
+  intro: () => `Spencer rides from Enschede to Sofia, a little further every game. ${how("Tilt the hedgehog left or right to steer, lift him up quickly (or press his nose) to jump, nose down to gallop faster.", "Drag left or right to steer, flick up or tap to jump. With the real hedgehog: tilt to steer, lift to jump.")} Jump the fences, dodge the hay, grab the apples.`,
+  start: rider, stop: () => { stopMotion(); if (RIDE.on) { RIDE.on = false; RIDE.wind = null; RIDE.onEnd.forEach(f => { try { f(RIDE.s); } catch (e) {} }); } }, reward: s => s, summary: () => `${Math.round(TRIP - journey().km)} km left to Sofia.`, sub: () => `${Math.round(TRIP - journey().km)} km to Sofia`};
+
+/* ===================== 2. Pirate blade (Beat Saber with a sword) ===================== */
+function arrow(c, dir, r) {
+  c.save(); c.rotate({R: 0, D: Math.PI / 2, L: Math.PI, U: -Math.PI / 2}[dir] || 0);
+  if (dir === "A") { c.fillStyle = "#fffaf0"; c.beginPath(); c.arc(0, 0, r * 0.22, 0, TAU); c.fill(); }
+  else { c.fillStyle = "#fffaf0"; c.strokeStyle = "#2b2418"; c.lineWidth = r * 0.06; c.beginPath(); c.moveTo(-r * 0.25, -r * 0.42); c.lineTo(r * 0.32, 0); c.lineTo(-r * 0.25, r * 0.42); c.lineTo(-r * 0.08, 0); c.closePath(); c.fill(); c.stroke(); }
+  c.restore();
+}
+function item(c, k, r, dir, t) {
+  if (k === "barrel" || k === "keg") {
+    c.fillStyle = k === "keg" ? "#3a3a40" : "#8a5a33"; c.beginPath(); c.ellipse(0, 0, r * 0.62, r * 0.78, 0, 0, TAU); c.fill();
+    c.strokeStyle = k === "keg" ? "#d23a2c" : "#5e3b20"; c.lineWidth = r * 0.05; for (const x of [-0.3, 0, 0.3]) { c.beginPath(); c.moveTo(x * r, -r * 0.74); c.quadraticCurveTo(x * r * 1.3, 0, x * r, r * 0.74); c.stroke(); }
+    c.strokeStyle = "#7c8187"; c.lineWidth = r * 0.1; for (const y of [-0.45, 0.45]) { c.beginPath(); c.ellipse(0, y * r, r * 0.6, r * 0.1, 0, 0, TAU); c.stroke(); }
+    if (k === "keg") { c.strokeStyle = "#c9a35c"; c.lineWidth = r * 0.05; c.beginPath(); c.moveTo(0, -r * 0.78); c.quadraticCurveTo(r * 0.2, -r * 1.0, r * 0.1, -r * 1.12); c.stroke(); c.fillStyle = Math.sin(t * 30) > 0 ? "#ffd34d" : "#ff7a2c"; c.beginPath(); c.arc(r * 0.1, -r * 1.14, r * 0.09, 0, TAU); c.fill();
+      c.strokeStyle = "#fffaf0"; c.lineWidth = r * 0.1; c.beginPath(); c.moveTo(-r * 0.22, -r * 0.22); c.lineTo(r * 0.22, r * 0.22); c.moveTo(r * 0.22, -r * 0.22); c.lineTo(-r * 0.22, r * 0.22); c.stroke(); }
+    else arrow(c, dir, r);
+  } else if (k === "rum") {
+    c.fillStyle = "#3d5a2a"; c.beginPath(); c.moveTo(-r * 0.36, r * 0.8); c.lineTo(-r * 0.36, -r * 0.2); c.quadraticCurveTo(-r * 0.36, -r * 0.45, -r * 0.14, -r * 0.55); c.lineTo(-r * 0.14, -r * 0.9); c.lineTo(r * 0.14, -r * 0.9); c.lineTo(r * 0.14, -r * 0.55); c.quadraticCurveTo(r * 0.36, -r * 0.45, r * 0.36, -r * 0.2); c.lineTo(r * 0.36, r * 0.8); c.closePath(); c.fill();
+    c.fillStyle = "#c9a07a"; c.fillRect(-r * 0.12, -r * 1.04, r * 0.24, r * 0.16);
+    c.fillStyle = "#f3e6cf"; c.fillRect(-r * 0.36, -r * 0.1, r * 0.72, r * 0.6);
+    c.fillStyle = "#7a2a1c"; c.font = `700 ${r * 0.2}px Fredoka, sans-serif`; c.textAlign = "center"; c.fillText("RUM", 0, r * 0.06);
+    c.fillStyle = "#ffffff55"; c.fillRect(-r * 0.3, -r * 0.3, r * 0.07, r * 1.0);
+    c.save(); c.translate(0, r * 0.3); arrow(c, dir, r * 0.55); c.restore();
+  } else if (k === "chest") {
+    c.fillStyle = "#7b5536"; c.fillRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.8); c.beginPath(); c.ellipse(0, -r * 0.3, r * 0.7, r * 0.4, 0, Math.PI, 0); c.fill();
+    c.strokeStyle = "#f2c94c"; c.lineWidth = r * 0.08; c.strokeRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.8); c.fillStyle = "#f2c94c"; c.fillRect(-r * 0.1, -r * 0.2, r * 0.2, r * 0.26);
+  }
+}
+function blade() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); touchSim(cv, "aim"); keySim("aim"); want(true);
+  const CY = h * 0.5, FOV = w * 0.55, COLX = [-0.95, 0, 0.95], ROWY = [0.4, -0.32];
+  const BPM = 104, beat = 60 / BPM, TRAVEL = 3 * beat, LEN = 72 * beat;
+  const proj = (X, Y, Z) => { const s = FOV / (Z + 1.6); return [w / 2 + X * s, CY - Y * s, s]; };
+  let t = 0, last = performance.now(), b = 0, nb = 0, score = 0, combo = 0, lives = 5, shake = 0;
+  const objs = [], bits = [], trail = [];
+  const notes = [62, 65, 69, 65, 64, 67, 72, 67, 62, 65, 69, 74, 73, 69, 64, 61], bass = [38, 38, 36, 36, 38, 38, 33, 33];
+  const f = m => 440 * Math.pow(2, (m - 69) / 12);
+  function music(now) {   // a small shanty, scheduled a little ahead
+    while (nb * beat / 2 < t + 0.15) {
+      const d = Math.max(0, nb * beat / 2 - t), i = nb % 16;
+      if (nb % 2 === 0) SP.tone(f(bass[(nb >> 2) % 8]), f(bass[(nb >> 2) % 8]) * 0.98, beat * 0.9, "triangle", 0.13, d);
+      SP.tone(f(notes[i]), f(notes[i]), beat * 0.42, "square", 0.035, d);
+      if (nb % 2 === 1) SP.tone(6000, 5000, 0.03, "square", 0.012, d);
+      nb++;
+    }
+  }
+  function spawn(bi) {
+    const p = t / LEN, every = p < 0.25 ? 2 : 1;
+    if (bi % every || (p < 0.6 && Math.random() < 0.25)) return;
+    const r = Math.random(), kind = r < 0.1 + p * 0.06 ? "keg" : r < 0.16 + p * 0.06 ? "chest" : Math.random() < 0.5 ? "rum" : "barrel";
+    const dir = kind === "chest" ? "A" : ["L", "R", "U", "D", "L", "R", "A"][Math.floor(Math.random() * 7)];
+    objs.push({col: Math.floor(Math.random() * 3), row: Math.random() < 0.5 ? 0 : 1, kind, dir, hit: (bi + 3) * beat, done: false, wob: Math.random() * TAU});
+  }
+  const tip = () => [w / 2 + MO.aimX * w * 0.42, CY - MO.aimY * h * 0.3];
+  function slice(o, x, y, s, dx, dy) {
+    const hz = Math.abs(dx) > Math.abs(dy) * 0.8, dir = hz ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U");
+    if (o.kind === "keg") { o.done = true; lives--; combo = 0; shake = 0.4; SP.tone(120, 40, .5, "sawtooth", .2); for (let i = 0; i < 24; i++) bits.push({x, y, vx: (Math.random() - .5) * 600, vy: (Math.random() - .7) * 600, r: 3 + Math.random() * 5, c: Math.random() < .5 ? "#ff7a2c" : "#3a3a40", life: .8}); return; }
+    if (o.dir !== "A" && o.dir !== dir) { o.bounced = true; SP.tone(900, 600, .05, "square", .05); return; }
+    o.done = true; combo++; const mult = Math.min(4, 1 + Math.floor(combo / 6));
+    score += (o.kind === "chest" ? 50 : 10) * mult; SP.tone(o.kind === "rum" ? 1400 : 500, o.kind === "rum" ? 2200 : 260, .12, o.kind === "rum" ? "triangle" : "sawtooth", .1);
+    const n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
+    for (const sgn of [-1, 1]) bits.push({half: sgn, kind: o.kind, dir: o.dir, x, y, s, vx: nx * sgn * 220 + dx / n * 120, vy: ny * sgn * 220 + dy / n * 120 - 120, rot: 0, vr: sgn * 6, ang: Math.atan2(dy, dx), life: 1});
+    for (let i = 0; i < (o.kind === "rum" ? 16 : 8); i++) bits.push({x, y, vx: (Math.random() - .5) * 420, vy: (Math.random() - .8) * 420, r: 2 + Math.random() * 4, c: o.kind === "rum" ? (Math.random() < .5 ? "#d9902f" : "#a9d6c2") : "#a67f4a", life: .7});
+  }
+  function frame(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    if (live()) MO.yaw0 += angDiff(MO.yaw, MO.yaw0) * Math.min(1, dt / 5);   // slowly re-centre so drift never pulls the aim away
+    music(now);
+    while ((b + 3) * beat < LEN && b * beat <= t) spawn(b++);
+    // sea at night
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#1b2346"); g.addColorStop(0.46, "#4b3f6b"); g.addColorStop(0.5, "#1f3a55"); g.addColorStop(1, "#0f2233"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#fff3c4"; c.beginPath(); c.arc(w * 0.8, h * 0.13, 16, 0, TAU); c.fill();
+    c.fillStyle = "#ffffff99"; for (let i = 0; i < 30; i++) c.fillRect((i * 97) % w, (i * 41) % (h * 0.4), 1.5, 1.5);
+    c.strokeStyle = "#ffffff22"; c.lineWidth = 2; for (let i = 0; i < 7; i++) { const yy = CY + 8 + i * i * 5; c.beginPath(); for (let x = 0; x <= w; x += 10) c.lineTo(x, yy + Math.sin(x / 30 + t * 2 + i) * 2); c.stroke(); }
+    c.fillStyle = "#0b1020"; c.beginPath(); c.moveTo(w * 0.36, CY); c.lineTo(w * 0.64, CY); c.lineTo(w * 0.6, CY + 8); c.lineTo(w * 0.4, CY + 8); c.fill(); c.fillRect(w * 0.49, CY - 44, 3, 44); c.beginPath(); c.moveTo(w * 0.5, CY - 42); c.lineTo(w * 0.58, CY - 20); c.lineTo(w * 0.5, CY - 12); c.fill();
+    c.fillStyle = "#6b4a2e"; c.beginPath(); c.moveTo(0, h); c.lineTo(w * 0.12, h * 0.78); c.lineTo(w * 0.88, h * 0.78); c.lineTo(w, h); c.fill();
+    c.strokeStyle = "#4a3220"; c.lineWidth = 2; for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(w / 2 + i * w * 0.095, h * 0.78); c.lineTo(w / 2 + i * w * 0.2, h); c.stroke(); }
+    if (shake) { shake = Math.max(0, shake - dt); c.save(); c.translate((Math.random() - .5) * 14 * shake, (Math.random() - .5) * 14 * shake); }
+    // flying cargo, far first
+    objs.sort((a, b2) => b2.hit - a.hit);
+    for (const o of objs) {
+      const Z = (o.hit - t) / TRAVEL * 12; o.Z = Z; if (o.done) continue;
+      if (Z < -1.0) { o.done = true; if (o.kind !== "keg") { combo = 0; lives--; SP.SND.no(); } continue; }
+      if (Z > 12.5) continue;
+      const [x, y, s] = proj(COLX[o.col], ROWY[o.row] + Math.sin(t * 3 + o.wob) * 0.03, Z); o.sx = x; o.sy = y; o.ss = s;
+      c.save(); c.translate(x, y); c.globalAlpha = clamp(1.2 - Z / 12, 0, 1); item(c, o.kind, s * 0.3, o.dir, t); c.restore();
+    }
+    // the sword (and how fast its tip moves)
+    const [tx, ty] = tip(); trail.push([tx, ty, t]); while (trail.length && t - trail[0][2] > 0.16) trail.shift();
+    let sp = 0, dx = 0, dy = 0;
+    if (trail.length > 1) { const a = trail.find(p => t - p[2] < 0.07) || trail[0]; dx = tx - a[0]; dy = ty - a[1]; sp = Math.hypot(dx, dy) / Math.max(0.016, t - a[2]); }
+    if (sp > w * 1.3 && trail.length > 1) {
+      const p0 = trail[trail.length - 2];
+      for (const o of objs) {
+        if (o.done || o.bounced || o.Z === undefined || o.Z > 1.3 || o.Z < -0.8 || o.sx === undefined) continue;
+        const vx = tx - p0[0], vy = ty - p0[1], L2 = vx * vx + vy * vy || 1, k = clamp(((o.sx - p0[0]) * vx + (o.sy - p0[1]) * vy) / L2, 0, 1);
+        if (Math.hypot(p0[0] + k * vx - o.sx, p0[1] + k * vy - o.sy) < o.ss * 0.34) slice(o, o.sx, o.sy, o.ss, dx, dy);
+      }
+    }
+    if (trail.length > 2) { c.strokeStyle = "#cfe6ff"; c.lineCap = "round"; for (let i = 1; i < trail.length; i++) { c.globalAlpha = i / trail.length * 0.5; c.lineWidth = 3 + i / trail.length * 10; c.beginPath(); c.moveTo(trail[i - 1][0], trail[i - 1][1]); c.lineTo(trail[i][0], trail[i][1]); c.stroke(); } c.globalAlpha = 1; }
+    const hx = w / 2 + MO.aimX * w * 0.1, hy = h + 6, ang = Math.atan2(ty - hy, tx - hx), len = Math.hypot(tx - hx, ty - hy);
+    c.save(); c.translate(hx, hy); c.rotate(ang);
+    c.fillStyle = "#6b4a2e"; c.fillRect(-4, -9, 64, 18); c.fillStyle = "#5a3d24"; for (let i = 0; i < 6; i++) c.fillRect(6 + i * 9, -9, 3, 18);
+    c.fillStyle = "#c99a2e"; c.fillRect(62, -34, 14, 68);
+    const bl = Math.max(80, len - 70); c.fillStyle = "#d9e2ea"; c.beginPath(); c.moveTo(76, -12); c.lineTo(76 + bl, -3); c.lineTo(76 + bl + 22, 0); c.lineTo(76 + bl, 3); c.lineTo(76, 12); c.fill();
+    c.strokeStyle = "#9aa6b2"; c.lineWidth = 3; c.beginPath(); c.moveTo(80, 0); c.lineTo(76 + bl - 10, 0); c.stroke();
+    c.fillStyle = "#ffffff88"; c.fillRect(80, -9, bl - 10, 2);
+    c.fillStyle = "#5a3d24"; c.beginPath(); for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 + i / 10 * Math.PI, r = i % 2 ? 22 : 15; c.lineTo(-6 + Math.cos(a) * r, Math.sin(a) * r); } c.fill();
+    c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(-4, 0, 9, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(-11, 0, 3, 0, TAU); c.fill();   // Spencer is the pommel
+    c.restore();
+    // pieces
+    for (const p of bits) {
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt;
+      if (p.half) { p.rot += p.vr * dt; c.save(); c.globalAlpha = clamp(p.life * 1.5, 0, 1); c.translate(p.x, p.y); c.rotate(p.rot); c.beginPath(); c.rotate(p.ang); c.rect(-p.s, p.half > 0 ? 0 : -p.s, p.s * 2, p.s); c.rotate(-p.ang); c.clip(); item(c, p.kind, p.s * 0.3, p.dir, t); c.restore(); }
+      else { c.globalAlpha = clamp(p.life * 1.5, 0, 1); c.fillStyle = p.c; c.fillRect(p.x, p.y, p.r, p.r); c.globalAlpha = 1; }
+    }
+    for (let i = bits.length - 1; i >= 0; i--) if (bits[i].life <= 0) bits.splice(i, 1);
+    if (shake) c.restore();
+    hud(c, "♥".repeat(Math.max(0, lives)), 14, 28, "left", 18, "#ff9fb0");
+    if (combo > 1) hud(c, `combo ${combo} · x${Math.min(4, 1 + Math.floor(combo / 6))}`, w - 14, 28, "right", 15, "#f2c94c");
+    if (t < 4) hud(c, how("Swing the hedgehog in the arrow's direction. Tap the screen to re-centre.", "Swipe through each item in the arrow's direction."), w / 2, h * 0.7, "center", 14);
+    if (t < 4) hud(c, "Never cut a powder keg!", w / 2, h * 0.7 + 20, "center", 14, "#ffb0a0");
+    SP.G.score = score; $("#g-score").textContent = score;
+    if (lives <= 0 || t > LEN + 1) return SP.endGame();
+    SP.G.loop = requestAnimationFrame(frame);
+  }
+  SP.G.loop = requestAnimationFrame(frame);
+}
+EXT.blade = {title: "Pirate blade", icon: "i-sword",
+  intro: () => `Barrels and bottles of rum fly at you from the pirate ship. ${how("Hold the hedgehog like a sword: point his nose at an item and swing in the direction of its arrow.", "Swipe through each item in the direction of its arrow.")} A dot means any direction. Never cut the black powder kegs!`,
+  start: blade, stop: stopMotion, reward: s => Math.round(s / 40)};
+
+/* ===================== 3. Hoglet roll (tilt maze) ===================== */
+const MAZES = [
+  ["#########", "#S......#", "#.###.#.#", "#b#...#b#", "#.#.###.#", "#...#...#", "###.#.###", "#b..o..b#", "#.#####.#", "#.......#", "#.##.##.#", "#b..M..b#", "#########"],
+  ["#########", "#S..o..b#", "#.#...#.#", "#.#.#.#.#", "#b..#..o#", "###.#.#.#", "#o..b...#", "#.#####.#", "#.#b..o.#", "#.#.###.#", "#...o..b#", "#b#...#M#", "#########"],
+  ["#########", "#S.o.o..#", "#..o.o..#", "#b.....b#", "#.o.#.o.#", "#...#...#", "#o.b#b.o#", "#...#...#", "#.o.#.o.#", "#b.....b#", "#..o.o..#", "#...M...#", "#########"],
+];
+function roll() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); touchSim(cv, "joy"); keySim("joy"); want(true);
+  let lv = 0, grid, ts, ox, oy, bx, by, vx = 0, vy = 0, spin = 0, berries = 0, total = 0, t = 0, lt = 0, fall = 0, score = 0, last = performance.now();
+  function load() {
+    grid = MAZES[lv].map(r => r.split("")); ts = Math.min(w / 9, h / 13); ox = (w - ts * 9) / 2; oy = (h - ts * 13) / 2;
+    total = 0; grid.forEach((r, y) => r.forEach((ch, x) => { if (ch === "S") { bx = x + .5; by = y + .5; } if (ch === "b") total++; }));
+    berries = 0; vx = vy = 0; lt = 0;
+  }
+  const start = () => { grid.forEach((r, y) => r.forEach((ch, x) => { if (ch === "S") { bx = x + .5; by = y + .5; } })); vx = vy = 0; };
+  const wall = (x, y) => (grid[Math.floor(y)] || [])[Math.floor(x)] === "#" || !grid[Math.floor(y)];
+  const R = 0.33;
+  function move(dx, dy) {
+    const nx = bx + dx; if (!wall(nx + Math.sign(dx) * R, by - R * .8) && !wall(nx + Math.sign(dx) * R, by + R * .8)) bx = nx; else { vx *= -0.35; SP.tone(180, 150, .03, "square", .03); }
+    const ny = by + dy; if (!wall(bx - R * .8, ny + Math.sign(dy) * R) && !wall(bx + R * .8, ny + Math.sign(dy) * R)) by = ny; else { vy *= -0.35; }
+  }
+  load();
+  function frame(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.04, (now - last) / 1000); last = now; t += dt; lt += dt;
+    if (fall > 0) { fall -= dt; if (fall <= 0) { start(); lt += 4; } }
+    else {
+      vx += 15 * Math.sin(clamp(MO.roll, -1.2, 1.2)) * dt; vy += 15 * Math.sin(clamp(MO.pitch, -1.2, 1.2)) * dt;
+      vx *= 1 - 1.1 * dt; vy *= 1 - 1.1 * dt; const sp = Math.hypot(vx, vy); if (sp > 7) { vx *= 7 / sp; vy *= 7 / sp; }
+      move(vx * dt, 0); move(0, vy * dt); spin += sp * dt / R;
+      const cell = grid[Math.floor(by)][Math.floor(bx)], cx = Math.floor(bx) + .5, cy = Math.floor(by) + .5, d = Math.hypot(bx - cx, by - cy);
+      if (cell === "o" && d < 0.32) { fall = 0.7; SP.tone(500, 120, .5, "sine", .15); }
+      if (cell === "b" && d < 0.5) { grid[Math.floor(by)][Math.floor(bx)] = "."; berries++; score += 10; SP.SND.pop(); }
+      if (cell === "M" && berries === total) { score += Math.max(0, Math.round(50 - lt)); SP.SND.level(); lv++; if (lv >= MAZES.length) { SP.G.score = score; return SP.endGame(); } load(); SP.toast(`Garden ${lv + 1} of ${MAZES.length}`); }
+    }
+    const shx = -MO.roll * 6, shy = -MO.pitch * 6;
+    c.fillStyle = "#8db04a"; c.fillRect(0, 0, w, h);
+    grid.forEach((r, y) => r.forEach((ch, x) => {
+      const X = ox + x * ts, Y = oy + y * ts;
+      c.fillStyle = (x + y) % 2 ? "#86a944" : "#80a240"; c.fillRect(X, Y, ts + .5, ts + .5);
+      if (ch === "o") { c.fillStyle = "#3b2a1c"; c.beginPath(); c.ellipse(X + ts / 2, Y + ts / 2, ts * .36, ts * .3, 0, 0, TAU); c.fill(); c.strokeStyle = "#6b5a46"; c.lineWidth = 3; c.stroke(); }
+      if (ch === "b") { c.fillStyle = "#3d4f9e"; c.beginPath(); c.arc(X + ts * .42, Y + ts * .55, ts * .14, 0, TAU); c.arc(X + ts * .6, Y + ts * .48, ts * .13, 0, TAU); c.fill(); }
+      if (ch === "M") { const done = berries === total; c.fillStyle = "#f6f1e4"; c.fillRect(X + ts * .42, Y + ts * .45, ts * .16, ts * .35); c.fillStyle = done ? "#d23a2c" : "#a0605a"; c.beginPath(); c.ellipse(X + ts / 2, Y + ts * .48, ts * .36, ts * .26, 0, Math.PI, 0); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(X + ts * .4, Y + ts * .36, ts * .05, 0, TAU); c.arc(X + ts * .58, Y + ts * .33, ts * .06, 0, TAU); c.fill(); }
+    }));
+    grid.forEach((r, y) => r.forEach((ch, x) => { if (ch !== "#") return; const X = ox + x * ts, Y = oy + y * ts; c.fillStyle = "#0003"; c.fillRect(X + shx, Y + shy, ts, ts); }));
+    grid.forEach((r, y) => r.forEach((ch, x) => { if (ch !== "#") return; const X = ox + x * ts, Y = oy + y * ts; c.fillStyle = "#3f5a20"; c.fillRect(X, Y, ts + .5, ts + .5); c.fillStyle = "#4f6f28"; c.beginPath(); c.arc(X + ts * .3, Y + ts * .35, ts * .3, 0, TAU); c.arc(X + ts * .7, Y + ts * .4, ts * .28, 0, TAU); c.fill(); }));
+    const s = fall > 0 ? fall / 0.7 : 1, X = ox + bx * ts, Y = oy + by * ts, r = R * ts * s;
+    c.fillStyle = "#0004"; c.beginPath(); c.ellipse(X + shx * .6, Y + shy * .6 + r * .2, r, r * .8, 0, 0, TAU); c.fill();
+    c.save(); c.translate(X, Y); c.rotate(spin); c.fillStyle = "#5a3d24"; c.beginPath(); for (let i = 0; i <= 20; i++) { const a = i / 20 * TAU, rr = i % 2 ? r * 1.18 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.fill();
+    c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(r * .3, r * .1, r * .42, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(r * .62, r * .2, r * .12, 0, TAU); c.fill(); c.restore();
+    hud(c, `garden ${lv + 1} · berries ${berries}/${total}`, w / 2, oy + ts * .68, "center", 14);
+    if (t < 4) hud(c, how("Tilt the hedgehog to roll Spencer. Berries first, then the mushroom.", "Drag to tilt the garden. Berries first, then the mushroom."), w / 2, oy + ts * 12.7, "center", 13);
+    SP.G.score = score; $("#g-score").textContent = score;
+    SP.G.loop = requestAnimationFrame(frame);
+  }
+  SP.G.loop = requestAnimationFrame(frame);
+}
+EXT.roll = {title: "Hoglet roll", icon: "i-ball",
+  intro: () => `Spencer curls into a ball. ${how("Tilt the real hedgehog and the garden tilts with him.", "Drag to tilt the garden (the real hedgehog tilts it for real).")} Eat every blueberry, then roll onto the mushroom. Mind the holes!`,
+  start: roll, stop: stopMotion, reward: s => Math.round(s / 4)};
+
+/* ===================== 4. Mirror me (copy the pose) ===================== */
+const POSES = [["Nose up!", 0, 0.75], ["Nose down!", 0, -0.75], ["Lean left", -0.7, 0], ["Lean right", 0.7, 0], ["Stand on your tail!", 0, 1.45], ["Upside down!", Math.PI, 0], ["Left and nose up", -0.6, 0.6], ["Right and nose down", 0.6, -0.6], ["Back on your feet", 0, 0]];
+function mirror() {
+  want(true); keySim("turn");
+  const box = $("#mm"), txt = $("#mm-txt");
+  txt.textContent = "Loading 3D…";
+  three().then(() => {
+    if (!SP.G.on) return;
+    attach3D(box); touchSim(R3.renderer.domElement, "turn"); R3.ghost.visible = true;
+    let t = 0, hold = 0, score = 0, last = performance.now(), i = 0, order = POSES.slice().sort(() => Math.random() - .5);
+    const ang = (a, b) => Math.acos(clamp(dot(a, b), -1, 1));
+    MO.h.nose = () => { i++; hold = 0; };   // nose = skip this pose
+    function frame(now) {
+      if (!SP.G.on) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+      const P = order[i % order.length], e = euler(P[1], P[2], MO.yaw);
+      const ok = ang(e.F, MO.F) < 0.5 && ang(e.U, MO.U) < 0.55;
+      hold = ok ? hold + dt : Math.max(0, hold - dt * 2);
+      if (hold > 0.7) { score++; hold = 0; i++; SP.SND.coin(); SP.blush(); }
+      pose(R3.hog, MO.F, MO.L, MO.U, yawRef()); pose(R3.ghost, e.F, e.L, e.U, yawRef());
+      R3.renderer.render(R3.scene, R3.cam);
+      txt.innerHTML = `<b>${P[0]}</b><span style="display:block;height:8px;border-radius:6px;background:#0002;margin:8px auto 0;width:160px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, hold / 0.7 * 100)}%;background:${ok ? "#5f7a2c" : "#d23a2c"}"></i></span><small>${Math.max(0, Math.ceil(60 - t))} s · ${how("move the real hedgehog", "drag to turn him")} into the blue ghost</small>`;
+      SP.G.score = score; $("#g-score").textContent = score;
+      if (t >= 60) return SP.endGame();
+      SP.G.loop = requestAnimationFrame(frame);
+    }
+    SP.G.loop = requestAnimationFrame(frame);
+  }).catch(() => { txt.textContent = "The 3D view needs an internet connection."; });
+}
+EXT.mirror = {title: "Mirror me", icon: "i-mirror",
+  html: `<div id="mm" style="position:absolute;inset:0 10px;border-radius:22px;overflow:hidden;background:linear-gradient(#cfe8d2,#eef2d6)"></div><div id="mm-txt" style="position:absolute;left:20px;right:20px;top:14px;text-align:center;color:#2b2418;font-size:22px;pointer-events:none"></div>`,
+  intro: () => `A 3D Spencer copies ${how("every move of the real hedgehog", "your drags (and the real hedgehog when it's connected)")}. Match the blue ghost's pose and hold it. How many poses in 60 seconds?`,
+  start: mirror, stop: () => { stopMotion(); if (R3) R3.ghost.visible = false; }, reward: s => s * 3};
+
+SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
+  items: () => [
+    {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
+    {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
+    {id: "blade", name: "Pirate blade", icon: "i-sword", sub: () => "best " + (SP.S.best.blade || 0)},
+    {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
+    {id: "mirror", name: "Mirror me", icon: "i-mirror", sub: () => "best " + (SP.S.best.mirror || 0)},
+  ].map(x => Object.assign(x, {sub: x.sub}))});
+})();

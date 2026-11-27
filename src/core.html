@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>aboop: Spencer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cosy and tender, a pocket pet for two people who live far apart
+   IDEA: the fly-agaric charging station on her desk, alive in her phone
+   PICTURE: Spencer on the moss under the glowing mushroom, all drawn in SVG
+   COLOUR and TYPE: moss green ground, fly-agaric red accent, beige and brown hedgehog; Fredoka
+   LAYOUT: one phone column - status, needs, scene, dock; panels slide up from the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#e9efd9,#10170f);--panel:light-dark(#fffdf6,#1b2418);--ink:light-dark(#2b2418,#f1ecdd);
+--soft:light-dark(#6b6250,#b9b29f);--moss:#5f7a2c;--moss2:#4a6223;--red:#d23a2c;--beige:#e6c9a0;--brown:#6b4a2e;--line:light-dark(#e2dccb,#2e3a2a);--btn:light-dark(#f4efe1,#253021)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Fredoka,Nunito,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:var(--btn);border-radius:16px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#app{max-width:520px;margin:0 auto;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
+.lvl{position:relative;width:46px;height:46px;flex:none}.lvl svg{width:100%;height:100%}.lvl b{position:absolute;inset:0;display:grid;place-items:center;font-size:18px}
+.who{flex:1}.who h1{margin:0;font-size:24px;line-height:1.05;font-weight:600}.who small{color:var(--soft);font-size:13px}
+.pill{display:flex;align-items:center;gap:6px;background:var(--btn);border-radius:99px;padding:6px 12px;font-weight:600}
+.pill svg{width:20px;height:20px}
+.gear{width:44px;padding:0;display:grid;place-items:center}.gear svg{width:22px}
+.needs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 14px 8px}
+.need{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}.need svg{width:20px;height:20px;flex:none}
+.bar{flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:50%;border-radius:9px;background:var(--moss);transition:width .6s}
+.bar i.low{background:var(--red)}
+.scene{position:relative;overflow:hidden;border-radius:26px;margin:0 10px;background:#cfe3c0}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.bubble{position:absolute;left:50%;top:50%;transform:translate(-30%,0) scale(.6);opacity:0;background:#fffdf6;color:#2b2418;border-radius:18px;padding:8px 14px;font-weight:600;font-size:20px;box-shadow:0 4px 0 #0002;transition:.25s;pointer-events:none;white-space:nowrap}
+.bubble.on{opacity:1;transform:translate(-30%,0) scale(1)}
+.float{position:absolute;pointer-events:none;animation:up 1.3s ease-out forwards;width:26px;height:26px}
+@keyframes up{to{transform:translateY(-120px) scale(1.4);opacity:0}}
+.sleepbtn{position:absolute;right:12px;bottom:12px;background:#fffdf6;color:#2b2418;display:none}
+.scene.night .sleepbtn{display:block}
+.charge{position:absolute;left:12px;bottom:12px;background:#0008;color:#ffe9b8;border-radius:12px;padding:6px 10px;font-size:14px;display:none}
+.scene.night .charge{display:block}
+.dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:10px 10px 12px}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:64px;font-size:13px;font-weight:500}
+.dock svg{width:28px;height:28px}
+.dock .dot{position:absolute;margin:-4px 0 0 22px;width:10px;height:10px;border-radius:50%;background:var(--red);display:none}
+.sheet{position:fixed;left:50%;bottom:0;width:min(520px,100%);max-height:78dvh;overflow:auto;background:var(--panel);border-radius:26px 26px 0 0;
+transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0003;z-index:5}
+.sheet.on{transform:translate(-50%,0)}
+.sheet h2{margin:0 0 4px;font-size:24px;font-weight:600}.sheet h3{margin:16px 0 8px;font-weight:500;font-size:18px}.sheet p{margin:4px 0 12px;color:var(--soft)}
+.sh-head{display:flex;align-items:center;gap:10px}.sh-head h2{flex:1}.x{width:44px;padding:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:18px;background:var(--btn);border:2px solid transparent;min-height:110px;text-align:center;font-size:14px}
+.card svg{width:52px;height:52px}.card small{color:var(--soft)}
+.card.on{border-color:var(--red)}.card.lock{opacity:.5}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.letter{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin-bottom:8px;min-height:60px}
+.letter svg{width:36px;height:36px;flex:none}
+.paper{background:#fff8e6;color:#3a2e1c;border-radius:18px;padding:22px 20px;font-size:19px;line-height:1.5;box-shadow:inset 0 0 0 2px #ecdcb6}
+.paper .sig{text-align:right;margin-top:10px;font-weight:600}
+input[type=text],input[type=password]{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-150%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:16px;font-weight:500;transition:.3s;z-index:9;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0)}
+.game{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.game.on{display:flex}
+.g-head{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:520px;width:100%;margin:0 auto}.g-head h2{flex:1;margin:0;font-size:22px;font-weight:600}
+.g-head .pill{font-size:18px}.g-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-body{position:relative;flex:1;max-width:520px;width:100%;margin:0 auto;padding:0 10px}
+.g-body canvas{display:block;width:100%;height:100%;border-radius:22px;touch-action:none}
+.over{position:absolute;inset:0 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1b2418d9;color:#f1ecdd;border-radius:22px;text-align:center;padding:20px}
+.over h3{margin:0;font-size:30px;font-weight:600}.over p{margin:0;max-width:30ch}
+.over button{background:var(--red);color:#fff;font-weight:600;padding:0 26px}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:8px;justify-content:center;padding:10px}
+.pad button{font-size:24px;padding:0}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;height:100%;align-content:center}
+.tile{aspect-ratio:3/4;border-radius:16px;background:var(--moss);display:grid;place-items:center;padding:0;perspective:600px}
+.tile svg{width:70%;height:70%;transition:transform .25s;transform:scale(0)}
+.tile.up{background:#fff8e6}.tile.up svg{transform:scale(1)}.tile.done{background:#f6e0a8}
+#breath,#hogin{transform-box:fill-box;transform-origin:50% 100%}
+.breathe{animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.025,0.985)}}
+.shiver{animation:shiver .5s linear}
+@keyframes shiver{10%,50%,90%{transform:translateX(-3px)}30%,70%{transform:translateX(3px)}}
+.hop{animation:hop .5s ease}
+@keyframes hop{40%{transform:translateY(-22px) scale(.98,1.04)}}
+.roll{animation:roll .9s ease}
+@keyframes roll{50%{transform:rotate(-18deg) translateX(-6px)}}
+#cheek{transition:fill .3s,opacity .3s}
+@media(prefers-reduced-motion:reduce){.breathe,.float{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="lvl" title="Level"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--line)" stroke-width="6"/><circle id="xpring" cx="23" cy="23" r="19" fill="none" stroke="var(--red)" stroke-width="6" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 23 23)"/></svg><b id="lvl">1</b></div>
+    <div class="who"><h1 id="petname">Spencer</h1><small id="mood">happy to see you</small></div>
+    <div class="pill" title="Acorns"><svg viewBox="0 0 24 24"><use href="#i-acorn"/></svg><span id="acorns">0</span></div>
+    <button class="gear" id="b-set" aria-label="Settings"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
+  </header>
+  <div class="needs">
+    <div class="need" title="Love"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><div class="bar"><i id="n-love"></i></div></div>
+    <div class="need" title="Energy"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg><div class="bar"><i id="n-energy"></i></div></div>
+    <div class="need" title="Tummy"><svg viewBox="0 0 24 24"><use href="#i-apple"/></svg><div class="bar"><i id="n-tummy"></i></div></div>
+    <div class="need" title="Fun"><svg viewBox="0 0 24 24"><use href="#i-leaf"/></svg><div class="bar"><i id="n-fun"></i></div></div>
+  </div>
+  <main class="scene" id="scene">
+    <svg id="world" viewBox="0 -300 360 600" preserveAspectRatio="xMidYMax slice" aria-label="Spencer the hedgehog on the moss"></svg>
+    <div class="bubble" id="bubble">aboop!</div>
+    <div class="charge" id="charge">charging 0%</div>
+    <button class="sleepbtn" id="b-wake">Wake up</button>
+  </main>
+  <nav class="dock">
+    <button id="b-feed"><svg viewBox="0 0 24 24"><use href="#i-apple"/></svg>Feed</button>
+    <button id="b-sleep"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg>Sleep</button>
+    <button id="b-play"><svg viewBox="0 0 24 24"><use href="#i-leaf"/></svg>Play</button>
+    <button id="b-wear"><svg viewBox="0 0 24 24"><use href="#i-hat"/></svg>Wardrobe</button>
+    <button id="b-mail"><span class="dot" id="maildot"></span><svg viewBox="0 0 24 24"><use href="#i-letter"/></svg>Letters</button>
+  </nav>
+</div>
+<section class="sheet" id="sheet" aria-live="polite"></section>
+<div class="toast" id="toast"></div>
+<div class="game" id="game">
+  <div class="g-head"><h2 id="g-title">Game</h2><div class="pill"><span id="g-score">0</span></div><button class="x" id="g-close" aria-label="Close">✕</button></div>
+  <div class="g-body" id="g-body"></div>
+  <div class="pad" id="pad"><span></span><button data-d="up" aria-label="Up">▲</button><span></span><button data-d="left" aria-label="Left">◀</button><button data-d="down" aria-label="Down">▼</button><button data-d="right" aria-label="Right">▶</button></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.4 3.6 5 7 5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 16.4 12 21 12 21z" fill="#e0475f"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#f2b632"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12 7c-2-1.6-6.5-1.2-7 3.2C4.4 15.6 8 21 10 21c1 0 1.2-.6 2-.6s1 .6 2 .6c2 0 5.6-5.4 5-10.8C18.5 5.8 14 5.4 12 7z" fill="#d23a2c"/><path d="M12 7c0-2 1-3.6 3-4" stroke="#6b4a2e" stroke-width="1.6" fill="none"/><path d="M13 5c2-2 4-1.6 5-1-1 2-3 2.4-5 1z" fill="#5f7a2c"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19C4 11 9 4 20 4c0 11-7 16-15 15z" fill="#5f7a2c"/><path d="M5 19 15 9" stroke="#e9efd9" stroke-width="1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 15A8 8 0 0 1 15 3z" fill="#4b5a8a"/><circle cx="18" cy="6" r="1.2" fill="#f2b632"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 24 24"><path d="M3 15c0-6 4-10 9-10s9 4 9 10z" fill="#d23a2c"/><rect x="2" y="15" width="20" height="4" rx="2" fill="#f1ecdd"/><circle cx="9" cy="10" r="1.6" fill="#fff"/><circle cx="15" cy="9" r="1.3" fill="#fff"/><circle cx="12" cy="13" r="1.1" fill="#fff"/></symbol>
+  <symbol id="i-letter" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="#f6e0a8"/><path d="m2.5 6.5 9.5 7 9.5-7" stroke="#c9a35c" stroke-width="1.6" fill="none"/><path d="M12 15.6s-2.6-1.5-3-3c-.3-1 .4-2 1.4-2 .7 0 1.2.4 1.6 1 .4-.6.9-1 1.6-1 1 0 1.7 1 1.4 2-.4 1.5-3 3-3 3z" fill="#e0475f"/></symbol>
+  <symbol id="i-acorn" viewBox="0 0 24 24"><path d="M6 11h12c0 6-3 10-6 11-3-1-6-5-6-11z" fill="#d9a45b"/><path d="M4 11c0-4 3.6-6 8-6s8 2 8 6z" fill="#7b5536"/><path d="M12 5V2" stroke="#7b5536" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm9 4.6v-2.2l-2.3-.5a7 7 0 0 0-.7-1.7l1.3-2-1.6-1.6-2 1.3a7 7 0 0 0-1.7-.7L13.5 3h-2.2l-.5 2.3a7 7 0 0 0-1.7.7l-2-1.3-1.6 1.6 1.3 2a7 7 0 0 0-.7 1.7L3 10.9v2.2l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.6 1.6 2-1.3c.5.3 1.1.5 1.7.7l.5 2.3h2.2l.5-2.3c.6-.2 1.2-.4 1.7-.7l2 1.3 1.6-1.6-1.3-2c.3-.5.5-1.1.7-1.7z" fill="currentColor"/></symbol>
+  <symbol id="i-worm" viewBox="0 0 24 24"><path d="M4 15c2-4 5-4 7-1s5 3 7-1" stroke="#e8c98a" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="18.5" cy="12.5" r=".9" fill="#2b2418"/></symbol>
+  <symbol id="i-berry" viewBox="0 0 24 24"><circle cx="9" cy="14" r="5" fill="#3d4f9e"/><circle cx="15.5" cy="12" r="4.5" fill="#4b5fb5"/><circle cx="15.5" cy="10.5" r="1" fill="#9fb0f0"/><path d="M12 8c0-2 1-3 3-4" stroke="#5f7a2c" stroke-width="1.6" fill="none"/></symbol>
+  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 12h18c-.5 5-4 8-9 8s-8.5-3-9-8z" fill="#8c95a3"/><ellipse cx="12" cy="12" rx="9" ry="2.4" fill="#7b5536"/><circle cx="9" cy="11.4" r="1" fill="#a36f3f"/><circle cx="13" cy="11" r="1" fill="#a36f3f"/><circle cx="15.5" cy="12" r="1" fill="#a36f3f"/></symbol>
+  <symbol id="i-toad" viewBox="0 0 24 24"><path d="M3 12c0-5 4-8 9-8s9 3 9 8z" fill="#d23a2c"/><circle cx="8" cy="8" r="1.5" fill="#fff"/><circle cx="14" cy="7" r="1.3" fill="#fff"/><circle cx="17" cy="10" r="1" fill="#fff"/><path d="M10 12h4l.6 8h-5.2z" fill="#f1ecdd"/></symbol>
+  <symbol id="i-snail" viewBox="0 0 24 24"><path d="M3 18h16c2 0 2-2 2-3l-2-5" stroke="#d9b88a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="11" cy="12" r="6" fill="#8a5a33"/><path d="M11 12m-3 0a3 3 0 1 0 3-3" stroke="#2b2418" stroke-width="1.4" fill="none"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7" fill="#d23a2c"/><path d="M12 6v14" stroke="#2b2418" stroke-width="1.4"/><circle cx="12" cy="6" r="3" fill="#2b2418"/><circle cx="8.5" cy="12" r="1.4" fill="#2b2418"/><circle cx="15.5" cy="12" r="1.4" fill="#2b2418"/><circle cx="9.5" cy="16" r="1.2" fill="#2b2418"/><circle cx="14.5" cy="16" r="1.2" fill="#2b2418"/></symbol>
+  <symbol id="i-hog" viewBox="0 0 24 24"><path d="M3 17c0-6 3-10 8-10 4 0 6 2 8 5l3 2-3 2c-1 1-3 1-5 1z" fill="#6b4a2e"/><path d="M13 9c3 0 5 2 6 3l3 2-3 2c-1 1-3 1-6 1z" fill="#e6c9a0"/><circle cx="22" cy="14" r="1.2" fill="#2b2418"/><circle cx="16.5" cy="12" r="1" fill="#2b2418"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 2.9 6.5 7.1.6-5.4 4.7 1.6 7L12 17l-6.2 3.8 1.6-7L2 9.1l7.1-.6z" fill="#f2b632"/></symbol>
+</svg>
+
+<script>
+{
+/* ======= Personal content lives in the private "pack" (letters, names, dates). It is NOT in this public file:
+   the public app loads it from the relay after login (topic aboop/PAIR/app/pack, readable only with a relay login);
+   the private build inlines it. See PLAN.md. ======= */
+const PACK = /*@PACK*/null/*@END*/;
+let LETTERS = [], SIGN = "", HER = "";
+function usePack(p) {
+  if (!p || typeof p !== "object") return;
+  LETTERS = Array.isArray(p.letters) ? p.letters : []; SIGN = p.sign || ""; HER = p.her || "";
+  window.SPENCER_PACK = p;
+}
+usePack(PACK);
+
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const KEY = "aboop-spencer-v1";
+
+/* ---------------- items ---------------- */
+const FOOD = [
+  {id: "worm", name: "Mealworm", cost: 3, tummy: 14, love: 4, icon: "i-worm", say: "his favourite!"},
+  {id: "apple", name: "Apple", cost: 2, tummy: 12, love: 0, icon: "i-apple", say: "crunch"},
+  {id: "berry", name: "Blueberries", cost: 2, tummy: 9, love: 2, icon: "i-berry", say: "mmm"},
+  {id: "bowl", name: "Hedgehog food", cost: 5, tummy: 30, love: 0, icon: "i-bowl", say: "a whole bowl!"},
+  {id: "toad", name: "Fly agaric", cost: 0, tummy: 0, love: 0, icon: "i-toad", say: "that's a lamp, not a snack!"},
+];
+const WEAR = [
+  {id: "toadstool", slot: "hat", name: "Toadstool hat", cost: 40, lvl: 1},
+  {id: "beanie", slot: "hat", name: "Beanie", cost: 30, lvl: 1},
+  {id: "party", slot: "hat", name: "Party hat", cost: 25, lvl: 2},
+  {id: "flowers", slot: "hat", name: "Flower crown", cost: 50, lvl: 4},
+  {id: "crown", slot: "hat", name: "Crown", cost: 120, lvl: 8},
+  {id: "scarf", slot: "neck", name: "Red scarf", cost: 30, lvl: 1},
+  {id: "bowtie", slot: "neck", name: "Bow tie", cost: 25, lvl: 2},
+  {id: "locket", slot: "neck", name: "Heart locket", cost: 60, lvl: 6},
+  {id: "glasses", slot: "face", name: "Round glasses", cost: 35, lvl: 3},
+  {id: "autumn", slot: "bg", name: "Autumn", cost: 60, lvl: 3},
+  {id: "snow", slot: "bg", name: "Birthday snow", cost: 80, lvl: 5},
+  {id: "starry", slot: "bg", name: "Starry night", cost: 90, lvl: 6},
+];
+
+/* ---------------- state ---------------- */
+const DEF = {v: 1, name: "Spencer", me: "", love: 80, energy: 80, tummy: 75, fun: 70, xp: 0, lvl: 1, acorns: 50, owned: [],
+  wear: {hat: "", neck: "", face: "", bg: ""}, asleep: false, t: Date.now(), day: "", read: [], best: {snake: 0, catch: 0, memory: 0}, sound: true, boops: 0, seen: 0};
+let S = JSON.parse(JSON.stringify(DEF));
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+S.wear = Object.assign({hat: "", neck: "", face: "", bg: ""}, S.wear || {});
+const SAVE_HOOKS = [], END_HOOKS = [];
+const save = () => { S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} for (const f of SAVE_HOOKS) try { f(S); } catch (e) {} };
+{ // time passed while away
+  const h = Math.min(72, Math.max(0, (Date.now() - (S.t || Date.now())) / 3.6e6));
+  if (S.asleep) { S.energy = clamp(S.energy + 30 * h); S.tummy = clamp(S.tummy - 3 * h); S.fun = clamp(S.fun - 2 * h); S.love = clamp(S.love - 2 * h); }
+  else { S.energy = clamp(S.energy - 4 * h); S.tummy = clamp(S.tummy - 6 * h); S.fun = clamp(S.fun - 5 * h); S.love = clamp(S.love - 4 * h); }
+}
+const need = l => 40 + 25 * (l - 1);
+
+/* ---------------- sound (WebAudio, starts on the first tap) ---------------- */
+let AC = null;
+function tone(f0, f1, dur, type = "sine", vol = .25, delay = 0) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .05);
+  } catch (e) {}
+}
+const SND = {
+  boop: () => { tone(700, 560, .12, "sine", .3); tone(520, 260, .28, "sine", .35, .13); },
+  eat: () => { for (let i = 0; i < 3; i++) tone(300 + Math.random() * 200, 120, .07, "square", .08, i * .11); },
+  coin: () => { tone(988, 988, .08, "square", .1); tone(1318, 1318, .18, "square", .1, .08); },
+  giggle: () => { for (let i = 0; i < 4; i++) tone(900 - i * 60, 700 - i * 60, .07, "triangle", .15, i * .09); },
+  level: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .18, "triangle", .2, i * .12)),
+  no: () => tone(300, 180, .25, "sawtooth", .08),
+  pop: () => tone(600, 900, .08, "sine", .2),
+};
+
+/* ---------------- the world (SVG) ---------------- */
+const W = $("#world");
+function quills(cx, cy, rx, ry, n, len, a0, a1, shift = 0) {
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + (a1 - a0) * (i + shift) / n, am = a0 + (a1 - a0) * (i + shift + .5) / n;
+    d += (i ? "L" : "M") + (cx + rx * Math.cos(a)).toFixed(1) + "," + (cy - ry * Math.sin(a)).toFixed(1);
+    if (i < n) d += "L" + (cx + (rx + len) * Math.cos(am)).toFixed(1) + "," + (cy - (ry + len) * Math.sin(am)).toFixed(1);
+  }
+  return d + "Z";
+}
+const spots = (cx, cy, list) => list.map(([x, y, r]) => `<ellipse cx="${cx + x}" cy="${cy + y}" rx="${r}" ry="${r * .8}" fill="#fffaf0"/>`).join("");
+function drawWorld() {
+  const bg = S.wear.bg || "station";
+  const sky = {station: ["#cfe8d2", "#eef2d6"], autumn: ["#f3d9b0", "#f8ecd2"], snow: ["#d9e6f2", "#f4f7fb"], starry: ["#1c2a4a", "#33406a"]}[bg];
+  const ground = {station: ["#6f8b33", "#4a6223"], autumn: ["#9a7a3a", "#6f5426"], snow: ["#eef3f8", "#cfdbe6"], starry: ["#3f5528", "#2c3d1c"]}[bg];
+  let deco = "";
+  if (bg === "autumn") for (let i = 0; i < 14; i++) deco += `<use href="#i-leaf" x="${(i * 53) % 350}" y="${215 + (i * 37) % 70}" width="16" height="16" transform="rotate(${i * 40} ${(i * 53) % 350 + 8} ${215 + (i * 37) % 70 + 8})" style="filter:hue-rotate(${-60 - i * 9}deg) saturate(1.4)"/>`;
+  if (bg === "snow") for (let i = 0; i < 40; i++) deco += `<circle class="flake" cx="${(i * 89) % 360}" cy="${(i * 47) % 500 - 290}" r="${1.5 + (i % 3)}" fill="#fff" opacity=".9"/>`;
+  if (bg === "starry") for (let i = 0; i < 40; i++) deco += `<circle cx="${(i * 97) % 360}" cy="${(i * 31) % 420 - 280}" r="${.8 + (i % 3) * .5}" fill="#fff8d6"/>`;
+  W.innerHTML = `
+  <defs>
+    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+    <linearGradient id="g-gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ground[0]}"/><stop offset="1" stop-color="${ground[1]}"/></linearGradient>
+    <radialGradient id="g-glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-halo"><stop offset="0" stop-color="#ff6fae" stop-opacity=".8"/><stop offset=".6" stop-color="#6f8cff" stop-opacity=".35"/><stop offset="1" stop-color="#6f8cff" stop-opacity="0"/></radialGradient>
+    <filter id="f-blush" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <rect y="-300" width="360" height="600" fill="url(#g-sky)"/>
+  ${bg === "starry" ? "" : `<circle cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
+  <path d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}
+  <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
+  <path d="M0 212 Q90 196 180 206 T360 204 V300 H0z" fill="url(#g-gr)"/>
+  ${deco}
+  <g id="night" opacity="0"><rect y="-300" width="360" height="600" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
+  <!-- the fly agaric station -->
+  <g id="shroom">
+    <circle id="glow" cx="72" cy="150" r="95" fill="url(#g-glow)" opacity="0"/>
+    <path d="M58 236 Q54 200 62 164 L84 164 Q90 200 88 236 Z" fill="#f6f1e4"/>
+    <path d="M52 236 Q60 226 74 228 Q90 226 96 236 Z" fill="#eae2cf"/>
+    <path d="M66 214 q8 -4 14 0" stroke="#d8cdb6" stroke-width="2" fill="none"/>
+    <ellipse cx="73" cy="172" rx="16" ry="5" fill="#f1ead8" stroke="#d8cdb6"/>
+    <path d="M12 160 Q16 98 73 94 Q132 98 136 160 Q73 172 12 160z" fill="#d23a2c"/>
+    <path d="M12 160 Q73 176 136 160 Q73 168 12 160z" fill="#f3e6cf"/>
+    ${spots(73, 128, [[-38, 14, 6], [-20, -14, 7], [4, -22, 6], [26, -10, 7], [44, 12, 5], [-4, 6, 8], [18, 20, 5], [-30, -2, 4]])}
+    <circle cx="88" cy="105" r="5" fill="#d23a2c"/><use href="#i-bug" x="94" y="97" width="13" height="13"/>
+    <g transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
+  </g>
+  <use href="#i-snail" x="300" y="228" width="30" height="30"/>
+  <use href="#i-acorn" x="128" y="250" width="16" height="16"/>
+  <!-- dock stone + halo -->
+  <ellipse id="halo" cx="222" cy="244" rx="110" ry="28" fill="url(#g-halo)" opacity="0"/>
+  <ellipse cx="222" cy="240" rx="84" ry="17" fill="#8e8f91"/><ellipse cx="222" cy="236" rx="72" ry="12" fill="#a7a8aa"/>
+  <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
+  <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
+  <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
+  bindHog(); setNight(S.asleep); setFace(); drawWear();
+}
+function hogSVG() {
+  return `
+  <ellipse cx="6" cy="2" rx="72" ry="8" fill="#000" opacity=".22"/>
+  <ellipse cx="-34" cy="-5" rx="11" ry="6" fill="#4a3220"/><ellipse cx="30" cy="-4" rx="11" ry="6" fill="#4a3220"/>
+  <ellipse id="body" cx="-8" cy="-50" rx="60" ry="46" fill="#5a3d24"/>
+  <path d="${quills(-8, -50, 60, 46, 22, 20, Math.PI * 1.08, Math.PI * .2)}" fill="#5a3d24" stroke="#3e2a18" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="${quills(-8, -50, 52, 39, 20, 15, Math.PI * 1.04, Math.PI * .24, .5)}" fill="#7b5536" stroke="#c9a676" stroke-width="1.1" stroke-linejoin="round"/>
+  <ellipse cx="2" cy="-18" rx="50" ry="18" fill="#e6c9a0"/>
+  <g id="neck"></g>
+  <path id="face" d="M14 -70 Q46 -82 62 -56 Q72 -50 86 -42 Q92 -37 86 -32 Q72 -24 54 -20 Q28 -14 14 -26 Q2 -46 14 -70z" fill="#e6c9a0"/>
+  <path d="M86 -42 Q92 -37 86 -32" fill="none" stroke="#d4b080" stroke-width="2"/>
+  <circle cx="26" cy="-70" r="10" fill="#e6c9a0"/><circle cx="26" cy="-70" r="5.5" fill="#f3a7a7"/>
+  <ellipse id="cheek" cx="52" cy="-33" rx="10" ry="6.5" fill="#ff9fb0" opacity=".45"/>
+  <ellipse id="blush" cx="52" cy="-33" rx="14" ry="10" fill="#ff5c8a" opacity="0" filter="url(#f-blush)"/>
+  <g id="eyes"></g>
+  <path id="mouth" d="M64 -28 Q69 -24 74 -28" stroke="#3a2a1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle id="nose" cx="87" cy="-38" r="7.5" fill="#1d1712"/><circle cx="85" cy="-41" r="2.2" fill="#fff" opacity=".7"/>
+  <circle id="nosehit" cx="85" cy="-38" r="20" fill="transparent"/>
+  <g id="face2"></g><g id="hat"></g>`;
+}
+const EYES = {
+  open: `<ellipse cx="48" cy="-50" rx="5.5" ry="6.8" fill="#1d1712"/><circle cx="50" cy="-53" r="2" fill="#fff"/>`,
+  happy: `<path d="M42 -50 Q48 -58 54 -50" stroke="#1d1712" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  closed: `<path d="M42 -50 Q48 -45 54 -50" stroke="#1d1712" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  sad: `<ellipse cx="48" cy="-49" rx="5" ry="6" fill="#1d1712"/><circle cx="50" cy="-52" r="1.8" fill="#fff"/><path d="M41 -60 L54 -57" stroke="#3a2a1a" stroke-width="2.4" stroke-linecap="round"/>`,
+  dizzy: `<path d="M48 -50 m-5 0 a5 5 0 1 1 5 5 a3 3 0 1 1 -3 -3" stroke="#1d1712" stroke-width="2.2" fill="none"/>`,
+  sleepy: `<path d="M42 -50 h12" stroke="#1d1712" stroke-width="3" stroke-linecap="round"/><path d="M43 -50 q5 4 10 0" fill="#1d1712"/>`,
+};
+const HATS = {
+  toadstool: `<g transform="translate(30 -84)"><path d="M-26 6 Q-24 -24 2 -26 Q28 -24 30 6 Q2 12 -26 6z" fill="#d23a2c"/><path d="M-26 6 Q2 14 30 6 Q2 9 -26 6z" fill="#f3e6cf"/>${spots(2, -10, [[-12, 2, 3.5], [0, -10, 4], [12, 0, 3.5], [3, 4, 2.5]])}</g>`,
+  beanie: `<g transform="translate(28 -82)"><path d="M-24 8 Q-24 -22 2 -22 Q28 -22 28 8z" fill="#3f6fb5"/><rect x="-26" y="2" width="56" height="10" rx="5" fill="#2e558f"/><circle cx="2" cy="-24" r="7" fill="#f1ecdd"/></g>`,
+  party: `<g transform="translate(26 -86) rotate(14)"><path d="M-14 10 L2 -34 L18 10z" fill="#f2b632"/><path d="M-9 -4 L13 -4 M-5 -16 L9 -16" stroke="#d23a2c" stroke-width="3"/><circle cx="2" cy="-36" r="5" fill="#e0475f"/></g>`,
+  flowers: `<g transform="translate(24 -80)">${[-22, -10, 2, 14, 26].map((x, i) => `<circle cx="${x}" cy="${Math.abs(x - 2) * .25 - 6}" r="6" fill="${["#f2b632", "#ff9fb0", "#fffaf0", "#ff9fb0", "#f2b632"][i]}"/><circle cx="${x}" cy="${Math.abs(x - 2) * .25 - 6}" r="2.2" fill="#d27a2c"/>`).join("")}</g>`,
+  crown: `<g transform="translate(26 -84)"><path d="M-18 6 L-20 -16 L-8 -6 L2 -22 L12 -6 L24 -16 L22 6z" fill="#f2c94c" stroke="#c99a2e" stroke-width="1.5"/><circle cx="2" cy="-4" r="3" fill="#e0475f"/></g>`,
+};
+const NECK = {
+  scarf: `<path d="M8 -36 Q34 -16 62 -22 L64 -12 Q34 -4 6 -26z" fill="#d23a2c"/><path d="M40 -14 l6 22 l-9 1 l-4 -21z" fill="#b8301f"/>`,
+  bowtie: `<g transform="translate(40 -16)"><path d="M0 0 L-12 -7 L-12 7z M0 0 L12 -7 L12 7z" fill="#3f6fb5"/><circle r="3" fill="#2e558f"/></g>`,
+  locket: `<path d="M14 -30 Q38 -10 60 -20" stroke="#c99a2e" stroke-width="1.8" fill="none"/><use href="#i-heart" x="32" y="-20" width="16" height="16"/>`,
+};
+const FACE2 = {glasses: `<circle cx="48" cy="-50" r="11" fill="#bfe3ff" fill-opacity=".25" stroke="#2b2418" stroke-width="2.4"/><path d="M37 -52 L22 -60" stroke="#2b2418" stroke-width="2.2"/>`};
+function drawWear() {
+  $("#hat").innerHTML = HATS[S.wear.hat] || ""; $("#neck").innerHTML = NECK[S.wear.neck] || ""; $("#face2").innerHTML = FACE2[S.wear.face] || "";
+}
+let faceUntil = 0, tempFace = "";
+function setFace(f, ms) {
+  if (f) { tempFace = f; faceUntil = Date.now() + (ms || 1200); }
+  let e = "open";
+  if (S.asleep) e = "closed";
+  else if (Date.now() < faceUntil) e = tempFace;
+  else if (S.energy < 18) e = "sleepy";
+  else if (mood() < 35) e = "sad";
+  const el = $("#eyes"); if (el && el.dataset.e !== e) { el.innerHTML = EYES[e]; el.dataset.e = e; }
+  const m = $("#mouth"); if (m) m.setAttribute("d", e === "sad" ? "M64 -25 Q69 -29 74 -25" : "M64 -28 Q69 -24 74 -28");
+}
+function setNight(on) {
+  $("#scene").classList.toggle("night", on);
+  const n = $("#night"); if (!n) return;
+  n.setAttribute("opacity", on ? 1 : 0); $("#glow").setAttribute("opacity", on ? 1 : 0); $("#halo").setAttribute("opacity", on ? 1 : 0); $("#zz").setAttribute("opacity", on ? 1 : 0);
+}
+
+/* ---------------- feedback ---------------- */
+const mood = () => (S.love + S.energy + S.tummy + S.fun) / 4;
+let bubbleT;
+function say(t) { const b = $("#bubble"), n = $("#nose"), sc = $("#scene").getBoundingClientRect(); if (n) { const r = n.getBoundingClientRect(); b.style.left = Math.min(sc.width - 130, r.left - sc.left) + "px"; b.style.top = Math.max(8, r.top - sc.top - 120) + "px"; } b.textContent = t; b.classList.add("on"); clearTimeout(bubbleT); bubbleT = setTimeout(() => b.classList.remove("on"), 1300); }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2600); }
+function floaty(icon, n = 3) {
+  const sc = $("#scene"), r = sc.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.classList.add("float");
+    s.innerHTML = `<use href="#${icon}"/>`; const hr = $("#hogin").getBoundingClientRect(); s.style.left = (hr.left - r.left + hr.width * (.2 + Math.random() * .6)) + "px"; s.style.top = (hr.top - r.top + hr.height * (.1 + Math.random() * .3)) + "px";
+    s.style.animationDelay = (i * .12) + "s"; sc.appendChild(s); setTimeout(() => s.remove(), 1600);
+  }
+}
+function anim(cls) { const h = $("#hogin"); h.classList.remove("shiver", "hop", "roll"); void h.getBoundingClientRect(); h.classList.add(cls); setTimeout(() => h.classList.remove(cls), 950); }
+function blush(ms = 1600) { const b = $("#blush"); b.setAttribute("opacity", ".95"); $("#cheek").setAttribute("opacity", "1"); clearTimeout(b._t); b._t = setTimeout(() => { b.setAttribute("opacity", "0"); $("#cheek").setAttribute("opacity", ".45"); }, ms); }
+function gain(xp, acorns = 0) {
+  S.xp += xp; if (acorns) S.acorns += acorns;
+  while (S.xp >= need(S.lvl)) { S.xp -= need(S.lvl); S.lvl++; levelUp(); }
+  render(); save();
+}
+function levelUp() {
+  SND.level(); S.acorns += 5 + S.lvl * 3;
+  const L = LETTERS.find(l => l.lvl === S.lvl);
+  toast(L ? `Level ${S.lvl}! ${S.name} the Messenger brought you a letter.` : `Level ${S.lvl}! +${5 + S.lvl * 3} acorns`);
+  if (L) $("#maildot").style.display = "block";
+}
+
+/* ---------------- hedgehog interactions ---------------- */
+let lastBoop = 0;
+function boop() {
+  if (S.asleep) { say("zzz…"); return; }
+  SND.boop(); anim("shiver"); blush(); setFace("happy", 1400); say("aboop!"); floaty("i-heart", 3);
+  S.boops++; S.love = clamp(S.love + 6); S.fun = clamp(S.fun + 1);
+  if (Date.now() - lastBoop > 900) gain(2); else render();
+  lastBoop = Date.now();
+}
+function bindHog() {
+  const hit = $("#nosehit"), body = $("#hogin");
+  hit.addEventListener("pointerdown", e => { e.stopPropagation(); boop(); });
+  let pts = [], down = false, moved = 0, lastRub = 0;
+  body.addEventListener("pointerdown", e => { down = true; pts = [[e.clientX, Date.now()]]; moved = 0; try { body.setPointerCapture(e.pointerId); } catch (x) {} });
+  body.addEventListener("pointermove", e => {
+    if (!down || S.asleep) return;
+    pts.push([e.clientX, Date.now()]); pts = pts.filter(p => Date.now() - p[1] < 900);
+    moved += Math.abs(e.movementX || 0);
+    let turns = 0; for (let i = 2; i < pts.length; i++) { const a = pts[i - 1][0] - pts[i - 2][0], b = pts[i][0] - pts[i - 1][0]; if (a * b < 0 && Math.abs(b) > 2) turns++; }
+    if (turns >= 5) { pts = []; shake(); return; }
+    if (moved > 60 && Date.now() - lastRub > 350) { lastRub = Date.now(); moved = 0; S.love = clamp(S.love + 2); floaty("i-heart", 1); say(["purr…", "so soft", "more!"][Math.floor(Math.random() * 3)]); render(); }
+  });
+  const up = () => {
+    if (down && pts.length <= 3 && !S.asleep) { SND.giggle(); anim("hop"); setFace("happy", 900); say(["hihi!", "that tickles", "hey!"][Math.floor(Math.random() * 3)]); S.fun = clamp(S.fun + 3); gain(1); }
+    down = false;
+  };
+  body.addEventListener("pointerup", up); body.addEventListener("pointercancel", () => down = false);
+}
+let lastShake = 0;
+function shake() {
+  if (Date.now() - lastShake < 1500) return; lastShake = Date.now();
+  SND.giggle(); anim("roll"); setFace("dizzy", 1800); say("wheee… dizzy!"); floaty("i-star", 4);
+  S.fun = clamp(S.fun + 8); S.energy = clamp(S.energy - 2); gain(2);
+}
+function sleep(on) {
+  S.asleep = on; setNight(on); setFace(); closeSheet(); save(); render();
+  if (on) { say("goodnight"); } else { SND.pop(); say(S.energy > 90 ? "fully charged!" : "yawn…"); }
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  const set = (id, v) => { const el = $("#n-" + id); el.style.width = v + "%"; el.classList.toggle("low", v < 25); };
+  set("love", S.love); set("energy", S.energy); set("tummy", S.tummy); set("fun", S.fun);
+  $("#lvl").textContent = S.lvl; $("#acorns").textContent = S.acorns; $("#petname").textContent = S.name;
+  $("#xpring").setAttribute("stroke-dashoffset", (119.4 * (1 - S.xp / need(S.lvl))).toFixed(1));
+  const m = mood();
+  $("#mood").textContent = S.asleep ? "sleeping on the mushroom" : S.energy < 18 ? "so sleepy" : S.tummy < 20 ? "hungry" : S.love < 25 ? "misses your boops" : S.fun < 20 ? "bored" : m > 75 ? "happy to see you" : "doing okay";
+  $("#charge").textContent = "charging " + Math.round(S.energy) + "%";
+  setFace();
+}
+
+/* ---------------- sheets ---------------- */
+const sheet = $("#sheet");
+function openSheet(html) { sheet.innerHTML = html; sheet.classList.add("on"); const x = sheet.querySelector(".x"); if (x) x.onclick = closeSheet; }
+function closeSheet() { sheet.classList.remove("on"); }
+const head = (t, p) => `<div class="sh-head"><h2>${t}</h2><button class="x" aria-label="Close">✕</button></div>${p ? `<p>${p}</p>` : ""}`;
+const ico = id => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
+
+function feedSheet() {
+  if (S.asleep) return toast(`${S.name} is asleep. Wake him first.`);
+  openSheet(head("Snack time", "Tap a snack. Hedgehogs love mealworms.") + `<div class="grid">${FOOD.map(f => `<button class="card" data-f="${f.id}">${ico(f.icon)}${f.name}<small>${f.cost ? f.cost + " acorns" : "decoration"}</small></button>`).join("")}</div>`);
+  sheet.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+    const f = FOOD.find(x => x.id === b.dataset.f);
+    if (f.id === "toad") { SND.no(); say(f.say); anim("shiver"); return; }
+    if (S.tummy > 96) { say("I'm full!"); return; }
+    if (S.acorns < f.cost) { SND.no(); toast("Not enough acorns. Play a game to find more."); return; }
+    S.acorns -= f.cost; S.tummy = clamp(S.tummy + f.tummy); S.love = clamp(S.love + f.love);
+    SND.eat(); anim("hop"); setFace("happy", 900); say(f.say); floaty(f.icon, 2); gain(3);
+  });
+}
+function playSheet() {
+  if (S.asleep) return toast(`${S.name} is asleep. Wake him first.`);
+  if (S.energy < 10) return toast(`${S.name} is too tired to play. Let him sleep on the mushroom.`);
+  const g = [["snake", "Hoglet snake", "i-worm"], ["catch", "Apple catch", "i-apple"], ["memory", "Mushroom memory", "i-toad"]];
+  const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
+  let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, "best " + (S.best[id] || 0))).join("")}</div>`;
+  for (const sec of SECTIONS) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
+  openSheet(html);
+  sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) return x.open(); closeSheet(); startGame(b.dataset.g); });
+}
+function wearSheet() {
+  const slotName = {hat: "Hats", neck: "Neck", face: "Face", bg: "Places"};
+  const iconFor = w => w.slot === "bg" ? `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="${{autumn: "#c9893a", snow: "#cfdbe6", starry: "#1c2a4a"}[w.id]}"/><path d="M0 17 Q12 13 24 17 V24 H0z" fill="${{autumn: "#6f5426", snow: "#fff", starry: "#3f5528"}[w.id]}"/></svg>` :
+    `<svg viewBox="${{hat: "-2 -130 66 66", neck: "0 -45 70 70", face: "12 -76 54 54"}[w.slot]}">${(HATS[w.id] || NECK[w.id] || FACE2[w.id])}</svg>`;
+  let html = head("Wardrobe", "Buy with acorns, tap again to take it off.");
+  for (const slot of ["hat", "neck", "face", "bg"]) {
+    html += `<h3 style="margin:14px 0 8px;font-weight:500">${slotName[slot]}</h3><div class="grid">`;
+    if (slot === "bg") html += `<button class="card ${!S.wear.bg ? "on" : ""}" data-w="" data-s="bg"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#cfe8d2"/><path d="M0 17 Q12 13 24 17 V24 H0z" fill="#5f7a2c"/></svg>Mushroom meadow<small>home</small></button>`;
+    for (const w of WEAR.filter(x => x.slot === slot)) {
+      const own = S.owned.includes(w.id), lock = S.lvl < w.lvl;
+      html += `<button class="card ${S.wear[slot] === w.id ? "on" : ""} ${lock ? "lock" : ""}" data-w="${w.id}" data-s="${slot}">${iconFor(w)}${w.name}<small>${own ? (S.wear[slot] === w.id ? "wearing" : "owned") : lock ? "level " + w.lvl : w.cost + " acorns"}</small></button>`;
+    }
+    html += `</div>`;
+  }
+  openSheet(html);
+  sheet.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+    const id = b.dataset.w, slot = b.dataset.s, w = WEAR.find(x => x.id === id);
+    if (w && !S.owned.includes(id)) {
+      if (S.lvl < w.lvl) { SND.no(); return toast(`Unlocks at level ${w.lvl}.`); }
+      if (S.acorns < w.cost) { SND.no(); return toast("Not enough acorns yet."); }
+      S.acorns -= w.cost; S.owned.push(id); SND.coin();
+    }
+    S.wear[slot] = S.wear[slot] === id && slot !== "bg" ? "" : id;
+    if (slot === "bg") drawWorld(); else { drawWear(); anim("hop"); setFace("happy", 800); }
+    save(); render(); wearSheet();
+  });
+}
+function lettersSheet() {
+  $("#maildot").style.display = "none";
+  const got = LETTERS.filter(l => l.lvl <= S.lvl), next = LETTERS.find(l => l.lvl > S.lvl);
+  let html = head("Letters", `${esc(S.name)} the Messenger delivers a letter at some levels.`);
+  html += got.length ? got.map((l, i) => `<button class="letter" data-l="${i}">${ico("i-letter")}<span><b>${esc(l.title)}</b><br><small>level ${l.lvl}${S.read.includes(l.lvl) ? "" : " · new"}</small></span></button>`).join("") : `<p>No letters yet. Keep booping.</p>`;
+  if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
+  html += `<div id="mailbox"></div>`;
+  openSheet(html);
+  sheet.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
+    const l = got[+b.dataset.l]; if (!S.read.includes(l.lvl)) { S.read.push(l.lvl); save(); }
+    openSheet(head(esc(l.title)) + `<div class="paper">${esc(l.body)}<div class="sig">${esc(SIGN)}</div></div><div class="row" style="margin-top:14px"><button id="back">All letters</button></div>`);
+    $("#back").onclick = lettersSheet; blush(); setFace("happy", 1500);
+  });
+  renderMailbox();
+}
+function setSheet() {
+  openSheet(head("Settings") + `<label for="s-name">Hedgehog's name</label><input id="s-name" type="text" maxlength="16" value="${esc(S.name)}">
+  <label for="s-me">Your name (for boop mail)</label><input id="s-me" type="text" maxlength="16" value="${esc(S.me)}">
+  <div class="row" style="margin-top:14px"><button id="s-snd">Sound: ${S.sound ? "on" : "off"}</button><button id="s-reset">Start over…</button></div>
+  <p style="margin-top:14px">Progress is saved on this phone. Boops so far: ${S.boops}.</p>
+  <h3>Move progress</h3><p>Playing on another copy of Spencer (for example the one that talks to the real hedgehog)? Copy this code there.</p>
+  <div class="row"><button id="s-copy">Show my code</button></div><input id="s-code" type="text" placeholder="paste a code here to load it" style="margin-top:10px">`);
+  $("#s-copy").onclick = () => { const i = $("#s-code"); i.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); i.select(); try { navigator.clipboard.writeText(i.value); toast("Code copied."); } catch (e) {} };
+  $("#s-code").onchange = e => { try { const v = e.target.value.trim(); if (!v || v === btoa(unescape(encodeURIComponent(JSON.stringify(S))))) return; const n = JSON.parse(decodeURIComponent(escape(atob(v)))); if (!n || typeof n.lvl !== "number") throw 0; S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); save(); drawWorld(); render(); closeSheet(); toast("Progress loaded."); } catch (x) { toast("That code didn't work."); } };
+  $("#s-name").onchange = e => { S.name = e.target.value.trim() || "Spencer"; save(); render(); };
+  $("#s-me").onchange = e => { S.me = e.target.value.trim(); save(); };
+  $("#s-snd").onclick = e => { S.sound = !S.sound; e.target.textContent = "Sound: " + (S.sound ? "on" : "off"); save(); };
+  $("#s-reset").onclick = e => {
+    if (e.target.dataset.sure) { S = JSON.parse(JSON.stringify(DEF)); save(); drawWorld(); render(); closeSheet(); toast("A fresh start."); }
+    else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to erase"; }
+  };
+}
+
+/* ---------------- boop mail between the two of you (shared, only when the page is shared and signed in) ---------------- */
+let DB = null, ME = null, MAIL = [];
+function ago(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
+function renderMailbox() {
+  const box = $("#mailbox"); if (!box) return;
+  if (!DB) { box.innerHTML = `<p style="margin-top:16px;font-size:14px">Boop mail lights up when this page is shared with both of you and you are signed in.</p>`; return; }
+  const others = MAIL.filter(m => m.id !== ME);
+  box.innerHTML = `<h3 style="margin:16px 0 8px;font-weight:500">Boop mail</h3>
+    <label for="m-note">A few words (optional)</label><input id="m-note" type="text" maxlength="60" placeholder="thinking of you">
+    <div class="row" style="margin-top:10px"><button id="m-send" style="background:var(--red);color:#fff">Send a boop</button></div>
+    <div id="m-list" style="margin-top:12px"></div>`;
+  const list = $("#m-list");
+  list.innerHTML = others.length ? others.map(m => `<div class="letter" style="background:var(--btn);border-radius:16px">${ico("i-heart")}<span><b>${esc(m.name || "Someone")}</b> booped ${esc(S.name)} · ${esc(ago(m.at || 0))}${m.note ? `<br><small>"${esc(m.note)}"</small>` : ""}<br><small>${+m.total || 0} boops in total</small></span></div>`).join("") : `<p>No boops from the other side yet.</p>`;
+  $("#m-send").onclick = async () => {
+    const note = $("#m-note").value.trim().slice(0, 60), mine = MAIL.find(m => m.id === ME) || {};
+    try {
+      await DB.collection("boops").doc(ME).set({name: S.me || "Me", at: Date.now(), note, total: (+mine.total || 0) + 1});
+      boop(); toast("Boop sent."); $("#m-note").value = "";
+    } catch (e) { toast("Could not send. Ask the owner to let you edit this page."); }
+  };
+}
+(async () => {
+  try {
+    for (let i = 0; i < 20 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 500));
+    if (!window.claude || !window.claude.use) return;
+    const db = await window.claude.use("db"), user = await window.claude.use("user");
+    if (!db || !user) return;
+    ME = await user.id(); DB = db;
+    let first = true;
+    DB.collection("boops").onSnapshot(snap => {
+      const docs = snap && snap.docs ? snap.docs : (Array.isArray(snap) ? snap : []);
+      MAIL = docs.map(d => Object.assign({id: d.id}, typeof d.data === "function" ? d.data() : (d.data || d)));
+      const newest = Math.max(0, ...MAIL.filter(m => m.id !== ME).map(m => +m.at || 0));
+      if (newest > (S.seen || 0)) {
+        if (!first || Date.now() - newest < 864e5) {
+          const m = MAIL.find(x => +x.at === newest);
+          toast(`${m && m.name ? m.name : "Someone"} sent ${S.name} a boop.`); S.love = clamp(S.love + 10); blush(2500); render();
+          $("#maildot").style.display = "block";
+        }
+        S.seen = newest; save();
+      }
+      first = false; renderMailbox();
+    }, () => {});
+  } catch (e) { DB = null; }
+})();
+
+/* ---------------- minigames ---------------- */
+const G = {on: false, id: "", score: 0, loop: 0, key: null};
+const gbody = $("#g-body"), pad = $("#pad");
+function startGame(id) {
+  G.on = true; G.id = id; G.score = 0; $("#game").classList.add("on"); $("#g-score").textContent = 0;
+  for (const f of window.SP.gameStartHooks) try { f(id); } catch (e) {}
+  const x = EXT[id];
+  $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", catch: "Apple catch", memory: "Mushroom memory"}[id];
+  pad.style.display = id === "snake" ? "grid" : "none";
+  gbody.innerHTML = x ? (x.html || `<canvas id="cv"></canvas>`) : id === "memory" ? `<div class="mem" id="mem"></div>` : `<canvas id="cv"></canvas>`;
+  intro();
+}
+function intro() {
+  const x = EXT[G.id];
+  const txt = x ? (typeof x.intro === "function" ? x.intro() : x.intro) : {snake: "Swipe or use the arrows. Eat mealworms; every one adds a hoglet to the train. Don't bump into the edge or your own train.",
+    catch: "Drag to move. Catch apples, berries and golden acorns. Three pinecones and it's over.", memory: "Turn over two cards at a time and find all 8 pairs in as few moves as you can."}[G.id];
+  const o = document.createElement("div"); o.className = "over";
+  o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p><button id="g-go">Start</button>`;
+  gbody.appendChild(o); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, catch: apples, memory: memory})[G.id](); };
+}
+function endGame() {
+  if (!G.on) return; cancelAnimationFrame(G.loop); clearTimeout(G.loop);
+  const sc = G.score, id = G.id, best = sc > (S.best[id] || 0);
+  if (best) S.best[id] = sc;
+  const x = EXT[id]; if (x && x.stop) x.stop();
+  const acorns = x ? x.reward(sc) : {snake: sc * 2, catch: sc, memory: sc}[id], xp = Math.max(3, Math.round(acorns * .8));
+  S.fun = clamp(S.fun + 18); S.energy = clamp(S.energy - 6); S.tummy = clamp(S.tummy - 2);
+  G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
+  const o = document.createElement("div"); o.className = "over";
+  o.innerHTML = `<h3>${best && sc ? "New best!" : "Well played"}</h3><p>Score ${sc} · +${acorns} acorns</p>${x && x.summary ? `<p>${x.summary(sc)}</p>` : ""}<div class="row" style="justify-content:center"><button id="g-again">Again</button><button id="g-done" style="background:#f1ecdd;color:#2b2418">Done</button></div>`;
+  gbody.appendChild(o);
+  $("#g-again").onclick = () => startGame(id); $("#g-done").onclick = closeGame;
+}
+function closeGame() { for (const f of window.SP.gameCloseHooks) try { f(G.id); } catch (e) {} const x = EXT[G.id]; if (x && x.stop) x.stop(); G.key = G.keyup = null; if (G.on) { G.on = false; cancelAnimationFrame(G.loop); clearTimeout(G.loop); } $("#game").classList.remove("on"); gbody.innerHTML = ""; render(); }
+$("#g-close").onclick = closeGame;
+function fitCanvas(cv) { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); return [c, r.width, r.height]; }
+function hogHead(c, x, y, r, dir) { // tiny hedgehog for the games, facing dir (angle)
+  c.save(); c.translate(x, y); c.rotate(dir);
+  c.fillStyle = "#5a3d24"; c.beginPath(); for (let i = 0; i <= 12; i++) { const a = Math.PI * .55 + i * Math.PI * .9 / 12, rr = i % 2 ? r * 1.25 : r; c.lineTo(Math.cos(a) * rr - r * .2, Math.sin(a) * rr); } c.fill();
+  c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(r * .25, 0, r * .85, r * .7, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.moveTo(r * .7, -r * .45); c.lineTo(r * 1.45, 0); c.lineTo(r * .7, r * .45); c.fill();
+  c.fillStyle = "#1d1712"; c.beginPath(); c.arc(r * 1.45, 0, r * .2, 0, 7); c.fill(); c.beginPath(); c.arc(r * .55, -r * .3, r * .14, 0, 7); c.arc(r * .55, r * .3, r * .14, 0, 7); c.fill();
+  c.restore();
+}
+function snake() {
+  const cv = $("#cv"); let [c, w, h] = fitCanvas(cv);
+  const cols = 12, rows = Math.max(12, Math.min(20, Math.round(cols * h / w))), cs = Math.min(w / cols, h / rows), ox = (w - cs * cols) / 2, oy = (h - cs * rows) / 2;
+  let sn = [[5, 6], [4, 6], [3, 6]], dir = [1, 0], next = [1, 0], food = place(), speed = 190;
+  function place() { let p; do { p = [Math.floor(Math.random() * cols), Math.floor(Math.random() * rows)]; } while (sn && sn.some(s => s[0] === p[0] && s[1] === p[1])); return p; }
+  const turn = d => { const v = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]}[d]; if (v && (v[0] !== -dir[0] || v[1] !== -dir[1])) next = v; };
+  G.key = e => { const k = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right"}[e.key]; if (k) { e.preventDefault(); turn(k); } };
+  pad.querySelectorAll("button").forEach(b => b.onpointerdown = e => { e.preventDefault(); turn(b.dataset.d); });
+  let sx = 0, sy = 0; cv.onpointerdown = e => { sx = e.clientX; sy = e.clientY; };
+  cv.onpointerup = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); };
+  function draw() {
+    for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) { c.fillStyle = (x + y) % 2 ? "#6f8b33" : "#668230"; c.fillRect(ox + x * cs, oy + y * cs, cs + .5, cs + .5); }
+    c.save(); c.translate(ox + (food[0] + .5) * cs, oy + (food[1] + .5) * cs); c.strokeStyle = "#e8c98a"; c.lineWidth = cs * .28; c.lineCap = "round";
+    c.beginPath(); c.moveTo(-cs * .3, cs * .1); c.quadraticCurveTo(0, -cs * .3, cs * .3, cs * .05); c.stroke(); c.restore();
+    for (let i = sn.length - 1; i > 0; i--) { const [x, y] = sn[i]; const r = cs * (.34 - Math.min(.1, i * .006)); c.fillStyle = i % 2 ? "#7b5536" : "#5a3d24"; c.beginPath(); c.arc(ox + (x + .5) * cs, oy + (y + .5) * cs, r, 0, 7); c.fill(); c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(ox + (x + .5) * cs + dir[0] * r * .3, oy + (y + .5) * cs + dir[1] * r * .3, r * .38, 0, 7); c.fill(); }
+    hogHead(c, ox + (sn[0][0] + .5) * cs, oy + (sn[0][1] + .5) * cs, cs * .36, Math.atan2(dir[1], dir[0]));
+  }
+  function step() {
+    if (!G.on) return;
+    dir = next; const hd = [sn[0][0] + dir[0], sn[0][1] + dir[1]];
+    if (hd[0] < 0 || hd[1] < 0 || hd[0] >= cols || hd[1] >= rows || sn.some(s => s[0] === hd[0] && s[1] === hd[1])) { SND.no(); return endGame(); }
+    sn.unshift(hd);
+    if (hd[0] === food[0] && hd[1] === food[1]) { G.score++; $("#g-score").textContent = G.score; SND.eat(); food = place(); speed = Math.max(85, speed - 6); } else sn.pop();
+    draw(); G.loop = setTimeout(step, speed);
+  }
+  draw(); G.loop = setTimeout(step, 400);
+}
+function apples() {
+  const cv = $("#cv"); let [c, w, h] = fitCanvas(cv);
+  let px = w / 2, tx = w / 2, items = [], lives = 3, t0 = performance.now(), last = t0, spawn = 0;
+  cv.onpointerdown = cv.onpointermove = e => { const r = cv.getBoundingClientRect(); tx = e.clientX - r.left; };
+  G.key = e => { if (e.key === "ArrowLeft") tx = Math.max(20, px - 50); if (e.key === "ArrowRight") tx = Math.min(w - 20, px + 50); };
+  const KINDS = [["apple", 1, .55], ["berry", 2, .2], ["gold", 4, .07], ["cone", -1, .18]];
+  function pick() { let r = Math.random(); for (const k of KINDS) { if ((r -= k[2]) < 0) return k; } return KINDS[0]; }
+  function drawItem(it) {
+    c.save(); c.translate(it.x, it.y); c.rotate(it.r);
+    if (it.k[0] === "apple") { c.fillStyle = "#d23a2c"; c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill(); c.fillStyle = "#5f7a2c"; c.fillRect(-1, -19, 3, 7); }
+    else if (it.k[0] === "berry") { c.fillStyle = "#3d4f9e"; c.beginPath(); c.arc(-5, 2, 8, 0, 7); c.arc(6, 0, 7, 0, 7); c.fill(); }
+    else if (it.k[0] === "gold") { c.fillStyle = "#f2c94c"; c.beginPath(); c.ellipse(0, 3, 9, 11, 0, 0, 7); c.fill(); c.fillStyle = "#c99a2e"; c.beginPath(); c.ellipse(0, -6, 12, 6, 0, 0, 7); c.fill(); }
+    else { c.fillStyle = "#7b5536"; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(0, -10 + i * 5, 11 - i * 1.6, 4, 0, 0, 7); c.fill(); } }
+    c.restore();
+  }
+  function frame(now) {
+    if (!G.on) return;
+    const dt = Math.min(.05, (now - last) / 1000); last = now; const el = (now - t0) / 1000;
+    spawn -= dt; if (spawn <= 0) { spawn = Math.max(.32, .95 - el * .012); items.push({x: 20 + Math.random() * (w - 40), y: -20, v: 110 + Math.random() * 60 + el * 3, r: 0, k: pick()}); }
+    px += (tx - px) * Math.min(1, dt * 12);
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#cfe8d2"); g.addColorStop(1, "#eef2d6"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#4f6b27"; c.beginPath(); c.ellipse(w / 2, -40, w * .7, 90, 0, 0, 7); c.fill();
+    c.fillStyle = "#6f8b33"; c.fillRect(0, h - 40, w, 40);
+    for (const it of items) { it.y += it.v * dt; it.r += dt * 2; drawItem(it); }
+    const by = h - 52;
+    items = items.filter(it => {
+      if (it.y > by - 18 && it.y < by + 14 && Math.abs(it.x - px) < 36) {
+        if (it.k[1] < 0) { lives--; SND.no(); } else { G.score += it.k[1]; SND.pop(); }
+        $("#g-score").textContent = G.score + " · " + "♥".repeat(Math.max(0, lives)); return false;
+      }
+      return it.y < h + 30;
+    });
+    hogHead(c, px, by, 26, -Math.PI / 2);
+    if (lives <= 0) return endGame();
+    G.loop = requestAnimationFrame(frame);
+  }
+  $("#g-score").textContent = "0 · ♥♥♥"; G.loop = requestAnimationFrame(frame);
+}
+function memory() {
+  const icons = ["i-hog", "i-toad", "i-bug", "i-snail", "i-acorn", "i-leaf", "i-heart", "i-moon"];
+  const deck = icons.concat(icons).map((id, i) => ({id, k: i})).sort(() => Math.random() - .5);
+  const el = $("#mem"); el.innerHTML = deck.map((d, i) => `<button class="tile" data-i="${i}" aria-label="card">${ico(d.id)}</button>`).join("");
+  let open = [], moves = 0, found = 0, busy = false;
+  el.querySelectorAll(".tile").forEach(b => b.onclick = () => {
+    if (busy || b.classList.contains("up") || !G.on) return;
+    b.classList.add("up"); open.push(b); SND.pop();
+    if (open.length === 2) {
+      moves++; $("#g-score").textContent = moves + (moves === 1 ? " move" : " moves"); const [a, c] = open;
+      if (deck[a.dataset.i].id === deck[c.dataset.i].id) { a.classList.add("done"); c.classList.add("done"); open = []; found++; SND.coin(); if (found === 8) { G.score = Math.max(5, 40 - moves); setTimeout(endGame, 500); } }
+      else { busy = true; setTimeout(() => { a.classList.remove("up"); c.classList.remove("up"); open = []; busy = false; }, 750); }
+    }
+  });
+  $("#g-score").textContent = "0 moves";
+}
+document.addEventListener("keydown", e => { if (G.on && G.key) G.key(e); });
+document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
+
+/* ---------------- add-on games (motion games, school) register here ---------------- */
+const EXT = {}, SECTIONS = [];
+window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, gameStartHooks: [], gameCloseHooks: [], drawWorld,  usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+
+/* ---------------- dock + loop ---------------- */
+$("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
+$("#b-sleep").onclick = () => sleep(!S.asleep); $("#b-wake").onclick = () => sleep(false);
+$("#scene").addEventListener("pointerdown", e => { if (sheet.classList.contains("on") && !e.target.closest(".sheet")) closeSheet(); });
+drawWorld(); render();
+function birthdayCheck() {
+  const p = window.SPENCER_PACK; if (!p || !p.birthday || !HER) return;   // only on the birthday girl's phone (pack "her")
+  if (window.NET && NET.me && NET.me !== "kalina") return;
+  const d = new Date(), bk = "bday" + d.getFullYear(), md = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  if (md === p.birthday && !S[bk]) {
+    S[bk] = 1; if (!S.owned.includes("party")) S.owned.push("party"); S.wear.hat = "party"; S.acorns += 100; S.love = 100; save(); drawWear();
+    setTimeout(() => { toast(`Happy birthday, ${HER}! ${S.name} brought a party hat and 100 acorns.`); SND.level(); blush(3000); floaty("i-heart", 8); }, 1200);
+  }
+}
+birthdayCheck();
+{ // daily gift
+  const today = new Date().toDateString();
+  if (S.day !== today) { const first = !S.day; S.day = today; S.acorns += first ? 0 : 10; save(); setTimeout(() => toast(first ? `Meet ${S.name}! Tap his nose to say hello.` : `${S.name} found 10 acorns for you today.`), 600); }
+}
+function mailDot() { $("#maildot").style.display = LETTERS.some(l => l.lvl <= S.lvl && !S.read.includes(l.lvl)) ? "block" : "none"; }
+mailDot();
+setInterval(() => {
+  const s = 1 / 3600;
+  if (S.asleep) { S.energy = clamp(S.energy + 40 * s * 60); S.tummy = clamp(S.tummy - 3 * s); }
+  else { S.energy = clamp(S.energy - 4 * s); S.tummy = clamp(S.tummy - 6 * s); S.fun = clamp(S.fun - 5 * s); S.love = clamp(S.love - 4 * s); }
+  if (S.asleep && S.energy >= 100 && !S._full) { S._full = 1; say("fully charged!"); }
+  if (!S.asleep) S._full = 0;
+  if (!G.on) render();
+}, 1000);
+setInterval(save, 5000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+{ // blink
+  const blink = () => { const e = $("#eyes"); if (e && e.dataset.e === "open" && !S.asleep) { e.style.transform = "scaleY(.1)"; e.style.transformBox = "fill-box"; e.style.transformOrigin = "center"; setTimeout(() => e.style.transform = "", 140); } setTimeout(blink, 2500 + Math.random() * 3000); };
+  setTimeout(blink, 2000);
+}
+}
+</script>
+</body>
+</html>

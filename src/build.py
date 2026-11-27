@@ -1,0 +1,26 @@
+"""Build the Spencer app from src/.
+
+  python src/build.py                       public build  -> index.html (no personal content; pack comes from the relay)
+  python src/build.py --private PACK OUT    private build -> OUT with the pack (letters, names, dates) inlined
+                                            (used for the private Claude artifact; never commit OUT to the public repo)
+"""
+import json, pathlib, sys
+d = pathlib.Path(__file__).parent
+ORDER = ["net.js", "arcade.js", "school.js", "empire.js", "together.js", "live.js", "pwa.js"]
+HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8342a">'
+        '<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'
+        '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">')
+core = (d / "core.html").read_text(encoding="utf-8")
+js = "".join(f"<script>\n{(d / n).read_text(encoding='utf-8')}</script>\n" for n in ORDER if (d / n).exists())
+assert core.count("</body>") == 1 and core.count("</head>") == 1 and core.count("/*@PACK*/null/*@END*/") == 1
+html = core.replace("</head>", HEAD + "</head>").replace("</body>", js + "</body>")
+if len(sys.argv) >= 4 and sys.argv[1] == "--private":
+    pack = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+    html = html.replace("/*@PACK*/null/*@END*/", json.dumps(pack, ensure_ascii=False).replace("</", "<\\/"))
+    out = pathlib.Path(sys.argv[3])
+else:
+    for bad in ("Kalina", "Smolyan", "09/08/2026", "2026-08-09"):      # the public build must stay personal-free
+        assert bad not in html, f"personal content in the public build: {bad}"
+    out = d.parent / "index.html"
+out.write_text(html, encoding="utf-8")
+print("built", out, len(html), "bytes")

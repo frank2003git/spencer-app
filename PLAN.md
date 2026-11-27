@@ -1,0 +1,35 @@
+# Spencer app – plan and status (Nov 2026)
+
+Public, personal-free web app for the two aboop hedgehogs. Built with Claude (AI) for Frank's birthday gift to his girlfriend.
+Deadline for her phone: 18 Dec 2026.
+
+## Files
+| File | What |
+|---|---|
+| `src/core.html` | the pet (Spencer), sheets, mini games, letters UI. Personal content comes from the **pack** |
+| `src/net.js` | ONE relay connection (MQTT over WSS): identity, topics, presence, cloud save sync, pack, hedgehog events |
+| `src/arcade.js` | 3D Spencer + motion games (Ride to Sofia, Pirate blade, Hoglet roll, Mirror me); uses `NET` |
+| `src/school.js` | Dutch / Bulgarian lessons |
+| `src/empire.js` | Acorn Empire tycoon (own currency: nuts) |
+| `src/together.js` | partner menu: compare, presence, heartbeat buzz |
+| `src/live.js` | Ride to Sofia live: broadcast, watch, gusts (3 per ride, +3 apples per gust survived) |
+| `src/pwa.js` | install, service worker registration, setup link (#s=…), notifications client |
+| `sw.js`, `manifest.webmanifest`, `icons/` | installable app, offline cache, push handler |
+| `worker/push-worker.js` | Cloudflare Worker: Web Push (VAPID + aes128gcm), subscriptions in KV |
+| `fw/` | hedgehog firmware files, built without secrets |
+
+## Relay topics (aboop/PAIR/…)
+- `app/pack` (retained, written by `hog_admin.py pack`): letters, names, birthday. Never in this repo.
+- `app/<me>/save` (retained): `{v, t, S}` cloud save. `<me>` = kalina | frank (from the login web-kalina / web-frank).
+- `app/<me>/presence` (retained, LWT): `{on, t, g}`.
+- `app/<me>/live` (not retained, ~5/s while riding), `app/<me>/playing` (retained `{g, t}`), `app/<me>/gust` (watcher → rider).
+- `<hog>/cmd` public commands: `game`, `vib <tap|shiver|buzz|heart>`, `alert <what>`. `<hog>/event|status` read only.
+
+## Status
+- [x] skeleton, personal content moved to the pack (HedgeHub/09_App/private/pack.json), public build guard
+- [x] net.js + cloud save (fresh phone always takes the cloud save; then newest wins; max 1 save/min + on background)
+- [x] empire · [x] together (compare, presence, heartbeat) · [x] live ride (broadcast, watch, gusts, hedgehog alert/shiver)
+- [x] PWA (manifest, sw, icons) · [x] push worker (crypto tested in Node: decrypts, VAPID verifies)
+- [x] local end-to-end test with two browsers + a local MQTT broker (amqtt): sync, partner, heartbeat, ride, gust, restore
+- [ ] GitHub Pages live · [ ] hog_admin: pack / applink (QR) / pushkeys · [ ] Cloudflare worker deployed (owner) · [ ] her phone
+- later: widgets (needs a native wrapper), more notifications (daily Spencer, letters), Empire achievements
