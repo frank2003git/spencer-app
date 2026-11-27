@@ -332,16 +332,17 @@ function hat(c, x, y, s, id) {
 }
 function drawRider(c, x, y, s, lean, ph, look, jy) {
   c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = "#0003"; c.beginPath(); c.ellipse(0, 0, 70 - Math.min(30, jy * 6), 12, 0, 0, TAU); c.fill();
-  c.translate(0, -jy * 24 + Math.abs(Math.sin(ph)) * -5); c.rotate(lean * 0.45);
-  const lA = Math.max(0, Math.sin(ph)) * 22, lB = Math.max(0, -Math.sin(ph)) * 22;
+  c.fillStyle = "#0003"; c.beginPath(); c.ellipse(0, 0, Math.max(26, 70 - jy * 24), Math.max(5, 12 - jy * 4), 0, 0, TAU); c.fill();
+  const air = jy > 0.05, bob = air ? 0 : Math.abs(Math.sin(ph)) * -6;
+  c.translate(0, -jy * 62 + bob); c.rotate(lean * 0.45 + (air ? 0 : Math.sin(ph) * 0.025));
+  legs(c, ph, jy, true);                                                                            // front legs, far away under the belly
   c.fillStyle = "#7a4e2c"; c.beginPath(); c.ellipse(0, -150, 22, 30, 0, 0, TAU); c.fill();       // neck
   c.beginPath(); c.ellipse(0, -186, 17, 19, 0, 0, TAU); c.fill();                                  // head (from behind)
   c.beginPath(); c.moveTo(-14, -196); c.lineTo(-9, -216); c.lineTo(-3, -199); c.moveTo(14, -196); c.lineTo(9, -216); c.lineTo(3, -199); c.fill();
   c.strokeStyle = "#3e2a18"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -200); c.lineTo(0, -128); c.stroke();   // mane
-  c.fillStyle = "#5e3b20"; c.fillRect(-42, -66 + lA, 18, 62 - lA); c.fillRect(24, -66 + lB, 18, 62 - lB);   // hind legs
-  c.fillStyle = "#2b2418"; c.fillRect(-43, -6 - lA * 0.2, 20, 9); c.fillRect(23, -6 - lB * 0.2, 20, 9);
+  legs(c, ph, jy, false);                                                                           // hind legs
   c.fillStyle = "#8a5a33"; c.beginPath(); c.ellipse(0, -92, 64, 46, 0, 0, TAU); c.fill();         // rump
+  c.fillStyle = "#7a4e2c"; c.beginPath(); c.ellipse(-36, -78, 24, 34, 0.18, 0, TAU); c.ellipse(36, -78, 24, 34, -0.18, 0, TAU); c.fill();   // haunches
   c.fillStyle = "#9c6a3e"; c.beginPath(); c.ellipse(-18, -108, 22, 12, -0.3, 0, TAU); c.fill();
   c.strokeStyle = "#3e2a18"; c.lineWidth = 13; c.beginPath(); c.moveTo(0, -104); c.quadraticCurveTo(Math.sin(ph * 0.5) * 26, -66, Math.sin(ph * 0.5 + 1) * 16, -30); c.stroke();   // tail
   c.fillStyle = "#d23a2c"; c.beginPath(); c.ellipse(0, -124, 48, 19, 0, 0, TAU); c.fill();         // fly-agaric saddle blanket
@@ -362,9 +363,37 @@ function drawRider(c, x, y, s, lean, ph, look, jy) {
   c.restore();
   c.restore();
 }
+/* one jointed horse leg seen from behind: thigh → hock → cannon → fetlock → hoof. t = 0..1 lift (0 = planted) */
+function leg(c, x, side, top, len, w, lift, tuck, col, hoof) {
+  const hockY = top + len * (0.48 - lift * 0.16), footY = top + len * (1 - lift * 0.55 - tuck * 0.25);
+  const hockX = x + side * (3 + lift * 4), footX = x + side * (1 - lift * 3);
+  c.fillStyle = col; c.beginPath();
+  c.moveTo(x - w * 0.62, top); c.quadraticCurveTo(x - w * 0.75, (top + hockY) / 2, hockX - w * 0.42, hockY);   // thigh/gaskin, outer edge
+  c.quadraticCurveTo(footX - w * 0.30, (hockY + footY) / 2, footX - w * 0.28, footY - 4);                      // cannon
+  c.lineTo(footX + w * 0.28, footY - 4);
+  c.quadraticCurveTo(footX + w * 0.30, (hockY + footY) / 2, hockX + w * 0.40, hockY);
+  c.quadraticCurveTo(x + w * 0.75, (top + hockY) / 2, x + w * 0.62, top); c.closePath(); c.fill();
+  c.fillStyle = "#00000022"; c.beginPath(); c.ellipse(hockX, hockY, w * 0.42, w * 0.32, 0, 0, TAU); c.fill();        // hock joint
+  c.fillStyle = hoof; c.beginPath();
+  if (lift > 0.35) c.ellipse(footX, footY, w * 0.34, w * 0.24 + lift * 2, 0, 0, TAU);                          // tucked: sole shows
+  else { c.moveTo(footX - w * 0.36, footY + 3); c.lineTo(footX - w * 0.30, footY - 6); c.lineTo(footX + w * 0.30, footY - 6); c.lineTo(footX + w * 0.36, footY + 3); c.closePath(); }
+  c.fill();
+  c.fillStyle = "#f6f1e455"; c.beginPath(); c.ellipse(footX, footY - 8, w * 0.3, 3, 0, 0, TAU); c.fill();           // a little white sock line
+}
+function legs(c, ph, jy, front) {
+  const air = jy > 0.05;
+  // rotary gallop: the two legs of a pair land a beat apart; lift follows a smooth bump, not a sine square
+  const cyc = a => { const u = ((a / TAU) % 1 + 1) % 1; return u < 0.45 ? Math.pow(Math.sin(u / 0.45 * Math.PI), 1.3) : 0; };
+  const offs = front ? [0.5, 0.75] : [0, 0.22];
+  for (const [i, side] of [[0, -1], [1, 1]]) {
+    const lift = air ? 0.85 : cyc(ph + offs[i] * TAU), tuck = air ? 0.6 : lift * 0.5;
+    if (front) leg(c, side * 15, side, -66, 56, 13, lift, tuck, "#5a381e", "#1f1913");
+    else leg(c, side * 34, side, -74, 74, 22, lift, tuck, "#6a4325", "#2b2418");
+  }
+}
 function sprite(c, k, x, y, s, t) {
   c.save(); c.translate(x, y); c.scale(s, s);
-  if (k === "fence") { c.fillStyle = "#8a5a33"; for (const px of [-1.05, -0.35, 0.35, 1.05]) c.fillRect(px - 0.05, -0.5, 0.1, 0.5); c.fillStyle = "#b07a45"; c.fillRect(-1.15, -0.44, 2.3, 0.09); c.fillRect(-1.15, -0.24, 2.3, 0.09); }
+  if (k === "fence") { c.fillStyle = "#7a4e2c"; for (const px of [-1.05, -0.35, 0.35, 1.05]) c.fillRect(px - 0.05, -0.42, 0.1, 0.42); c.fillStyle = "#b07a45"; c.fillRect(-1.15, -0.37, 2.3, 0.08); c.fillRect(-1.15, -0.2, 2.3, 0.08); c.fillStyle = "#00000022"; c.fillRect(-1.15, -0.02, 2.3, 0.04); }
   else if (k === "hay") { c.fillStyle = "#e2b84f"; c.beginPath(); c.roundRect ? c.roundRect(-0.3, -0.38, 0.6, 0.38, 0.08) : c.rect(-0.3, -0.38, 0.6, 0.38); c.fill(); c.strokeStyle = "#b8902f"; c.lineWidth = 0.03; for (const yy of [-0.28, -0.16, -0.06]) { c.beginPath(); c.moveTo(-0.28, yy); c.lineTo(0.28, yy); c.stroke(); } }
   else if (k === "apple") { c.fillStyle = "#d23a2c"; c.beginPath(); c.arc(0, -0.22 + Math.sin(t * 5) * 0.03, 0.09, 0, TAU); c.fill(); c.fillStyle = "#5f7a2c"; c.fillRect(-0.01, -0.34, 0.02, 0.05); }
   else if (k === "shoe") { c.strokeStyle = "#f2c94c"; c.lineWidth = 0.05; c.beginPath(); c.arc(0, -0.26 + Math.sin(t * 4) * 0.03, 0.09, 0.15 * Math.PI, 0.85 * Math.PI, true); c.stroke(); }
@@ -389,7 +418,10 @@ function rider() {
   let z = 0, px = 0, spd = 18, vj = 0, jy = 0, lives = 3, apples = 0, inv = 0, t = 0, km = 0, bend = 0, nextO = 70, nextS = 0, last = performance.now(), flash = 0;
   const objs = [];
   const curve = q => Math.sin(q / 260) * 1.0 + Math.sin(q / 97 + 2) * 0.45;
-  MO.h.lift = MO.h.nose = () => { if (jy === 0 && SP.G.on) { vj = 8.5; SP.tone(320, 640, .14, "triangle", .12); } };
+  MO.h.lift = MO.h.nose = () => { if (jy === 0 && SP.G.on) { vj = 9.2; SP.tone(320, 640, .14, "triangle", .12); } };
+  const bits = [];                                                                                   // splinters, straw, dust
+  RIDE.dbg = {objs, get z() { return z; }, jump: () => MO.h.lift(), get jy() { return jy; }, get lives() { return lives; }};
+  const burst = (x, y, col, n, up = 1) => { for (let i = 0; i < n; i++) bits.push({x, y, vx: (Math.random() - 0.5) * 260, vy: -(80 + Math.random() * 220) * up, life: 0.7 + Math.random() * 0.4, col, r: 2 + Math.random() * 3}); };
   const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) setTimeout(() => SP.endGame(), 250); };
   RIDE.on = true; RIDE.gusts = 0; RIDE.survived = 0; RIDE.wind = null; RIDE.onStart.forEach(f => { try { f(); } catch (e) {} });
   function spawn() {
@@ -415,7 +447,7 @@ function rider() {
     }
     px = clamp(px, -1.7, 1.7);
     bend += curve(z) * spd * dt * 0.004;
-    if (jy > 0 || vj > 0) { jy += vj * dt; vj -= 24 * dt; if (jy <= 0) { jy = 0; vj = 0; } }
+    if (jy > 0 || vj > 0) { jy += vj * dt; vj -= 22 * dt; if (jy <= 0) { jy = 0; vj = 0; burst(w / 2, h - 16 * sc, "#c6a36a", 10, 0.4); } }
     inv = Math.max(0, inv - dt); flash = Math.max(0, flash - dt);
     if (z > nextO) { spawn(); nextO = z + Math.max(26, 60 - t * 0.5) + Math.random() * 30; }
     while (z + 300 > nextS) { const side = Math.random() < 0.5 ? -1 : 1; objs.push({z: nextS, k: ["tree", "tree", "bush", "shroom"][Math.floor(Math.random() * 4)], x: side * (1.5 + Math.random() * 2.2), sc: 1}); nextS += 14; }
@@ -444,23 +476,29 @@ function rider() {
     const XatD = d => { let lo = 0, hi = rows.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m][0] < d) lo = m + 1; else hi = m; } return rows[lo] ? rows[lo][1] : 0; };
     // things on and along the road, far to near
     objs.sort((a, b) => b.z - a.z);
-    for (const o of objs) {
-      const d = (o.z - z) / 6; if (d < 1.15 || d > 52) continue;
-      const p = 1 / d, sx = w / 2 + (XatD(d) + o.x - px) * RW * p, sy = HZ + (h - HZ) * p;
-      if (sx < -RW || sx > w + RW) continue;
+    const HORSE_D = 1.06;                                     // the depth where the horse's hooves are
+    const drawObj = o => {
+      const d = (o.z - z) / 6, p = 1 / d, sx = w / 2 + (XatD(Math.max(1, d)) + o.x - px) * RW * p, sy = HZ + (h - HZ) * p;
+      if (sx < -RW * 1.5 || sx > w + RW * 1.5) return;
       sprite(c, o.k, sx, sy, RW * p, t);
-    }
-    // collisions where the horse is
-    for (const o of objs) if (!o.sc && !o.done && o.z - z <= 8) {
-      o.done = true; const near = Math.abs(o.x - px) < 0.42, air = jy > 0.75;
-      if (o.k === "fence" && !air) hurt();
-      else if (o.k === "hay" && near && !air) hurt();
+    };
+    for (const o of objs) { const d = (o.z - z) / 6; if (d >= HORSE_D && d <= 52 && !o.gone) drawObj(o); }
+    // collisions where the horse is (its hooves are at HORSE_D)
+    for (const o of objs) if (!o.sc && !o.done && (o.z - z) / 6 <= HORSE_D) {
+      o.done = true; const near = Math.abs(o.x - px) < 0.42, air = jy > 1.05;
+      if (o.k === "fence" && !air) { hurt(); o.gone = true; burst(w / 2, h - 60 * sc, "#b07a45", 18); }
+      else if (o.k === "hay" && near && !air) { hurt(); o.gone = true; burst(w / 2, h - 50 * sc, "#e2b84f", 22); }
+      else if ((o.k === "fence" || (o.k === "hay" && near)) && air) { o.cleared = true; SP.tone(600, 900, .08, "triangle", .05); }
       else if (o.k === "apple" && near) { apples++; o.gone = true; SP.tone(880, 1320, .08, "square", .06); }
       else if (o.k === "shoe" && near) { apples += 5; o.gone = true; SP.SND.coin(); }
       else if (o.k === "mud" && near && !air) { spd *= 0.55; SP.tone(200, 90, .2, "sawtooth", .05); }
     }
     for (let i = objs.length - 1; i >= 0; i--) if (objs[i].z - z < 3 || objs[i].gone) objs.splice(i, 1);
     if (!(inv > 0 && Math.floor(t * 12) % 2)) drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(MO.roll, -0.8, 0.8), t * spd * 0.42, clamp(MO.pitch, -0.6, 0.8), jy);
+    for (const o of objs) { const d = (o.z - z) / 6; if (d < HORSE_D && d > 0.7 && !o.gone && !o.sc) drawObj(o); }   // what the horse just passed, now in front of the camera
+    for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.life <= 0) { bits.splice(i, 1); continue; }
+      b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.min(1, b.life * 2); c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r, b.r * 0.6); }
+    c.globalAlpha = 1;
     if (flash) { c.fillStyle = `rgba(210,58,44,${flash})`; c.fillRect(0, 0, w, h); }
     if (RIDE.wind) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = HZ + ((i * 53 + t * 90) % (h - HZ)), xx = ((i * 97 + t * 420 * RIDE.wind.dir) % (w + 80) + w + 80) % (w + 80) - 40; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 38 * RIDE.wind.dir, yy - 2); c.stroke(); } }
     RIDE.s = {km: SP.S.rideKm || 0, z, px, spd, lives, apples, jy, roll: MO.roll, pitch: MO.pitch, t, wind: RIDE.wind ? RIDE.wind.dir : 0, gusts: RIDE.gusts, survived: RIDE.survived};

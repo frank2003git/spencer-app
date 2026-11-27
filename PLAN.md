@@ -13,6 +13,8 @@ Deadline for her phone: 18 Dec 2026.
 | `src/empire.js` | Acorn Empire tycoon (own currency: nuts) |
 | `src/together.js` | partner menu: compare, presence, heartbeat buzz |
 | `src/live.js` | Ride to Sofia live: broadcast, watch, gusts (3 per ride, +3 apples per gust survived) |
+| `src/mail.js` | hand-written letters between the two (retained app/<me>/mail) |
+| `src/world.js` | day/night by local time; Spencer sleeps while the real hedgehog charges or sleeps |
 | `src/pwa.js` | install, service worker registration, setup link (#s=…), notifications client |
 | `sw.js`, `manifest.webmanifest`, `icons/` | installable app, offline cache, push handler |
 | `worker/push-worker.js` | Cloudflare Worker: Web Push (VAPID + aes128gcm), subscriptions in KV |
@@ -32,4 +34,7 @@ Deadline for her phone: 18 Dec 2026.
 - [x] PWA (manifest, sw, icons) · [x] push worker (crypto tested in Node: decrypts, VAPID verifies)
 - [x] local end-to-end test with two browsers + a local MQTT broker (amqtt): sync, partner, heartbeat, ride, gust, restore
 - [ ] GitHub Pages live · [ ] hog_admin: pack / applink (QR) / pushkeys · [ ] Cloudflare worker deployed (owner) · [ ] her phone
+- [x] (owner, 27 Nov) hand-written letters (mail.js, app/<me>/mail) · app Spencer sleeps while the real one charges or
+  sleeps, no waking then (world.js) · day/night by local time (world.js) · Ride to Sofia: collisions at the hooves' depth,
+  higher/longer jump, objects passed drawn in front, splinters, jointed legs + rotary gallop · icon = the in-app Spencer
 - later: widgets (needs a native wrapper), more notifications (daily Spencer, letters), Empire achievements

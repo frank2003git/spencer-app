@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .bubble.on{opacity:1;transform:translate(-30%,0) scale(1)}
 .float{position:absolute;pointer-events:none;animation:up 1.3s ease-out forwards;width:26px;height:26px}
 @keyframes up{to{transform:translateY(-120px) scale(1.4);opacity:0}}
+@keyframes twinkle{50%{opacity:.35}}.twinkle{animation:twinkle 3s ease-in-out infinite}
 .sleepbtn{position:absolute;right:12px;bottom:12px;background:#fffdf6;color:#2b2418;display:none}
 .scene.night .sleepbtn{display:block}
 .charge{position:absolute;left:12px;bottom:12px;background:#0008;color:#ffe9b8;border-radius:12px;padding:6px 10px;font-size:14px;display:none}
@@ -252,16 +253,19 @@ function drawWorld() {
   <defs>
     <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
     <linearGradient id="g-gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ground[0]}"/><stop offset="1" stop-color="${ground[1]}"/></linearGradient>
+    <linearGradient id="g-tod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1230"/><stop offset=".6" stop-color="#1c2650"/><stop offset="1" stop-color="#2a3560"/></linearGradient>
+    <linearGradient id="g-todw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6fd0" stop-opacity=".55"/><stop offset=".45" stop-color="#ff8e6e"/><stop offset=".75" stop-color="#ffc07a"/><stop offset="1" stop-color="#ffd9a0" stop-opacity=".4"/></linearGradient>
     <radialGradient id="g-glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
     <radialGradient id="g-halo"><stop offset="0" stop-color="#ff6fae" stop-opacity=".8"/><stop offset=".6" stop-color="#6f8cff" stop-opacity=".35"/><stop offset="1" stop-color="#6f8cff" stop-opacity="0"/></radialGradient>
     <filter id="f-blush" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
   </defs>
   <rect y="-300" width="360" height="600" fill="url(#g-sky)"/>
-  ${bg === "starry" ? "" : `<circle cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
+  ${bg === "starry" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
   <path d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}
   <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
   <path d="M0 212 Q90 196 180 206 T360 204 V300 H0z" fill="url(#g-gr)"/>
   ${deco}
+  <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-300" width="360" height="600" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-300" width="360" height="600" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-210" r="15" fill="#fff6d2"/><circle cx="84" cy="-215" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
   <g id="night" opacity="0"><rect y="-300" width="360" height="600" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
   <!-- the fly agaric station -->
   <g id="shroom">
@@ -284,7 +288,7 @@ function drawWorld() {
   <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
-  bindHog(); setNight(S.asleep); setFace(); drawWear();
+  bindHog(); setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint();
 }
 function hogSVG() {
   return `
@@ -484,7 +488,7 @@ function wearSheet() {
 function lettersSheet() {
   $("#maildot").style.display = "none";
   const got = LETTERS.filter(l => l.lvl <= S.lvl), next = LETTERS.find(l => l.lvl > S.lvl);
-  let html = head("Letters", `${esc(S.name)} the Messenger delivers a letter at some levels.`);
+  let html = head("Letters", `${esc(S.name)} the Messenger delivers a letter at some levels.`) + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
   html += got.length ? got.map((l, i) => `<button class="letter" data-l="${i}">${ico("i-letter")}<span><b>${esc(l.title)}</b><br><small>level ${l.lvl}${S.read.includes(l.lvl) ? "" : " · new"}</small></span></button>`).join("") : `<p>No letters yet. Keep booping.</p>`;
   if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
   html += `<div id="mailbox"></div>`;
@@ -519,7 +523,7 @@ let DB = null, ME = null, MAIL = [];
 function ago(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
 function renderMailbox() {
   const box = $("#mailbox"); if (!box) return;
-  if (!DB) { box.innerHTML = `<p style="margin-top:16px;font-size:14px">Boop mail lights up when this page is shared with both of you and you are signed in.</p>`; return; }
+  if (!DB) { if (window.SPENCER_MAIL) return window.SPENCER_MAIL.render(box); box.innerHTML = `<p style="margin-top:16px;font-size:14px">Boop mail lights up when this page is shared with both of you and you are signed in.</p>`; return; }
   const others = MAIL.filter(m => m.id !== ME);
   box.innerHTML = `<h3 style="margin:16px 0 8px;font-weight:500">Boop mail</h3>
     <label for="m-note">A few words (optional)</label><input id="m-note" type="text" maxlength="60" placeholder="thinking of you">
@@ -690,7 +694,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, gameStartHooks: [], gameCloseHooks: [], drawWorld,  usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: on => sleep(on), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
@@ -711,7 +715,7 @@ birthdayCheck();
   const today = new Date().toDateString();
   if (S.day !== today) { const first = !S.day; S.day = today; S.acorns += first ? 0 : 10; save(); setTimeout(() => toast(first ? `Meet ${S.name}! Tap his nose to say hello.` : `${S.name} found 10 acorns for you today.`), 600); }
 }
-function mailDot() { $("#maildot").style.display = LETTERS.some(l => l.lvl <= S.lvl && !S.read.includes(l.lvl)) ? "block" : "none"; }
+function mailDot() { $("#maildot").style.display = LETTERS.some(l => l.lvl <= S.lvl && !S.read.includes(l.lvl)) || (window.SPENCER_MAIL && window.SPENCER_MAIL.unread()) ? "block" : "none"; }
 mailDot();
 setInterval(() => {
   const s = 1 / 3600;

@@ -24,7 +24,7 @@ const NET = window.NET = {
   get partner() { const p = PEOPLE[NET.me]; return p ? p.other : ""; },
   get myHog() { const p = PEOPLE[NET.me]; return p ? p.hog : ""; },
   get partnerHog() { const p = PEOPLE[NET.partner]; return p ? p.hog : ""; },
-  name(who) { const p = window.SPENCER_PACK || {}; return who === "kalina" ? (p.her || "Her") : who === "frank" ? (p.him || "Him") : "Someone"; },
+  name(who) { const p = window.SPENCER_PACK || {}, n = who === "kalina" ? p.her : who === "frank" ? p.him : ""; return n || (who && who === NET.me ? "you" : who ? "your love" : "someone"); },
   base() { return `aboop/${LK.pair}/`; },
   configured() { return !!(LK.host && LK.user && LK.pass && LK.pair); },
   on(e, f) { (handlers[e] = handlers[e] || []).push(f); return NET; },

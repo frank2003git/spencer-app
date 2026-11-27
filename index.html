@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .bubble.on{opacity:1;transform:translate(-30%,0) scale(1)}
 .float{position:absolute;pointer-events:none;animation:up 1.3s ease-out forwards;width:26px;height:26px}
 @keyframes up{to{transform:translateY(-120px) scale(1.4);opacity:0}}
+@keyframes twinkle{50%{opacity:.35}}.twinkle{animation:twinkle 3s ease-in-out infinite}
 .sleepbtn{position:absolute;right:12px;bottom:12px;background:#fffdf6;color:#2b2418;display:none}
 .scene.night .sleepbtn{display:block}
 .charge{position:absolute;left:12px;bottom:12px;background:#0008;color:#ffe9b8;border-radius:12px;padding:6px 10px;font-size:14px;display:none}
@@ -252,16 +253,19 @@ function drawWorld() {
   <defs>
     <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
     <linearGradient id="g-gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ground[0]}"/><stop offset="1" stop-color="${ground[1]}"/></linearGradient>
+    <linearGradient id="g-tod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1230"/><stop offset=".6" stop-color="#1c2650"/><stop offset="1" stop-color="#2a3560"/></linearGradient>
+    <linearGradient id="g-todw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6fd0" stop-opacity=".55"/><stop offset=".45" stop-color="#ff8e6e"/><stop offset=".75" stop-color="#ffc07a"/><stop offset="1" stop-color="#ffd9a0" stop-opacity=".4"/></linearGradient>
     <radialGradient id="g-glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
     <radialGradient id="g-halo"><stop offset="0" stop-color="#ff6fae" stop-opacity=".8"/><stop offset=".6" stop-color="#6f8cff" stop-opacity=".35"/><stop offset="1" stop-color="#6f8cff" stop-opacity="0"/></radialGradient>
     <filter id="f-blush" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
   </defs>
   <rect y="-300" width="360" height="600" fill="url(#g-sky)"/>
-  ${bg === "starry" ? "" : `<circle cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
+  ${bg === "starry" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
   <path d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}
   <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
   <path d="M0 212 Q90 196 180 206 T360 204 V300 H0z" fill="url(#g-gr)"/>
   ${deco}
+  <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-300" width="360" height="600" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-300" width="360" height="600" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-210" r="15" fill="#fff6d2"/><circle cx="84" cy="-215" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
   <g id="night" opacity="0"><rect y="-300" width="360" height="600" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
   <!-- the fly agaric station -->
   <g id="shroom">
@@ -284,7 +288,7 @@ function drawWorld() {
   <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
-  bindHog(); setNight(S.asleep); setFace(); drawWear();
+  bindHog(); setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint();
 }
 function hogSVG() {
   return `
@@ -484,7 +488,7 @@ function wearSheet() {
 function lettersSheet() {
   $("#maildot").style.display = "none";
   const got = LETTERS.filter(l => l.lvl <= S.lvl), next = LETTERS.find(l => l.lvl > S.lvl);
-  let html = head("Letters", `${esc(S.name)} the Messenger delivers a letter at some levels.`);
+  let html = head("Letters", `${esc(S.name)} the Messenger delivers a letter at some levels.`) + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
   html += got.length ? got.map((l, i) => `<button class="letter" data-l="${i}">${ico("i-letter")}<span><b>${esc(l.title)}</b><br><small>level ${l.lvl}${S.read.includes(l.lvl) ? "" : " · new"}</small></span></button>`).join("") : `<p>No letters yet. Keep booping.</p>`;
   if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
   html += `<div id="mailbox"></div>`;
@@ -519,7 +523,7 @@ let DB = null, ME = null, MAIL = [];
 function ago(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
 function renderMailbox() {
   const box = $("#mailbox"); if (!box) return;
-  if (!DB) { box.innerHTML = `<p style="margin-top:16px;font-size:14px">Boop mail lights up when this page is shared with both of you and you are signed in.</p>`; return; }
+  if (!DB) { if (window.SPENCER_MAIL) return window.SPENCER_MAIL.render(box); box.innerHTML = `<p style="margin-top:16px;font-size:14px">Boop mail lights up when this page is shared with both of you and you are signed in.</p>`; return; }
   const others = MAIL.filter(m => m.id !== ME);
   box.innerHTML = `<h3 style="margin:16px 0 8px;font-weight:500">Boop mail</h3>
     <label for="m-note">A few words (optional)</label><input id="m-note" type="text" maxlength="60" placeholder="thinking of you">
@@ -690,7 +694,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, gameStartHooks: [], gameCloseHooks: [], drawWorld,  usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: on => sleep(on), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
@@ -711,7 +715,7 @@ birthdayCheck();
   const today = new Date().toDateString();
   if (S.day !== today) { const first = !S.day; S.day = today; S.acorns += first ? 0 : 10; save(); setTimeout(() => toast(first ? `Meet ${S.name}! Tap his nose to say hello.` : `${S.name} found 10 acorns for you today.`), 600); }
 }
-function mailDot() { $("#maildot").style.display = LETTERS.some(l => l.lvl <= S.lvl && !S.read.includes(l.lvl)) ? "block" : "none"; }
+function mailDot() { $("#maildot").style.display = LETTERS.some(l => l.lvl <= S.lvl && !S.read.includes(l.lvl)) || (window.SPENCER_MAIL && window.SPENCER_MAIL.unread()) ? "block" : "none"; }
 mailDot();
 setInterval(() => {
   const s = 1 / 3600;
@@ -756,7 +760,7 @@ const NET = window.NET = {
   get partner() { const p = PEOPLE[NET.me]; return p ? p.other : ""; },
   get myHog() { const p = PEOPLE[NET.me]; return p ? p.hog : ""; },
   get partnerHog() { const p = PEOPLE[NET.partner]; return p ? p.hog : ""; },
-  name(who) { const p = window.SPENCER_PACK || {}; return who === "kalina" ? (p.her || "Her") : who === "frank" ? (p.him || "Him") : "Someone"; },
+  name(who) { const p = window.SPENCER_PACK || {}, n = who === "kalina" ? p.her : who === "frank" ? p.him : ""; return n || (who && who === NET.me ? "you" : who ? "your love" : "someone"); },
   base() { return `aboop/${LK.pair}/`; },
   configured() { return !!(LK.host && LK.user && LK.pass && LK.pair); },
   on(e, f) { (handlers[e] = handlers[e] || []).push(f); return NET; },
@@ -1254,16 +1258,17 @@ function hat(c, x, y, s, id) {
 }
 function drawRider(c, x, y, s, lean, ph, look, jy) {
   c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = "#0003"; c.beginPath(); c.ellipse(0, 0, 70 - Math.min(30, jy * 6), 12, 0, 0, TAU); c.fill();
-  c.translate(0, -jy * 24 + Math.abs(Math.sin(ph)) * -5); c.rotate(lean * 0.45);
-  const lA = Math.max(0, Math.sin(ph)) * 22, lB = Math.max(0, -Math.sin(ph)) * 22;
+  c.fillStyle = "#0003"; c.beginPath(); c.ellipse(0, 0, Math.max(26, 70 - jy * 24), Math.max(5, 12 - jy * 4), 0, 0, TAU); c.fill();
+  const air = jy > 0.05, bob = air ? 0 : Math.abs(Math.sin(ph)) * -6;
+  c.translate(0, -jy * 62 + bob); c.rotate(lean * 0.45 + (air ? 0 : Math.sin(ph) * 0.025));
+  legs(c, ph, jy, true);                                                                            // front legs, far away under the belly
   c.fillStyle = "#7a4e2c"; c.beginPath(); c.ellipse(0, -150, 22, 30, 0, 0, TAU); c.fill();       // neck
   c.beginPath(); c.ellipse(0, -186, 17, 19, 0, 0, TAU); c.fill();                                  // head (from behind)
   c.beginPath(); c.moveTo(-14, -196); c.lineTo(-9, -216); c.lineTo(-3, -199); c.moveTo(14, -196); c.lineTo(9, -216); c.lineTo(3, -199); c.fill();
   c.strokeStyle = "#3e2a18"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -200); c.lineTo(0, -128); c.stroke();   // mane
-  c.fillStyle = "#5e3b20"; c.fillRect(-42, -66 + lA, 18, 62 - lA); c.fillRect(24, -66 + lB, 18, 62 - lB);   // hind legs
-  c.fillStyle = "#2b2418"; c.fillRect(-43, -6 - lA * 0.2, 20, 9); c.fillRect(23, -6 - lB * 0.2, 20, 9);
+  legs(c, ph, jy, false);                                                                           // hind legs
   c.fillStyle = "#8a5a33"; c.beginPath(); c.ellipse(0, -92, 64, 46, 0, 0, TAU); c.fill();         // rump
+  c.fillStyle = "#7a4e2c"; c.beginPath(); c.ellipse(-36, -78, 24, 34, 0.18, 0, TAU); c.ellipse(36, -78, 24, 34, -0.18, 0, TAU); c.fill();   // haunches
   c.fillStyle = "#9c6a3e"; c.beginPath(); c.ellipse(-18, -108, 22, 12, -0.3, 0, TAU); c.fill();
   c.strokeStyle = "#3e2a18"; c.lineWidth = 13; c.beginPath(); c.moveTo(0, -104); c.quadraticCurveTo(Math.sin(ph * 0.5) * 26, -66, Math.sin(ph * 0.5 + 1) * 16, -30); c.stroke();   // tail
   c.fillStyle = "#d23a2c"; c.beginPath(); c.ellipse(0, -124, 48, 19, 0, 0, TAU); c.fill();         // fly-agaric saddle blanket
@@ -1284,9 +1289,37 @@ function drawRider(c, x, y, s, lean, ph, look, jy) {
   c.restore();
   c.restore();
 }
+/* one jointed horse leg seen from behind: thigh → hock → cannon → fetlock → hoof. t = 0..1 lift (0 = planted) */
+function leg(c, x, side, top, len, w, lift, tuck, col, hoof) {
+  const hockY = top + len * (0.48 - lift * 0.16), footY = top + len * (1 - lift * 0.55 - tuck * 0.25);
+  const hockX = x + side * (3 + lift * 4), footX = x + side * (1 - lift * 3);
+  c.fillStyle = col; c.beginPath();
+  c.moveTo(x - w * 0.62, top); c.quadraticCurveTo(x - w * 0.75, (top + hockY) / 2, hockX - w * 0.42, hockY);   // thigh/gaskin, outer edge
+  c.quadraticCurveTo(footX - w * 0.30, (hockY + footY) / 2, footX - w * 0.28, footY - 4);                      // cannon
+  c.lineTo(footX + w * 0.28, footY - 4);
+  c.quadraticCurveTo(footX + w * 0.30, (hockY + footY) / 2, hockX + w * 0.40, hockY);
+  c.quadraticCurveTo(x + w * 0.75, (top + hockY) / 2, x + w * 0.62, top); c.closePath(); c.fill();
+  c.fillStyle = "#00000022"; c.beginPath(); c.ellipse(hockX, hockY, w * 0.42, w * 0.32, 0, 0, TAU); c.fill();        // hock joint
+  c.fillStyle = hoof; c.beginPath();
+  if (lift > 0.35) c.ellipse(footX, footY, w * 0.34, w * 0.24 + lift * 2, 0, 0, TAU);                          // tucked: sole shows
+  else { c.moveTo(footX - w * 0.36, footY + 3); c.lineTo(footX - w * 0.30, footY - 6); c.lineTo(footX + w * 0.30, footY - 6); c.lineTo(footX + w * 0.36, footY + 3); c.closePath(); }
+  c.fill();
+  c.fillStyle = "#f6f1e455"; c.beginPath(); c.ellipse(footX, footY - 8, w * 0.3, 3, 0, 0, TAU); c.fill();           // a little white sock line
+}
+function legs(c, ph, jy, front) {
+  const air = jy > 0.05;
+  // rotary gallop: the two legs of a pair land a beat apart; lift follows a smooth bump, not a sine square
+  const cyc = a => { const u = ((a / TAU) % 1 + 1) % 1; return u < 0.45 ? Math.pow(Math.sin(u / 0.45 * Math.PI), 1.3) : 0; };
+  const offs = front ? [0.5, 0.75] : [0, 0.22];
+  for (const [i, side] of [[0, -1], [1, 1]]) {
+    const lift = air ? 0.85 : cyc(ph + offs[i] * TAU), tuck = air ? 0.6 : lift * 0.5;
+    if (front) leg(c, side * 15, side, -66, 56, 13, lift, tuck, "#5a381e", "#1f1913");
+    else leg(c, side * 34, side, -74, 74, 22, lift, tuck, "#6a4325", "#2b2418");
+  }
+}
 function sprite(c, k, x, y, s, t) {
   c.save(); c.translate(x, y); c.scale(s, s);
-  if (k === "fence") { c.fillStyle = "#8a5a33"; for (const px of [-1.05, -0.35, 0.35, 1.05]) c.fillRect(px - 0.05, -0.5, 0.1, 0.5); c.fillStyle = "#b07a45"; c.fillRect(-1.15, -0.44, 2.3, 0.09); c.fillRect(-1.15, -0.24, 2.3, 0.09); }
+  if (k === "fence") { c.fillStyle = "#7a4e2c"; for (const px of [-1.05, -0.35, 0.35, 1.05]) c.fillRect(px - 0.05, -0.42, 0.1, 0.42); c.fillStyle = "#b07a45"; c.fillRect(-1.15, -0.37, 2.3, 0.08); c.fillRect(-1.15, -0.2, 2.3, 0.08); c.fillStyle = "#00000022"; c.fillRect(-1.15, -0.02, 2.3, 0.04); }
   else if (k === "hay") { c.fillStyle = "#e2b84f"; c.beginPath(); c.roundRect ? c.roundRect(-0.3, -0.38, 0.6, 0.38, 0.08) : c.rect(-0.3, -0.38, 0.6, 0.38); c.fill(); c.strokeStyle = "#b8902f"; c.lineWidth = 0.03; for (const yy of [-0.28, -0.16, -0.06]) { c.beginPath(); c.moveTo(-0.28, yy); c.lineTo(0.28, yy); c.stroke(); } }
   else if (k === "apple") { c.fillStyle = "#d23a2c"; c.beginPath(); c.arc(0, -0.22 + Math.sin(t * 5) * 0.03, 0.09, 0, TAU); c.fill(); c.fillStyle = "#5f7a2c"; c.fillRect(-0.01, -0.34, 0.02, 0.05); }
   else if (k === "shoe") { c.strokeStyle = "#f2c94c"; c.lineWidth = 0.05; c.beginPath(); c.arc(0, -0.26 + Math.sin(t * 4) * 0.03, 0.09, 0.15 * Math.PI, 0.85 * Math.PI, true); c.stroke(); }
@@ -1311,7 +1344,10 @@ function rider() {
   let z = 0, px = 0, spd = 18, vj = 0, jy = 0, lives = 3, apples = 0, inv = 0, t = 0, km = 0, bend = 0, nextO = 70, nextS = 0, last = performance.now(), flash = 0;
   const objs = [];
   const curve = q => Math.sin(q / 260) * 1.0 + Math.sin(q / 97 + 2) * 0.45;
-  MO.h.lift = MO.h.nose = () => { if (jy === 0 && SP.G.on) { vj = 8.5; SP.tone(320, 640, .14, "triangle", .12); } };
+  MO.h.lift = MO.h.nose = () => { if (jy === 0 && SP.G.on) { vj = 9.2; SP.tone(320, 640, .14, "triangle", .12); } };
+  const bits = [];                                                                                   // splinters, straw, dust
+  RIDE.dbg = {objs, get z() { return z; }, jump: () => MO.h.lift(), get jy() { return jy; }, get lives() { return lives; }};
+  const burst = (x, y, col, n, up = 1) => { for (let i = 0; i < n; i++) bits.push({x, y, vx: (Math.random() - 0.5) * 260, vy: -(80 + Math.random() * 220) * up, life: 0.7 + Math.random() * 0.4, col, r: 2 + Math.random() * 3}); };
   const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) setTimeout(() => SP.endGame(), 250); };
   RIDE.on = true; RIDE.gusts = 0; RIDE.survived = 0; RIDE.wind = null; RIDE.onStart.forEach(f => { try { f(); } catch (e) {} });
   function spawn() {
@@ -1337,7 +1373,7 @@ function rider() {
     }
     px = clamp(px, -1.7, 1.7);
     bend += curve(z) * spd * dt * 0.004;
-    if (jy > 0 || vj > 0) { jy += vj * dt; vj -= 24 * dt; if (jy <= 0) { jy = 0; vj = 0; } }
+    if (jy > 0 || vj > 0) { jy += vj * dt; vj -= 22 * dt; if (jy <= 0) { jy = 0; vj = 0; burst(w / 2, h - 16 * sc, "#c6a36a", 10, 0.4); } }
     inv = Math.max(0, inv - dt); flash = Math.max(0, flash - dt);
     if (z > nextO) { spawn(); nextO = z + Math.max(26, 60 - t * 0.5) + Math.random() * 30; }
     while (z + 300 > nextS) { const side = Math.random() < 0.5 ? -1 : 1; objs.push({z: nextS, k: ["tree", "tree", "bush", "shroom"][Math.floor(Math.random() * 4)], x: side * (1.5 + Math.random() * 2.2), sc: 1}); nextS += 14; }
@@ -1366,23 +1402,29 @@ function rider() {
     const XatD = d => { let lo = 0, hi = rows.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m][0] < d) lo = m + 1; else hi = m; } return rows[lo] ? rows[lo][1] : 0; };
     // things on and along the road, far to near
     objs.sort((a, b) => b.z - a.z);
-    for (const o of objs) {
-      const d = (o.z - z) / 6; if (d < 1.15 || d > 52) continue;
-      const p = 1 / d, sx = w / 2 + (XatD(d) + o.x - px) * RW * p, sy = HZ + (h - HZ) * p;
-      if (sx < -RW || sx > w + RW) continue;
+    const HORSE_D = 1.06;                                     // the depth where the horse's hooves are
+    const drawObj = o => {
+      const d = (o.z - z) / 6, p = 1 / d, sx = w / 2 + (XatD(Math.max(1, d)) + o.x - px) * RW * p, sy = HZ + (h - HZ) * p;
+      if (sx < -RW * 1.5 || sx > w + RW * 1.5) return;
       sprite(c, o.k, sx, sy, RW * p, t);
-    }
-    // collisions where the horse is
-    for (const o of objs) if (!o.sc && !o.done && o.z - z <= 8) {
-      o.done = true; const near = Math.abs(o.x - px) < 0.42, air = jy > 0.75;
-      if (o.k === "fence" && !air) hurt();
-      else if (o.k === "hay" && near && !air) hurt();
+    };
+    for (const o of objs) { const d = (o.z - z) / 6; if (d >= HORSE_D && d <= 52 && !o.gone) drawObj(o); }
+    // collisions where the horse is (its hooves are at HORSE_D)
+    for (const o of objs) if (!o.sc && !o.done && (o.z - z) / 6 <= HORSE_D) {
+      o.done = true; const near = Math.abs(o.x - px) < 0.42, air = jy > 1.05;
+      if (o.k === "fence" && !air) { hurt(); o.gone = true; burst(w / 2, h - 60 * sc, "#b07a45", 18); }
+      else if (o.k === "hay" && near && !air) { hurt(); o.gone = true; burst(w / 2, h - 50 * sc, "#e2b84f", 22); }
+      else if ((o.k === "fence" || (o.k === "hay" && near)) && air) { o.cleared = true; SP.tone(600, 900, .08, "triangle", .05); }
       else if (o.k === "apple" && near) { apples++; o.gone = true; SP.tone(880, 1320, .08, "square", .06); }
       else if (o.k === "shoe" && near) { apples += 5; o.gone = true; SP.SND.coin(); }
       else if (o.k === "mud" && near && !air) { spd *= 0.55; SP.tone(200, 90, .2, "sawtooth", .05); }
     }
     for (let i = objs.length - 1; i >= 0; i--) if (objs[i].z - z < 3 || objs[i].gone) objs.splice(i, 1);
     if (!(inv > 0 && Math.floor(t * 12) % 2)) drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(MO.roll, -0.8, 0.8), t * spd * 0.42, clamp(MO.pitch, -0.6, 0.8), jy);
+    for (const o of objs) { const d = (o.z - z) / 6; if (d < HORSE_D && d > 0.7 && !o.gone && !o.sc) drawObj(o); }   // what the horse just passed, now in front of the camera
+    for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.life <= 0) { bits.splice(i, 1); continue; }
+      b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.min(1, b.life * 2); c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r, b.r * 0.6); }
+    c.globalAlpha = 1;
     if (flash) { c.fillStyle = `rgba(210,58,44,${flash})`; c.fillRect(0, 0, w, h); }
     if (RIDE.wind) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = HZ + ((i * 53 + t * 90) % (h - HZ)), xx = ((i * 97 + t * 420 * RIDE.wind.dir) % (w + 80) + w + 80) % (w + 80) - 40; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 38 * RIDE.wind.dir, yy - 2); c.stroke(); } }
     RIDE.s = {km: SP.S.rideKm || 0, z, px, spd, lives, apples, jy, roll: MO.roll, pitch: MO.pitch, t, wind: RIDE.wind ? RIDE.wind.dir : 0, gusts: RIDE.gusts, survived: RIDE.survived};
@@ -2338,6 +2380,188 @@ function hideBanner() { banner.style.display = "none"; banner.shown = false; }
 NET.on("presence", ({who, p}) => { if (who === NET.partner && (!p || p.g !== "rider")) hideBanner(); });
 
 window.SPENCER_LIVE = {watch, sendGust, W};
+})();
+</script>
+<script>
+/* ============================================================================================================
+   mail.js – hand-written letters between the two of you.
+   Write a letter on your phone; it lands in the other one's Letters inbox (new-letter dot, a toast, a notification,
+   and their hedgehog glows). Stored on the relay as one retained message per writer: app/<me>/mail = {v, notes: [...]}
+   (only readable with a relay login, never in the public files). You can edit or take back your own letters.
+   ============================================================================================================ */
+(() => {
+const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
+const MAX_NOTES = 80, MAX_BODY = 3000;
+const mail = {};            // who -> {notes: [...]}
+let firstMail = true; setTimeout(() => firstMail = false, 8000);
+
+function readList() { const S = SP.S; S.notesRead = S.notesRead || []; return S.notesRead; }
+const fromPartner = () => ((mail[NET.partner] || {}).notes || []).slice().sort((a, b) => b.at - a.at);
+const mine = () => ((mail[NET.me] || {}).notes || []).slice().sort((a, b) => b.at - a.at);
+function unread() { const r = readList(); return fromPartner().filter(n => !r.includes(n.id)).length; }
+
+NET.sub(/^app\/(kalina|frank)\/mail$/, (m, s, parts) => {
+  let d = null; try { d = JSON.parse(m.toString()); } catch (e) { return; }
+  if (!d || !Array.isArray(d.notes)) return;
+  const who = parts[1], before = new Set(((mail[who] || {}).notes || []).map(n => n.id));
+  mail[who] = d;
+  if (who === NET.partner) {
+    const fresh = d.notes.filter(n => !before.has(n.id) && !readList().includes(n.id));
+    if (fresh.length && !firstMail) { SP.toast(`A letter from ${NET.name(who)}!`); SP.blush(2500); SP.SND.level(); }
+    SP.mailDot();
+    if (SP.sheet.classList.contains("on") && $("#ml-inbox")) refreshInbox();
+  }
+});
+
+function publishMine(notes) {
+  if (!NET.connected || !NET.me) { SP.toast("Not connected right now: try again in a moment."); return false; }
+  const d = {v: 1, notes: notes.slice(-MAX_NOTES)};
+  mail[NET.me] = d;
+  return NET.pub(`app/${NET.me}/mail`, d, {retain: true, qos: 1});
+}
+const fmtDate = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "short"}) + ", " + new Date(t).toLocaleTimeString(undefined, {hour: "2-digit", minute: "2-digit"});
+
+/* ---------- in the Letters sheet: the inbox goes on top ---------- */
+function inboxHtml() {
+  if (!NET.me) return "";
+  return `<div id="ml-inbox">${inboxInner()}</div>`;
+}
+function inboxInner() {
+  const r = readList(), list = fromPartner(), who = NET.name(NET.partner);
+  let h = list.length ? `<h3>From ${SP.esc(who)}</h3>` : "";
+  h += list.map(n => `<button class="letter" data-note="${SP.esc(n.id)}">${SP.ico("i-letter")}<span><b>${SP.esc(n.title || "A letter")}</b><br><small>${fmtDate(n.at)}${r.includes(n.id) ? "" : " · new"}</small></span></button>`).join("");
+  return h + (list.length ? `<h3>From ${SP.esc(SP.S.name)} the Messenger</h3>` : "");
+}
+function refreshInbox() { const box = $("#ml-inbox"); if (box) { box.innerHTML = inboxInner(); wireInbox(); } }
+function wireInbox() {
+  SP.sheet.querySelectorAll("[data-note]").forEach(b => b.onclick = () => openNote(b.dataset.note));
+}
+function openNote(id) {
+  const n = fromPartner().find(x => x.id === id); if (!n) return;
+  const r = readList(); if (!r.includes(id)) { r.push(id); SP.save(); }
+  SP.openSheet(SP.head(SP.esc(n.title || "A letter")) + `<div class="paper" style="white-space:pre-wrap">${SP.esc(n.body)}<div class="sig">${SP.esc(NET.name(NET.partner))}</div></div>
+    <p style="font-size:13px;color:var(--soft);margin-top:8px">${fmtDate(n.at)}${n.ed ? " · edited" : ""}</p>
+    <div class="row" style="margin-top:10px"><button id="ml-back">All letters</button><button id="ml-reply" style="background:var(--red);color:#fff">Write back</button></div>`);
+  $("#ml-back").onclick = () => SP.lettersSheet(); $("#ml-reply").onclick = () => compose(null, "Re: " + (n.title || "your letter"));
+  SP.blush(); SP.setFace("happy", 1500); SP.mailDot();
+}
+
+/* ---------- below the level letters: write + your sent letters ---------- */
+function render(box) {
+  if (!NET.me) { box.innerHTML = `<p style="margin-top:16px;font-size:14px">Connect once (setup QR code) to write letters to each other.</p>`; return; }
+  wireInbox();
+  const list = mine(), who = NET.name(NET.partner);
+  box.innerHTML = `<h3 style="margin:16px 0 8px">Write to ${SP.esc(who)}</h3>
+    <div class="row"><button id="ml-new" style="background:var(--red);color:#fff">Write a letter</button></div>
+    ${list.length ? `<h3 style="margin:16px 0 8px">Sent to ${SP.esc(who)}</h3>` + list.map(n => `<button class="letter" data-mine="${SP.esc(n.id)}">${SP.ico("i-letter")}<span><b>${SP.esc(n.title || "A letter")}</b><br><small>${fmtDate(n.at)}${n.ed ? " · edited" : ""}</small></span></button>`).join("") : ""}`;
+  $("#ml-new").onclick = () => compose();
+  box.querySelectorAll("[data-mine]").forEach(b => b.onclick = () => compose(b.dataset.mine));
+}
+function compose(editId, title0) {
+  const n = editId ? mine().find(x => x.id === editId) : null, who = NET.name(NET.partner);
+  SP.openSheet(SP.head(n ? "Edit your letter" : `A letter to ${SP.esc(who)}`, n ? "" : `${SP.esc(SP.S.name)} delivers it to ${SP.esc(who)}'s Letters straight away.`) + `
+    <label for="ml-title">Title</label><input id="ml-title" type="text" maxlength="60" value="${SP.esc(n ? n.title : title0 || "")}" placeholder="for example: Good morning">
+    <label for="ml-body">Letter</label><textarea id="ml-body" maxlength="${MAX_BODY}" rows="9" style="width:100%;font:inherit;border-radius:14px;border:2px solid var(--line);padding:10px;background:var(--btn);color:inherit;resize:vertical">${SP.esc(n ? n.body : "")}</textarea>
+    <p id="ml-count" style="font-size:13px;color:var(--soft);margin:4px 0 10px"></p>
+    <div class="row"><button id="ml-send" style="background:var(--red);color:#fff;font-weight:600">${n ? "Save changes" : "Send"}</button>
+    <button id="ml-cancel">Cancel</button>${n ? `<button id="ml-del">Take back</button>` : ""}</div>`);
+  const body = $("#ml-body"), cnt = () => $("#ml-count").textContent = `${body.value.length} / ${MAX_BODY}`;
+  body.oninput = cnt; cnt(); setTimeout(() => (n ? body : $("#ml-title")).focus(), 250);
+  try { const draft = !n && localStorage.getItem("aboop-draft"); if (draft && !body.value) { const d = JSON.parse(draft); body.value = d.body || ""; if (!$("#ml-title").value) $("#ml-title").value = d.title || ""; cnt(); } } catch (e) {}
+  const keepDraft = () => { if (!n) try { localStorage.setItem("aboop-draft", JSON.stringify({title: $("#ml-title").value, body: body.value})); } catch (e) {} };
+  body.addEventListener("input", keepDraft); $("#ml-title").addEventListener("input", keepDraft);
+  $("#ml-cancel").onclick = () => SP.lettersSheet();
+  $("#ml-send").onclick = () => {
+    const title = $("#ml-title").value.trim().slice(0, 60), text = body.value.trim().slice(0, MAX_BODY);
+    if (!text) return SP.toast("Write something first.");
+    let notes = mine();
+    if (n) notes = notes.map(x => x.id === n.id ? Object.assign({}, x, {title, body: text, ed: Date.now()}) : x);
+    else notes.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), title, body: text});
+    if (!publishMine(notes.sort((a, b) => a.at - b.at))) return;
+    try { localStorage.removeItem("aboop-draft"); } catch (e) {}
+    if (!n) {
+      NET.cmd(NET.partnerHog, "alert letter");
+      if (window.SPENCER_PUSH) window.SPENCER_PUSH.notify(NET.partner, "letter", `${NET.name(NET.me)} wrote you a letter`, title || "Open Spencer to read it.");
+      SP.toast(`Sent! ${SP.S.name} is on his way to ${who}.`); SP.SND.level(); SP.blush();
+    } else SP.toast("Letter updated.");
+    SP.lettersSheet();
+  };
+  const del = $("#ml-del"); if (del) del.onclick = () => {
+    if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = "Tap again to take it back"; return; }
+    if (publishMine(mine().filter(x => x.id !== n.id).sort((a, b) => a.at - b.at))) { SP.toast("Letter taken back."); SP.lettersSheet(); }
+  };
+}
+
+window.SPENCER_MAIL = {render, inboxHtml, unread, compose, mail};
+})();
+</script>
+<script>
+/* ============================================================================================================
+   world.js – the scene follows real life.
+   1. Day and night by the phone's local time: dawn and dusk tints, the sun travels and sets, moon and stars at night,
+      and the mushroom glows at night like the real station's nightlight.
+   2. Spencer sleeps when the real hedgehog sleeps: while her hedgehog is charging on the mushroom (status dock = 1)
+      or asleep (status on = 0), Spencer in the app is asleep too and "Wake up" can't wake him. When the real one is
+      lifted off the station and awake, Spencer wakes up in the app as well.
+   ============================================================================================================ */
+(() => {
+const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
+const lerp = (a, b, t) => a + (b - a) * t, clamp01 = v => Math.max(0, Math.min(1, v));
+const mix = (c1, c2, t) => { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); const a = p(c1), b = p(c2); return "#" + a.map((v, i) => Math.round(lerp(v, b[i], t)).toString(16).padStart(2, "0")).join(""); };
+
+/* ---------------- 1. the clock ---------------- */
+function phase(h) {      // darkness 0..1 and warm tint 0..1 for hour h (0..24)
+  let dark, warm;
+  if (h < 5) dark = 1; else if (h < 7.5) dark = 1 - (h - 5) / 2.5; else if (h < 18) dark = 0; else if (h < 21) dark = (h - 18) / 3; else dark = 1;
+  warm = Math.max(0, 1 - Math.abs(h - 6.4) / 1.3) + Math.max(0, 1 - Math.abs(h - 19.2) / 1.5);
+  return {dark, warm: clamp01(warm)};
+}
+let forced = null;      // for testing: SPENCER_CLOCK.at(22)
+function paint() {
+  const now = new Date(), h = forced !== null ? forced : now.getHours() + now.getMinutes() / 60;
+  const {dark, warm} = phase(h), S = SP.S;
+  const tint = $("#tod-tint"); if (!tint) return;
+  tint.setAttribute("opacity", (0.66 * Math.pow(dark, 1.7)).toFixed(3));                 // night: deep blue (soft at twilight)
+  $("#tod-warm").setAttribute("opacity", (0.58 * warm * (1 - 0.4 * dark)).toFixed(3));     // dawn / dusk: violet → peach
+  const stars = $("#tod-stars"), moon = $("#tod-moon");
+  stars.setAttribute("opacity", S.asleep ? 0 : clamp01((dark - 0.45) / 0.55).toFixed(2));
+  moon.setAttribute("opacity", S.asleep ? 0 : clamp01((dark - 0.55) / 0.35).toFixed(2));
+  // the sun crosses the sky from 6:30 to 20:00 (left to right), lower and redder near the horizon
+  const sun = $("#sun"), clouds = $("#clouds");
+  if (sun) {
+    const t = clamp01((h - 6.3) / 13.7), x = lerp(-10, 370, t), y = 160 - Math.sin(t * Math.PI) * 360;
+    sun.setAttribute("cx", x.toFixed(1)); sun.setAttribute("cy", y.toFixed(1));
+    sun.setAttribute("fill", mix("#ffe9a8", "#ff8b4a", warm)); sun.setAttribute("opacity", h > 6 && h < 20.3 ? 0.9 : 0);
+  }
+  if (clouds) clouds.setAttribute("opacity", (0.85 - 0.55 * dark).toFixed(2));
+  // nightlight: the mushroom glows at night (and always while Spencer sleeps)
+  const glow = $("#glow"); if (glow && !S.asleep) glow.setAttribute("opacity", clamp01((dark - 0.35) / 0.5).toFixed(2));
+  $("#scene").classList.toggle("dusk", dark > 0.6 && !S.asleep);
+}
+setInterval(paint, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) paint(); });
+window.SPENCER_CLOCK = {paint, at: h => { forced = h; paint(); }, phase};
+paint();
+
+/* ---------------- 2. sleeping with the real hedgehog ---------------- */
+let lock = "";              // "" | "charging" | "asleep": why Spencer can't be woken right now
+function fresh(st) { return st && NET.connected; }
+function onStatus() {
+  const hog = NET.myHog, st = NET.hogStatus[hog]; if (!hog || !fresh(st)) { lock = ""; return; }
+  const was = lock;
+  lock = st.on === 0 ? "asleep" : st.dock ? "charging" : "";
+  const S = SP.S;
+  if (lock && !S.asleep) { SP.sleep(true); setTimeout(() => SP.toast(lock === "charging" ? `${S.name} is charging on the mushroom, so he's asleep here too.` : `${S.name} is asleep for real, so he sleeps here too.`), 400); }
+  else if (!lock && was && S.asleep) { SP.sleep(false); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
+  paint();
+}
+NET.on("hogStatus", ({hog}) => { if (hog === NET.myHog) onStatus(); });
+NET.on("close", () => { lock = ""; });
+const why = () => lock === "charging" ? `${SP.S.name} is charging on the real mushroom. Lift him off the station to wake him up.` : `The real ${SP.S.name} is asleep. Press his nose (or put him on the mushroom and take him off) to wake him.`;
+const wake = $("#b-wake"), sleepBtn = $("#b-sleep");
+if (wake) wake.onclick = () => { if (lock) return SP.toast(why()); SP.sleep(false); paint(); };
+if (sleepBtn) sleepBtn.onclick = () => { const S = SP.S; if (S.asleep && lock) return SP.toast(why()); SP.sleep(!S.asleep); paint(); };
+window.SPENCER_REALHOG = {get lock() { return lock; }, onStatus};
 })();
 </script>
 <script>
