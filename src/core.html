@@ -69,6 +69,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .g-head{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:520px;width:100%;margin:0 auto}.g-head h2{flex:1;margin:0;font-size:22px;font-weight:600}
 .g-head .pill{font-size:18px}.g-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-body{position:relative;flex:1;max-width:520px;width:100%;margin:0 auto;padding:0 10px}
+#world{touch-action:none;-webkit-user-select:none;user-select:none}
 .g-body canvas{display:block;width:100%;height:100%;border-radius:22px;touch-action:none}
 .over{position:absolute;inset:0 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1b2418d9;color:#f1ecdd;border-radius:22px;text-align:center;padding:20px}
 .over h3{margin:0;font-size:30px;font-weight:600}.over p{margin:0;max-width:30ch}
@@ -261,12 +262,12 @@ function drawWorld() {
   </defs>
   <rect y="-300" width="360" height="600" fill="url(#g-sky)"/>
   ${bg === "starry" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
-  <path d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}
+<g id="branch"><path id="branch-wood" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
   <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
   <path d="M0 212 Q90 196 180 206 T360 204 V300 H0z" fill="url(#g-gr)"/>
   ${deco}
   <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-300" width="360" height="600" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-300" width="360" height="600" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-210" r="15" fill="#fff6d2"/><circle cx="84" cy="-215" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
-  <g id="night" opacity="0"><rect y="-300" width="360" height="600" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
+  <g id="night" opacity="0" style="pointer-events:none"><rect y="-300" width="360" height="600" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
   <!-- the fly agaric station -->
   <g id="shroom">
     <circle id="glow" cx="72" cy="150" r="95" fill="url(#g-glow)" opacity="0"/>
@@ -277,18 +278,18 @@ function drawWorld() {
     <path d="M12 160 Q16 98 73 94 Q132 98 136 160 Q73 172 12 160z" fill="#d23a2c"/>
     <path d="M12 160 Q73 176 136 160 Q73 168 12 160z" fill="#f3e6cf"/>
     ${spots(73, 128, [[-38, 14, 6], [-20, -14, 7], [4, -22, 6], [26, -10, 7], [44, 12, 5], [-4, 6, 8], [18, 20, 5], [-30, -2, 4]])}
-    <circle cx="88" cy="105" r="5" fill="#d23a2c"/><use href="#i-bug" x="94" y="97" width="13" height="13"/>
-    <g transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
+    <circle cx="88" cy="105" r="5" fill="#d23a2c"/><use id="c-bug" class="critter" href="#i-bug" x="94" y="97" width="13" height="13"/>
+    <g id="c-baby" class="critter" transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
   </g>
-  <use href="#i-snail" x="300" y="228" width="30" height="30"/>
-  <use href="#i-acorn" x="128" y="250" width="16" height="16"/>
+  <use id="c-snail" class="critter" href="#i-snail" x="300" y="228" width="30" height="30"/>
+  <use id="c-acorn" class="critter" href="#i-acorn" x="128" y="250" width="16" height="16"/>
   <!-- dock stone + halo -->
   <ellipse id="halo" cx="222" cy="244" rx="110" ry="28" fill="url(#g-halo)" opacity="0"/>
   <ellipse cx="222" cy="240" rx="84" ry="17" fill="#8e8f91"/><ellipse cx="222" cy="236" rx="72" ry="12" fill="#a7a8aa"/>
   <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
-  bindHog(); setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint();
+  bindHog(); setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint(); if (window.SPENCER_NATURE) window.SPENCER_NATURE.bind();
 }
 function hogSVG() {
   return `
@@ -390,10 +391,11 @@ function boop() {
 function bindHog() {
   const hit = $("#nosehit"), body = $("#hogin");
   hit.addEventListener("pointerdown", e => { e.stopPropagation(); boop(); });
-  let pts = [], down = false, moved = 0, lastRub = 0;
-  body.addEventListener("pointerdown", e => { down = true; pts = [[e.clientX, Date.now()]]; moved = 0; try { body.setPointerCapture(e.pointerId); } catch (x) {} });
+  let pts = [], down = false, moved = 0, lastRub = 0, t0 = 0, x0 = 0, y0 = 0, far = 0;
+  body.addEventListener("pointerdown", e => { down = true; pts = [[e.clientX, Date.now()]]; moved = 0; t0 = Date.now(); x0 = e.clientX; y0 = e.clientY; far = 0; try { body.setPointerCapture(e.pointerId); } catch (x) {} });
   body.addEventListener("pointermove", e => {
     if (!down || S.asleep) return;
+    far = Math.max(far, Math.hypot(e.clientX - x0, e.clientY - y0));
     pts.push([e.clientX, Date.now()]); pts = pts.filter(p => Date.now() - p[1] < 900);
     moved += Math.abs(e.movementX || 0);
     let turns = 0; for (let i = 2; i < pts.length; i++) { const a = pts[i - 1][0] - pts[i - 2][0], b = pts[i][0] - pts[i - 1][0]; if (a * b < 0 && Math.abs(b) > 2) turns++; }
@@ -401,10 +403,11 @@ function bindHog() {
     if (moved > 60 && Date.now() - lastRub > 350) { lastRub = Date.now(); moved = 0; S.love = clamp(S.love + 2); floaty("i-heart", 1); say(["purr…", "so soft", "more!"][Math.floor(Math.random() * 3)]); render(); }
   });
   const up = () => {
-    if (down && pts.length <= 3 && !S.asleep) { SND.giggle(); anim("hop"); setFace("happy", 900); say(["hihi!", "that tickles", "hey!"][Math.floor(Math.random() * 3)]); S.fun = clamp(S.fun + 3); gain(1); }
+    if (down && Date.now() - t0 < 450 && far < 14 && !S.asleep) { SND.giggle(); anim("hop"); setFace("happy", 900); say(["hihi!", "that tickles", "hey!"][Math.floor(Math.random() * 3)]); S.fun = clamp(S.fun + 3); gain(1); }
     down = false;
   };
   body.addEventListener("pointerup", up); body.addEventListener("pointercancel", () => down = false);
+  if (S.asleep) body.addEventListener("pointerup", () => { if (Date.now() - t0 < 450 && far < 14) say("zzz…"); });
 }
 let lastShake = 0;
 function shake() {

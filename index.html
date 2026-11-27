@@ -69,6 +69,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .g-head{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:520px;width:100%;margin:0 auto}.g-head h2{flex:1;margin:0;font-size:22px;font-weight:600}
 .g-head .pill{font-size:18px}.g-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-body{position:relative;flex:1;max-width:520px;width:100%;margin:0 auto;padding:0 10px}
+#world{touch-action:none;-webkit-user-select:none;user-select:none}
 .g-body canvas{display:block;width:100%;height:100%;border-radius:22px;touch-action:none}
 .over{position:absolute;inset:0 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1b2418d9;color:#f1ecdd;border-radius:22px;text-align:center;padding:20px}
 .over h3{margin:0;font-size:30px;font-weight:600}.over p{margin:0;max-width:30ch}
@@ -261,12 +262,12 @@ function drawWorld() {
   </defs>
   <rect y="-300" width="360" height="600" fill="url(#g-sky)"/>
   ${bg === "starry" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
-  <path d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}
+<g id="branch"><path id="branch-wood" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
   <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
   <path d="M0 212 Q90 196 180 206 T360 204 V300 H0z" fill="url(#g-gr)"/>
   ${deco}
   <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-300" width="360" height="600" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-300" width="360" height="600" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-210" r="15" fill="#fff6d2"/><circle cx="84" cy="-215" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
-  <g id="night" opacity="0"><rect y="-300" width="360" height="600" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
+  <g id="night" opacity="0" style="pointer-events:none"><rect y="-300" width="360" height="600" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
   <!-- the fly agaric station -->
   <g id="shroom">
     <circle id="glow" cx="72" cy="150" r="95" fill="url(#g-glow)" opacity="0"/>
@@ -277,18 +278,18 @@ function drawWorld() {
     <path d="M12 160 Q16 98 73 94 Q132 98 136 160 Q73 172 12 160z" fill="#d23a2c"/>
     <path d="M12 160 Q73 176 136 160 Q73 168 12 160z" fill="#f3e6cf"/>
     ${spots(73, 128, [[-38, 14, 6], [-20, -14, 7], [4, -22, 6], [26, -10, 7], [44, 12, 5], [-4, 6, 8], [18, 20, 5], [-30, -2, 4]])}
-    <circle cx="88" cy="105" r="5" fill="#d23a2c"/><use href="#i-bug" x="94" y="97" width="13" height="13"/>
-    <g transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
+    <circle cx="88" cy="105" r="5" fill="#d23a2c"/><use id="c-bug" class="critter" href="#i-bug" x="94" y="97" width="13" height="13"/>
+    <g id="c-baby" class="critter" transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
   </g>
-  <use href="#i-snail" x="300" y="228" width="30" height="30"/>
-  <use href="#i-acorn" x="128" y="250" width="16" height="16"/>
+  <use id="c-snail" class="critter" href="#i-snail" x="300" y="228" width="30" height="30"/>
+  <use id="c-acorn" class="critter" href="#i-acorn" x="128" y="250" width="16" height="16"/>
   <!-- dock stone + halo -->
   <ellipse id="halo" cx="222" cy="244" rx="110" ry="28" fill="url(#g-halo)" opacity="0"/>
   <ellipse cx="222" cy="240" rx="84" ry="17" fill="#8e8f91"/><ellipse cx="222" cy="236" rx="72" ry="12" fill="#a7a8aa"/>
   <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
-  bindHog(); setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint();
+  bindHog(); setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint(); if (window.SPENCER_NATURE) window.SPENCER_NATURE.bind();
 }
 function hogSVG() {
   return `
@@ -390,10 +391,11 @@ function boop() {
 function bindHog() {
   const hit = $("#nosehit"), body = $("#hogin");
   hit.addEventListener("pointerdown", e => { e.stopPropagation(); boop(); });
-  let pts = [], down = false, moved = 0, lastRub = 0;
-  body.addEventListener("pointerdown", e => { down = true; pts = [[e.clientX, Date.now()]]; moved = 0; try { body.setPointerCapture(e.pointerId); } catch (x) {} });
+  let pts = [], down = false, moved = 0, lastRub = 0, t0 = 0, x0 = 0, y0 = 0, far = 0;
+  body.addEventListener("pointerdown", e => { down = true; pts = [[e.clientX, Date.now()]]; moved = 0; t0 = Date.now(); x0 = e.clientX; y0 = e.clientY; far = 0; try { body.setPointerCapture(e.pointerId); } catch (x) {} });
   body.addEventListener("pointermove", e => {
     if (!down || S.asleep) return;
+    far = Math.max(far, Math.hypot(e.clientX - x0, e.clientY - y0));
     pts.push([e.clientX, Date.now()]); pts = pts.filter(p => Date.now() - p[1] < 900);
     moved += Math.abs(e.movementX || 0);
     let turns = 0; for (let i = 2; i < pts.length; i++) { const a = pts[i - 1][0] - pts[i - 2][0], b = pts[i][0] - pts[i - 1][0]; if (a * b < 0 && Math.abs(b) > 2) turns++; }
@@ -401,10 +403,11 @@ function bindHog() {
     if (moved > 60 && Date.now() - lastRub > 350) { lastRub = Date.now(); moved = 0; S.love = clamp(S.love + 2); floaty("i-heart", 1); say(["purr…", "so soft", "more!"][Math.floor(Math.random() * 3)]); render(); }
   });
   const up = () => {
-    if (down && pts.length <= 3 && !S.asleep) { SND.giggle(); anim("hop"); setFace("happy", 900); say(["hihi!", "that tickles", "hey!"][Math.floor(Math.random() * 3)]); S.fun = clamp(S.fun + 3); gain(1); }
+    if (down && Date.now() - t0 < 450 && far < 14 && !S.asleep) { SND.giggle(); anim("hop"); setFace("happy", 900); say(["hihi!", "that tickles", "hey!"][Math.floor(Math.random() * 3)]); S.fun = clamp(S.fun + 3); gain(1); }
     down = false;
   };
   body.addEventListener("pointerup", up); body.addEventListener("pointercancel", () => down = false);
+  if (S.asleep) body.addEventListener("pointerup", () => { if (Date.now() - t0 < 450 && far < 14) say("zzz…"); });
 }
 let lastShake = 0;
 function shake() {
@@ -2572,6 +2575,204 @@ const wake = $("#b-wake"), sleepBtn = $("#b-sleep");
 if (wake) wake.onclick = () => { if (lock) return SP.toast(why()); SP.sleep(false); paint(); };
 if (sleepBtn) sleepBtn.onclick = () => { const S = SP.S; if (S.asleep && lock) return SP.toast(why()); SP.sleep(!S.asleep); paint(); };
 window.SPENCER_REALHOG = {get lock() { return lock; }, onStatus};
+})();
+</script>
+<script>
+/* ============================================================================================================
+   nature.js – the scene you can touch.
+   - The branch is a damped spring: grab it anywhere and push or pull it, let go and it swings back. It bends more
+     towards the tip. Shake it hard (or let it snap back from a big pull) and leaves come loose and flutter down,
+     land on the moss, and fade after a while; new leaves grow back. Now and then the wind takes one by itself.
+   - The little companions do something when you tap them: the ladybird flies a loop, the snail hides in its shell
+     and turns around, the acorn rolls (sometimes Spencer keeps it), the baby fly agaric squishes and puffs spores,
+     and the big mushroom boings and glows.
+   ============================================================================================================ */
+(() => {
+const SP = window.SP, $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2;
+const W = $("#world");
+const ANCHOR = [360, -300];
+// the branch's rest shape: two quadratic curves (same as in core.html)
+const CURVES = [[[360, -300], [300, -250], [240, -262]], [[240, -262], [200, -268], [170, -240]]];
+const N = 24;
+const rest = [];
+for (let i = 0; i <= N; i++) {
+  const u = i / N * 2, k = Math.min(1, Math.floor(u)), t = u - k, [a, b, c] = CURVES[Math.min(1, k)];
+  const tt = k === 2 ? 1 : t;
+  rest.push([(1 - tt) * (1 - tt) * a[0] + 2 * (1 - tt) * tt * b[0] + tt * tt * c[0], (1 - tt) * (1 - tt) * a[1] + 2 * (1 - tt) * tt * b[1] + tt * tt * c[1]]);
+}
+const bendAt = s => Math.pow(s, 1.25);                 // anchor stiff, tip floppy
+const rot = (p, a) => { const dx = p[0] - ANCHOR[0], dy = p[1] - ANCHOR[1], c = Math.cos(a), s = Math.sin(a); return [ANCHOR[0] + dx * c - dy * s, ANCHOR[1] + dx * s + dy * c]; };
+const nearestS = (x, y) => { let best = 0, bd = 1e9; rest.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } }); return best / N; };
+
+const B = {th: 0, v: 0, drag: null, target: 0, leaves: [], fallen: [], grow: 0, t: 0, windT: 0};
+function svgPoint(e) { const m = W.getScreenCTM(); if (!m) return [0, 0]; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, p.y]; }
+
+function bind() {
+  const wood = $("#branch-wood"), hit = $("#branch-hit"); if (!wood || !hit) return;
+  B.leaves = [...document.querySelectorAll("#branch .leaf")].map(el => ({el, x: +el.dataset.x, y: +el.dataset.y, r: +el.dataset.r, s: nearestS(+el.dataset.x, +el.dataset.y), on: true, ph: Math.random() * TAU, grow: 1}));
+  // fallen leaves live above the ground but under the mushroom and Spencer
+  let f = $("#fallen"); const tod = $("#tod"); if (f && tod) W.insertBefore(f, tod);
+  B.fallen = [];
+  hit.addEventListener("pointerdown", e => {
+    e.stopPropagation(); hit.setPointerCapture && hit.setPointerCapture(e.pointerId);
+    const p = svgPoint(e), s = Math.max(0.25, nearestS(p[0], p[1]));
+    B.drag = {s, a0: Math.atan2(p[1] - ANCHOR[1], p[0] - ANCHOR[0]) - B.th * bendAt(s), id: e.pointerId, maxV: 0};
+    hit.style.cursor = "grabbing";
+  });
+  hit.addEventListener("pointermove", e => {
+    if (!B.drag || e.pointerId !== B.drag.id) return;
+    const p = svgPoint(e), a = Math.atan2(p[1] - ANCHOR[1], p[0] - ANCHOR[0]);
+    let d = a - B.drag.a0; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+    B.target = Math.max(-0.75, Math.min(0.5, d / bendAt(B.drag.s)));
+  });
+  const release = () => {
+    if (!B.drag) return;
+    const pulled = Math.abs(B.th);
+    B.drag = null; B.target = 0; hit.style.cursor = "grab";
+    if (pulled > 0.3) shed(Math.min(3, Math.floor(pulled * 5)), 0.6);   // snapping back shakes leaves loose
+    SP.tone(180, 140, .18, "sine", .03);
+  };
+  hit.addEventListener("pointerup", release); hit.addEventListener("pointercancel", release);
+  bindCritters();
+}
+
+/* ---------------- leaves coming loose and falling ---------------- */
+function shed(n, chance) {
+  const on = B.leaves.filter(l => l.on && l.grow > 0.9);
+  for (const l of on.sort(() => Math.random() - 0.5)) {
+    if (n <= 0) break; if (Math.random() > chance) continue; n--;
+    l.on = false; l.el.setAttribute("opacity", 0); l.grow = 0;
+    const p = rot([l.x, l.y], B.th * bendAt(l.s)), f = $("#fallen"); if (!f) return;
+    const el = document.createElementNS(NS, "ellipse");
+    el.setAttribute("rx", 14); el.setAttribute("ry", 7); el.setAttribute("fill", Math.random() < 0.35 ? "#8a9a3a" : "#5f7a2c");
+    f.appendChild(el);
+    B.fallen.push({el, x: p[0], y: p[1], vx: (Math.random() - 0.5) * 30 + B.v * 18, vy: 0, r: l.r + B.th * 57, vr: (Math.random() - 0.5) * 120, ph: Math.random() * TAU, landed: 0, age: 0});
+    SP.tone(1100 + Math.random() * 300, 500, .18, "sine", .015);
+  }
+}
+function groundY(x) {    // the moss edge: M0 212 Q90 196 180 206 T360 204, plus a little depth so they spread out
+  const t = Math.max(0, Math.min(1, x / 180));
+  const y1 = x <= 180 ? (1 - t) * (1 - t) * 212 + 2 * (1 - t) * t * 196 + t * t * 206 : (() => { const u = (x - 180) / 180; return (1 - u) * (1 - u) * 206 + 2 * (1 - u) * u * 216 + u * u * 204; })();
+  return y1 + 6;
+}
+
+/* ---------------- the loop ---------------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; B.t += dt;
+  const wood = $("#branch-wood");
+  if (wood && !document.hidden) {
+    // spring: stiffer while held; a soft breeze when left alone
+    const breeze = 0.025 * Math.sin(B.t * 0.7) + 0.012 * Math.sin(B.t * 1.9 + 1);
+    const tgt = B.drag ? B.target : breeze, k = B.drag ? 140 : 55, c = B.drag ? 14 : 2.6;
+    const acc = -k * (B.th - tgt) - c * B.v; B.v += acc * dt; B.th += B.v * dt;
+    if (!B.drag && Math.abs(B.v) > 3.2) shed(1, Math.min(0.5, (Math.abs(B.v) - 3.2) * 0.25));
+    if (B.drag) B.drag.maxV = Math.max(B.drag.maxV, Math.abs(B.v));
+    if (B.drag && Math.abs(B.v) > 4.5) shed(1, 0.12);                       // shaking it while holding
+    // shape
+    const pts = rest.map((p, i) => rot(p, B.th * bendAt(i / N)));
+    const d = "M" + pts.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
+    wood.setAttribute("d", d); const hit = $("#branch-hit"); if (hit) hit.setAttribute("d", d);
+    for (const l of B.leaves) {
+      if (!l.on) {                                                           // regrow slowly (40 s)
+        l.grow = Math.min(1, l.grow + dt / 40);
+        if (l.grow >= 1) l.on = true;
+      }
+      if (l.on) l.el.removeAttribute("opacity"); else l.el.setAttribute("opacity", l.grow < 0.05 ? 0 : (l.grow * 0.9).toFixed(2));
+      const a = B.th * bendAt(l.s), p = rot([l.x, l.y], a), flutter = Math.sin(B.t * 3 + l.ph) * (3 + Math.abs(B.v) * 6);
+      const sc = l.on ? 1 : 0.4 + 0.6 * l.grow;
+      l.el.setAttribute("cx", p[0].toFixed(1)); l.el.setAttribute("cy", p[1].toFixed(1));
+      l.el.setAttribute("transform", `rotate(${(l.r + a * 57.3 + flutter).toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}) translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) scale(${sc.toFixed(2)}) translate(${(-p[0]).toFixed(1)} ${(-p[1]).toFixed(1)})`);
+    }
+    // falling leaves: gravity, air drag, side-to-side flutter
+    for (let i = B.fallen.length - 1; i >= 0; i--) {
+      const f = B.fallen[i]; f.age += dt;
+      if (!f.landed) {
+        f.vy += 115 * dt; f.vy *= 1 - 1.55 * dt; f.vx *= 1 - 1.2 * dt;
+        const sway = Math.sin(f.age * 2.6 + f.ph) * 34;
+        f.x += (f.vx + sway) * dt; f.y += f.vy * dt; f.r += (f.vr + Math.cos(f.age * 2.6 + f.ph) * 90) * dt;
+        const gy = groundY(f.x);
+        if (f.y >= gy) { f.y = gy; f.landed = f.age; f.r = (f.r % 180) * 0.15; }
+      }
+      const fade = f.landed ? Math.max(0, 1 - Math.max(0, f.age - f.landed - 25) / 3) : 1;
+      f.el.setAttribute("cx", f.x.toFixed(1)); f.el.setAttribute("cy", f.y.toFixed(1));
+      f.el.setAttribute("transform", `rotate(${f.r.toFixed(1)} ${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
+      if (f.landed) { f.el.setAttribute("ry", 4.5); }
+      f.el.setAttribute("opacity", fade.toFixed(2));
+      if (fade <= 0 || f.x < -40 || f.x > 400) { f.el.remove(); B.fallen.splice(i, 1); }
+    }
+    // now and then the wind takes a leaf
+    if (B.t > B.windT) { B.windT = B.t + 35 + Math.random() * 50; if (B.t > 10) { B.v += (Math.random() - 0.5) * 2.4; shed(1, 0.8); } }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------------- the companions ---------------- */
+function tween(ms, fn, done) { const t0 = performance.now(); const step = now => { const t = Math.min(1, (now - t0) / ms); fn(t); if (t < 1) requestAnimationFrame(step); else if (done) done(); }; requestAnimationFrame(step); }
+const busy = new Set();
+function once(id, fn) { return e => { e.stopPropagation(); if (busy.has(id)) return; busy.add(id); fn(() => busy.delete(id)); }; }
+function spores(x, y, n, col = "#fff8e0") {
+  const g = $("#fallen"); if (!g) return;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElementNS(NS, "circle"); c.setAttribute("r", 1 + Math.random() * 1.4); c.setAttribute("fill", col); g.appendChild(c);
+    const vx = (Math.random() - 0.5) * 22, vy = -14 - Math.random() * 18, ph = Math.random() * TAU;
+    tween(1600 + Math.random() * 600, t => { c.setAttribute("cx", (x + vx * t * 1.6 + Math.sin(t * 6 + ph) * 3).toFixed(1)); c.setAttribute("cy", (y + vy * t * 1.6).toFixed(1)); c.setAttribute("opacity", (1 - t).toFixed(2)); }, () => c.remove());
+  }
+}
+let snailDir = 1, snailX = 0, acornT = 0;
+function bindCritters() {
+  const bug = $("#c-bug"), snail = $("#c-snail"), acorn = $("#c-acorn"), baby = $("#c-baby"), cap = document.querySelector("#shroom path[fill='#d23a2c']");
+  for (const el of [bug, snail, acorn, baby, cap]) if (el) el.style.cursor = "pointer";
+  // ladybird: a loop over the cap and back
+  if (bug) bug.addEventListener("pointerdown", once("bug", done => {
+    SP.tone(330, 360, .5, "sawtooth", .012);
+    tween(2400, t => {
+      const a = t * TAU, r = 26 * Math.sin(t * Math.PI);
+      const x = Math.sin(a) * r * 1.4, y = -Math.abs(Math.sin(a * 0.5)) * 46 - (1 - Math.cos(a)) * r * 0.4;
+      const flap = 1 + Math.sin(t * 160) * 0.18 * Math.sin(t * Math.PI);
+      bug.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) translate(100.5 103.5) scale(${flap.toFixed(2)} 1) rotate(${(Math.cos(a) * 30).toFixed(0)}) translate(-100.5 -103.5)`);
+    }, () => { bug.removeAttribute("transform"); done(); });
+  }));
+  // snail: hides in its shell, peeks out, turns around and crawls a little
+  if (snail) snail.addEventListener("pointerdown", once("snail", done => {
+    SP.tone(420, 260, .2, "sine", .03);
+    const cx = 315, cy = 248, from = snailX, to = Math.max(-18, Math.min(18, snailX + snailDir * -14));
+    tween(900, t => { const s = 1 - Math.sin(t * Math.PI) * 0.3, w = Math.sin(t * 28) * 2 * Math.sin(t * Math.PI);
+      snail.setAttribute("transform", `translate(${(from + w).toFixed(1)} 0) translate(${cx} ${cy}) scale(${(snailDir * s).toFixed(2)} ${s.toFixed(2)}) translate(${-cx} ${-cy})`); }, () => {
+      snailDir = -snailDir;
+      tween(3200, t => { const x = from + (to - from) * t, bob = Math.sin(t * 20) * 0.04;
+        snail.setAttribute("transform", `translate(${x.toFixed(1)} 0) translate(${cx} ${cy}) scale(${(snailDir * (1 + bob)).toFixed(2)} ${(1 - bob).toFixed(2)}) translate(${-cx} ${-cy})`); }, () => { snailX = to; done(); });
+    });
+  }));
+  // acorn: rolls away and back with a bounce; sometimes Spencer keeps it
+  if (acorn) acorn.addEventListener("pointerdown", once("acorn", done => {
+    const dir = Math.random() < 0.5 ? -1 : 1; SP.tone(700, 500, .08, "triangle", .05);
+    tween(1300, t => { const x = Math.sin(t * Math.PI) * 18 * dir, y = -Math.abs(Math.sin(t * Math.PI * 3)) * 9 * (1 - t), r = t * 720 * dir;
+      acorn.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(0)} 136 258)`); }, () => {
+      acorn.removeAttribute("transform"); done();
+      if (Date.now() - acornT > 10 * 60000 && Math.random() < 0.35) { acornT = Date.now(); SP.S.acorns += 1; SP.save(); SP.render(); SP.toast(`${SP.S.name} kept that acorn. +1`); SP.SND.coin(); }
+    });
+  }));
+  // baby fly agaric: squish + spores
+  if (baby) baby.addEventListener("pointerdown", once("baby", done => {
+    SP.tone(240, 520, .14, "triangle", .05); spores(24, 218, 7);
+    tween(700, t => { const k = Math.sin(t * Math.PI * 2.5) * (1 - t) * 0.35;
+      baby.setAttribute("transform", `translate(14 222) translate(10 14) scale(${(1 + k * 0.6).toFixed(2)} ${(1 - k).toFixed(2)}) translate(-10 -14)`); }, () => { baby.setAttribute("transform", "translate(14 222)"); done(); });
+  }));
+  // the big mushroom: boing + a glow pulse + spores from under the cap
+  if (cap) cap.addEventListener("pointerdown", once("cap", done => {
+    const sh = $("#shroom"), glow = $("#glow"); SP.tone(160, 320, .25, "sine", .06); spores(74, 160, 12, "#fff3c4");
+    tween(900, t => { const k = Math.sin(t * Math.PI * 3) * (1 - t) * 0.08;
+      sh.setAttribute("transform", `translate(73 236) scale(${(1 + k).toFixed(3)} ${(1 - k).toFixed(3)}) translate(-73 -236)`);
+      if (glow) glow.setAttribute("opacity", Math.max(+(glow.dataset.base || 0), Math.sin(t * Math.PI)).toFixed(2)); },
+      () => { sh.removeAttribute("transform"); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint(); if (SP.S.asleep && glow) glow.setAttribute("opacity", 1); done(); });
+  }));
+}
+
+window.SPENCER_NATURE = {bind, B, shed};
+bind();
 })();
 </script>
 <script>

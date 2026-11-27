@@ -15,6 +15,7 @@ Deadline for her phone: 18 Dec 2026.
 | `src/live.js` | Ride to Sofia live: broadcast, watch, gusts (3 per ride, +3 apples per gust survived) |
 | `src/mail.js` | hand-written letters between the two (retained app/<me>/mail) |
 | `src/world.js` | day/night by local time; Spencer sleeps while the real hedgehog charges or sleeps |
+| `src/nature.js` | touchable scene: spring branch, falling/regrowing leaves, companions that react to taps |
 | `src/pwa.js` | install, service worker registration, setup link (#s=…), notifications client |
 | `sw.js`, `manifest.webmanifest`, `icons/` | installable app, offline cache, push handler |
 | `worker/push-worker.js` | Cloudflare Worker: Web Push (VAPID + aes128gcm), subscriptions in KV |
@@ -37,4 +38,6 @@ Deadline for her phone: 18 Dec 2026.
 - [x] (owner, 27 Nov) hand-written letters (mail.js, app/<me>/mail) · app Spencer sleeps while the real one charges or
   sleeps, no waking then (world.js) · day/night by local time (world.js) · Ride to Sofia: collisions at the hooves' depth,
   higher/longer jump, objects passed drawn in front, splinters, jointed legs + rotary gallop · icon = the in-app Spencer
+- [x] (owner, 27 Nov) tapping Spencer works again on phones (tap = time + distance, no browser panning), branch you can
+  push/pull with leaves that fall and grow back, tappable ladybird / snail / acorn / baby mushroom / big mushroom
 - later: widgets (needs a native wrapper), more notifications (daily Spencer, letters), Empire achievements

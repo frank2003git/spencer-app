@@ -1,5 +1,5 @@
 /* Spencer service worker: offline app shell + libraries, and notifications from the Cloudflare Worker. */
-const VERSION = "spencer-202611271808";            // bump on every release so phones update
+const VERSION = "spencer-202611271819";            // bump on every release so phones update
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 const LIBS = ["https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"];
 self.addEventListener("install", e => {

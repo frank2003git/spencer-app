@@ -6,7 +6,7 @@
 """
 import json, pathlib, sys
 d = pathlib.Path(__file__).parent
-ORDER = ["net.js", "arcade.js", "school.js", "empire.js", "together.js", "live.js", "mail.js", "world.js", "pwa.js"]
+ORDER = ["net.js", "arcade.js", "school.js", "empire.js", "together.js", "live.js", "mail.js", "world.js", "nature.js", "pwa.js"]
 HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8342a">'
         '<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'
         '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">')
