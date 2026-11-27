@@ -1,0 +1,9 @@
+# Never in this public repo (see HedgeHub 07_Firmware/SECURITY.md)
+secrets.h
+admin_secrets.json
+emqx_acl_import.csv
+.fake_partner_state.json
+*.env
+build/
+node_modules/
+__pycache__/
