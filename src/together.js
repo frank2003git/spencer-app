@@ -88,6 +88,6 @@ NET.on("partner", () => { if (SP.sheet.classList.contains("on") && $("#tg-hb")) 
 
 window.SPENCER_TOGETHER = {open: sheet, online, playing};
 SP.EXT.together = {open: sheet, title: "Together"};
-SP.section({title: "Together", note: () => NET.me ? `You and ${SP.esc(NET.name(NET.partner))}.` : "Connect once to see each other.",
+SP.section({title: "Together", sleepOk: true, note: () => NET.me ? `You and ${SP.esc(NET.name(NET.partner))}.` : "Connect once to see each other.",
   items: () => [{id: "together", name: "Together", icon: "i-heart", sub: () => NET.me ? (online(NET.partner) ? (playing(NET.partner) === "rider" ? "riding now!" : "online") : "offline") : "not connected"}]});
 })();

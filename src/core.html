@@ -449,8 +449,16 @@ function feedSheet() {
   });
 }
 function playSheet() {
-  if (S.asleep) return toast(`${S.name} is asleep. Wake him first.`);
-  if (S.energy < 10) return toast(`${S.name} is too tired to play. Let him sleep on the mushroom.`);
+  if (S.asleep || S.energy < 10) {   // games need Spencer awake; the Empire and Together don't
+    const quiet = SECTIONS.filter(sec => sec.sleepOk);
+    if (!quiet.length) return toast(S.asleep ? `${S.name} is asleep. Wake him first.` : `${S.name} is too tired to play. Let him sleep on the mushroom.`);
+    let html = head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the mushroom first. These work meanwhile:");
+    const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
+    for (const sec of quiet) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
+    openSheet(html);
+    sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) x.open(); });
+    return;
+  }
   const g = [["snake", "Hoglet snake", "i-worm"], ["catch", "Apple catch", "i-apple"], ["memory", "Mushroom memory", "i-toad"]];
   const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
   let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, "best " + (S.best[id] || 0))).join("")}</div>`;

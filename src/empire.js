@@ -244,6 +244,6 @@ function chart(cv) {
 
 window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, cost, B};
 SP.EXT.empire = {open: sheet, title: "Acorn Empire"};
-SP.section({title: "Acorn Empire", note: () => "Grow nuts, trade them for acorns, and out-grow each other.",
+SP.section({title: "Acorn Empire", sleepOk: true, note: () => "Grow nuts, trade them for acorns, and out-grow each other.",
   items: () => [{id: "empire", name: "Acorn Empire", icon: "i-acorn", sub: () => `${fmt(nps())} nuts/s`}]});
 })();

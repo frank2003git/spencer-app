@@ -449,8 +449,16 @@ function feedSheet() {
   });
 }
 function playSheet() {
-  if (S.asleep) return toast(`${S.name} is asleep. Wake him first.`);
-  if (S.energy < 10) return toast(`${S.name} is too tired to play. Let him sleep on the mushroom.`);
+  if (S.asleep || S.energy < 10) {   // games need Spencer awake; the Empire and Together don't
+    const quiet = SECTIONS.filter(sec => sec.sleepOk);
+    if (!quiet.length) return toast(S.asleep ? `${S.name} is asleep. Wake him first.` : `${S.name} is too tired to play. Let him sleep on the mushroom.`);
+    let html = head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the mushroom first. These work meanwhile:");
+    const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
+    for (const sec of quiet) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
+    openSheet(html);
+    sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) x.open(); });
+    return;
+  }
   const g = [["snake", "Hoglet snake", "i-worm"], ["catch", "Apple catch", "i-apple"], ["memory", "Mushroom memory", "i-toad"]];
   const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
   let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, "best " + (S.best[id] || 0))).join("")}</div>`;
@@ -2103,7 +2111,7 @@ function chart(cv) {
 
 window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, cost, B};
 SP.EXT.empire = {open: sheet, title: "Acorn Empire"};
-SP.section({title: "Acorn Empire", note: () => "Grow nuts, trade them for acorns, and out-grow each other.",
+SP.section({title: "Acorn Empire", sleepOk: true, note: () => "Grow nuts, trade them for acorns, and out-grow each other.",
   items: () => [{id: "empire", name: "Acorn Empire", icon: "i-acorn", sub: () => `${fmt(nps())} nuts/s`}]});
 })();
 </script>
@@ -2198,7 +2206,7 @@ NET.on("partner", () => { if (SP.sheet.classList.contains("on") && $("#tg-hb")) 
 
 window.SPENCER_TOGETHER = {open: sheet, online, playing};
 SP.EXT.together = {open: sheet, title: "Together"};
-SP.section({title: "Together", note: () => NET.me ? `You and ${SP.esc(NET.name(NET.partner))}.` : "Connect once to see each other.",
+SP.section({title: "Together", sleepOk: true, note: () => NET.me ? `You and ${SP.esc(NET.name(NET.partner))}.` : "Connect once to see each other.",
   items: () => [{id: "together", name: "Together", icon: "i-heart", sub: () => NET.me ? (online(NET.partner) ? (playing(NET.partner) === "rider" ? "riding now!" : "online") : "offline") : "not connected"}]});
 })();
 </script>
@@ -2500,8 +2508,8 @@ window.SPENCER_MAIL = {render, inboxHtml, unread, compose, mail};
    world.js – the scene follows real life.
    1. Day and night by the phone's local time: dawn and dusk tints, the sun travels and sets, moon and stars at night,
       and the mushroom glows at night like the real station's nightlight.
-   2. Spencer sleeps when the real hedgehog sleeps: while her hedgehog is charging on the mushroom (status dock = 1)
-      or asleep (status on = 0), Spencer in the app is asleep too and "Wake up" can't wake him. When the real one is
+   2. Spencer sleeps while the real hedgehog charges on the mushroom (status on = 1 and dock = 1): Spencer in the app is
+      asleep too and "Wake up" can't wake him (owner's choice: battery-saving sleep / "off" doesn't lock). When the real one is
       lifted off the station and awake, Spencer wakes up in the app as well.
    ============================================================================================================ */
 (() => {
@@ -2549,15 +2557,17 @@ function fresh(st) { return st && NET.connected; }
 function onStatus() {
   const hog = NET.myHog, st = NET.hogStatus[hog]; if (!hog || !fresh(st)) { lock = ""; return; }
   const was = lock;
-  lock = st.on === 0 ? "asleep" : st.dock ? "charging" : "";
+  // owner's choice (27 Nov): only charging on the mushroom puts Spencer to bed. "off" can be battery-saving sleep,
+  // no Wi-Fi or switched off, so it doesn't lock the app.
+  lock = st.on && st.dock ? "charging" : "";
   const S = SP.S;
-  if (lock && !S.asleep) { SP.sleep(true); setTimeout(() => SP.toast(lock === "charging" ? `${S.name} is charging on the mushroom, so he's asleep here too.` : `${S.name} is asleep for real, so he sleeps here too.`), 400); }
-  else if (!lock && was && S.asleep) { SP.sleep(false); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
+  if (lock && !S.asleep) { SP.sleep(true); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); }
+  else if (!lock && was && S.asleep && st.on) { SP.sleep(false); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
   paint();
 }
 NET.on("hogStatus", ({hog}) => { if (hog === NET.myHog) onStatus(); });
 NET.on("close", () => { lock = ""; });
-const why = () => lock === "charging" ? `${SP.S.name} is charging on the real mushroom. Lift him off the station to wake him up.` : `The real ${SP.S.name} is asleep. Press his nose (or put him on the mushroom and take him off) to wake him.`;
+const why = () => `${SP.S.name} is charging on the real mushroom. Lift him off the station to wake him up.`;
 const wake = $("#b-wake"), sleepBtn = $("#b-sleep");
 if (wake) wake.onclick = () => { if (lock) return SP.toast(why()); SP.sleep(false); paint(); };
 if (sleepBtn) sleepBtn.onclick = () => { const S = SP.S; if (S.asleep && lock) return SP.toast(why()); SP.sleep(!S.asleep); paint(); };

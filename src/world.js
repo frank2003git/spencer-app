@@ -2,8 +2,8 @@
    world.js – the scene follows real life.
    1. Day and night by the phone's local time: dawn and dusk tints, the sun travels and sets, moon and stars at night,
       and the mushroom glows at night like the real station's nightlight.
-   2. Spencer sleeps when the real hedgehog sleeps: while her hedgehog is charging on the mushroom (status dock = 1)
-      or asleep (status on = 0), Spencer in the app is asleep too and "Wake up" can't wake him. When the real one is
+   2. Spencer sleeps while the real hedgehog charges on the mushroom (status on = 1 and dock = 1): Spencer in the app is
+      asleep too and "Wake up" can't wake him (owner's choice: battery-saving sleep / "off" doesn't lock). When the real one is
       lifted off the station and awake, Spencer wakes up in the app as well.
    ============================================================================================================ */
 (() => {
@@ -51,15 +51,17 @@ function fresh(st) { return st && NET.connected; }
 function onStatus() {
   const hog = NET.myHog, st = NET.hogStatus[hog]; if (!hog || !fresh(st)) { lock = ""; return; }
   const was = lock;
-  lock = st.on === 0 ? "asleep" : st.dock ? "charging" : "";
+  // owner's choice (27 Nov): only charging on the mushroom puts Spencer to bed. "off" can be battery-saving sleep,
+  // no Wi-Fi or switched off, so it doesn't lock the app.
+  lock = st.on && st.dock ? "charging" : "";
   const S = SP.S;
-  if (lock && !S.asleep) { SP.sleep(true); setTimeout(() => SP.toast(lock === "charging" ? `${S.name} is charging on the mushroom, so he's asleep here too.` : `${S.name} is asleep for real, so he sleeps here too.`), 400); }
-  else if (!lock && was && S.asleep) { SP.sleep(false); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
+  if (lock && !S.asleep) { SP.sleep(true); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); }
+  else if (!lock && was && S.asleep && st.on) { SP.sleep(false); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
   paint();
 }
 NET.on("hogStatus", ({hog}) => { if (hog === NET.myHog) onStatus(); });
 NET.on("close", () => { lock = ""; });
-const why = () => lock === "charging" ? `${SP.S.name} is charging on the real mushroom. Lift him off the station to wake him up.` : `The real ${SP.S.name} is asleep. Press his nose (or put him on the mushroom and take him off) to wake him.`;
+const why = () => `${SP.S.name} is charging on the real mushroom. Lift him off the station to wake him up.`;
 const wake = $("#b-wake"), sleepBtn = $("#b-sleep");
 if (wake) wake.onclick = () => { if (lock) return SP.toast(why()); SP.sleep(false); paint(); };
 if (sleepBtn) sleepBtn.onclick = () => { const S = SP.S; if (S.asleep && lock) return SP.toast(why()); SP.sleep(!S.asleep); paint(); };
