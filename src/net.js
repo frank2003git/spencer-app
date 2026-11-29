@@ -40,7 +40,7 @@ const NET = window.NET = {
   subscribeExtra(suffix) { if (NET.client && NET.connected) NET.client.subscribe(NET.base() + suffix); extra.add(suffix); },
   unsubscribeExtra(suffix) { extra.delete(suffix); if (NET.client && NET.connected) NET.client.unsubscribe(NET.base() + suffix); },
   start, stop,
-  partnerSave: null, partnerSaveT: 0, presence: {}, hogStatus: {}, pack: null,
+  partnerSave: null, partnerSaveT: 0, presence: {}, hogStatus: {}, pack: null, hogset: {},
 };
 const extra = new Set();
 
@@ -108,6 +108,7 @@ function route(topic, msg) {
   if (parts[0] === "app") {
     if (parts[1] === "pack") { const p = parse(msg); if (p) { NET.pack = p; SP.usePack(p); emit("pack", p); } }
     else if (parts[2] === "save") sync.onSave(parts[1], parse(msg));
+    else if (parts[2] === "hogset") { const p = parse(msg); if (p) { NET.hogset[parts[1]] = p; emit("hogset", {who: parts[1], p}); } }
     else if (parts[2] === "presence") { const p = parse(msg) || {}; NET.presence[parts[1]] = Object.assign({rx: Date.now()}, p); emit("presence", {who: parts[1], p}); }
   } else if (parts[1] === "event") { const e = parse(msg); if (e) emit("hogEvent", {hog: parts[0], e}); }
   else if (parts[1] === "status") { const e = parse(msg); if (e) { NET.hogStatus[parts[0]] = e; emit("hogStatus", {hog: parts[0], e}); } }
