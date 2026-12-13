@@ -89,35 +89,68 @@ function addAppSection() {
   };
   $("#app-link").onclick = () => SP.EXT.link.open();
 }
-/* ---------------- Settings: switches for my real hedgehog (sound / vibration / lights) ----------------
-   Retained on app/<me>/hogset = {s, v, l, t}. Only my own app may publish there (relay rules), and my hedgehog reads it
-   when it connects, also after sleeping. Everything is on until someone switches it off. */
+/* ---------------- Settings: my real hedgehog ----------------
+   Retained on app/<me>/hogset = {s, v, l, b, vo, vs, g, gb, t}. Only my own app may publish there (relay rules), and my
+   hedgehog reads it when it connects, also after sleeping. s/v/l = sounds, vibration, lights on; b = light brightness 8..255;
+   v0.3 (firmware 0.3.0): vo = volume %, vs = vibration strength %, g = battery gauge 0 off / 1 a minute after docking / 2 always,
+   gb = gauge brightness 8..255. Older firmware ignores the new fields. Game levels (LK.gamefx) stay on this phone. */
 const HS_KEYS = [["s", "Sounds", "voice clips and chirps"], ["v", "Vibration", "taps, heartbeats, shivers"], ["l", "Lights", "cheeks and the mushroom glow"]];
+const GAUGE = [["0", "Off"], ["1", "1 min after docking"], ["2", "Always"]];
 function hogSet() {   // the newest of: what the relay holds, what this phone last set
   const r = (NET.me && NET.hogset[NET.me]) || null, l = LK.hogset || null;
   return Object.assign({s: 1, v: 1, l: 1}, r && l ? ((r.t || 0) >= (l.t || 0) ? r : l) : (r || l || {}));
 }
+const gamefx = () => Object.assign({s: 100, v: 100}, LK.gamefx || {});
+function slider(id, label, sub, val, min = 0, max = 100, step = 5, dis = false) {
+  return `<label class="hsb" for="${id}"><span>${label} <b id="${id}v">${val} %</b><small>${sub}</small></span>
+    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" ${dis ? "disabled" : ""}></label>`;
+}
+function hogCard() {
+  const st = NET.hogStatus[NET.myHog];
+  if (!st) return `<div class="hcard"><b>No news from your hedgehog yet.</b><small>It reports in when it is awake and online.</small></div>`;
+  if (!st.on) return `<div class="hcard"><b>Your hedgehog is asleep.</b><small>Battery ${st.pct ?? "?"} % when it fell asleep. A nose press or the mushroom wakes it.</small></div>`;
+  const docked = !!st.dock, p = docked && st.gp ? st.gp : st.pct;
+  const bat = st.full ? "full" : `${p} %${docked ? (st.chg ? ", charging on the mushroom" : ", on the mushroom") : ""}`;
+  const sig = st.rssi > -60 ? "strong" : st.rssi > -72 ? "good" : st.rssi > -82 ? "weak" : "very weak";
+  const rr = st.rr && !/power-on|deep sleep|restart command/.test(st.rr) ? `<small style="color:#b3261e">Last restart: ${SP.esc(st.rr)}</small>` : "";
+  return `<div class="hcard"><b>Battery ${SP.esc(String(bat))}</b><small>Wi-Fi ${sig} (${st.rssi} dBm) · firmware ${SP.esc(st.v || "?")}${st.up ? ` · awake ${Math.round(st.up / 60)} min` : ""}</small>${rr}</div>`;
+}
 function hogSwitchesHtml() {
   if (!NET.me || !NET.myHog) return "";
-  const h = hogSet();
-  return `<h3>Your hedgehog</h3><p style="font-size:14px">What your real hedgehog may do. Boops still arrive and count when something is off.</p>
+  const h = hogSet(), st = NET.hogStatus[NET.myHog] || {}, gfx = gamefx();
+  const newFw = st.v && st.v.localeCompare("0.3.0", undefined, {numeric: true}) >= 0;
+  const g = String(h.g ?? st.g ?? 1);
+  return `<h3>Your hedgehog</h3>
     <style>.hsw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}
     .hsw small{display:block;opacity:.7;font-size:13px}.hsw input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;border-radius:15px;
     background:#c9c4bb;position:relative;cursor:pointer;transition:background .2s;margin:0}.hsw input::after{content:"";position:absolute;top:3px;left:3px;
     width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
     .hsw input:checked{background:#c8201a}.hsw input:checked::after{left:25px}.hsw input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     .hsb{display:block;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}.hsb span{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px}
-    .hsb small{display:block;width:100%;opacity:.7;font-size:13px}.hsb input{width:100%;height:44px;accent-color:#c8201a;margin:4px 0 0}.hsb input:disabled{opacity:.4}</style>
+    .hsb small{display:block;width:100%;opacity:.7;font-size:13px}.hsb input{width:100%;height:44px;accent-color:#c8201a;margin:4px 0 0}.hsb input:disabled{opacity:.4}
+    .hcard{background:rgba(200,32,26,.07);border-radius:14px;padding:12px 14px;margin:6px 0 10px}.hcard b{display:block}.hcard small{display:block;font-size:13px;opacity:.8;margin-top:2px}
+    .hseg{display:flex;gap:6px;margin-top:6px}.hseg button{flex:1;min-height:44px;padding:6px 4px;font-size:14px}.hseg button[aria-pressed="true"]{background:#c8201a;color:#fff}</style>
+    <div id="hs-card">${hogCard()}</div>
+    <p style="font-size:14px">What your real hedgehog may do. Boops still arrive and count when something is off.</p>
     ${HS_KEYS.map(([k, t, sub]) => `<label class="hsw" for="hs-${k}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-${k}" ${h[k] ? "checked" : ""}></label>`).join("")}
-    <label class="hsb" for="hs-b"><span>Brightness <b id="hs-bv">${pct(h.b)} %</b><small>the mushroom glows most evenly near 100 %</small></span>
-      <input type="range" id="hs-b" min="10" max="100" step="5" value="${pct(h.b)}" ${h.l ? "" : "disabled"}></label>
+    ${slider("hs-b", "Brightness", "the mushroom glows most evenly near 100 %", pct(h.b), 10, 100, 5, !h.l)}
+    ${newFw ? slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
+      slider("hs-vs", "Vibration strength", "for everything: boops, hugs, games", h.vs ?? st.vs ?? 100, 0, 100, 5, !h.v) +
+      `<div class="hsb"><span>Battery on the mushroom<small>while he charges, the base ring shows how full he is: green, orange or red; the LED that is filling breathes</small></span>
+        <div class="hseg" role="group" aria-label="Battery gauge">${GAUGE.map(([v, t]) => `<button type="button" data-g="${v}" aria-pressed="${g === v}">${t}</button>`).join("")}</div></div>
+      ${slider("hs-gb", "Gauge brightness", "dimmer at night by itself", pct(h.gb ?? st.gb ?? 90), 10, 100, 5, g === "0")}` :
+      `<p style="font-size:13px;opacity:.75">Volume, vibration strength and the battery gauge appear here once your hedgehog runs firmware 0.3.0.</p>`}
+    <h3 style="margin-top:14px">In games</h3><p style="font-size:14px">How loud and strong your hedgehog plays along in the motion games (each game also has its own quick sliders).</p>
+    ${slider("gfx-s", "Game sounds", "hoof clops, splashes, fanfares", gfx.s)}
+    ${slider("gfx-v", "Game vibration", "jumps, bites, rumbles", gfx.v)}
     <p id="hs-msg" style="font-size:13px;margin-top:6px">${hogConfirm()}</p>`;
 }
 function pct(b) { return Math.round(((b || 255) / 255) * 20) * 5; }           // 8..255 -> 10..100 % in steps of 5
 function hogConfirm() {
   const st = NET.hogStatus[NET.myHog], h = hogSet(), want = `${+!!h.s}${+!!h.v}${+!!h.l}`;
   if (!st || !st.o) return "";
-  const same = st.o === want && (!h.b || st.br === undefined || Math.abs(st.br - h.b) <= 3);
+  const near = (a, b, d) => a === undefined || b === undefined || Math.abs(a - b) <= d;
+  const same = st.o === want && near(h.b, st.br, 3) && near(h.vo, st.vo, 1) && near(h.vs, st.vs, 1) && near(h.g, st.g, 0) && near(h.gb, st.gb, 3);
   return same ? "Your hedgehog has these settings." : (st.on ? "Sending to your hedgehog…" : "Your hedgehog is asleep: it switches when it wakes up.");
 }
 function sendHogSet(h) {
@@ -126,24 +159,40 @@ function sendHogSet(h) {
   const m = $("#hs-msg"); if (m) m.textContent = ok ? hogConfirm() || "Saved. Your hedgehog picks it up as soon as it is online." : "Saved on this phone. Not connected right now: it is sent when the app reconnects.";
   if (!ok) pendingHogSet = true;
 }
+function wireSlider(id, onSet) {
+  const el = $("#" + id); if (!el) return;
+  el.oninput = () => { const v = $("#" + id + "v"); if (v) v.textContent = el.value + " %"; };
+  el.onchange = () => onSet(+el.value);
+}
 function wireHogSwitches() {
-  const br = $("#hs-b");
-  if (br) {
-    br.oninput = () => { const v = $("#hs-bv"); if (v) v.textContent = br.value + " %"; };
-    br.onchange = () => { const h = hogSet(); h.b = Math.max(8, Math.round(br.value * 2.55)); sendHogSet(h); };
-  }
+  wireSlider("hs-b", v => { const h = hogSet(); h.b = Math.max(8, Math.round(v * 2.55)); sendHogSet(h); });
+  wireSlider("hs-vo", v => { const h = hogSet(); h.vo = v; sendHogSet(h); });
+  wireSlider("hs-vs", v => { const h = hogSet(); h.vs = v; sendHogSet(h); });
+  wireSlider("hs-gb", v => { const h = hogSet(); h.gb = Math.max(8, Math.round(v * 2.55)); if (h.g === undefined) h.g = 1; sendHogSet(h); });
+  wireSlider("gfx-s", v => { LK.gamefx = Object.assign(gamefx(), {s: v}); NET.saveLK(); NET.cue("ding"); });
+  wireSlider("gfx-v", v => { LK.gamefx = Object.assign(gamefx(), {v: v}); NET.saveLK(); NET.cue("tick"); });
+  document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
+    const h = hogSet(); h.g = +b.dataset.g; if (h.gb === undefined) h.gb = (NET.hogStatus[NET.myHog] || {}).gb || 90; sendHogSet(h);
+    document.querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    const gb = $("#hs-gb"); if (gb) gb.disabled = h.g === 0;
+  });
   for (const [k] of HS_KEYS) {
     const el = $("#hs-" + k); if (!el) continue;
     el.onchange = () => {
       const h = hogSet(); h[k] = el.checked ? 1 : 0;
-      if (k === "l" && br) br.disabled = !el.checked;
+      const dep = {l: ["hs-b"], s: ["hs-vo"], v: ["hs-vs"]}[k] || [];
+      dep.forEach(id => { const d = $("#" + id); if (d) d.disabled = !el.checked; });
       sendHogSet(h);
     };
   }
 }
 let pendingHogSet = false;
 NET.on("status", s => { if (s === "on" && pendingHogSet && NET.me) { pendingHogSet = false; NET.pub(`app/${NET.me}/hogset`, hogSet(), {retain: true, qos: 1}); } });
-NET.on("hogStatus", ({hog}) => { if (hog === NET.myHog) { const m = $("#hs-msg"); if (m) m.textContent = hogConfirm(); } });
+NET.on("hogStatus", ({hog}) => {
+  if (hog !== NET.myHog) return;
+  const m = $("#hs-msg"); if (m) m.textContent = hogConfirm();
+  const c = $("#hs-card"); if (c) c.innerHTML = hogCard();
+});
 
 if (NET.fromSetupLink) setTimeout(() => SP.toast("Set up! Connecting to your hedgehog…"), 900);
 })();

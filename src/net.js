@@ -37,6 +37,13 @@ const NET = window.NET = {
   },
   /** send a public command to a hedgehog: "game", "vib heart", "alert ride" */
   cmd(hog, text) { return hog ? NET.pub(`${hog}/cmd`, text) : false; },
+  /** v0.3 game cue on MY hedgehog (firmware 0.3.0+): sound + vibration + light in one, at the levels she chose.
+      lv = {s, v} 0..100 for this game (multiplied with Settings → In games); arg = gallop tempo % or a colour "rrggbb". */
+  cue(name, lv = {}, arg = "") {
+    const g = Object.assign({s: 100, v: 100}, LK.gamefx || {});
+    const s = Math.round((lv.s ?? 100) * g.s / 100), v = Math.round((lv.v ?? 100) * g.v / 100);
+    return NET.cmd(NET.myHog, `cue ${name} ${s} ${v}${arg ? " " + arg : ""}`.trim());
+  },
   subscribeExtra(suffix) { if (NET.client && NET.connected) NET.client.subscribe(NET.base() + suffix); extra.add(suffix); },
   unsubscribeExtra(suffix) { extra.delete(suffix); if (NET.client && NET.connected) NET.client.unsubscribe(NET.base() + suffix); },
   start, stop,
