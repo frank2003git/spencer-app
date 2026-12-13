@@ -592,8 +592,8 @@ function intro() {
   const txt = x ? (typeof x.intro === "function" ? x.intro() : x.intro) : {snake: "Swipe or use the arrows. Eat mealworms; every one adds a hoglet to the train. Don't bump into the edge or your own train.",
     catch: "Drag to move. Catch apples, berries and golden acorns. Three pinecones and it's over.", memory: "Turn over two cards at a time and find all 8 pairs in as few moves as you can."}[G.id];
   const o = document.createElement("div"); o.className = "over";
-  o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p><button id="g-go">Start</button>`;
-  gbody.appendChild(o); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, catch: apples, memory: memory})[G.id](); };
+  o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p>${x && x.fx ? x.fx() : ""}<button id="g-go">Start</button>`;
+  gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, catch: apples, memory: memory})[G.id](); };
 }
 function endGame() {
   if (!G.on) return; cancelAnimationFrame(G.loop); clearTimeout(G.loop);
@@ -1020,34 +1020,84 @@ function sample(a, gRaw) {
   if (MO.needYaw) { MO.needYaw = false; MO.yaw0 = MO.yaw; }
   // a quick lift = the world-vertical part of the acceleration jumps above 1 g
   const aw = qrot(MO.q, a); MO.lz = MO.lz * 0.5 + (aw[2] - 1) * 0.5;
-  if (MO.lz > 0.32) { if (++liftN === 3 && performance.now() - liftT > 650) { liftT = performance.now(); emit("lift"); } } else liftN = 0;
+  if (MO.lz > 0.32) { if (++liftN === 3 && performance.now() - liftT > 650 && !MO.devEv) { liftT = performance.now(); emit("lift"); } } else liftN = 0;
+}
+/* v0.4 (firmware 0.4.0): gestures recognised on the hedgehog arrive inside the stream as "E:name[:a[:b]]@k" tokens,
+   k = the sample they belong to. They are queued with the samples, so they fire exactly in step with the motion.
+   jump -> "lift" + "jump", land, sw -> "swing" {dps, axis}, shake, tap, flip, np -> "nose" + "noseDown", nr -> "noseUp". */
+function devEvent(name, a, b) {
+  MO.devEv = true; MO.lastEv = {name, a, b, t: performance.now()};
+  if (name === "np") { MO.nose = true; emit("nose"); emit("noseDown"); }
+  else if (name === "nr") { MO.nose = false; emit("noseUp"); }
+  else if (name === "jump") { emit("lift"); emit("jump", {g: a / 100}); }
+  else if (name === "sw") emit("swing", {dps: a, axis: b});
+  else emit(name, {v: a});
 }
 function feed(msg) {
   const parts = String(msg).split("|"); if (parts.length < 3) return;
-  const nose = parts[1] === "1"; if (nose && !MO.nose) emit("nose"); MO.nose = nose;
+  const nose = parts[1] === "1";
+  if (!MO.devEv) { if (nose && !MO.nose) emit("nose"); MO.nose = nose; }   // old firmware: the batch header is all we know
+  const smp = [], evs = [];
   for (let i = 2; i < parts.length; i++) {
-    const v = parts[i].split(",").map(Number); if (v.length < 6 || v.some(isNaN)) continue;
-    queue.push([[v[0] * AS, v[1] * AS, v[2] * AS], [v[3] * GS, v[4] * GS, v[5] * GS]]);
+    const p = parts[i];
+    if (p.startsWith("E:")) { const m = /^E:([a-z]+)(?::(-?\d+))?(?::(-?\d+))?@(\d+)$/.exec(p); if (m) evs.push({name: m[1], a: m[2] === undefined ? null : +m[2], b: m[3] === undefined ? null : +m[3], k: +m[4]}); continue; }
+    const v = p.split(",").map(Number); if (v.length < 6 || v.some(isNaN)) continue;
+    smp.push([[v[0] * AS, v[1] * AS, v[2] * AS], [v[3] * GS, v[4] * GS, v[5] * GS]]);
   }
+  for (let j = 0; j < smp.length; j++) { queue.push(smp[j]); for (const e of evs) if (e.k === j) queue.push(e); }
+  for (const e of evs) if (e.k >= smp.length) queue.push(e);
   MO.last = performance.now(); MO.pk++;
   if (feed.now) drain(1e9);   // tests: process at once
 }
 // the relay allows ~10 messages/s, so samples come in batches of 12 (120 ms): play them back at their real 100 Hz pace
 const queue = []; let playT = 0;
-function drain(n) { while (n-- > 0 && queue.length) { const q = queue.shift(); sample(q[0], q[1]); } }
+function drain(n) { while (n > 0 && queue.length) { const q = queue.shift(); if (q.name) devEvent(q.name, q.a, q.b); else { sample(q[0], q[1]); n--; } } }
 (function play(t) {
   const due = playT ? Math.round((t - playT) / 10) : 1;
   if (due > 0) { drain(queue.length > 30 ? due + queue.length - 24 : due); playT = t; }   // a backlog (network hiccup) is caught up quickly
   requestAnimationFrame(play);
 })(0);
-window.SPENCER_DEBUG = {MO, feed, LK, euler};
+/* ---------- v0.4 motion kit for the games ----------
+   MO.oneEuro(minCutoff, beta): adaptive smoothing (Casiez et al. 2012): calm when slow, sharp when fast. f.f(x, tSeconds).
+   MO.levels(game) -> {s, v}: this game's own sliders × Settings → In games.   MO.cue(name, arg): a cue at those levels.
+   MO.profile = "ride" | "nuts" | "bowl" | … tells the hedgehog which reflexes to play itself (sent with every "game" ping). */
+function OneEuro(minCutoff = 1.0, beta = 0.02, dCutoff = 1.0) {
+  let xp = null, dxp = 0, tp = 0;
+  const alpha = (cut, dt) => { const r = 2 * Math.PI * cut * dt; return r / (r + 1); };
+  return {f(x, t) {
+    if (xp === null) { xp = x; tp = t; return x; }
+    const dt = Math.max(1e-3, t - tp); tp = t;
+    const dx = (x - xp) / dt, a = alpha(dCutoff, dt); dxp = a * dx + (1 - a) * dxp;
+    const ad = alpha(minCutoff + beta * Math.abs(dxp), dt); xp = ad * x + (1 - ad) * xp;
+    return xp;
+  }, reset() { xp = null; dxp = 0; }};
+}
+MO.oneEuro = (m, b, d) => OneEuro(m, b, d);
+MO.levels = game => {
+  const g = Object.assign({s: 100, v: 100}, LK.gamefx || {}), own = Object.assign({s: 100, v: 100}, (LK.gamefxPer || {})[game] || {});
+  return {s: Math.round(own.s * g.s / 100), v: Math.round(own.v * g.v / 100)};
+};
+MO.setLevels = (game, lv) => { LK.gamefxPer = LK.gamefxPer || {}; LK.gamefxPer[game] = Object.assign({s: 100, v: 100}, LK.gamefxPer[game] || {}, lv); saveLK(); ping(); };
+MO.cue = (name, arg = "") => { if (!live()) return false; const lv = MO.levels(MO.profile); return NET.cmd(LK.dev, `cue ${name} ${lv.s} ${lv.v}${arg ? " " + arg : ""}`); };
+/* quick sliders inside a game: MO.fxPanel(game) returns HTML, MO.wireFx(game) hooks it up (call after inserting) */
+MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer || {})[game] || {});
+  return `<div class="gfx" style="display:flex;gap:10px;align-items:center;font-size:13px;margin:6px 0;color:#f6f1e4">
+    <label style="flex:1">Hedgehog sound<input type="range" id="gfx-${game}-s" min="0" max="100" step="10" value="${own.s}" style="width:100%;height:36px;accent-color:#c8201a"></label>
+    <label style="flex:1">Vibration<input type="range" id="gfx-${game}-v" min="0" max="100" step="10" value="${own.v}" style="width:100%;height:36px;accent-color:#c8201a"></label></div>`; };
+MO.wireFx = game => { for (const k of ["s", "v"]) { const el = document.getElementById(`gfx-${game}-${k}`); if (el) el.onchange = () => { MO.setLevels(game, {[k]: +el.value}); MO.cue(k === "s" ? "ding" : "tick"); }; } };
+MO.profile = "";
+window.SPENCER_DEBUG = {MO, feed, LK, euler, devEvent};
 feed.now = false;
 
 /* ---------- relay connection (works when the page is opened outside the Claude app) ---------- */
 const loadScript = NET.loadScript;
 /* motion stream from the hedgehog: ask it for "game" every 3 s while a motion game or the link sheet is open */
 const imuTopic = () => `${LK.dev}/imu`;
-function ping() { if (NET.connected && MO.want) NET.cmd(LK.dev, "game"); }
+function ping() {
+  if (!NET.connected || !MO.want) return;
+  const lv = MO.levels(MO.profile);
+  NET.cmd(LK.dev, MO.profile ? `game ${MO.profile} ${lv.s} ${lv.v}` : "game");   // firmware 0.4.0 plays its local reflexes at these levels
+}
 setInterval(ping, 3000);
 let imuOn = "";
 function want(on) {
@@ -1194,7 +1244,7 @@ function keySim(mode) {
 }
 function fit(cv) { return SP.fitCanvas(cv); }
 const how = (hog, touch) => live() || MO.src === "hog" ? hog : touch;
-function stopMotion() { MO.h = {}; want(false); if (!live()) setEuler(0, 0, 0); }
+function stopMotion() { MO.h = {}; MO.profile = ""; want(false); if (!live()) setEuler(0, 0, 0); }
 const hud = (c, txt, x, y, al = "left", size = 16, col = "#fffdf6") => { c.font = `600 ${size}px Fredoka, Nunito, sans-serif`; c.textAlign = al; c.lineWidth = 4; c.strokeStyle = "#0007"; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
 
 /* ---------- link sheet: connect + calibrate ---------- */
@@ -1358,16 +1408,25 @@ const RIDE = window.SPENCER_RIDE = {on: false, s: null, wind: null, gusts: 0, su
     return true;
   }};
 function rider() {
+  MO.profile = "ride";                                             // v0.4: the hedgehog thumps its own jumps + landings
   const cv = $("#cv"); let [c, w, h] = fit(cv); touchSim(cv, "steer"); keySim("steer"); want(true);
+  // v0.4 steering: the tilt goes through an adaptive filter (calm when held still, quick when she really leans),
+  // a small dead zone, and a strength that only grows gently with speed (it used to double at a gallop = jittery)
+  const steerF = MO.oneEuro(1.4, 0.9), DEAD = 0.035;
+  const fx = {gallopAt: 0, tempo: 0, off: 0, coin: 0, nosed: false};
+  const fxGallop = now => { const tp = Math.round(clamp(spd / 28 * 100, 60, 240) / 10) * 10;
+    if (tp !== fx.tempo || now - fx.gallopAt > 2500) { fx.tempo = tp; fx.gallopAt = now; MO.cue("gallop", String(tp)); } };
   const HZ = Math.round(h * 0.33), RW = w * 0.62, sc = Math.min(w / 360, h / 620);
   let z = 0, px = 0, spd = 18, vj = 0, jy = 0, lives = 3, apples = 0, inv = 0, t = 0, km = 0, bend = 0, nextO = 70, nextS = 0, last = performance.now(), flash = 0;
   const objs = [];
   const curve = q => Math.sin(q / 260) * 1.0 + Math.sin(q / 97 + 2) * 0.45;
-  MO.h.lift = MO.h.nose = () => { if (jy === 0 && SP.G.on) { vj = 9.2; SP.tone(320, 640, .14, "triangle", .12); } };
+  const jump = byNose => { if (jy === 0 && SP.G.on) { vj = 9.2; SP.tone(320, 640, .14, "triangle", .12); fx.nosed = byNose; if (byNose) MO.cue("jump"); } };
+  MO.h.lift = () => jump(false); MO.h.nose = () => jump(true);    // a real lift: the hedgehog already played "jump" itself
+  setTimeout(() => MO.cue("neigh"), 400);
   const bits = [];                                                                                   // splinters, straw, dust
   RIDE.dbg = {objs, get z() { return z; }, jump: () => MO.h.lift(), get jy() { return jy; }, get lives() { return lives; }};
   const burst = (x, y, col, n, up = 1) => { for (let i = 0; i < n; i++) bits.push({x, y, vx: (Math.random() - 0.5) * 260, vy: -(80 + Math.random() * 220) * up, life: 0.7 + Math.random() * 0.4, col, r: 2 + Math.random() * 3}); };
-  const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) setTimeout(() => SP.endGame(), 250); };
+  const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); MO.cue(lives <= 0 ? "lose" : "oops"); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) setTimeout(() => SP.endGame(), 250); };
   RIDE.on = true; RIDE.gusts = 0; RIDE.survived = 0; RIDE.wind = null; RIDE.onStart.forEach(f => { try { f(); } catch (e) {} });
   function spawn() {
     const r = Math.random(), lane = [-0.55, 0, 0.55][Math.floor(Math.random() * 3)], at = z + 300;
@@ -1382,22 +1441,26 @@ function rider() {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     const target = (20 + Math.min(18, t * 0.25)) * (1 + clamp(-MO.pitch, -0.45, 0.6) * 0.55);   // nose down = gallop, nose up = whoa
     spd += (target - spd) * Math.min(1, dt * 1.5);
-    if (Math.abs(px) > 1) spd *= 1 - dt * 1.6;
+    if (Math.abs(px) > 1) { spd *= 1 - dt * 1.6; if (now - fx.off > 700) { fx.off = now; MO.cue("offtrack"); } }
     z += spd * dt; km += spd * dt * 0.011; SP.S.rideKm = (SP.S.rideKm || 0) + spd * dt * 0.011;
     const W = RIDE.wind, wAge = W ? (now - W.at) / 1000 : 0;
-    px += MO.roll * 2.6 * dt * (spd / 28) * (W ? 0.6 : 1) - curve(z) * spd * dt * 0.011;       // a gust: weaker steering…
+    let roll = steerF.f(MO.roll, now / 1000); roll = Math.sign(roll) * Math.max(0, Math.abs(roll) - DEAD);
+    RIDE.steer = roll;
+    px += roll * 2.6 * dt * (0.55 + 0.45 * spd / 28) * (W ? 0.6 : 1) - curve(z) * spd * dt * 0.011;   // a gust: weaker steering…
     if (W) {
       if (wAge < W.dur) px += W.dir * W.force * Math.sin(Math.min(1, wAge / 0.6) * Math.PI / 2) * dt * (spd / 28);   // …and a side wind
       else { if (!W.hit && lives > 0) { apples += 3; RIDE.survived++; SP.toast("Gust survived! +3 apples"); SP.SND.coin(); } RIDE.wind = null; }
     }
     px = clamp(px, -1.7, 1.7);
     bend += curve(z) * spd * dt * 0.004;
-    if (jy > 0 || vj > 0) { jy += vj * dt; vj -= 22 * dt; if (jy <= 0) { jy = 0; vj = 0; burst(w / 2, h - 16 * sc, "#c6a36a", 10, 0.4); } }
+    if (jy > 0 || vj > 0) { jy += vj * dt; vj -= 22 * dt; if (jy <= 0) { jy = 0; vj = 0; burst(w / 2, h - 16 * sc, "#c6a36a", 10, 0.4); if (fx.nosed) MO.cue("land"); } }
+    fxGallop(now);
     inv = Math.max(0, inv - dt); flash = Math.max(0, flash - dt);
     if (z > nextO) { spawn(); nextO = z + Math.max(26, 60 - t * 0.5) + Math.random() * 30; }
     while (z + 300 > nextS) { const side = Math.random() < 0.5 ? -1 : 1; objs.push({z: nextS, k: ["tree", "tree", "bush", "shroom"][Math.floor(Math.random() * 4)], x: side * (1.5 + Math.random() * 2.2), sc: 1}); nextS += 14; }
     const j = journey(), after = passed(SP.S.rideKm);
-    if (after > passed(SP.S.rideKm - spd * dt * 0.011)) { const i = after % (CITIES.length - 1), sofia = i === 0; SP.toast(sofia ? "Spencer rode all the way to Sofia! +200 acorns" : `Spencer rode into ${CITIES[i][1]}! +20 acorns`); SP.S.acorns += sofia ? 200 : 20; SP.SND.level(); }
+    // v0.4: max(0): the very first metre of a new player was counted as reaching Sofia (+200 acorns)
+    if (after > passed(Math.max(0, SP.S.rideKm - spd * dt * 0.011))) { const i = after % (CITIES.length - 1), sofia = i === 0; SP.toast(sofia ? "Spencer rode all the way to Sofia! +200 acorns" : `Spencer rode into ${CITIES[i][1]}! +20 acorns`); SP.S.acorns += sofia ? 200 : 20; SP.SND.level(); MO.cue(sofia ? "win" : "city"); }
     // sky + hills
     const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#9fd0e8"); g.addColorStop(1, "#e8f1d8"); c.fillStyle = g; c.fillRect(0, 0, w, HZ + 2);
     c.fillStyle = "#fff6c8"; c.beginPath(); c.arc(w * 0.78 - bend * 20 % w, HZ * 0.35, 18, 0, TAU); c.fill();
@@ -1434,12 +1497,12 @@ function rider() {
       if (o.k === "fence" && !air) { hurt(); o.gone = true; burst(w / 2, h - 60 * sc, "#b07a45", 18); }
       else if (o.k === "hay" && near && !air) { hurt(); o.gone = true; burst(w / 2, h - 50 * sc, "#e2b84f", 22); }
       else if ((o.k === "fence" || (o.k === "hay" && near)) && air) { o.cleared = true; SP.tone(600, 900, .08, "triangle", .05); }
-      else if (o.k === "apple" && near) { apples++; o.gone = true; SP.tone(880, 1320, .08, "square", .06); }
-      else if (o.k === "shoe" && near) { apples += 5; o.gone = true; SP.SND.coin(); }
-      else if (o.k === "mud" && near && !air) { spd *= 0.55; SP.tone(200, 90, .2, "sawtooth", .05); }
+      else if (o.k === "apple" && near) { apples++; o.gone = true; SP.tone(880, 1320, .08, "square", .06); if (now - fx.coin > 160) { fx.coin = now; MO.cue("coin"); } }
+      else if (o.k === "shoe" && near) { apples += 5; o.gone = true; SP.SND.coin(); MO.cue("ding"); }
+      else if (o.k === "mud" && near && !air) { spd *= 0.55; SP.tone(200, 90, .2, "sawtooth", .05); MO.cue("splash"); }
     }
     for (let i = objs.length - 1; i >= 0; i--) if (objs[i].z - z < 3 || objs[i].gone) objs.splice(i, 1);
-    if (!(inv > 0 && Math.floor(t * 12) % 2)) drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(MO.roll, -0.8, 0.8), t * spd * 0.42, clamp(MO.pitch, -0.6, 0.8), jy);
+    if (!(inv > 0 && Math.floor(t * 12) % 2)) drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(RIDE.steer * 1.2, -0.8, 0.8), t * spd * 0.42, clamp(MO.pitch, -0.6, 0.8), jy);
     for (const o of objs) { const d = (o.z - z) / 6; if (d < HORSE_D && d > 0.7 && !o.gone && !o.sc) drawObj(o); }   // what the horse just passed, now in front of the camera
     for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.life <= 0) { bits.splice(i, 1); continue; }
       b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.min(1, b.life * 2); c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r, b.r * 0.6); }
@@ -1461,9 +1524,9 @@ function rider() {
   SP.G.loop = requestAnimationFrame(frame);
 }
 window.SPENCER_ARC = {drawRider, sprite, hud, CITIES, TRIP, journey, MO, fit, live, want, ping};
-EXT.rider = {title: "Ride to Sofia", icon: "i-horse",
+EXT.rider = {title: "Ride to Sofia", icon: "i-horse", fx: () => live() || MO.src === "hog" ? MO.fxPanel("ride") : "", wireFx: () => MO.wireFx("ride"),
   intro: () => `Spencer rides from Enschede to Sofia, a little further every game. ${how("Tilt the hedgehog left or right to steer, lift him up quickly (or press his nose) to jump, nose down to gallop faster.", "Drag left or right to steer, flick up or tap to jump. With the real hedgehog: tilt to steer, lift to jump.")} Jump the fences, dodge the hay, grab the apples.`,
-  start: rider, stop: () => { stopMotion(); if (RIDE.on) { RIDE.on = false; RIDE.wind = null; RIDE.onEnd.forEach(f => { try { f(RIDE.s); } catch (e) {} }); } }, reward: s => s, summary: () => `${Math.round(TRIP - journey().km)} km left to Sofia.`, sub: () => `${Math.round(TRIP - journey().km)} km to Sofia`};
+  start: rider, stop: () => { MO.cue("stop"); stopMotion(); if (RIDE.on) { RIDE.on = false; RIDE.wind = null; RIDE.onEnd.forEach(f => { try { f(RIDE.s); } catch (e) {} }); } }, reward: s => s, summary: () => `${Math.round(TRIP - journey().km)} km left to Sofia.`, sub: () => `${Math.round(TRIP - journey().km)} km to Sofia`};
 
 /* ===================== 2. Pirate blade (Beat Saber with a sword) ===================== */
 function arrow(c, dir, r) {

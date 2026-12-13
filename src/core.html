@@ -592,8 +592,8 @@ function intro() {
   const txt = x ? (typeof x.intro === "function" ? x.intro() : x.intro) : {snake: "Swipe or use the arrows. Eat mealworms; every one adds a hoglet to the train. Don't bump into the edge or your own train.",
     catch: "Drag to move. Catch apples, berries and golden acorns. Three pinecones and it's over.", memory: "Turn over two cards at a time and find all 8 pairs in as few moves as you can."}[G.id];
   const o = document.createElement("div"); o.className = "over";
-  o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p><button id="g-go">Start</button>`;
-  gbody.appendChild(o); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, catch: apples, memory: memory})[G.id](); };
+  o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p>${x && x.fx ? x.fx() : ""}<button id="g-go">Start</button>`;
+  gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, catch: apples, memory: memory})[G.id](); };
 }
 function endGame() {
   if (!G.on) return; cancelAnimationFrame(G.loop); clearTimeout(G.loop);
