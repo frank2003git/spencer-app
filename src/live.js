@@ -105,11 +105,12 @@ function startWatch() {
   btn.onclick = () => sendGust("button"); $("#g-body").appendChild(btn);
   NET.presence_(true, "watch");
   const HZ = Math.round(h * 0.33), RW = w * 0.62, sc = Math.min(w / 360, h / 620);
-  let last = performance.now(), t = 0;
+  let last = performance.now(), t = 0, gait = 0;
   function frame(now) {
     if (!SP.G.on || SP.G.id !== "watch") return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     const s = W.s;
+    gait += (s && s.spd || 20) * 0.42 * dt;   // legs: the step phase grows with speed (t × speed made them flicker when the speed changed)
     if (s) { W.z += s.spd * dt; if (W.z < s.z - 8 || W.z > s.z + 25) W.z = s.z; W.px += (s.px - W.px) * Math.min(1, dt * 8); }
     const stale = performance.now() - W.rx;
     if (stale > 30000 && !W.ended) { W.ended = {k: "lost"}; return finish(); }
@@ -131,7 +132,7 @@ function startWatch() {
     }
     for (let k = 0; k < 10; k++) { const zz = Math.ceil(z / 14) * 14 + k * 14, d = (zz - z) / 6; if (d < 1.2) continue; const p = 1 / d, side = (k % 2 ? 1 : -1) * (1.7 + (k * 37 % 10) / 8);
       ARC.sprite(c, k % 3 ? "tree" : "bush", w / 2 + (side - px) * RW * p, HZ + (h - HZ) * p, RW * p, t); }
-    if (s) ARC.drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(s.r || 0, -0.8, 0.8), t * (s.spd || 20) * 0.42, clamp(s.p || 0, -0.6, 0.8), s.jy || 0);
+    if (s) ARC.drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(s.r || 0, -0.8, 0.8), gait, clamp(s.p || 0, -0.6, 0.8), s.jy || 0);
     if (s && s.w) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = HZ + ((i * 53 + t * 90) % (h - HZ)), xx = ((i * 97 + t * 420 * s.w) % (w + 80) + w + 80) % (w + 80) - 40; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 38 * s.w, yy - 2); c.stroke(); } }
     // HUD
     const name = NET.name(W.who);

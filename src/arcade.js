@@ -133,6 +133,10 @@ MO.levels = game => {
   return {s: Math.round(own.s * g.s / 100), v: Math.round(own.v * g.v / 100)};
 };
 MO.setLevels = (game, lv) => { LK.gamefxPer = LK.gamefxPer || {}; LK.gamefxPer[game] = Object.assign({s: 100, v: 100}, LK.gamefxPer[game] || {}, lv); saveLK(); ping(); };
+/* v0.5: what the hedgehog can do itself. MO.fw("0.4.6") = its firmware is at least that; MO.hogSound() = it plays game sounds now,
+   so the phone stays quiet for the same moment (two copies 0.2 s apart sounded like an echo) */
+MO.fw = v => { const st = ((NET.hogStatus || {})[LK.dev]) || {}; return !!st.v && st.v.localeCompare(v, undefined, {numeric: true}) >= 0; };
+MO.hogSound = () => { const st = ((NET.hogStatus || {})[LK.dev]) || {}; return live() && MO.fw("0.4.0") && MO.levels(MO.profile).s > 0 && !(st.o && st.o[0] === "0"); };
 MO.cue = (name, arg = "") => { if (!live()) return false; const lv = MO.levels(MO.profile); return NET.cmd(LK.dev, `cue ${name} ${lv.s} ${lv.v}${arg ? " " + arg : ""}`); };
 /* quick sliders inside a game: MO.fxPanel(game) returns HTML, MO.wireFx(game) hooks it up (call after inserting) */
 MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer || {})[game] || {});
@@ -467,15 +471,18 @@ function rider() {
   const cv = $("#cv"); let [c, w, h] = fit(cv); touchSim(cv, "steer"); keySim("steer"); want(true);
   // v0.4 steering: the tilt goes through an adaptive filter (calm when held still, quick when she really leans),
   // a small dead zone, and a strength that only grows gently with speed (it used to double at a gallop = jittery)
-  const steerF = MO.oneEuro(1.4, 0.9), DEAD = 0.035;
+  const steerF = MO.oneEuro(1.4, 0.9), DEAD = 0.035, pred = {t: performance.now(), r: 0, rate: 0};
   const fx = {gallopAt: 0, tempo: 0, off: 0, coin: 0, nosed: false};
   const fxGallop = now => { const tp = Math.round(clamp(spd / 28 * 100, 60, 240) / 10) * 10;
     if (tp !== fx.tempo || now - fx.gallopAt > 2500) { fx.tempo = tp; fx.gallopAt = now; MO.cue("gallop", String(tp)); } };
   const HZ = Math.round(h * 0.33), RW = w * 0.62, sc = Math.min(w / 360, h / 620);
-  let z = 0, px = 0, spd = 18, vj = 0, jy = 0, lives = 3, apples = 0, inv = 0, t = 0, km = 0, bend = 0, nextO = 70, nextS = 0, last = performance.now(), flash = 0;
+  let z = 0, px = 0, spd = 18, gait = 0, vj = 0, jy = 0, lives = 3, apples = 0, inv = 0, t = 0, km = 0, bend = 0, nextO = 70, nextS = 0, last = performance.now(), flash = 0;
   const objs = [];
   const curve = q => Math.sin(q / 260) * 1.0 + Math.sin(q / 97 + 2) * 0.45;
-  const jump = byNose => { if (jy === 0 && SP.G.on) { vj = 9.2; SP.tone(320, 640, .14, "triangle", .12); fx.nosed = byNose; if (byNose) MO.cue("jump"); } };
+  // v0.5: with firmware 0.4.6 the hedgehog thumps nose jumps (and their landing) itself, at once; lifts it always did.
+  // Then the phone stays quiet for the jump: the hedgehog's sound is the one in time.
+  const hogJumps = () => MO.fw("0.4.6");
+  const jump = byNose => { if (jy === 0 && SP.G.on) { vj = 9.2; if (!MO.hogSound()) SP.tone(320, 640, .14, "triangle", .12); fx.nosed = byNose && !hogJumps(); if (fx.nosed) MO.cue("jump"); } };
   MO.h.lift = () => jump(false); MO.h.nose = () => jump(true);    // a real lift: the hedgehog already played "jump" itself
   setTimeout(() => MO.cue("neigh"), 400);
   const bits = [];                                                                                   // splinters, straw, dust
@@ -497,9 +504,15 @@ function rider() {
     const target = (20 + Math.min(18, t * 0.25)) * (1 + clamp(-MO.pitch, -0.45, 0.6) * 0.55);   // nose down = gallop, nose up = whoa
     spd += (target - spd) * Math.min(1, dt * 1.5);
     if (Math.abs(px) > 1) { spd *= 1 - dt * 1.6; if (now - fx.off > 700) { fx.off = now; MO.cue("offtrack"); } }
+    gait += spd * 0.42 * dt;   // v0.5: the legs' step phase grows with speed (t × speed jumped whenever the speed changed: flickering legs)
     z += spd * dt; km += spd * dt * 0.011; SP.S.rideKm = (SP.S.rideKm || 0) + spd * dt * 0.011;
     const W = RIDE.wind, wAge = W ? (now - W.at) / 1000 : 0;
-    let roll = steerF.f(MO.roll, now / 1000); roll = Math.sign(roll) * Math.max(0, Math.abs(roll) - DEAD);
+    // v0.5: look ahead. What we see of the tilt is ~0.1–0.25 s old (batches + relay + replay queue), so steer with where the
+    // tilt is heading: tilt + its rate × that age (the age of the samples still queued is known exactly), capped, then smoothed
+    const rawRoll = MO.roll, rdt = Math.max(1e-3, (now - pred.t) / 1000); pred.t = now;
+    pred.rate += ((rawRoll - pred.r) / rdt - pred.rate) * Math.min(1, rdt / 0.15); pred.r = rawRoll;
+    const lead = live() ? Math.min(0.3, 0.12 + queue.length * 0.01) : 0;   // measured: 240 → 130 ms behind the hand
+    let roll = steerF.f(rawRoll + clamp(pred.rate * lead, -0.25, 0.25), now / 1000); roll = Math.sign(roll) * Math.max(0, Math.abs(roll) - DEAD);
     RIDE.steer = roll;
     px += roll * 2.6 * dt * (0.55 + 0.45 * spd / 28) * (W ? 0.6 : 1) - curve(z) * spd * dt * 0.011;   // a gust: weaker steering…
     if (W) {
@@ -557,7 +570,7 @@ function rider() {
       else if (o.k === "mud" && near && !air) { spd *= 0.55; SP.tone(200, 90, .2, "sawtooth", .05); MO.cue("splash"); }
     }
     for (let i = objs.length - 1; i >= 0; i--) if (objs[i].z - z < 3 || objs[i].gone) objs.splice(i, 1);
-    if (!(inv > 0 && Math.floor(t * 12) % 2)) drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(RIDE.steer * 1.2, -0.8, 0.8), t * spd * 0.42, clamp(MO.pitch, -0.6, 0.8), jy);
+    if (!(inv > 0 && Math.floor(t * 12) % 2)) drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(RIDE.steer * 1.2, -0.8, 0.8), gait, clamp(MO.pitch, -0.6, 0.8), jy);
     for (const o of objs) { const d = (o.z - z) / 6; if (d < HORSE_D && d > 0.7 && !o.gone && !o.sc) drawObj(o); }   // what the horse just passed, now in front of the camera
     for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.life <= 0) { bits.splice(i, 1); continue; }
       b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.min(1, b.life * 2); c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r, b.r * 0.6); }
