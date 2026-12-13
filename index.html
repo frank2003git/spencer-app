@@ -3023,6 +3023,7 @@ function hogSwitchesHtml() {
     <div id="hs-card">${hogCard()}</div>
     <p style="font-size:14px">What your real hedgehog may do. Boops still arrive and count when something is off.</p>
     ${HS_KEYS.map(([k, t, sub]) => `<label class="hsw" for="hs-${k}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-${k}" ${h[k] ? "checked" : ""}></label>`).join("")}
+    ${quietHtml(h, st)}
     ${slider("hs-b", "Brightness", "the mushroom glows most evenly near 100 %", pct(h.b), 10, 100, 5, !h.l)}
     ${newFw ? slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
       slider("hs-vs", "Vibration strength", "for everything: boops, hugs, games", h.vs ?? st.vs ?? 100, 0, 100, 5, !h.v) +
@@ -3049,7 +3050,7 @@ function bedHtml(h, st) {
     ${sw("bd-lull", "Lullaby on this phone", "when he falls asleep", b.lull, !b.sleep)}
     ${sw("bd-roo", "Rooster on this phone", "when he wakes up", b.roo, !b.sleep)}
     ${slider("bd-lv", "Phone volume for these", "lullaby and rooster", b.lv, 10, 100, 10, !b.sleep)}
-    ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the mushroom (also at night: 0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
+    ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the mushroom, also in quiet hours (0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
       slider("bd-sl", "Snoring volume", "soft is cosier", h.sl ?? st.sl ?? 50, 10, 100, 10, !h.s) +
       sw("bd-yw", "Yawn when lifted off", "after a nap of at least 20 s", (h.yw ?? st.yw ?? 1) ? 1 : 0, !h.s)
       : `<p style="font-size:13px;opacity:.75">Snoring and yawning on the hedgehog appear here once it runs firmware 0.4.7.</p>`}`;
@@ -3065,13 +3066,28 @@ function wireBed() {
   wireSlider("bd-sl", v => { const h = hogSet(); h.sl = v; if (h.sn === undefined) h.sn = 2; sendHogSet(h); });
   const yw = $("#bd-yw"); if (yw) yw.onchange = () => { const h = hogSet(); h.yw = yw.checked ? 1 : 0; sendHogSet(h); };
 }
+/* v0.5 quiet hours (firmware 0.4.11, hogset qo / qf / qt): no boop sounds, voice lines or dock / pick-up lines between these hours,
+   in the hedgehog's own time. Default on, 22–08. Bedtime snoring and the yawn have their own switches and ignore these. */
+function quietHtml(h, st) {
+  if (!(st.v && st.v.localeCompare("0.4.11", undefined, {numeric: true}) >= 0)) return "";
+  const on = (h.qo ?? st.qo ?? 1) ? 1 : 0, f = h.qf ?? st.qf ?? 22, t = h.qt ?? st.qt ?? 8;
+  const opts = sel => Array.from({length: 24}, (_, i) => `<option value="${i}" ${i === +sel ? "selected" : ""}>${String(i).padStart(2, "0")}:00</option>`).join("");
+  return `<label class="hsw" for="hs-qo"><span>Quiet hours<small>no sounds at night (vibration still works, lights dim); in the hedgehog's own time</small></span><input type="checkbox" role="switch" id="hs-qo" ${on ? "checked" : ""}></label>
+    <div class="hsb" style="display:flex;gap:10px;align-items:center;border-top:0;padding-top:0"><label style="flex:1">from <select id="hs-qf" ${on ? "" : "disabled"} style="width:100%;min-height:44px">${opts(f)}</select></label>
+    <label style="flex:1">until <select id="hs-qt" ${on ? "" : "disabled"} style="width:100%;min-height:44px">${opts(t)}</select></label></div>`;
+}
+function wireQuiet() {
+  const qo = $("#hs-qo"), qf = $("#hs-qf"), qt = $("#hs-qt"); if (!qo) return;
+  const send = () => { const h = hogSet(); h.qo = qo.checked ? 1 : 0; h.qf = +qf.value; h.qt = +qt.value; sendHogSet(h); qf.disabled = qt.disabled = !qo.checked; };
+  qo.onchange = send; qf.onchange = send; qt.onchange = send;
+}
 function pct(b) { return Math.round(((b || 255) / 255) * 20) * 5; }           // 8..255 -> 10..100 % in steps of 5
 function hogConfirm() {
   const st = NET.hogStatus[NET.myHog], h = hogSet(), want = `${+!!h.s}${+!!h.v}${+!!h.l}`;
   if (!st || !st.o) return "";
   const near = (a, b, d) => a === undefined || b === undefined || Math.abs(a - b) <= d;
   const same = st.o === want && near(h.b, st.br, 3) && near(h.vo, st.vo, 1) && near(h.vs, st.vs, 1) && near(h.g, st.g, 0) && near(h.gb, st.gb, 3) &&
-    near(h.sn, st.sn, 0) && near(h.sl, st.sl, 1) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
+    near(h.sn, st.sn, 0) && near(h.sl, st.sl, 1) && near(h.qo === undefined ? undefined : +!!h.qo, st.qo, 0) && near(h.qf, st.qf, 0) && near(h.qt, st.qt, 0) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
   return same ? "Your hedgehog has these settings." : (st.on ? "Sending to your hedgehog…" : "Your hedgehog is asleep: it switches when it wakes up.");
 }
 function sendHogSet(h) {
@@ -3090,7 +3106,7 @@ function wireHogSwitches() {
   wireSlider("hs-vo", v => { const h = hogSet(); h.vo = v; sendHogSet(h); });
   wireSlider("hs-vs", v => { const h = hogSet(); h.vs = v; sendHogSet(h); });
   wireSlider("hs-gb", v => { const h = hogSet(); h.gb = Math.max(8, Math.round(v * 2.55)); if (h.g === undefined) h.g = 1; sendHogSet(h); });
-  wireBed();
+  wireBed(); wireQuiet();
   wireSlider("gfx-s", v => { LK.gamefx = Object.assign(gamefx(), {s: v}); NET.saveLK(); NET.cue("ding"); });
   wireSlider("gfx-v", v => { LK.gamefx = Object.assign(gamefx(), {v: v}); NET.saveLK(); NET.cue("tick"); });
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
