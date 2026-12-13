@@ -101,8 +101,8 @@ function hogSet() {   // the newest of: what the relay holds, what this phone la
   return Object.assign({s: 1, v: 1, l: 1}, r && l ? ((r.t || 0) >= (l.t || 0) ? r : l) : (r || l || {}));
 }
 const gamefx = () => Object.assign({s: 100, v: 100}, LK.gamefx || {});
-function slider(id, label, sub, val, min = 0, max = 100, step = 5, dis = false) {
-  return `<label class="hsb" for="${id}"><span>${label} <b id="${id}v">${val} %</b><small>${sub}</small></span>
+function slider(id, label, sub, val, min = 0, max = 100, step = 5, dis = false, unit = " %") {
+  return `<label class="hsb" for="${id}"><span>${label} <b id="${id}v" data-unit="${unit}">${unit === "min" && +val === 0 ? "off" : val + (unit === "min" ? " min" : unit)}</b><small>${sub}</small></span>
     <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" ${dis ? "disabled" : ""}></label>`;
 }
 function hogCard() {
@@ -143,14 +143,45 @@ function hogSwitchesHtml() {
     <h3 style="margin-top:14px">In games</h3><p style="font-size:14px">How loud and strong your hedgehog plays along in the motion games (each game also has its own quick sliders).</p>
     ${slider("gfx-s", "Game sounds", "hoof clops, splashes, fanfares", gfx.s)}
     ${slider("gfx-v", "Game vibration", "jumps, bites, rumbles", gfx.v)}
+    ${bedHtml(h, st)}
     <p id="hs-msg" style="font-size:13px;margin-top:6px">${hogConfirm()}</p>`;
+}
+/* v0.5 bedtime on the mushroom. On this phone (LK.bed): sleep = Spencer sleeps while the real one charges, lull = a lullaby here
+   when he falls asleep, roo = a rooster here when he is lifted off, lv = their volume %. On the hedgehog (hogset, firmware 0.4.7; 0.4.10: also in quiet hours):
+   sn = snoring minutes after docking (0 off), sl = snoring level %, yw = a yawn when lifted off after a nap. Never in quiet hours. */
+const bed = () => Object.assign({sleep: 1, lull: 1, roo: 1, lv: 60}, LK.bed || {});
+SP.bed = bed;
+function bedHtml(h, st) {
+  const b = bed(), fw = st.v && st.v.localeCompare("0.4.7", undefined, {numeric: true}) >= 0;
+  const sw = (id, t, sub, on, dis = false) => `<label class="hsw" for="${id}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="${id}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}></label>`;
+  return `<h3 style="margin-top:14px">Bedtime on the mushroom</h3><p style="font-size:14px">While your hedgehog charges, ${SP.esc(SP.S.name)} sleeps in the app. Lifting it off wakes him up.</p>
+    ${sw("bd-sleep", "Sleeps while charging", "off: the mushroom only charges", b.sleep)}
+    ${sw("bd-lull", "Lullaby on this phone", "when he falls asleep", b.lull, !b.sleep)}
+    ${sw("bd-roo", "Rooster on this phone", "when he wakes up", b.roo, !b.sleep)}
+    ${slider("bd-lv", "Phone volume for these", "lullaby and rooster", b.lv, 10, 100, 10, !b.sleep)}
+    ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the mushroom (also at night: 0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
+      slider("bd-sl", "Snoring volume", "soft is cosier", h.sl ?? st.sl ?? 50, 10, 100, 10, !h.s) +
+      sw("bd-yw", "Yawn when lifted off", "after a nap of at least 20 s", (h.yw ?? st.yw ?? 1) ? 1 : 0, !h.s)
+      : `<p style="font-size:13px;opacity:.75">Snoring and yawning on the hedgehog appear here once it runs firmware 0.4.7.</p>`}`;
+}
+function wireBed() {
+  const setB = o => { LK.bed = Object.assign(bed(), o); NET.saveLK(); };
+  const tog = (id, k, after) => { const el = $("#" + id); if (el) el.onchange = () => { setB({[k]: el.checked ? 1 : 0}); if (after) after(el.checked); }; };
+  tog("bd-sleep", "sleep", on => { ["bd-lull", "bd-roo", "bd-lv"].forEach(i => { const d = $("#" + i); if (d) d.disabled = !on; }); if (window.SPENCER_REALHOG) window.SPENCER_REALHOG.onStatus(); });
+  tog("bd-lull", "lull", on => { if (on && window.SPENCER_BED) window.SPENCER_BED.lullaby(6); });
+  tog("bd-roo", "roo", on => { if (on && window.SPENCER_BED) window.SPENCER_BED.rooster(); });
+  wireSlider("bd-lv", v => { setB({lv: v}); if (window.SPENCER_BED) window.SPENCER_BED.rooster(); });
+  wireSlider("bd-sn", v => { const h = hogSet(); h.sn = v; sendHogSet(h); });
+  wireSlider("bd-sl", v => { const h = hogSet(); h.sl = v; if (h.sn === undefined) h.sn = 2; sendHogSet(h); });
+  const yw = $("#bd-yw"); if (yw) yw.onchange = () => { const h = hogSet(); h.yw = yw.checked ? 1 : 0; sendHogSet(h); };
 }
 function pct(b) { return Math.round(((b || 255) / 255) * 20) * 5; }           // 8..255 -> 10..100 % in steps of 5
 function hogConfirm() {
   const st = NET.hogStatus[NET.myHog], h = hogSet(), want = `${+!!h.s}${+!!h.v}${+!!h.l}`;
   if (!st || !st.o) return "";
   const near = (a, b, d) => a === undefined || b === undefined || Math.abs(a - b) <= d;
-  const same = st.o === want && near(h.b, st.br, 3) && near(h.vo, st.vo, 1) && near(h.vs, st.vs, 1) && near(h.g, st.g, 0) && near(h.gb, st.gb, 3);
+  const same = st.o === want && near(h.b, st.br, 3) && near(h.vo, st.vo, 1) && near(h.vs, st.vs, 1) && near(h.g, st.g, 0) && near(h.gb, st.gb, 3) &&
+    near(h.sn, st.sn, 0) && near(h.sl, st.sl, 1) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
   return same ? "Your hedgehog has these settings." : (st.on ? "Sending to your hedgehog…" : "Your hedgehog is asleep: it switches when it wakes up.");
 }
 function sendHogSet(h) {
@@ -161,7 +192,7 @@ function sendHogSet(h) {
 }
 function wireSlider(id, onSet) {
   const el = $("#" + id); if (!el) return;
-  el.oninput = () => { const v = $("#" + id + "v"); if (v) v.textContent = el.value + " %"; };
+  el.oninput = () => { const v = $("#" + id + "v"); if (!v) return; const u = v.dataset.unit || " %"; v.textContent = u === "min" ? (+el.value ? el.value + " min" : "off") : el.value + u; };
   el.onchange = () => onSet(+el.value);
 }
 function wireHogSwitches() {
@@ -169,6 +200,7 @@ function wireHogSwitches() {
   wireSlider("hs-vo", v => { const h = hogSet(); h.vo = v; sendHogSet(h); });
   wireSlider("hs-vs", v => { const h = hogSet(); h.vs = v; sendHogSet(h); });
   wireSlider("hs-gb", v => { const h = hogSet(); h.gb = Math.max(8, Math.round(v * 2.55)); if (h.g === undefined) h.g = 1; sendHogSet(h); });
+  wireBed();
   wireSlider("gfx-s", v => { LK.gamefx = Object.assign(gamefx(), {s: v}); NET.saveLK(); NET.cue("ding"); });
   wireSlider("gfx-v", v => { LK.gamefx = Object.assign(gamefx(), {v: v}); NET.saveLK(); NET.cue("tick"); });
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
@@ -180,7 +212,7 @@ function wireHogSwitches() {
     const el = $("#hs-" + k); if (!el) continue;
     el.onchange = () => {
       const h = hogSet(); h[k] = el.checked ? 1 : 0;
-      const dep = {l: ["hs-b"], s: ["hs-vo"], v: ["hs-vs"]}[k] || [];
+      const dep = {l: ["hs-b"], s: ["hs-vo", "bd-sn", "bd-sl", "bd-yw"], v: ["hs-vs"]}[k] || [];
       dep.forEach(id => { const d = $("#" + id); if (d) d.disabled = !el.checked; });
       sendHogSet(h);
     };

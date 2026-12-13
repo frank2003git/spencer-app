@@ -46,20 +46,47 @@ window.SPENCER_CLOCK = {paint, at: h => { forced = h; paint(); }, phase};
 paint();
 
 /* ---------------- 2. sleeping with the real hedgehog ---------------- */
-let lock = "";              // "" | "charging" | "asleep": why Spencer can't be woken right now
+// v0.5: switchable in Settings → Bedtime (SP.bed().sleep); a music-box lullaby here when he falls asleep on the mushroom,
+// a rooster when he is lifted off (only on a real change, not when the app opens while he is already charging).
+let lock = "";              // "" | "charging": why Spencer can't be woken right now
+let lastDock = null;        // the dock state we last saw (null = no status yet)
+const bedCfg = () => (SP.bed ? SP.bed() : {sleep: 1, lull: 1, roo: 1, lv: 60});
+const vol = k => 0.25 * (bedCfg().lv || 60) / 100 * k;
+// Brahms' lullaby (Wiegenlied, 1868), as a music box: [note, beats]
+const LULLABY = [["E5", .5], ["E5", .5], ["G5", 2], ["E5", .5], ["E5", .5], ["G5", 2], ["E5", .5], ["G5", .5], ["C6", 1], ["B5", 1.5], ["A5", .5], ["A5", 1], ["G5", 2],
+  ["D5", .5], ["E5", .5], ["F5", 1], ["D5", 2], ["D5", .5], ["E5", .5], ["F5", 2], ["D5", .5], ["F5", .5], ["B5", .5], ["A5", .5], ["G5", 1], ["B5", 1], ["C6", 3]];
+const HZ = n => { const i = {C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2}[n[0]]; return 440 * Math.pow(2, (i + (+n[1] - 4) * 12) / 12); };
+function lullaby(maxNotes = 99) {
+  let t = 0.1; const beat = 0.46;
+  for (const [n, d] of LULLABY.slice(0, maxNotes)) { const f = HZ(n); SP.tone(f, f, Math.max(0.5, d * beat * 1.6), "sine", vol(1), t); SP.tone(f * 2, f * 2, 0.25, "triangle", vol(0.18), t); t += d * beat; }
+}
+function rooster() {
+  SP.tone(520, 820, 0.13, "square", vol(0.35), 0); SP.tone(820, 900, 0.12, "square", vol(0.35), 0.15);
+  SP.tone(900, 1150, 0.2, "square", vol(0.4), 0.3); SP.tone(1150, 620, 0.65, "square", vol(0.4), 0.52);
+  SP.tone(1150, 620, 0.65, "triangle", vol(0.6), 0.52);
+}
+window.SPENCER_BED = {lullaby, rooster};
 function fresh(st) { return st && NET.connected; }
+const myHog = () => (NET.LK && NET.LK.dev) || NET.myHog;
 function onStatus() {
-  const hog = NET.myHog, st = NET.hogStatus[hog]; if (!hog || !fresh(st)) { lock = ""; return; }
-  const was = lock;
+  // v0.5: the hedgehog this phone is linked to (Hedgehog link → device), else the owner's own. Before, only NET.myHog counted, so a
+  // phone logged in as the other person never slept with the hedgehog it plays with.
+  const hog = myHog(), st = NET.hogStatus[hog]; if (!hog || !fresh(st)) { lock = ""; return; }
+  const was = lock, b = bedCfg(), dockNow = !!(st.on && st.dock), changed = lastDock !== null && dockNow !== lastDock;
+  lastDock = dockNow;
   // owner's choice (27 Nov): only charging on the mushroom puts Spencer to bed. "off" can be battery-saving sleep,
-  // no Wi-Fi or switched off, so it doesn't lock the app.
-  lock = st.on && st.dock ? "charging" : "";
+  // no Wi-Fi or switched off, so it doesn't lock the app. v0.5: and only if Bedtime → "Sleeps while charging" is on.
+  lock = dockNow && b.sleep ? "charging" : "";
   const S = SP.S;
-  if (lock && !S.asleep) { SP.sleep(true); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); }
-  else if (!lock && was && S.asleep && st.on) { SP.sleep(false); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
+  if (lock && !S.asleep) { SP.sleep(true); if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); }
+  else if (!lock && was && S.asleep && st.on) {
+    SP.sleep(false);
+    if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
+    else SP.toast(`${S.name} woke up.`);
+  }
   paint();
 }
-NET.on("hogStatus", ({hog}) => { if (hog === NET.myHog) onStatus(); });
+NET.on("hogStatus", ({hog}) => { if (hog === myHog()) onStatus(); });
 NET.on("close", () => { lock = ""; });
 const why = () => `${SP.S.name} is charging on the real mushroom. Lift him off the station to wake him up.`;
 const wake = $("#b-wake"), sleepBtn = $("#b-sleep");
