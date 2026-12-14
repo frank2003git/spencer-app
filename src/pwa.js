@@ -84,9 +84,12 @@ function addAppSection() {
       ${standalone() ? "" : `<button id="app-inst">Install Spencer</button>`}
       <button id="app-push">${LK.pushOn ? "Notifications: on" : "Notifications: off"}</button>
       <button id="app-link">Hedgehog link</button>
-    </div><p id="app-msg" style="font-size:14px;margin-top:8px"></p>${hogSwitchesHtml()}`;
+    </div><p id="app-msg" style="font-size:14px;margin-top:8px"></p>
+    <p style="font-size:12px;opacity:.6;margin-top:16px">App version: ${appVer()}${(NET.hogStatus[NET.myHog] || {}).v ? ` · hedgehog firmware ${SP.esc(NET.hogStatus[NET.myHog].v)}` : ""}</p>
+    <div id="hog-sec">${hogSwitchesHtml() || `<h3>Your hedgehog</h3><p style="font-size:14px">Link the app to your hedgehog first (App → Hedgehog link).</p>`}</div>`;
   sh.appendChild(d);
-  wireHogSwitches();
+  tabify(sh, d);
+  wireHogSwitches(); wireFolds(sh);
   const msg = t => { const m = $("#app-msg"); if (m) m.textContent = t; };
   const ib = $("#app-inst");
   if (ib) ib.onclick = async () => {
@@ -100,6 +103,42 @@ function addAppSection() {
     } catch (err) { msg(err.message || String(err)); }
   };
   $("#app-link").onclick = () => SP.EXT.link.open();
+}
+/* v0.5 settings in tabs (owner: "a very long list to scroll"). Tabs: Hedgehog (the real one) · Spencer (the app pet) · App.
+   Master switches, quiet hours, brightness and status stay in sight; the rest folds into dropdowns with a one-line summary.
+   The open tab and the open folds are remembered on this phone (LK.setTab, LK.folds). */
+const fold = (id, title, sum, inner) => `<details class="hzones fold" data-fold="${id}" ${(LK.folds || {})[id] ? "open" : ""}><summary><span style="flex:1">${title}</span><small style="opacity:.6;font-size:13px">${sum || ""}</small></summary><div class="foldin">${inner}</div></details>`;
+function wireFolds(sh) {
+  sh.querySelectorAll("details[data-fold]").forEach(d => d.ontoggle = () => { LK.folds = Object.assign({}, LK.folds, {[d.dataset.fold]: d.open}); NET.saveLK(); });
+}
+function tabify(sh, appSec) {
+  const headEl = sh.querySelector(".sh-head"); if (!headEl || sh.querySelector(".stabs")) return;
+  const hogSec = appSec.querySelector("#hog-sec");
+  const pane = id => { const p = document.createElement("div"); p.className = "spane"; p.dataset.pane = id; return p; };
+  const pHog = pane("hog"), pPet = pane("pet"), pApp = pane("app");
+  // Spencer: everything core put in the sheet (name, sound, start over), with "Move progress" folded away
+  const core = [...sh.children].filter(n => n !== headEl && n !== appSec);
+  const mv = core.findIndex(n => n.tagName === "H3" && /Move progress/.test(n.textContent));
+  core.forEach((n, i) => { if (mv < 0 || i < mv) pPet.appendChild(n); else if (i === mv) n.remove(); });
+  if (mv >= 0) {
+    const f = document.createElement("div"); f.innerHTML = fold("move", "Move progress", "to another phone or copy", ""); const box = f.querySelector(".foldin");
+    core.slice(mv + 1).forEach(n => box.appendChild(n)); pPet.appendChild(f.firstElementChild);
+  }
+  if (hogSec) pHog.appendChild(hogSec);
+  pApp.appendChild(appSec);
+  const tabs = document.createElement("div"); tabs.className = "stabs"; tabs.setAttribute("role", "tablist");
+  const T = [["hog", "Hedgehog"], ["pet", SP.esc(SP.S.name || "Spencer")], ["app", "App"]];
+  tabs.innerHTML = `<style>.stabs{display:flex;gap:6px;position:sticky;top:-1px;z-index:2;background:var(--panel);padding:8px 0 10px;margin:0 0 4px}
+    .stabs button{flex:1;min-height:44px;border-radius:22px;font-size:15px;padding:6px 4px}.stabs button[aria-selected="true"]{background:#c8201a;color:#fff}
+    .spane{display:none}.spane.on{display:block}.spane > h3:first-child,.spane > div > h3:first-child{margin-top:4px}
+    .fold summary{gap:8px}.fold .foldin{padding:0 0 6px 6px}</style>` +
+    T.map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="false">${t}</button>`).join("");
+  headEl.after(tabs); tabs.after(pHog, pPet, pApp);
+  sh.style.minHeight = "min(78dvh, 640px)";   // the sheet keeps its size when switching tabs; other sheets get their own size back
+  if (!sh.__tabWatch) { sh.__tabWatch = new MutationObserver(() => { if (!sh.querySelector(".stabs")) sh.style.minHeight = ""; }); sh.__tabWatch.observe(sh, {childList: true}); }
+  const show = id => { tabs.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === id)); sh.querySelectorAll(".spane").forEach(p => p.classList.toggle("on", p.dataset.pane === id)); LK.setTab = id; NET.saveLK(); sh.scrollTop = 0; };
+  tabs.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => show(b.dataset.tab));
+  show(LK.setTab || (NET.me && NET.myHog ? "hog" : "pet"));
 }
 /* ---------------- Settings: my real hedgehog ----------------
    Retained on app/<me>/hogset = {s, v, l, b, vo, vs, g, gb, t}. Only my own app may publish there (relay rules), and my
@@ -133,7 +172,10 @@ function hogSwitchesHtml() {
   const newFw = st.v && st.v.localeCompare("0.3.0", undefined, {numeric: true}) >= 0;
   const g = String(h.g ?? st.g ?? 1);
   return `<h3>Your hedgehog</h3>
-    <style>.hsw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}
+    <div id="hs-card">${hogCard()}</div>` + hogBody(h, st, gfx, newFw, g);
+}
+function hogBody(h, st, gfx, newFw, g) {
+  return `<style>.hsw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}
     .hsw small{display:block;opacity:.7;font-size:13px}.hsw input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;border-radius:15px;
     background:#c9c4bb;position:relative;cursor:pointer;transition:background .2s;margin:0}.hsw input::after{content:"";position:absolute;top:3px;left:3px;
     width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
@@ -145,23 +187,24 @@ function hogSwitchesHtml() {
     .hsb small{display:block;width:100%;opacity:.7;font-size:13px}.hsb input{width:100%;height:44px;accent-color:#c8201a;margin:4px 0 0}.hsb input:disabled{opacity:.4}
     .hcard{background:rgba(200,32,26,.07);border-radius:14px;padding:12px 14px;margin:6px 0 10px}.hcard b{display:block}.hcard small{display:block;font-size:13px;opacity:.8;margin-top:2px}
     .hseg{display:flex;gap:6px;margin-top:6px}.hseg button{flex:1;min-height:44px;padding:6px 4px;font-size:14px}.hseg button[aria-pressed="true"]{background:#c8201a;color:#fff}</style>
-    <div id="hs-card">${hogCard()}</div>
     <p style="font-size:14px">What your real hedgehog may do. Boops still arrive and count when something is off.</p>
     ${HS_KEYS.map(([k, t, sub]) => `<label class="hsw" for="hs-${k}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-${k}" ${h[k] ? "checked" : ""}></label>`).join("")}
     ${quietHtml(h, st)}
     ${tricksHtml(h, st)}
     ${slider("hs-b", "Brightness", "the mushroom glows most evenly near 100 %", pct(h.b), 10, 100, 5, !h.l)}
     ${zonesHtml(h, st)}
-    ${newFw ? slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
-      slider("hs-vs", "Vibration strength", "for everything: boops, hugs, games", h.vs ?? st.vs ?? 100, 0, 100, 5, !h.v) +
-      `<div class="hsb"><span>Battery on the mushroom<small>while he charges, the base ring shows how full he is: green, orange or red; the LED that is filling breathes</small></span>
+    ${newFw ? fold("vol", "Volume and vibration strength", `${h.vo ?? st.vo ?? 60} % · ${h.vs ?? st.vs ?? 100} %`,
+      slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
+      slider("hs-vs", "Vibration strength", "for everything: boops, hugs, games", h.vs ?? st.vs ?? 100, 0, 100, 5, !h.v)) +
+      fold("gauge", "Battery on the mushroom", GAUGE.find(x => x[0] === g)[1].toLowerCase(),
+      `<div class="hsb"><span><small>while he charges, the base ring shows how full he is: green, orange or red; the LED that is filling breathes</small></span>
         <div class="hseg" role="group" aria-label="Battery gauge">${GAUGE.map(([v, t]) => `<button type="button" data-g="${v}" aria-pressed="${g === v}">${t}</button>`).join("")}</div></div>
-      ${slider("hs-gb", "Gauge brightness", "dimmer at night by itself", pct(h.gb ?? st.gb ?? 90), 10, 100, 5, g === "0")}` :
+      ${slider("hs-gb", "Gauge brightness", "dimmer at night by itself", pct(h.gb ?? st.gb ?? 90), 10, 100, 5, g === "0")}`) :
       `<p style="font-size:13px;opacity:.75">Volume, vibration strength and the battery gauge appear here once your hedgehog runs firmware 0.3.0.</p>`}
-    <h3 style="margin-top:14px">In games</h3><p style="font-size:14px">How loud and strong your hedgehog plays along in the motion games (each game also has its own quick sliders).</p>
+    ${fold("games", "In games", `sounds ${gfx.s} % · vibration ${gfx.v} %`, `<p style="font-size:14px">How loud and strong your hedgehog plays along in the motion games (each game also has its own quick sliders).</p>
     ${slider("gfx-s", "Game sounds", "hoof clops, splashes, fanfares", gfx.s)}
-    ${slider("gfx-v", "Game vibration", "jumps, bites, rumbles", gfx.v)}
-    ${bedHtml(h, st)}
+    ${slider("gfx-v", "Game vibration", "jumps, bites, rumbles", gfx.v)}`)}
+    ${fold("bed", "Bedtime on the mushroom", bed().sleep ? "sleeps while charging" : "off", bedHtml(h, st))}
     <p id="hs-msg" style="font-size:13px;margin-top:6px">${hogConfirm()}</p>`;
 }
 /* v0.5 bedtime on the mushroom. On this phone (LK.bed): sleep = Spencer sleeps while the real one charges, lull = a lullaby here
@@ -172,7 +215,7 @@ SP.bed = bed;
 function bedHtml(h, st) {
   const b = bed(), fw = st.v && st.v.localeCompare("0.4.7", undefined, {numeric: true}) >= 0;
   const sw = (id, t, sub, on, dis = false) => `<label class="hsw" for="${id}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="${id}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}></label>`;
-  return `<h3 style="margin-top:14px">Bedtime on the mushroom</h3><p style="font-size:14px">While your hedgehog charges, ${SP.esc(SP.S.name)} sleeps in the app. Lifting it off wakes him up.</p>
+  return `<p style="font-size:14px">While your hedgehog charges, ${SP.esc(SP.S.name)} sleeps in the app. Lifting it off wakes him up.</p>
     ${sw("bd-sleep", "Sleeps while charging", "off: the mushroom only charges", b.sleep)}
     ${sw("bd-lull", "Lullaby on this phone", "when he falls asleep", b.lull, !b.sleep)}
     ${sw("bd-roo", "Rooster on this phone", "when he wakes up", b.roo, !b.sleep)}
@@ -180,8 +223,7 @@ function bedHtml(h, st) {
     ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the mushroom, also in quiet hours (0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
       slider("bd-sl", "Snoring volume", "soft is cosier", h.sl ?? st.sl ?? 50, 10, 100, 10, !h.s) +
       sw("bd-yw", "Yawn when lifted off", "after a nap of at least 20 s", (h.yw ?? st.yw ?? 1) ? 1 : 0, !h.s)
-      : `<p style="font-size:13px;opacity:.75">Snoring and yawning on the hedgehog appear here once it runs firmware 0.4.7.</p>`}
-    <p style="font-size:12px;opacity:.6;margin-top:16px">App version: ${appVer()}${st.v ? ` · hedgehog firmware ${SP.esc(st.v)}` : ""}</p>`;
+      : `<p style="font-size:13px;opacity:.75">Snoring and yawning on the hedgehog appear here once it runs firmware 0.4.7.</p>`}`;
 }
 function wireBed() {
   const setB = o => { LK.bed = Object.assign(bed(), o); NET.saveLK(); };
@@ -232,13 +274,13 @@ function wireQuiet() {
 function zonesHtml(h, st) {
   if (!(st.v && st.v.localeCompare("0.4.13", undefined, {numeric: true}) >= 0)) return "";
   const v = k => h[k] ?? st[k] ?? 100, dis = !h.l;
-  return `<details class="hzones" ${LK.zonesOpen ? "open" : ""}><summary>Each light separately</summary>
+  return `<details class="hzones" ${LK.zonesOpen ? "open" : ""} id="hs-zd"><summary>Each light separately</summary>
     ${slider("hz-tl", "Left cheek", "", v("tl"), 5, 100, 5, dis)}${slider("hz-tr", "Right cheek", "", v("tr"), 5, 100, 5, dis)}
     ${slider("hz-tb", "Base ring", "the ring on the mushroom's base", v("tb"), 5, 100, 5, dis)}${slider("hz-tc", "Mushroom ring", "the ring in the mushroom cap", v("tc"), 5, 100, 5, dis)}
   </details>`;
 }
 function wireZones() {
-  const d = $(".hzones"); if (d) d.ontoggle = () => { LK.zonesOpen = d.open; NET.saveLK(); };
+  const d = $("#hs-zd"); if (d) d.ontoggle = () => { LK.zonesOpen = d.open; NET.saveLK(); };
   [["hz-tl", "tl"], ["hz-tr", "tr"], ["hz-tb", "tb"], ["hz-tc", "tc"]].forEach(([id, k]) => wireSlider(id, v => { const h = hogSet(); h[k] = v; sendHogSet(h); }));
 }
 function pct(b) { return Math.round(((b || 255) / 255) * 20) * 5; }           // 8..255 -> 10..100 % in steps of 5
