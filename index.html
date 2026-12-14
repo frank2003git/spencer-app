@@ -92,7 +92,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 #cheek{transition:fill .3s,opacity .3s}
 @media(prefers-reduced-motion:reduce){.breathe,.float{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8342a"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612142200";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8342a"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612150900";</script></head>
 <body>
 <div id="app">
   <header class="top">
@@ -966,6 +966,7 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-nut" viewBox="0 0 24 24"><ellipse cx="8.5" cy="13" rx="4.6" ry="6.6" transform="rotate(-24 8.5 13)" fill="#a8682f"/><path d="M5.6 9.4 9.8 16.6M7.4 8 11 14" stroke="#7d4a1f" stroke-width="1" fill="none"/><path d="M14 7.4C19.4 6.2 22.4 11.6 19.6 16.2 18.6 17.8 16.6 17.4 16.8 15.6 17.6 12.2 16 10.4 13.6 10.2 12.2 10 12.4 7.8 14 7.4Z" fill="#efd6a2"/></symbol>
 <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M17 3.2c1.4 0 2.2 1.2 1.9 2.6-.3 1.2-.9 2-.9 3.4 0 1.6 1.8 3.2 1.8 6.2 0 3-1.4 5.6-2.8 5.6s-2.8-2.6-2.8-5.6c0-3 1.8-4.6 1.8-6.2 0-1.4-.6-2.2-.9-3.4-.3-1.4.5-2.6 1.9-2.6Z" fill="#f6f1e4"/><path d="M15.4 7.2h3.2" stroke="#c8201a" stroke-width="1.2"/><circle cx="8.4" cy="15" r="6.2" fill="#3b2a66"/><circle cx="7" cy="12.6" r=".9" fill="#1b1233"/><circle cx="9.6" cy="12.2" r=".9" fill="#1b1233"/><circle cx="8.6" cy="14.6" r=".9" fill="#1b1233"/></symbol>
 <symbol id="i-golf" viewBox="0 0 24 24"><path d="M12 3v14" stroke="#5a3d24" stroke-width="1.6"/><path d="M12.2 3.4 19 6.2 12.2 9Z" fill="#c8201a"/><ellipse cx="12" cy="18.6" rx="8" ry="2.8" fill="#6b9a3a"/><ellipse cx="12" cy="18.4" rx="2" ry=".8" fill="#1d1712"/><circle cx="6.4" cy="17" r="1.4" fill="#fffdf6"/></symbol>
+<symbol id="i-show" viewBox="0 0 24 24"><path d="M12 2.6 14.4 8.6 20.8 9 15.9 13 17.5 19.3 12 15.8 6.5 19.3 8.1 13 3.2 9 9.6 8.6Z" fill="#f2b632"/><circle cx="5" cy="4.5" r="1.3" fill="#d23a2c"/><circle cx="19.5" cy="4" r="1.1" fill="#3a6fd8"/><circle cx="20" cy="20" r="1.2" fill="#5f9a2c"/></symbol>
 <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5a3d24"/><circle cx="12" cy="12" r="9" fill="none" stroke="#9a7048" stroke-width="2.4" stroke-dasharray="1.6 2.2"/><circle cx="14.6" cy="14" r="3.4" fill="#e6c9a0"/><circle cx="16.8" cy="15.4" r="1.1" fill="#1d1712"/></symbol>
 <symbol id="i-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="9.5" fill="none" stroke="#8fa3c8" stroke-width="1.6" stroke-dasharray="2.4 2"/><use href="#i-hog" x="3.5" y="3" width="17" height="17"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.8 13a7.4 7.4 0 0 1 10.4 0" stroke="#5f7a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="2.4" fill="#d23a2c"/></symbol>`);
@@ -2119,9 +2120,45 @@ EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => live() || MO.src === "
   intro: () => `Five holes in Spencer's garden. ${how("Tilt the hedgehog to turn the arrow, then swing him gently like a putter: a soft swing for a short putt, a big one for a long one. Hold the nose to aim straight at the flag.", "Pull back from the ball and let go, like a slingshot.")} Mind the sand and the ponds!`,
   start: golf, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
 
+/* ===================== Tricks & shows (v0.5, firmware 0.5.0) =====================
+   Buttons that start a show on the linked hedgehog ("show <name> <sound> <vib>") or try one of its reactions
+   ("trick <name>"). Anyone linked may do this (the hedgehog allows one every 2.5 s; at night: lights + buzz, no sound). */
+const SHOWS = [["police", "Police", "siren, red / blue", "#2b4bd8"], ["bulgaria", "Bulgaria", "white, green, red", "#2f9a4a"], ["disco", "Disco", "colour on the beat", "#b03ad0"],
+  ["heartbeat", "Heartbeat", "lub-dub", "#d23a5c"], ["campfire", "Campfire", "crackling glow", "#e07a1a"], ["storm", "Thunderstorm", "rain + lightning", "#4a5a78"],
+  ["ocean", "Ocean", "waves", "#1a9ac8"], ["aurora", "Aurora", "green + purple", "#3ab88a"], ["fireworks", "Fireworks", "rockets + bursts", "#e0a21a"],
+  ["birthday", "Birthday", "Happy Birthday", "#e05a9a"], ["xmas", "Jingle Bells", "red + green", "#c8201a"], ["lullaby", "Lullaby", "sleepy hum", "#7a6ad8"], ["lightshow", "Light show", "the station's showcase", "#555"]];
+const TRICKS = [["whee", "Spin her", "whee!"], ["dizzy", "Spin 3×", "dizzy"], ["peep", "One pat", "peep"], ["giggle", "Two pats", "giggles"], ["purr", "Three pats", "purrs"],
+  ["help", "Upside down", "help!"], ["headrush", "Hold upside down", "blood rush"], ["lullaby", "Rock her", "lullaby"], ["oof", "Toss + catch", "oof"],
+  ["grumpy", "Shake her", "grumpy"], ["police", "Pump her", "police!"], ["battery", "Dock / lift", "battery colour"]];
+function showsSheet() {
+  const lv = Object.assign({s: 80, v: 80}, LK.showfx || {});
+  const st = ((NET.hogStatus || {})[LK.dev]) || {};
+  const ok = MO.fw("0.5.0"), on = NET.connected;
+  const btn = (k, n, sub, c) => `<button class="shw" data-show="${k}" style="--c:${c}"><b>${n}</b><small>${sub}</small></button>`;
+  SP.openSheet(SP.head("Tricks & shows", "Lights, sounds and buzzes on the real hedgehog. The rings join in while it's on the mushroom.") + `
+    <style>.shw{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 12px;border-radius:16px;border:0;background:var(--c);color:#fff;text-align:left;font:inherit}
+    .shw small{opacity:.85;font-size:12px}.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}.trk{background:#efe7d6;color:#2b2418}.trk small{opacity:.7}</style>
+    ${!on ? `<p style="color:#c8201a">Not connected to the relay: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The hedgehog runs firmware ${SP.esc(st.v || "?")}; shows need 0.5.0 or newer.</p>` : ""}
+    <div class="shgrid">${SHOWS.map(x => btn(...x)).join("")}</div>
+    <button id="sh-stop" style="width:100%">Stop the show</button>
+    <label class="hsb" for="sh-s" style="display:block;margin-top:10px"><span>Sound <b id="sh-sv">${lv.s} %</b></span><input id="sh-s" type="range" min="0" max="100" step="10" value="${lv.s}" style="width:100%"></label>
+    <label class="hsb" for="sh-v" style="display:block"><span>Vibration <b id="sh-vv">${lv.v} %</b></span><input id="sh-v" type="range" min="0" max="100" step="10" value="${lv.v}" style="width:100%"></label>
+    <h3 style="margin-top:16px">Tricks: try a reaction</h3>
+    <p style="font-size:14px">Outside games the hedgehog reacts by itself to how it's handled. Tap one to see it without doing the move.</p>
+    <div class="shgrid">${TRICKS.map(([k, n, sub]) => `<button class="shw trk" data-trick="${k}"><b>${n}</b><small>${sub}</small></button>`).join("")}</div>
+    <p style="font-size:13px;opacity:.75">At night (quiet hours) shows play lights and buzz only. Switch single tricks off in Settings → Your hedgehog → Tricks.</p>`);
+  const send = c => { if (!NET.connected) return SP.toast("Not connected: open Hedgehog link first."); if (!ok) return SP.toast("Update the hedgehog to firmware 0.5.0 first."); NET.cmd(LK.dev, c); };
+  document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const L = Object.assign({s: 80, v: 80}, LK.showfx || {}); send(`show ${b.dataset.show} ${L.s} ${L.v}`); SP.toast(`${b.querySelector("b").textContent} on the hedgehog`); });
+  document.querySelectorAll("[data-trick]").forEach(b => b.onclick = () => send(`trick ${b.dataset.trick}`));
+  $("#sh-stop").onclick = () => send("show stop");
+  for (const k of ["s", "v"]) { const el = $("#sh-" + k); el.oninput = () => { $("#sh-" + k + "v").textContent = el.value + " %"; }; el.onchange = () => { LK.showfx = Object.assign({s: 80, v: 80}, LK.showfx || {}, {[k]: +el.value}); saveLK(); }; }
+}
+EXT.shows = {open: showsSheet};
+
 SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
     {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
+    {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, Bulgaria…"},
     {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
     {id: "blade", name: "Pirate blade", icon: "i-sword", sub: () => "best " + (SP.S.best.blade || 0)},
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
@@ -3393,6 +3430,7 @@ function hogSwitchesHtml() {
     <p style="font-size:14px">What your real hedgehog may do. Boops still arrive and count when something is off.</p>
     ${HS_KEYS.map(([k, t, sub]) => `<label class="hsw" for="hs-${k}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-${k}" ${h[k] ? "checked" : ""}></label>`).join("")}
     ${quietHtml(h, st)}
+    ${tricksHtml(h, st)}
     ${slider("hs-b", "Brightness", "the mushroom glows most evenly near 100 %", pct(h.b), 10, 100, 5, !h.l)}
     ${zonesHtml(h, st)}
     ${newFw ? slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
@@ -3447,6 +3485,24 @@ function quietHtml(h, st) {
     <div class="hsb" style="display:flex;gap:10px;align-items:center;border-top:0;padding-top:0"><label style="flex:1">from <select id="hs-qf" ${on ? "" : "disabled"} style="width:100%;min-height:44px">${opts(f)}</select></label>
     <label style="flex:1">until <select id="hs-qt" ${on ? "" : "disabled"} style="width:100%;min-height:44px">${opts(t)}</select></label></div>`;
 }
+/* v0.5 tricks (firmware 0.5.0, hogset tm = on/off, tk = bit mask): how the hedgehog reacts to being handled */
+const TRICK_BITS = [["spin", "Spin around", "whee!"], ["dizzy", "Spin 3 times", "dizzy"], ["taps", "Pats", "peep / giggle / purr"], ["flip", "Upside down", "help!"],
+  ["headrush", "Held upside down", "blood rush"], ["cradle", "Rocked gently", "lullaby"], ["toss", "Tossed + caught", "oof"], ["shake", "Shaken", "grumpy"],
+  ["pump", "Pumped forward / back", "police!"], ["battery", "Docked / lifted", "battery colour on the cheeks"]];
+function tricksHtml(h, st) {
+  if (!(st.v && st.v.localeCompare("0.5.0", undefined, {numeric: true}) >= 0)) return "";
+  const on = (h.tm ?? st.tm ?? 1) ? 1 : 0, mask = h.tk ?? st.tk ?? 1023;
+  return `<label class="hsw" for="hs-tm"><span>Tricks<small>reactions when she spins, pats, rocks or shakes it (outside games)</small></span><input type="checkbox" role="switch" id="hs-tm" ${on ? "checked" : ""}></label>
+    <details class="hzones" ${LK.tricksOpen ? "open" : ""} id="hs-tkd"><summary>Which tricks</summary>
+    ${TRICK_BITS.map(([k, n, sub], i) => `<label class="hsw" for="hs-tk${i}" style="padding-left:12px"><span>${n}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-tk${i}" data-bit="${i}" ${(mask >> i) & 1 ? "checked" : ""} ${on ? "" : "disabled"}></label>`).join("")}
+    </details>`;
+}
+function wireTricks() {
+  const tm = $("#hs-tm"); if (!tm) return;
+  const d = $("#hs-tkd"); if (d) d.ontoggle = () => { LK.tricksOpen = d.open; NET.saveLK(); };
+  const send = () => { const h = hogSet(); h.tm = tm.checked ? 1 : 0; let m = 0; document.querySelectorAll("[data-bit]").forEach(b => { if (b.checked) m |= 1 << +b.dataset.bit; b.disabled = !tm.checked; }); h.tk = m; sendHogSet(h); };
+  tm.onchange = send; document.querySelectorAll("[data-bit]").forEach(b => b.onchange = send);
+}
 function wireQuiet() {
   const qo = $("#hs-qo"), qf = $("#hs-qf"), qt = $("#hs-qt"); if (!qo) return;
   const send = () => { const h = hogSet(); h.qo = qo.checked ? 1 : 0; h.qf = +qf.value; h.qt = +qt.value; sendHogSet(h); qf.disabled = qt.disabled = !qo.checked; };
@@ -3473,7 +3529,7 @@ function hogConfirm() {
   const near = (a, b, d) => a === undefined || b === undefined || Math.abs(a - b) <= d;
   const same = st.o === want && near(h.b, st.br, 3) && near(h.vo, st.vo, 1) && near(h.vs, st.vs, 1) && near(h.g, st.g, 0) && near(h.gb, st.gb, 3) &&
     near(h.sn, st.sn, 0) && near(h.sl, st.sl, 1) && near(h.qo === undefined ? undefined : +!!h.qo, st.qo, 0) && near(h.qf, st.qf, 0) && near(h.qt, st.qt, 0) &&
-    near(h.tl, st.tl, 0) && near(h.tr, st.tr, 0) && near(h.tb, st.tb, 0) && near(h.tc, st.tc, 0) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
+    near(h.tl, st.tl, 0) && near(h.tr, st.tr, 0) && near(h.tb, st.tb, 0) && near(h.tc, st.tc, 0) && near(h.tm === undefined ? undefined : +!!h.tm, st.tm, 0) && near(h.tk, st.tk, 0) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
   return same ? "Your hedgehog has these settings." : (st.on ? "Sending to your hedgehog…" : "Your hedgehog is asleep: it switches when it wakes up.");
 }
 function sendHogSet(h) {
@@ -3492,7 +3548,7 @@ function wireHogSwitches() {
   wireSlider("hs-vo", v => { const h = hogSet(); h.vo = v; sendHogSet(h); });
   wireSlider("hs-vs", v => { const h = hogSet(); h.vs = v; sendHogSet(h); });
   wireSlider("hs-gb", v => { const h = hogSet(); h.gb = Math.max(8, Math.round(v * 2.55)); if (h.g === undefined) h.g = 1; sendHogSet(h); });
-  wireBed(); wireQuiet(); wireZones();
+  wireBed(); wireQuiet(); wireZones(); wireTricks();
   wireSlider("gfx-s", v => { LK.gamefx = Object.assign(gamefx(), {s: v}); NET.saveLK(); NET.cue("ding"); });
   wireSlider("gfx-v", v => { LK.gamefx = Object.assign(gamefx(), {v: v}); NET.saveLK(); NET.cue("tick"); });
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {

@@ -149,6 +149,7 @@ function hogSwitchesHtml() {
     <p style="font-size:14px">What your real hedgehog may do. Boops still arrive and count when something is off.</p>
     ${HS_KEYS.map(([k, t, sub]) => `<label class="hsw" for="hs-${k}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-${k}" ${h[k] ? "checked" : ""}></label>`).join("")}
     ${quietHtml(h, st)}
+    ${tricksHtml(h, st)}
     ${slider("hs-b", "Brightness", "the mushroom glows most evenly near 100 %", pct(h.b), 10, 100, 5, !h.l)}
     ${zonesHtml(h, st)}
     ${newFw ? slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
@@ -203,6 +204,24 @@ function quietHtml(h, st) {
     <div class="hsb" style="display:flex;gap:10px;align-items:center;border-top:0;padding-top:0"><label style="flex:1">from <select id="hs-qf" ${on ? "" : "disabled"} style="width:100%;min-height:44px">${opts(f)}</select></label>
     <label style="flex:1">until <select id="hs-qt" ${on ? "" : "disabled"} style="width:100%;min-height:44px">${opts(t)}</select></label></div>`;
 }
+/* v0.5 tricks (firmware 0.5.0, hogset tm = on/off, tk = bit mask): how the hedgehog reacts to being handled */
+const TRICK_BITS = [["spin", "Spin around", "whee!"], ["dizzy", "Spin 3 times", "dizzy"], ["taps", "Pats", "peep / giggle / purr"], ["flip", "Upside down", "help!"],
+  ["headrush", "Held upside down", "blood rush"], ["cradle", "Rocked gently", "lullaby"], ["toss", "Tossed + caught", "oof"], ["shake", "Shaken", "grumpy"],
+  ["pump", "Pumped forward / back", "police!"], ["battery", "Docked / lifted", "battery colour on the cheeks"]];
+function tricksHtml(h, st) {
+  if (!(st.v && st.v.localeCompare("0.5.0", undefined, {numeric: true}) >= 0)) return "";
+  const on = (h.tm ?? st.tm ?? 1) ? 1 : 0, mask = h.tk ?? st.tk ?? 1023;
+  return `<label class="hsw" for="hs-tm"><span>Tricks<small>reactions when she spins, pats, rocks or shakes it (outside games)</small></span><input type="checkbox" role="switch" id="hs-tm" ${on ? "checked" : ""}></label>
+    <details class="hzones" ${LK.tricksOpen ? "open" : ""} id="hs-tkd"><summary>Which tricks</summary>
+    ${TRICK_BITS.map(([k, n, sub], i) => `<label class="hsw" for="hs-tk${i}" style="padding-left:12px"><span>${n}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-tk${i}" data-bit="${i}" ${(mask >> i) & 1 ? "checked" : ""} ${on ? "" : "disabled"}></label>`).join("")}
+    </details>`;
+}
+function wireTricks() {
+  const tm = $("#hs-tm"); if (!tm) return;
+  const d = $("#hs-tkd"); if (d) d.ontoggle = () => { LK.tricksOpen = d.open; NET.saveLK(); };
+  const send = () => { const h = hogSet(); h.tm = tm.checked ? 1 : 0; let m = 0; document.querySelectorAll("[data-bit]").forEach(b => { if (b.checked) m |= 1 << +b.dataset.bit; b.disabled = !tm.checked; }); h.tk = m; sendHogSet(h); };
+  tm.onchange = send; document.querySelectorAll("[data-bit]").forEach(b => b.onchange = send);
+}
 function wireQuiet() {
   const qo = $("#hs-qo"), qf = $("#hs-qf"), qt = $("#hs-qt"); if (!qo) return;
   const send = () => { const h = hogSet(); h.qo = qo.checked ? 1 : 0; h.qf = +qf.value; h.qt = +qt.value; sendHogSet(h); qf.disabled = qt.disabled = !qo.checked; };
@@ -229,7 +248,7 @@ function hogConfirm() {
   const near = (a, b, d) => a === undefined || b === undefined || Math.abs(a - b) <= d;
   const same = st.o === want && near(h.b, st.br, 3) && near(h.vo, st.vo, 1) && near(h.vs, st.vs, 1) && near(h.g, st.g, 0) && near(h.gb, st.gb, 3) &&
     near(h.sn, st.sn, 0) && near(h.sl, st.sl, 1) && near(h.qo === undefined ? undefined : +!!h.qo, st.qo, 0) && near(h.qf, st.qf, 0) && near(h.qt, st.qt, 0) &&
-    near(h.tl, st.tl, 0) && near(h.tr, st.tr, 0) && near(h.tb, st.tb, 0) && near(h.tc, st.tc, 0) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
+    near(h.tl, st.tl, 0) && near(h.tr, st.tr, 0) && near(h.tb, st.tb, 0) && near(h.tc, st.tc, 0) && near(h.tm === undefined ? undefined : +!!h.tm, st.tm, 0) && near(h.tk, st.tk, 0) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
   return same ? "Your hedgehog has these settings." : (st.on ? "Sending to your hedgehog…" : "Your hedgehog is asleep: it switches when it wakes up.");
 }
 function sendHogSet(h) {
@@ -248,7 +267,7 @@ function wireHogSwitches() {
   wireSlider("hs-vo", v => { const h = hogSet(); h.vo = v; sendHogSet(h); });
   wireSlider("hs-vs", v => { const h = hogSet(); h.vs = v; sendHogSet(h); });
   wireSlider("hs-gb", v => { const h = hogSet(); h.gb = Math.max(8, Math.round(v * 2.55)); if (h.g === undefined) h.g = 1; sendHogSet(h); });
-  wireBed(); wireQuiet(); wireZones();
+  wireBed(); wireQuiet(); wireZones(); wireTricks();
   wireSlider("gfx-s", v => { LK.gamefx = Object.assign(gamefx(), {s: v}); NET.saveLK(); NET.cue("ding"); });
   wireSlider("gfx-v", v => { LK.gamefx = Object.assign(gamefx(), {v: v}); NET.saveLK(); NET.cue("tick"); });
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {

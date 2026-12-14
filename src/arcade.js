@@ -14,6 +14,7 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-nut" viewBox="0 0 24 24"><ellipse cx="8.5" cy="13" rx="4.6" ry="6.6" transform="rotate(-24 8.5 13)" fill="#a8682f"/><path d="M5.6 9.4 9.8 16.6M7.4 8 11 14" stroke="#7d4a1f" stroke-width="1" fill="none"/><path d="M14 7.4C19.4 6.2 22.4 11.6 19.6 16.2 18.6 17.8 16.6 17.4 16.8 15.6 17.6 12.2 16 10.4 13.6 10.2 12.2 10 12.4 7.8 14 7.4Z" fill="#efd6a2"/></symbol>
 <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M17 3.2c1.4 0 2.2 1.2 1.9 2.6-.3 1.2-.9 2-.9 3.4 0 1.6 1.8 3.2 1.8 6.2 0 3-1.4 5.6-2.8 5.6s-2.8-2.6-2.8-5.6c0-3 1.8-4.6 1.8-6.2 0-1.4-.6-2.2-.9-3.4-.3-1.4.5-2.6 1.9-2.6Z" fill="#f6f1e4"/><path d="M15.4 7.2h3.2" stroke="#c8201a" stroke-width="1.2"/><circle cx="8.4" cy="15" r="6.2" fill="#3b2a66"/><circle cx="7" cy="12.6" r=".9" fill="#1b1233"/><circle cx="9.6" cy="12.2" r=".9" fill="#1b1233"/><circle cx="8.6" cy="14.6" r=".9" fill="#1b1233"/></symbol>
 <symbol id="i-golf" viewBox="0 0 24 24"><path d="M12 3v14" stroke="#5a3d24" stroke-width="1.6"/><path d="M12.2 3.4 19 6.2 12.2 9Z" fill="#c8201a"/><ellipse cx="12" cy="18.6" rx="8" ry="2.8" fill="#6b9a3a"/><ellipse cx="12" cy="18.4" rx="2" ry=".8" fill="#1d1712"/><circle cx="6.4" cy="17" r="1.4" fill="#fffdf6"/></symbol>
+<symbol id="i-show" viewBox="0 0 24 24"><path d="M12 2.6 14.4 8.6 20.8 9 15.9 13 17.5 19.3 12 15.8 6.5 19.3 8.1 13 3.2 9 9.6 8.6Z" fill="#f2b632"/><circle cx="5" cy="4.5" r="1.3" fill="#d23a2c"/><circle cx="19.5" cy="4" r="1.1" fill="#3a6fd8"/><circle cx="20" cy="20" r="1.2" fill="#5f9a2c"/></symbol>
 <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5a3d24"/><circle cx="12" cy="12" r="9" fill="none" stroke="#9a7048" stroke-width="2.4" stroke-dasharray="1.6 2.2"/><circle cx="14.6" cy="14" r="3.4" fill="#e6c9a0"/><circle cx="16.8" cy="15.4" r="1.1" fill="#1d1712"/></symbol>
 <symbol id="i-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="9.5" fill="none" stroke="#8fa3c8" stroke-width="1.6" stroke-dasharray="2.4 2"/><use href="#i-hog" x="3.5" y="3" width="17" height="17"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.8 13a7.4 7.4 0 0 1 10.4 0" stroke="#5f7a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="2.4" fill="#d23a2c"/></symbol>`);
@@ -1167,9 +1168,45 @@ EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => live() || MO.src === "
   intro: () => `Five holes in Spencer's garden. ${how("Tilt the hedgehog to turn the arrow, then swing him gently like a putter: a soft swing for a short putt, a big one for a long one. Hold the nose to aim straight at the flag.", "Pull back from the ball and let go, like a slingshot.")} Mind the sand and the ponds!`,
   start: golf, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
 
+/* ===================== Tricks & shows (v0.5, firmware 0.5.0) =====================
+   Buttons that start a show on the linked hedgehog ("show <name> <sound> <vib>") or try one of its reactions
+   ("trick <name>"). Anyone linked may do this (the hedgehog allows one every 2.5 s; at night: lights + buzz, no sound). */
+const SHOWS = [["police", "Police", "siren, red / blue", "#2b4bd8"], ["bulgaria", "Bulgaria", "white, green, red", "#2f9a4a"], ["disco", "Disco", "colour on the beat", "#b03ad0"],
+  ["heartbeat", "Heartbeat", "lub-dub", "#d23a5c"], ["campfire", "Campfire", "crackling glow", "#e07a1a"], ["storm", "Thunderstorm", "rain + lightning", "#4a5a78"],
+  ["ocean", "Ocean", "waves", "#1a9ac8"], ["aurora", "Aurora", "green + purple", "#3ab88a"], ["fireworks", "Fireworks", "rockets + bursts", "#e0a21a"],
+  ["birthday", "Birthday", "Happy Birthday", "#e05a9a"], ["xmas", "Jingle Bells", "red + green", "#c8201a"], ["lullaby", "Lullaby", "sleepy hum", "#7a6ad8"], ["lightshow", "Light show", "the station's showcase", "#555"]];
+const TRICKS = [["whee", "Spin her", "whee!"], ["dizzy", "Spin 3×", "dizzy"], ["peep", "One pat", "peep"], ["giggle", "Two pats", "giggles"], ["purr", "Three pats", "purrs"],
+  ["help", "Upside down", "help!"], ["headrush", "Hold upside down", "blood rush"], ["lullaby", "Rock her", "lullaby"], ["oof", "Toss + catch", "oof"],
+  ["grumpy", "Shake her", "grumpy"], ["police", "Pump her", "police!"], ["battery", "Dock / lift", "battery colour"]];
+function showsSheet() {
+  const lv = Object.assign({s: 80, v: 80}, LK.showfx || {});
+  const st = ((NET.hogStatus || {})[LK.dev]) || {};
+  const ok = MO.fw("0.5.0"), on = NET.connected;
+  const btn = (k, n, sub, c) => `<button class="shw" data-show="${k}" style="--c:${c}"><b>${n}</b><small>${sub}</small></button>`;
+  SP.openSheet(SP.head("Tricks & shows", "Lights, sounds and buzzes on the real hedgehog. The rings join in while it's on the mushroom.") + `
+    <style>.shw{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 12px;border-radius:16px;border:0;background:var(--c);color:#fff;text-align:left;font:inherit}
+    .shw small{opacity:.85;font-size:12px}.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}.trk{background:#efe7d6;color:#2b2418}.trk small{opacity:.7}</style>
+    ${!on ? `<p style="color:#c8201a">Not connected to the relay: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The hedgehog runs firmware ${SP.esc(st.v || "?")}; shows need 0.5.0 or newer.</p>` : ""}
+    <div class="shgrid">${SHOWS.map(x => btn(...x)).join("")}</div>
+    <button id="sh-stop" style="width:100%">Stop the show</button>
+    <label class="hsb" for="sh-s" style="display:block;margin-top:10px"><span>Sound <b id="sh-sv">${lv.s} %</b></span><input id="sh-s" type="range" min="0" max="100" step="10" value="${lv.s}" style="width:100%"></label>
+    <label class="hsb" for="sh-v" style="display:block"><span>Vibration <b id="sh-vv">${lv.v} %</b></span><input id="sh-v" type="range" min="0" max="100" step="10" value="${lv.v}" style="width:100%"></label>
+    <h3 style="margin-top:16px">Tricks: try a reaction</h3>
+    <p style="font-size:14px">Outside games the hedgehog reacts by itself to how it's handled. Tap one to see it without doing the move.</p>
+    <div class="shgrid">${TRICKS.map(([k, n, sub]) => `<button class="shw trk" data-trick="${k}"><b>${n}</b><small>${sub}</small></button>`).join("")}</div>
+    <p style="font-size:13px;opacity:.75">At night (quiet hours) shows play lights and buzz only. Switch single tricks off in Settings → Your hedgehog → Tricks.</p>`);
+  const send = c => { if (!NET.connected) return SP.toast("Not connected: open Hedgehog link first."); if (!ok) return SP.toast("Update the hedgehog to firmware 0.5.0 first."); NET.cmd(LK.dev, c); };
+  document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const L = Object.assign({s: 80, v: 80}, LK.showfx || {}); send(`show ${b.dataset.show} ${L.s} ${L.v}`); SP.toast(`${b.querySelector("b").textContent} on the hedgehog`); });
+  document.querySelectorAll("[data-trick]").forEach(b => b.onclick = () => send(`trick ${b.dataset.trick}`));
+  $("#sh-stop").onclick = () => send("show stop");
+  for (const k of ["s", "v"]) { const el = $("#sh-" + k); el.oninput = () => { $("#sh-" + k + "v").textContent = el.value + " %"; }; el.onchange = () => { LK.showfx = Object.assign({s: 80, v: 80}, LK.showfx || {}, {[k]: +el.value}); saveLK(); }; }
+}
+EXT.shows = {open: showsSheet};
+
 SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
     {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
+    {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, Bulgaria…"},
     {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
     {id: "blade", name: "Pirate blade", icon: "i-sword", sub: () => "best " + (SP.S.best.blade || 0)},
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
