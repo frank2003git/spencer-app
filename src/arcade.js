@@ -16,6 +16,8 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-golf" viewBox="0 0 24 24"><path d="M12 3v14" stroke="#5a3d24" stroke-width="1.6"/><path d="M12.2 3.4 19 6.2 12.2 9Z" fill="#c8201a"/><ellipse cx="12" cy="18.6" rx="8" ry="2.8" fill="#6b9a3a"/><ellipse cx="12" cy="18.4" rx="2" ry=".8" fill="#1d1712"/><circle cx="6.4" cy="17" r="1.4" fill="#fffdf6"/></symbol>
 <symbol id="i-show" viewBox="0 0 24 24"><path d="M12 2.6 14.4 8.6 20.8 9 15.9 13 17.5 19.3 12 15.8 6.5 19.3 8.1 13 3.2 9 9.6 8.6Z" fill="#f2b632"/><circle cx="5" cy="4.5" r="1.3" fill="#d23a2c"/><circle cx="19.5" cy="4" r="1.1" fill="#3a6fd8"/><circle cx="20" cy="20" r="1.2" fill="#5f9a2c"/></symbol>
 <symbol id="i-fish" viewBox="0 0 24 24"><path d="M3 12c3-4.6 8.6-5.6 13-2.2L20.4 6.6v10.8L16 14.2C11.6 17.6 6 16.6 3 12Z" fill="#3a8fc8"/><circle cx="7.2" cy="11.2" r="1" fill="#10202c"/><path d="M10.5 9.4c1 1.6 1 3.6 0 5.2" stroke="#2a6f9c" stroke-width="1.1" fill="none"/></symbol>
+<symbol id="i-polish" viewBox="0 0 24 24"><rect x="7" y="10" width="10" height="11" rx="3" fill="#f27ba5"/><rect x="9" y="3" width="6" height="7" rx="1" fill="#2b2b2b"/><rect x="9" y="12" width="2" height="6" rx="1" fill="#fff8"/></symbol>
+<symbol id="i-quill" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2" fill="#fbf6ea" stroke="#9a8fb5"/><path d="M3.5 7l8.5 6 8.5-6" fill="none" stroke="#9a8fb5" stroke-width="1.4"/><path d="M7 16c2-3 3 1 5-1s2-2 4 0" fill="none" stroke="#ff4f8b" stroke-width="1.6" stroke-linecap="round"/></symbol>
 <symbol id="i-acorn2" viewBox="0 0 24 24"><ellipse cx="12" cy="14.6" rx="4.6" ry="5.6" fill="#c98a3c"/><path d="M6.6 10.4c0-3 2.4-4.8 5.4-4.8s5.4 1.8 5.4 4.8Z" fill="#7a5226"/><path d="M12 5.6V3" stroke="#5a3d24" stroke-width="1.6"/><path d="M3 21h18" stroke="#5f9a2c" stroke-width="2"/></symbol>
 <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5a3d24"/><circle cx="12" cy="12" r="9" fill="none" stroke="#9a7048" stroke-width="2.4" stroke-dasharray="1.6 2.2"/><circle cx="14.6" cy="14" r="3.4" fill="#e6c9a0"/><circle cx="16.8" cy="15.4" r="1.1" fill="#1d1712"/></symbol>
 <symbol id="i-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="9.5" fill="none" stroke="#8fa3c8" stroke-width="1.6" stroke-dasharray="2.4 2"/><use href="#i-hog" x="3.5" y="3" width="17" height="17"/></symbol>
@@ -199,9 +201,41 @@ async function three() {
   const sun = new T.DirectionalLight(0xffffff, 0.7); sun.position.set(3, 6, 5); scene.add(sun);
   const moss = new T.Mesh(new T.CylinderGeometry(1.8, 1.95, 0.3, 48), new T.MeshLambertMaterial({color: 0x5f7a2c})); moss.position.y = -1.22; scene.add(moss);
   const hog = buildHog(T, false), ghost = buildHog(T, true); ghost.visible = false; scene.add(hog, ghost);
-  return R3 = {T, renderer, scene, cam, hog, ghost};
+  R3 = {T, renderer, scene, cam, hog, ghost, moss};
+  realHog(T).then(parts => {    // swap the drawn stand-in for the real one as soon as the model file is in
+    for (const [grp, gh] of [[hog, false], [ghost, true]]) { while (grp.children.length) grp.remove(grp.children[0]); for (const m of realMeshes(T, parts, gh)) grp.add(m); }
+    moss.position.y = -1.0; R3.real = true;
+  }).catch(() => {});
+  return R3;
 }
-function buildHog(T, ghost) {   // shaped after the v2.6 shell: round body, quill coat up to a diagonal line over the head, ears on that line
+/* v0.5: the real hedgehog, 1:1. hog3d.bin is made from the printed CAD (HedgeHub 09_App/tools/hog_model.py): shell v2.10 outside
+   (beige skin + ears, brown quills + fur, black eyes + mouth), base v3, nose cap. Only the outside, decimated, int16 mm. */
+const HOG_COL = [0xd8c6a6, 0x5b3b22, 0x161210, 0xd8c6a6];   // beige, brown, black, beige (base)
+let hogParts = null;
+function realHog(T) {
+  if (hogParts) return Promise.resolve(hogParts);
+  return fetch("hog3d.bin").then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error("no model"))).then(buf => {
+    const dv = new DataView(buf); if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== "HOG1") throw new Error("bad model");
+    const n = dv.getUint16(4, true), sc = dv.getFloat32(6, true), parts = []; let o = 10;
+    const C = [4, 0, 28], K = 1 / 33;   // CAD mm (x nose, y left, z up) -> scene (x nose, y up, z right), body centre at the origin
+    for (let i = 0; i < n; i++) {
+      const col = dv.getUint8(o), nv = dv.getUint32(o + 1, true), nt = dv.getUint32(o + 5, true); o += 9;
+      const q = new Int16Array(buf.slice(o, o + nv * 6)); o += nv * 6;
+      const big = nv >= 65536, idx = big ? new Uint32Array(buf.slice(o, o + nt * 12)) : new Uint16Array(buf.slice(o, o + nt * 6)); o += nt * (big ? 12 : 6);
+      if (o % 2) o++;
+      const pos = new Float32Array(nv * 3);
+      for (let v = 0; v < nv; v++) { const x = q[v * 3] * sc, y = q[v * 3 + 1] * sc, z = q[v * 3 + 2] * sc; pos[v * 3] = (x - C[0]) * K; pos[v * 3 + 1] = (z - C[2]) * K; pos[v * 3 + 2] = -(y - C[1]) * K; }
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals();
+      parts.push({col, g});
+    }
+    return hogParts = parts;
+  });
+}
+function realMeshes(T, parts, ghost) {
+  return parts.map(({col, g}) => new T.Mesh(g, ghost ? new T.MeshBasicMaterial({color: 0xbcd4ff, transparent: true, opacity: 0.3, depthWrite: false})
+    : new T.MeshStandardMaterial({color: HOG_COL[col], roughness: col === 2 ? 0.35 : 0.85, flatShading: col === 1})));   // quills flat-shaded: crisp spikes
+}
+function buildHog(T, ghost) {   // stand-in until hog3d.bin is loaded (offline first start); shaped after the v2.6 shell: round body, quill coat up to a diagonal line over the head, ears on that line
   const g = new T.Group(), SX = 1.12, SY = 0.96, SZ = 1.0;
   const FACE = new T.Vector3(0.82, -0.57, 0).normalize();
   const coat = n => n.dot(FACE) < 0.22 && n.y > -0.55;            // n = surface normal
@@ -1307,54 +1341,68 @@ EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => live() || MO.src === "ho
   intro: () => `90 seconds at the pond. ${how("Swing the hedgehog to cast. It taps when a fish nibbles and buzzes hard when one bites: lift it right then! Turn it round and round like a reel, but ease off while the fish pulls, or the line snaps.", "Flick up to cast, tap when the bobber dips, then draw circles to reel. Ease off when the fish pulls!")} Rumour has it there's a golden fish.`,
   start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
 
-/* Balance: Spencer walks with an acorn on his head. The acorn wants to fall (inverted pendulum); tilt to move his head
-   under it. Gusts of wind push it (the hedgehog buzzes a warning first). Three acorns; the further, the better. */
+/* Balance v2 (owner: "impossible"): seen from BEHIND, so tilting the hedgehog right moves Spencer's head right on screen too
+   (side view + roll was a mirror puzzle), and the head now follows the tilt directly (no momentum to fight).
+   Tilt toward the side the acorn leans. Tuned offline (python model + simulated players with 250–400 ms reactions, careful and
+   over-correcting): even a sloppy player gets about a minute, a steady one much longer; it slowly gets harder. */
 function balance() {
   const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "balance";
-  let th = 0.02, om = 0, hx = 0, hv = 0, dist = 0, t = 0, last = performance.now(), lives = 3, gust = 0, gustAt = 4, warn = false, fall = 0, msg = "", msgT = 0, lastWob = 0, roll0 = MO.roll, keyX = 0, touchX = null;
+  let th = 0.03, dist = 0, t = 0, last = performance.now(), lives = 3, gust = 0, gustAt = 6, warn = false, fall = 0, msg = "", msgT = 0, lastWob = 0;
+  let roll0 = MO.roll, keyX = 0, touchX = null, inS = 0, best = SP.S.best.balance || 0;
   const quiet = () => MO.hogSound();
-  MO.h.noseDown = () => { roll0 = MO.roll; };
-  swipeIn(cv, () => { touchX = null; }, (a, p) => { if (!live()) touchX = (p[0] / w - 0.5) * 2; });
+  MO.h.noseDown = () => { roll0 = MO.roll; msg = "straight = here"; msgT = 1; };
+  swipeIn(cv, () => { touchX = null; }, (a, p) => { if (!live()) touchX = (p[0] / w - 0.5) * 2.4; });
   SP.G.key = e => { if (e.key === "ArrowLeft") keyX = -1; if (e.key === "ArrowRight") keyX = 1; };
   SP.G.keyup = () => { keyX = 0; };
+  const input = () => live() ? clamp((MO.roll - roll0) / 0.35, -1, 1) : touchX !== null ? clamp(touchX, -1, 1) : keyX;   // 20° tilt = full
   function step(dt) {
-    if (fall > 0) { fall -= dt; if (fall <= 0) { th = 0.02 * (Math.random() < .5 ? -1 : 1); om = 0; } return; }
-    const speed = 1 + Math.min(1.6, dist / 250);   // tuned offline with a 150 ms-reaction player: rounds of ~20–60 s    // it gets harder the further he walks
-    const input = live() ? clamp((MO.roll - roll0) / 0.4, -1, 1) : touchX !== null ? clamp(touchX, -1, 1) : keyX;
-    const target = input * 1.6; hv += (target - hv) * Math.min(1, dt * 8); hx += hv * dt;   // the head's sideways speed
-    if (t > gustAt - 0.8 && !warn) { warn = true; gust = (Math.random() < .5 ? -1 : 1) * (0.6 + Math.random() * 0.8) * speed; MO.cue("wobble"); }
-    const g = t > gustAt && t < gustAt + 1.2 ? gust : 0; if (t > gustAt + 1.2) { gustAt = t + 3 + Math.random() * 4; warn = false; }
-    om += (3 * Math.sin(th) * speed - hv * 3.2 * Math.cos(th) + g * 0.5) * dt; om *= 1 - 2.5 * dt; th += om * dt;   // inverted pendulum, pushed by the head and the wind
-    dist += dt * 6 * speed;
-    if (Math.abs(th) > 0.5 && t - lastWob > 0.6) { MO.cue("wobble"); lastWob = t; if (!quiet()) SP.tone(500, 420, .05, "triangle", .05); }
-    if (Math.abs(th) > 1.05) {
+    inS += (input() - inS) * Math.min(1, dt * 10);
+    if (fall > 0) { fall -= dt; if (fall <= 0) th = 0.03 * (Math.random() < .5 ? -1 : 1); return; }
+    const speed = 1 + Math.min(1.5, dist / 400);
+    if (t > gustAt - 0.9 && !warn) { warn = true; gust = (Math.random() < .5 ? -1 : 1) * (0.5 + Math.random() * 0.5) * speed; MO.cue("wobble"); }
+    const g = t > gustAt && t < gustAt + 1 ? gust : 0; if (t > gustAt + 1) { gustAt = t + 3.5 + Math.random() * 4; warn = false; }
+    th += (0.6 * Math.sin(th) * speed - 1.5 * inS + 0.4 * g) * dt;     // the acorn leans further by itself; the head pushes it back
+    dist += dt * 5 * speed;
+    if (Math.abs(th) > 0.55 && t - lastWob > 0.6) { MO.cue("wobble"); lastWob = t; if (!quiet()) SP.tone(500, 420, .05, "triangle", .05); }
+    if (Math.abs(th) > 1.0) {
       lives--; fall = 1.3; msg = lives > 0 ? "oops! the acorn fell" : "the last acorn fell!"; msgT = 1.4; MO.cue("drop"); MO.cue("oops"); if (!quiet()) SP.SND.no();
       if (lives <= 0) setTimeout(() => SP.G.on && SP.endGame(), 1400);
     }
   }
   function draw() {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#cfe8d2"); g.addColorStop(1, "#eef2d6"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const gy = h * 0.78; c.fillStyle = "#7da84a"; c.fillRect(0, gy, w, h - gy);
-    c.fillStyle = "#5f8a34"; for (let i = 0; i < 12; i++) { const x = ((i * 97 - dist * 12) % (w + 60) + w + 60) % (w + 60) - 30; c.beginPath(); c.moveTo(x, gy); c.lineTo(x + 5, gy - 12); c.lineTo(x + 10, gy); c.fill(); }
-    for (let i = 0; i < 4; i++) { const x = ((i * 210 - dist * 4) % (w + 200) + w + 200) % (w + 200) - 100; c.fillStyle = "#9cc48a"; c.beginPath(); c.arc(x, gy - 40, 50, Math.PI, 0); c.fill(); }
-    if (t > gustAt - 0.8 && t < gustAt + 1.2) { c.strokeStyle = "#ffffff99"; c.lineWidth = 2; for (let i = 0; i < 4; i++) { const y = h * (0.25 + i * 0.08), x = gust > 0 ? ((t * 400 + i * 90) % (w + 80)) - 80 : w - ((t * 400 + i * 90) % (w + 80)); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 50 * Math.sign(gust), y); c.stroke(); } }
-    // Spencer (side view, walking) – his head moves with hx
-    const cx = w / 2 + Math.sin(dist * 0.9) * 2, cy = gy - 30, headX = cx + clamp(hv * 10, -26, 26);
-    c.fillStyle = "#5a3d24"; c.beginPath(); c.ellipse(cx, cy, 44, 30, 0, Math.PI, 0); c.fill();
-    c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(headX + 30, cy - 6, 20, 16, 0, 0, TAU); c.fill();
-    c.fillStyle = "#1d1712"; c.beginPath(); c.arc(headX + 46, cy - 4, 3, 0, TAU); c.fill(); c.beginPath(); c.arc(headX + 33, cy - 11, 2.6, 0, TAU); c.fill();
-    c.fillStyle = "#3a2a1a"; for (const k of [-1, 1]) c.fillRect(cx + k * 22 + Math.sin(dist * 2 + k) * 5, cy - 2, 7, 14);
-    // the acorn on a stick on his head
-    const px = headX + 24, py = cy - 22, L = 70;
+    const HZ = h * 0.34, g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#bfe0ef"); g.addColorStop(1, "#e9f2dc"); c.fillStyle = g; c.fillRect(0, 0, w, HZ);
+    c.fillStyle = "#7da84a"; c.fillRect(0, HZ, w, h - HZ);
+    // the path into the distance, stripes scrolling toward us
+    c.fillStyle = "#d8c08e"; c.beginPath(); c.moveTo(w * 0.47, HZ); c.lineTo(w * 0.53, HZ); c.lineTo(w * 0.85, h); c.lineTo(w * 0.15, h); c.fill();
+    for (let i = 0; i < 9; i++) { const k = ((i / 9 + dist * 0.02) % 1), y = HZ + (h - HZ) * k * k, hw = (0.03 + 0.32 * k * k) * w; c.fillStyle = "#c9ae78"; c.fillRect(w / 2 - hw, y, hw * 2, 2 + 6 * k * k); }
+    for (let i = 0; i < 8; i++) { const k = ((i / 8 + dist * 0.02) % 1), y = HZ + (h - HZ) * k * k, s = 0.2 + 1.6 * k * k, side = i % 2 ? 1 : -1, x = w / 2 + side * (0.07 + 0.55 * k * k) * w;
+      c.fillStyle = "#4f7a30"; c.beginPath(); c.arc(x, y - 30 * s, 20 * s, 0, TAU); c.fill(); c.fillStyle = "#6b4a2a"; c.fillRect(x - 3 * s, y - 14 * s, 6 * s, 14 * s); }
+    if (warn || (t > gustAt && t < gustAt + 1)) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 3; for (let i = 0; i < 5; i++) { const y = h * (0.18 + i * 0.07), x = gust > 0 ? ((t * 420 + i * 110) % (w + 100)) - 100 : w - ((t * 420 + i * 110) % (w + 100)); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 60 * Math.sign(gust), y); c.stroke(); } }
+    // Spencer from behind, leaning with your tilt
+    const cx = w / 2, cy = h * 0.74, lean = inS * 0.28, bob = Math.sin(dist * 1.6) * 3;
+    c.save(); c.translate(cx, cy + bob); c.rotate(lean);
+    c.fillStyle = "#3a2a1a"; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * 30, 52 + Math.sin(dist * 1.6 + (k > 0 ? 0 : Math.PI)) * 4, 13, 9, 0, 0, TAU); c.fill(); }
+    c.fillStyle = "#e9dcc4"; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * 46, -40, 14, 17, k * 0.4, 0, TAU); c.fill(); }   // ears peeking out
+    c.fillStyle = "#5b3b22"; c.beginPath(); c.ellipse(0, 0, 62, 58, 0, 0, TAU); c.fill();
+    c.strokeStyle = "#3f2816"; c.lineWidth = 3; c.lineCap = "round";
+    for (let i = 0; i < 46; i++) { const a = (i * 2.4) % TAU, r = 14 + (i * 37 % 40); const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.9; c.beginPath(); c.moveTo(x, y); c.lineTo(x * 1.12, y * 1.12 + 9); c.stroke(); }
+    // the stick + acorn on his head (pivot on top of the head)
+    const px = 0, py = -50, L = 110;
     if (fall <= 0) {
-      const ax = px + Math.sin(th) * L, ay = py - Math.cos(th) * L;
-      c.strokeStyle = "#7a5226"; c.lineWidth = 3; c.beginPath(); c.moveTo(px, py); c.lineTo(ax, ay); c.stroke();
-      c.save(); c.translate(ax, ay); c.rotate(th); c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(0, -2, 13, 16, 0, 0, TAU); c.fill(); c.fillStyle = "#7a5226"; c.beginPath(); c.ellipse(0, -12, 15, 8, 0, Math.PI, 0); c.fill(); c.restore();
-      if (Math.abs(th) > 0.5) { c.fillStyle = "#e04030"; c.font = "bold 22px Fredoka, system-ui"; c.textAlign = "center"; c.fillText("!", ax, ay - 32); }
-    } else { const k = 1.3 - fall; c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(px + Math.sign(th) * (40 + k * 80), py + k * k * 160, 12, 15, k * 5, 0, TAU); c.fill(); }
-    hud(c, `${Math.floor(dist)} m · acorns left: ${Math.max(0, lives)}`, 14, 28, "left", 15);
+      const ang = th - lean, ax = px + Math.sin(ang) * L, ay = py - Math.cos(ang) * L;
+      c.strokeStyle = "#7a5226"; c.lineWidth = 4; c.beginPath(); c.moveTo(px, py); c.lineTo(ax, ay); c.stroke();
+      c.save(); c.translate(ax, ay); c.rotate(ang); c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(0, -4, 17, 21, 0, 0, TAU); c.fill(); c.fillStyle = "#7a5226"; c.beginPath(); c.ellipse(0, -17, 20, 10, 0, Math.PI, 0); c.fill(); c.fillRect(-2, -34, 4, 8); c.restore();
+    }
+    c.restore();
+    // lean meter: where the acorn is going, and which way to tilt
+    const mw = w * 0.6, mx = w * 0.2, my = h * 0.12; c.fillStyle = "#0005"; c.beginPath(); c.roundRect(mx, my, mw, 12, 6); c.fill();
+    c.fillStyle = "#5fbf4a"; c.fillRect(w / 2 - mw * 0.12, my, mw * 0.24, 12);
+    const k = clamp(th / 1.0, -1, 1); c.fillStyle = Math.abs(k) > 0.55 ? "#e04030" : "#f6f1e4"; c.beginPath(); c.arc(w / 2 + k * mw / 2, my + 6, 10, 0, TAU); c.fill();
+    if (fall <= 0 && Math.abs(th) > 0.3) hud(c, th > 0 ? "tilt right ▶" : "◀ tilt left", w / 2, my + 40, "center", 18);
+    if (fall > 0) { const q = 1.3 - fall; c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(cx + Math.sign(th) * (60 + q * 90), cy - 160 + q * q * 260, 15, 19, q * 5, 0, TAU); c.fill(); }
+    hud(c, `${Math.floor(dist)} m · acorns: ${Math.max(0, lives)}${best ? " · best " + best : ""}`, 14, 28, "left", 15);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.3, "center", 24); c.globalAlpha = 1; }
-    if (t < 5) hud(c, how("Tilt the hedgehog to keep the acorn up. It buzzes before a gust of wind.", "Hold the screen left or right of the middle to move his head."), w / 2, h * 0.97, "center", 12);
+    if (t < 6) hud(c, how("Hold the hedgehog nose away from you. Tilt it the way the acorn leans. Nose press = this is straight.", "Hold your finger on the side the acorn leans to."), w / 2, h * 0.97, "center", 12);
   }
   function loop(now) {
     if (!SP.G.on) return;
@@ -1366,8 +1414,269 @@ function balance() {
   SP.G.loop = requestAnimationFrame(loop);
 }
 EXT.balance = {title: "Acorn balance", icon: "i-acorn2", fx: () => live() || MO.src === "hog" ? MO.fxPanel("balance") : "", wireFx: () => MO.wireFx("balance"),
-  intro: () => `Spencer carries an acorn on a stick on his head. ${how("Tilt the hedgehog to move his head under the acorn. It buzzes before a gust of wind, and wobbles when the acorn is about to fall.", "Hold the screen left or right of the middle to move his head under it.")} Three acorns: how far can he walk?`,
+  intro: () => `Spencer carries an acorn on a stick on his head. ${how("Hold the hedgehog with its nose pointing away from you and tilt it toward the side the acorn leans: Spencer's head follows. It buzzes before a gust of wind. Press the nose to set \"straight\".", "Hold your finger on the side the acorn leans to.")} Three acorns: how far can he walk?`,
   start: balance, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 6)};
+
+/* ===================== 10. Nail salon (v0.5) =====================
+   Customers come in with a wish for each nail. Tilt the hedgehog left / right to pick a polish (his cheeks glow in it),
+   hold the nose to paint the next nail: let go when it's full (too long = it runs over the edge). Then shake him to dry.
+   Touch: tap a bottle, hold anywhere on the paw to paint, rub / tap the fan quickly to dry. */
+const POLISH = [["red", "#d0251c", "d01810"], ["pink", "#f27ba5", "ff3070"], ["coral", "#ff8a5c", "ff5020"], ["purple", "#9a62d8", "7020d0"],
+  ["blue", "#3d82dc", "1050ff"], ["mint", "#56c9a3", "10d070"], ["gold", "#e8b830", "ffa000"]];
+const GUESTS = [["Spencer", "#5b3b22", "#e9dcc4"], ["Miss Mouse", "#9a9aa6", "#f2c6cc"], ["Bunny", "#efe9e2", "#f6c3cf"], ["Fox", "#d9762b", "#fbe6d0"],
+  ["Frog", "#6eae45", "#c9e49b"], ["Little bear", "#8a5a33", "#d9b48c"], ["Owl", "#a7835c", "#f1dfbf"]];
+function nails() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "nails";
+  const TIME = 150;
+  let t = 0, last = performance.now(), score = 0, served = 0, pick = 0, shownPick = -1, holdSent = 0, guest = null, msg = "", msgT = 0;
+  let roll0 = MO.roll, painting = false, brushT = 0, keyHeld = false, fanTaps = 0;
+  const quiet = () => MO.hogSound();
+  function next() {
+    const g = GUESTS[served % GUESTS.length], lv = Math.min(2, Math.floor(served / 2)), a = Math.floor(Math.random() * 7);
+    let b = (a + 1 + Math.floor(Math.random() * 6)) % 7;
+    const want = [0, 1, 2, 3, 4].map(i => lv === 0 ? a : lv === 1 ? (i % 2 ? b : a) : Math.floor(Math.random() * 7));
+    guest = {g, want, col: [-1, -1, -1, -1, -1], fill: [0, 0, 0, 0, 0], smudge: [0, 0, 0, 0, 0], cur: 0, dry: 0, st: "paint", t0: t, in: 0};
+  }
+  next();
+  const say = (m, s = 1.6) => { msg = m; msgT = s; };
+  function startPaint() {
+    if (!guest || guest.st !== "paint" || painting) return;
+    const i = guest.cur;
+    if (guest.col[i] >= 0 && guest.col[i] !== pick && guest.fill[i] > 0.05) { say("one colour per nail!", 1); MO.cue("tick"); return; }
+    guest.col[i] = pick; painting = true; brushT = 0; MO.cue("brush");
+  }
+  function stopPaint() {
+    if (!painting) return; painting = false;
+    const i = guest.cur;
+    if (guest.fill[i] >= 0.85 || guest.smudge[i]) advance();
+  }
+  function advance() {
+    const i = guest.cur; if (!quiet()) SP.tone(660 + i * 90, 880 + i * 90, .07, "sine", .05);
+    if (i < 4) guest.cur++; else { guest.st = "dry"; say(how("all five! now shake him to dry", "all five! rub the fan to dry"), 1.8); MO.cue("ding"); }
+  }
+  function dry(k) {
+    if (!guest || guest.st !== "dry") return;
+    guest.dry = Math.min(1, guest.dry + k); MO.cue("dry"); if (!quiet()) SP.tone(300, 900, .15, "sine", .03);
+    if (guest.dry >= 1) finish();
+  }
+  function finish() {
+    let pts = 0;
+    for (let i = 0; i < 5; i++) { const okCol = guest.col[i] === guest.want[i], f = guest.fill[i], neat = !guest.smudge[i] && f >= 0.9 && f <= 1.1; pts += (okCol ? 6 : 0) + (neat ? 4 : f >= 0.85 ? 2 : 0); }
+    const stars = pts >= 46 ? 3 : pts >= 34 ? 2 : pts >= 20 ? 1 : 0, quick = Math.max(0, Math.round(20 - (t - guest.t0)));
+    score += stars * 25 + (stars ? quick : 0); served++;
+    guest.st = "done"; guest.stars = stars; guest.doneT = t;
+    say(stars === 3 ? `${guest.g[0]} loves it! ★★★` : stars === 2 ? `${guest.g[0]} is happy ★★` : stars === 1 ? `${guest.g[0]}: hmm, okay ★` : `${guest.g[0]} wanted other colours…`, 2);
+    MO.cue(stars >= 2 ? "polish" : stars ? "ding" : "oops"); if (!quiet()) (stars >= 2 ? SP.SND.level() : stars ? SP.SND.coin() : SP.SND.no());
+  }
+  MO.h.noseDown = startPaint; MO.h.noseUp = stopPaint;
+  MO.h.shake = () => dry(0.4);
+  // layout
+  const shelfY = () => h * 0.1, bottleX = i => w * (0.1 + i * 0.8 / 6), pawC = () => [w / 2, h * 0.66];
+  const nailPos = i => { const [px, py] = pawC(), a = -Math.PI / 2 + (i - 2) * 0.42, r = Math.min(w, h) * 0.3; return [px + Math.cos(a) * r * (i === 0 || i === 4 ? 1.06 : 1), py + Math.sin(a) * r * (i === 2 ? 1.08 : 1) + (i === 0 || i === 4 ? 26 : 0), a]; };
+  const fan = () => [w * 0.86, h * 0.9, 30];
+  const at = e => { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+  let touchPaint = false;
+  cv.onpointerdown = e => {
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    const [x, y] = at(e);
+    if (live() && y > shelfY() + 50) { roll0 = MO.roll; SP.toast("Centred: hold him like this for the middle bottle."); return; }
+    if (y < shelfY() + 50) { pick = clamp(Math.round((x / w - 0.1) / (0.8 / 6)), 0, 6); return; }
+    if (guest && guest.st === "dry") { dry(0.12); return; }
+    if (!live()) { touchPaint = true; startPaint(); }
+  };
+  cv.onpointermove = e => { if (guest && guest.st === "dry" && e.buttons) { fanTaps += 1; if (fanTaps % 6 === 0) dry(0.08); } };
+  cv.onpointerup = cv.onpointercancel = () => { if (touchPaint) { touchPaint = false; stopPaint(); } };
+  SP.G.key = e => { if (e.key === "ArrowLeft") pick = Math.max(0, pick - 1); if (e.key === "ArrowRight") pick = Math.min(6, pick + 1); if (e.key === " " && !keyHeld) { e.preventDefault(); keyHeld = true; if (guest.st === "dry") dry(0.2); else startPaint(); } };
+  SP.G.keyup = e => { if (e.key === " ") { keyHeld = false; stopPaint(); } };
+  function step(dt) {
+    if (live()) { const v = clamp((MO.roll - roll0) / 0.36, -1, 1); pick = clamp(Math.round(3 + v * 3.4), 0, 6); }
+    if (pick !== shownPick && t - holdSent > 0.2) { shownPick = pick; holdSent = t; MO.cue("hold", POLISH[pick][2]); }   // the cheeks show the polish
+    if (guest.st === "done" && t - guest.doneT > 2.2) next();
+    if (painting) {
+      const i = guest.cur; guest.fill[i] += dt * 0.6; brushT += dt;
+      if (brushT > 0.45) { brushT = 0; MO.cue("brush"); }
+      if (!quiet() && Math.random() < dt * 12) SP.tone(1400 + Math.random() * 600, 900, .03, "triangle", .015);
+      if (guest.fill[i] > 1.15) { guest.smudge[i] = 1; guest.fill[i] = 1.15; painting = false; say("oops, over the edge!", 1); MO.cue("oops"); advance(); }
+    }
+  }
+  function nailShape(x, y, a, s) { c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.beginPath(); c.ellipse(0, 0, 11 * s, 15 * s, 0, 0, TAU); c.restore(); }
+  function draw() {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#fbe3ea"); g.addColorStop(1, "#f3d0dc"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#ffffff55"; for (let i = 0; i < 10; i++) c.fillRect(0, h * (0.25 + i * 0.08), w, 2);
+    // shelf + bottles
+    c.fillStyle = "#c79a6b"; c.fillRect(w * 0.04, shelfY() + 26, w * 0.92, 8);
+    POLISH.forEach(([n, col], i) => {
+      const x = bottleX(i), y = shelfY(), sel = i === pick, s = sel ? 1.25 : 1;
+      c.save(); c.translate(x, y + (sel ? -4 : 0)); c.scale(s, s);
+      c.fillStyle = col; c.beginPath(); c.roundRect(-11, -4, 22, 28, 7); c.fill(); c.fillStyle = "#ffffff66"; c.fillRect(-7, 0, 4, 18);
+      c.fillStyle = "#2b2b2b"; c.fillRect(-5, -18, 10, 14); c.restore();
+      if (sel) { c.strokeStyle = "#fff"; c.lineWidth = 3; c.beginPath(); c.roundRect(x - 18, y - 30, 36, 66, 10); c.stroke(); }
+    });
+    hud(c, POLISH[pick][0], bottleX(pick), shelfY() + 58, "center", 13);
+    if (!guest) return;
+    // the customer: face up top, paw in the middle
+    const [px, py] = pawC(), G = guest.g, R = Math.min(w, h) * 0.24;
+    c.fillStyle = G[1]; c.beginPath(); c.arc(w / 2, h * 0.3, 34, 0, TAU); c.fill();
+    for (const k of [-1, 1]) { c.beginPath(); c.arc(w / 2 + k * 26, h * 0.3 - 26, 12, 0, TAU); c.fill(); }
+    c.fillStyle = "#1d1712"; for (const k of [-1, 1]) { c.beginPath(); c.arc(w / 2 + k * 12, h * 0.3 - 4, 4, 0, TAU); c.fill(); }
+    c.strokeStyle = "#1d1712"; c.lineWidth = 2.5; c.beginPath(); const happy = guest.st === "done" ? guest.stars - 1 : 0.5; c.arc(w / 2, h * 0.3 + 6 - happy * 3, 9, 0.2 * Math.PI + (happy < 0 ? Math.PI : 0), 0.8 * Math.PI + (happy < 0 ? Math.PI : 0)); c.stroke();
+    hud(c, G[0], w / 2, h * 0.3 + 54, "center", 14);
+    c.fillStyle = G[1]; c.beginPath(); c.ellipse(px, py + 20, R * 0.75, R * 0.62, 0, 0, TAU); c.fill();
+    for (let i = 0; i < 5; i++) { const [x, y, a] = nailPos(i), d = Math.hypot(x - px, y - py - 20); c.beginPath(); c.ellipse(px + (x - px) * 0.62, py + 20 + (y - py - 20) * 0.62, 19, d * 0.46, a + Math.PI / 2, 0, TAU); c.fill(); }   // fingers reach the nails
+    c.fillStyle = G[2]; c.beginPath(); c.ellipse(px, py + 30, R * 0.38, R * 0.3, 0, 0, TAU); c.fill();
+    for (let i = 0; i < 5; i++) {
+      const [x, y, a] = nailPos(i), cur = guest.cur === i && guest.st === "paint";
+      // the wish: a little dot above each nail
+      const [wx, wy] = [x + Math.cos(a) * 34, y + Math.sin(a) * 34]; c.fillStyle = POLISH[guest.want[i]][1]; c.beginPath(); c.arc(wx, wy, 7, 0, TAU); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
+      nailShape(x, y, a, 1); c.fillStyle = "#fbefe6"; c.fill(); c.strokeStyle = cur ? "#ff4f8b" : "#c9a7a0"; c.lineWidth = cur ? 3.5 : 1.5; c.stroke();
+      const f = guest.fill[i];
+      if (f > 0 && guest.col[i] >= 0) {
+        c.save(); nailShape(x, y, a, 1); c.clip(); c.fillStyle = POLISH[guest.col[i]][1];
+        c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.fillRect(-12, 15 - 30 * Math.min(1, f), 24, 30 * Math.min(1, f)); c.restore(); c.restore();
+        if (guest.smudge[i] || f > 1.02) { c.fillStyle = POLISH[guest.col[i]][1]; c.beginPath(); c.ellipse(x + Math.cos(a) * 16, y + Math.sin(a) * 16, 9, 5, a, 0, TAU); c.fill(); }
+        if (guest.st !== "paint" && !guest.smudge[i]) { c.fillStyle = "#ffffffaa"; c.beginPath(); c.ellipse(x - 3, y - 4, 2.5, 6, a + Math.PI / 2, 0, TAU); c.fill(); }   // shine
+      }
+      if (cur) {   // fill meter next to the paw
+        const mx = w * 0.07, my = h * 0.5, mh = h * 0.3; c.fillStyle = "#0002"; c.fillRect(mx, my, 14, mh); c.fillStyle = "#5fbf4a88"; c.fillRect(mx - 3, my + mh * (1 - 1.1 / 1.2), 20, mh * (0.2 / 1.2));
+        c.fillStyle = guest.col[i] >= 0 ? POLISH[guest.col[i]][1] : "#ccc"; const k = Math.min(1.2, f) / 1.2; c.fillRect(mx, my + mh * (1 - k), 14, mh * k);
+      }
+    }
+    if (guest.st === "dry") {
+      const [fx, fy, fr] = fan(); c.fillStyle = "#fff"; c.beginPath(); c.arc(fx, fy, fr, 0, TAU); c.fill();
+      c.save(); c.translate(fx, fy); c.rotate(t * 8 * (0.2 + guest.dry)); c.fillStyle = "#9ad0e8"; for (let k = 0; k < 4; k++) { c.rotate(Math.PI / 2); c.beginPath(); c.ellipse(0, -14, 7, 13, 0, 0, TAU); c.fill(); } c.restore();
+      c.fillStyle = "#0003"; c.fillRect(w * 0.2, h * 0.94, w * 0.6, 10); c.fillStyle = "#9ad0e8"; c.fillRect(w * 0.2, h * 0.94, w * 0.6 * guest.dry, 10);
+      hud(c, how("shake him to dry!", "rub here to dry!"), w / 2, h * 0.92, "center", 16);
+    }
+    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s · ${served} done`, 14, h - 14, "left", 14);
+    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.45, "center", 22); c.globalAlpha = 1; }
+    if (t < 7 && guest.st === "paint") hud(c, how("Tilt = pick a polish · hold the nose = paint · let go when it's full", "Tap a bottle · hold on the paw to paint · let go when it's full"), w / 2, h * 0.97, "center", 12);
+  }
+  function loop(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    step(dt); draw(); SP.G.score = score; $("#g-score").textContent = score;
+    if (t >= TIME && (!guest || guest.st !== "dry")) { MO.cue("stop"); return SP.endGame(); }
+    SP.G.loop = requestAnimationFrame(loop);
+  }
+  EXT.nails.peek = () => ({score, served, pick, guest: guest && {st: guest.st, want: guest.want, col: guest.col, fill: guest.fill, cur: guest.cur, dry: guest.dry, stars: guest.stars}});   // for tests
+  EXT.nails.ctl = {pick: i => { pick = i; }, down: startPaint, up: stopPaint, dry};
+  SP.G.loop = requestAnimationFrame(loop);
+}
+EXT.nails = {title: "Nail salon", icon: "i-polish", fx: () => live() || MO.src === "hog" ? MO.fxPanel("nails") : "", wireFx: () => MO.wireFx("nails"),
+  intro: () => `Spencer opens a nail salon! Each customer shows a colour above every nail. ${how("Tilt the hedgehog left or right to pick the polish (his cheeks glow in it), hold his nose to paint the next nail and let go when it's full. Then shake him to dry.", "Tap a bottle, hold your finger on the paw to paint the next nail and let go when it's full. Rub the fan to dry.")} Right colours, neat nails and a quick job = more stars.`,
+  start: nails, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 6)};
+
+/* ===================== 11. Air letters (v0.5) =====================
+   Write in the air with the hedgehog: tilt moves the pen, the nose held down = pen on the paper. Send it: it appears in the
+   other one's app (retained app/<me>/air) and their hedgehog dings + blushes. Touch: draw with a finger. */
+const AIR_INK = ["#2b2140", "#d0251c", "#f27ba5", "#3d82dc", "#56c9a3", "#e8b830"];
+NET.air = NET.air || {};
+NET.sub(/^app\/\w+\/air$/, (msg, s, parts) => {
+  let d = null; try { d = JSON.parse(msg.toString()); } catch (e) {} if (!d || !d.s) return;
+  const who = parts[1]; NET.air[who] = d;
+  if (who === NET.partner && d.t > (SP.S.airSeen || 0) && !(SP.G.on && SP.G.id === "air")) SP.toast(`✉️ An air letter from ${NET.name(who)}! Play → Air letters`);
+});
+function airLetters() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "air";
+  const PH = () => h * 0.8;                        // paper height; the toolbar below it
+  let strokes = [], cur = null, ink = 0, sent = 0, last = performance.now(), t = 0, px = w / 2, py = h * 0.4, roll0 = MO.roll, pitch0 = MO.pitch;
+  let view = null, viewT = 0, msg = "", msgT = 0, touchOn = false;
+  const fx = MO.oneEuro(1.0, 0.5), fy = MO.oneEuro(1.0, 0.5);
+  const btns = () => { const y = PH() + (h - PH()) / 2, b = []; AIR_INK.forEach((col, i) => b.push({k: "ink", i, x: w * (0.07 + i * 0.075), y, r: 13, col}));
+    b.push({k: "undo", x: w * 0.57, y, r: 18, label: "↶"}, {k: "clear", x: w * 0.69, y, r: 18, label: "✕"}, {k: "send", x: w * 0.86, y, r: 26, label: "send"}); return b; };
+  const hitBtn = (x, y) => btns().find(b => Math.hypot(b.x - x, b.y - y) < b.r + 8);
+  const say = (m, s = 1.8) => { msg = m; msgT = s; };
+  const inbox = () => { const d = NET.air[NET.partner]; return d && d.s && d.s.length ? d : null; };
+  function press(b) {
+    if (b.k === "ink") { ink = b.i; MO.cue("tick"); }
+    else if (b.k === "undo") { strokes.pop(); MO.cue("tick"); }
+    else if (b.k === "clear") { if (strokes.length) { strokes = []; MO.cue("splash"); } }
+    else if (b.k === "send") send();
+  }
+  function send() {
+    if (!strokes.length) return say("write something first", 1.2);
+    if (!NET.connected || !NET.me || !NET.partner) return say("not connected: open Hedgehog link first", 2);
+    const S = strokes.map(s => [s.ink].concat(s.p.flatMap(([x, y]) => [Math.round(x / w * 999), Math.round(y / PH() * 999)])));
+    const ok = NET.pub(`app/${NET.me}/air`, {t: Date.now(), s: S, a: Math.round(w / PH() * 1000) / 1000}, {retain: true, qos: 1});
+    if (!ok) return say("couldn't send, try again", 1.6);
+    NET.cmd(NET.partnerHog, "cue letter 80 80");   // their hedgehog dings + blushes
+    sent++; SP.G.score = sent * 10; MO.cue("letter"); if (!MO.hogSound()) SP.SND.level();
+    say(`sent to ${NET.name(NET.partner)}! ✉️`, 2); strokes = [];
+  }
+  function penDown() {
+    if (view) { view = null; return; }
+    const b = py > PH() ? hitBtn(px, py) : null; if (b) return press(b);
+    if (py > PH()) return;
+    cur = {ink, p: [[px, py]]}; strokes.push(cur); MO.cue("tick");
+  }
+  function penUp() { if (cur && cur.p.length === 1) cur.p.push([cur.p[0][0] + 0.5, cur.p[0][1] + 0.5]); cur = null; }
+  MO.h.noseDown = penDown; MO.h.noseUp = penUp;
+  const at = e => { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+  cv.onpointerdown = e => {
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    const [x, y] = at(e);
+    if (view) { view = null; return; }
+    if (y < 44 && inbox() && x > w * 0.5) { openInbox(); return; }
+    const b = y > PH() ? hitBtn(x, y) : null; if (b) return press(b);
+    if (live()) { roll0 = MO.roll; pitch0 = MO.pitch; say("centred", 0.8); return; }
+    touchOn = true; px = x; py = Math.min(y, PH() - 2); penDown();
+  };
+  cv.onpointermove = e => { if (!touchOn) return; const [x, y] = at(e); px = x; py = Math.min(y, PH() - 2); };
+  cv.onpointerup = cv.onpointercancel = () => { if (touchOn) { touchOn = false; penUp(); } };
+  function openInbox() { const d = inbox(); if (!d) return; view = d; viewT = 0; SP.S.airSeen = Math.max(SP.S.airSeen || 0, d.t); SP.save && SP.save(); MO.cue("letter"); }
+  function step(dt) {
+    if (live()) {
+      const ax = clamp((MO.roll - roll0) / 0.45, -1, 1), ay = clamp((MO.pitch - pitch0) / 0.4, -1, 1);
+      px = w / 2 + fx.f(ax, t) * w * 0.48; py = clamp(h * 0.42 + fy.f(ay, t) * h * 0.5, 4, h - 4);
+    }
+    if (cur && py < PH()) { const q = cur.p[cur.p.length - 1]; if (Math.hypot(q[0] - px, q[1] - py) > 2.5) cur.p.push([px, py]); }
+    if (view) viewT += dt;
+  }
+  function drawStrokes(list, sx, sy, upto = Infinity) {
+    let n = 0; c.lineCap = c.lineJoin = "round"; c.lineWidth = 5;
+    for (const s of list) { if (n >= upto) break; c.strokeStyle = AIR_INK[s.ink] || AIR_INK[0]; c.beginPath();
+      s.p.forEach(([x, y], i) => { if (n++ >= upto) return; i ? c.lineTo(x * sx, y * sy) : c.moveTo(x * sx, y * sy); }); c.stroke(); }
+    return n;
+  }
+  function draw() {
+    c.fillStyle = "#fbf6ea"; c.fillRect(0, 0, w, PH());
+    c.strokeStyle = "#c9d8ec"; c.lineWidth = 1; for (let y = 60; y < PH(); y += 34) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    c.strokeStyle = "#f0b0b0"; c.beginPath(); c.moveTo(38, 0); c.lineTo(38, PH()); c.stroke();
+    if (view) {
+      const S = view.s.map(a => ({ink: a[0], p: Array.from({length: (a.length - 1) / 2}, (_, i) => [a[1 + i * 2] / 999, a[2 + i * 2] / 999])}));
+      const total = S.reduce((n, s) => n + s.p.length, 0), done = drawStrokes(S, w, PH(), Math.floor(viewT * 90));
+      hud(c, `from ${NET.name(NET.partner)} · ${new Date(view.t).toLocaleDateString(undefined, {day: "numeric", month: "short"})}`, w / 2, 28, "center", 15);
+      if (done >= total) hud(c, "tap to write back", w / 2, PH() - 16, "center", 13);
+    } else {
+      drawStrokes(strokes, 1, 1);
+      const d = inbox();
+      if (d) { const fresh = d.t > (SP.S.airSeen || 0); c.fillStyle = fresh ? "#ff4f8b" : "#9a8fb5"; c.beginPath(); c.roundRect(w * 0.55, 8, w * 0.42, 30, 15); c.fill(); hud(c, `${fresh ? "new! " : ""}✉️ from ${NET.name(NET.partner)}`, w * 0.76, 29, "center", 13); }
+    }
+    // toolbar
+    c.fillStyle = "#3b3050"; c.fillRect(0, PH(), w, h - PH());
+    for (const b of btns()) {
+      if (b.k === "ink") { c.fillStyle = b.col; c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill(); if (b.i === ink) { c.strokeStyle = "#fff"; c.lineWidth = 3; c.beginPath(); c.arc(b.x, b.y, b.r + 4, 0, TAU); c.stroke(); } }
+      else { c.fillStyle = b.k === "send" ? "#ff4f8b" : "#5a4d74"; c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill(); hud(c, b.label, b.x, b.y + 5, "center", b.k === "send" ? 13 : 16); }
+    }
+    // the pen (with the hedgehog: always shown; down = filled)
+    if (live() || touchOn) { c.fillStyle = cur ? AIR_INK[ink] : "transparent"; c.strokeStyle = AIR_INK[ink]; c.lineWidth = 2; c.beginPath(); c.arc(px, py, cur ? 6 : 9, 0, TAU); c.fill(); c.stroke(); }
+    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, PH() * 0.5, "center", 20); c.globalAlpha = 1; }
+    if (t < 6 && !strokes.length && !view) hud(c, how("Tilt to move the pen · hold the nose = pen down · tap the screen = centre", "Draw with your finger, then send it"), w / 2, PH() - 16, "center", 12);
+  }
+  function loop(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    step(dt); draw(); $("#g-score").textContent = sent;
+    SP.G.loop = requestAnimationFrame(loop);
+  }
+  EXT.air.peek = () => ({strokes: strokes.length, pts: strokes.reduce((n, s) => n + s.p.length, 0), sent, view: !!view, px, py});   // for tests
+  EXT.air.ctl = {send, openInbox};
+  if (inbox() && inbox().t > (SP.S.airSeen || 0)) openInbox();
+  SP.G.loop = requestAnimationFrame(loop);
+}
+EXT.air = {title: "Air letters", icon: "i-quill", fx: () => live() || MO.src === "hog" ? MO.fxPanel("air") : "", wireFx: () => MO.wireFx("air"),
+  intro: () => `Write a little letter in the air and send it. ${how("Tilt the hedgehog to move the pen and hold his nose down to write (let go between letters). Tap the screen to centre the pen.", "Draw with your finger.")} It pops up in the other one's app, and their hedgehog dings.`,
+  start: airLetters, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => s};
 
 // v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the mushroom,
 // which is exactly where the full light shows happen)
@@ -1387,5 +1696,7 @@ SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" 
     {id: "golf", name: "Mini golf", icon: "i-golf", sub: () => "best " + (SP.S.best.golf || 0)},
     {id: "fish", name: "Fishing", icon: "i-fish", sub: () => "best " + (SP.S.best.fish || 0)},
     {id: "balance", name: "Acorn balance", icon: "i-acorn2", sub: () => "best " + (SP.S.best.balance || 0) + " m"},
+    {id: "nails", name: "Nail salon", icon: "i-polish", sub: () => "best " + (SP.S.best.nails || 0)},
+    {id: "air", name: "Air letters", icon: "i-quill", sub: () => { const d = NET.air && NET.air[NET.partner]; return d && d.t > (SP.S.airSeen || 0) ? "new letter!" : "write + send"; }},
   ].map(x => Object.assign(x, {sub: x.sub}))});
 })();
