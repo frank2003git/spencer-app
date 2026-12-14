@@ -19,14 +19,18 @@ try { const seen = localStorage.getItem("aboop-seen-version"), now = window.APP_
 const canSW = "serviceWorker" in navigator && location.protocol === "https:";
 let reg = null, installEvt = null;
 
+const hadSW = canSW && !!navigator.serviceWorker.controller;   // first visit: no reload for the very first install
 if (canSW) {
   navigator.serviceWorker.register("sw.js").then(r => {
     reg = r;
     r.addEventListener("updatefound", () => {
       const n = r.installing; if (!n) return;
-      n.addEventListener("statechange", () => { if (n.state === "installed" && navigator.serviceWorker.controller) SP.toast("A new version of Spencer is ready: close and reopen the app."); });
+      // v0.5: a new version took over: reload straight into it, unless a game is running (then say so; it loads next time)
+      n.addEventListener("statechange", () => { if (n.state === "activated" && hadSW) { if (SP.G && SP.G.on) SP.toast("A new version of Spencer is ready: it opens next time you open the app."); else location.reload(); } });
     });
     setInterval(() => r.update().catch(() => {}), 30 * 60000);
+    // v0.5: also look for an update whenever the app comes back to the front (a phone often resumes it instead of reloading)
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") r.update().catch(() => {}); });
   }).catch(() => {});
   navigator.serviceWorker.addEventListener("message", e => { const d = e.data || {}; if (d.type === "open" && d.tag === "ride" && d.who && window.SPENCER_LIVE) setTimeout(() => window.SPENCER_LIVE.watch(d.who), 1200); });
 }
@@ -135,6 +139,9 @@ function hogSwitchesHtml() {
     width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
     .hsw input:checked{background:#c8201a}.hsw input:checked::after{left:25px}.hsw input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     .hsb{display:block;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}.hsb span{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px}
+    .hzones{border-top:1px solid rgba(0,0,0,.08);padding:4px 0 6px}.hzones summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px;opacity:.85;list-style:none}
+    .hzones summary::-webkit-details-marker{display:none}.hzones summary::before{content:"▸";width:18px;display:inline-block}.hzones[open] summary::before{content:"▾"}
+    .hzones .hsb{padding-left:12px}
     .hsb small{display:block;width:100%;opacity:.7;font-size:13px}.hsb input{width:100%;height:44px;accent-color:#c8201a;margin:4px 0 0}.hsb input:disabled{opacity:.4}
     .hcard{background:rgba(200,32,26,.07);border-radius:14px;padding:12px 14px;margin:6px 0 10px}.hcard b{display:block}.hcard small{display:block;font-size:13px;opacity:.8;margin-top:2px}
     .hseg{display:flex;gap:6px;margin-top:6px}.hseg button{flex:1;min-height:44px;padding:6px 4px;font-size:14px}.hseg button[aria-pressed="true"]{background:#c8201a;color:#fff}</style>
@@ -143,6 +150,7 @@ function hogSwitchesHtml() {
     ${HS_KEYS.map(([k, t, sub]) => `<label class="hsw" for="hs-${k}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-${k}" ${h[k] ? "checked" : ""}></label>`).join("")}
     ${quietHtml(h, st)}
     ${slider("hs-b", "Brightness", "the mushroom glows most evenly near 100 %", pct(h.b), 10, 100, 5, !h.l)}
+    ${zonesHtml(h, st)}
     ${newFw ? slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
       slider("hs-vs", "Vibration strength", "for everything: boops, hugs, games", h.vs ?? st.vs ?? 100, 0, 100, 5, !h.v) +
       `<div class="hsb"><span>Battery on the mushroom<small>while he charges, the base ring shows how full he is: green, orange or red; the LED that is filling breathes</small></span>
@@ -200,13 +208,28 @@ function wireQuiet() {
   const send = () => { const h = hogSet(); h.qo = qo.checked ? 1 : 0; h.qf = +qf.value; h.qt = +qt.value; sendHogSet(h); qf.disabled = qt.disabled = !qo.checked; };
   qo.onchange = send; qf.onchange = send; qt.onchange = send;
 }
+/* v0.5 per-light brightness (firmware 0.4.13, hogset tl / tr / tb / tc in %, 5–100), on top of the master Brightness.
+   Folded away under the master slider to save space; each change blushes once on the hedgehog so she sees the result. */
+function zonesHtml(h, st) {
+  if (!(st.v && st.v.localeCompare("0.4.13", undefined, {numeric: true}) >= 0)) return "";
+  const v = k => h[k] ?? st[k] ?? 100, dis = !h.l;
+  return `<details class="hzones" ${LK.zonesOpen ? "open" : ""}><summary>Each light separately</summary>
+    ${slider("hz-tl", "Left cheek", "", v("tl"), 5, 100, 5, dis)}${slider("hz-tr", "Right cheek", "", v("tr"), 5, 100, 5, dis)}
+    ${slider("hz-tb", "Base ring", "the ring on the mushroom's base", v("tb"), 5, 100, 5, dis)}${slider("hz-tc", "Mushroom ring", "the ring in the mushroom cap", v("tc"), 5, 100, 5, dis)}
+  </details>`;
+}
+function wireZones() {
+  const d = $(".hzones"); if (d) d.ontoggle = () => { LK.zonesOpen = d.open; NET.saveLK(); };
+  [["hz-tl", "tl"], ["hz-tr", "tr"], ["hz-tb", "tb"], ["hz-tc", "tc"]].forEach(([id, k]) => wireSlider(id, v => { const h = hogSet(); h[k] = v; sendHogSet(h); }));
+}
 function pct(b) { return Math.round(((b || 255) / 255) * 20) * 5; }           // 8..255 -> 10..100 % in steps of 5
 function hogConfirm() {
   const st = NET.hogStatus[NET.myHog], h = hogSet(), want = `${+!!h.s}${+!!h.v}${+!!h.l}`;
   if (!st || !st.o) return "";
   const near = (a, b, d) => a === undefined || b === undefined || Math.abs(a - b) <= d;
   const same = st.o === want && near(h.b, st.br, 3) && near(h.vo, st.vo, 1) && near(h.vs, st.vs, 1) && near(h.g, st.g, 0) && near(h.gb, st.gb, 3) &&
-    near(h.sn, st.sn, 0) && near(h.sl, st.sl, 1) && near(h.qo === undefined ? undefined : +!!h.qo, st.qo, 0) && near(h.qf, st.qf, 0) && near(h.qt, st.qt, 0) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
+    near(h.sn, st.sn, 0) && near(h.sl, st.sl, 1) && near(h.qo === undefined ? undefined : +!!h.qo, st.qo, 0) && near(h.qf, st.qf, 0) && near(h.qt, st.qt, 0) &&
+    near(h.tl, st.tl, 0) && near(h.tr, st.tr, 0) && near(h.tb, st.tb, 0) && near(h.tc, st.tc, 0) && near(h.yw === undefined ? undefined : +!!h.yw, st.yw, 0);
   return same ? "Your hedgehog has these settings." : (st.on ? "Sending to your hedgehog…" : "Your hedgehog is asleep: it switches when it wakes up.");
 }
 function sendHogSet(h) {
@@ -225,7 +248,7 @@ function wireHogSwitches() {
   wireSlider("hs-vo", v => { const h = hogSet(); h.vo = v; sendHogSet(h); });
   wireSlider("hs-vs", v => { const h = hogSet(); h.vs = v; sendHogSet(h); });
   wireSlider("hs-gb", v => { const h = hogSet(); h.gb = Math.max(8, Math.round(v * 2.55)); if (h.g === undefined) h.g = 1; sendHogSet(h); });
-  wireBed(); wireQuiet();
+  wireBed(); wireQuiet(); wireZones();
   wireSlider("gfx-s", v => { LK.gamefx = Object.assign(gamefx(), {s: v}); NET.saveLK(); NET.cue("ding"); });
   wireSlider("gfx-v", v => { LK.gamefx = Object.assign(gamefx(), {v: v}); NET.saveLK(); NET.cue("tick"); });
   document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
@@ -237,7 +260,7 @@ function wireHogSwitches() {
     const el = $("#hs-" + k); if (!el) continue;
     el.onchange = () => {
       const h = hogSet(); h[k] = el.checked ? 1 : 0;
-      const dep = {l: ["hs-b"], s: ["hs-vo", "bd-sn", "bd-sl", "bd-yw"], v: ["hs-vs"]}[k] || [];
+      const dep = {l: ["hs-b", "hz-tl", "hz-tr", "hz-tb", "hz-tc"], s: ["hs-vo", "bd-sn", "bd-sl", "bd-yw"], v: ["hs-vs"]}[k] || [];
       dep.forEach(id => { const d = $("#" + id); if (d) d.disabled = !el.checked; });
       sendHogSet(h);
     };

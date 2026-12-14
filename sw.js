@@ -1,5 +1,5 @@
 /* Spencer service worker: offline app shell + libraries, and notifications from the Cloudflare Worker. */
-const VERSION = "spencer-202612141500";            // bump on every release so phones update
+const VERSION = "spencer-202612141900";            // bump on every release so phones update
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 const LIBS = ["https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"];
 self.addEventListener("install", e => {
@@ -19,7 +19,9 @@ self.addEventListener("fetch", e => {
   if (u.protocol.startsWith("ws")) return;
   const isPage = r.mode === "navigate" || (u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname));
   if (isPage) {                                        // network first for the page itself, cache when offline
-    e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(VERSION).then(c => c.put("index.html", cp)); return res; })
+    // v0.5: cache "no-cache" = always ask GitHub whether the page changed (it allows browsers to keep it 10 minutes otherwise,
+    // which is why a phone could open the old app right after an update)
+    e.respondWith(fetch(r, {cache: "no-cache"}).then(res => { const cp = res.clone(); caches.open(VERSION).then(c => c.put("index.html", cp)); return res; })
       .catch(() => caches.match("index.html")));
     return;
   }
