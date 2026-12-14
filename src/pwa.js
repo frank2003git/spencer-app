@@ -8,6 +8,14 @@
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
 const LK = NET.LK;
+/* v0.5: which release is running. "spencer-202612141300" -> "14 Dec 2026, 13:00". When it differs from the last one this phone ran,
+   say so once (the old "ready: close and reopen" toast only showed if the app stayed open while the update arrived) */
+const appVer = () => { const m = /(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(window.APP_VERSION || ""); if (!m) return "dev";
+  return `${+m[3]} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1]} ${m[1]}, ${m[4]}:${m[5]}`; };
+SP.appVer = appVer;
+try { const seen = localStorage.getItem("aboop-seen-version"), now = window.APP_VERSION || "";
+  if (now && seen && seen !== now) setTimeout(() => SP.toast(`Spencer was updated (version of ${appVer()}).`), 2500);
+  if (now) localStorage.setItem("aboop-seen-version", now); } catch (e) {}
 const canSW = "serviceWorker" in navigator && location.protocol === "https:";
 let reg = null, installEvt = null;
 
@@ -163,7 +171,8 @@ function bedHtml(h, st) {
     ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the mushroom, also in quiet hours (0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
       slider("bd-sl", "Snoring volume", "soft is cosier", h.sl ?? st.sl ?? 50, 10, 100, 10, !h.s) +
       sw("bd-yw", "Yawn when lifted off", "after a nap of at least 20 s", (h.yw ?? st.yw ?? 1) ? 1 : 0, !h.s)
-      : `<p style="font-size:13px;opacity:.75">Snoring and yawning on the hedgehog appear here once it runs firmware 0.4.7.</p>`}`;
+      : `<p style="font-size:13px;opacity:.75">Snoring and yawning on the hedgehog appear here once it runs firmware 0.4.7.</p>`}
+    <p style="font-size:12px;opacity:.6;margin-top:16px">App version: ${appVer()}${st.v ? ` · hedgehog firmware ${SP.esc(st.v)}` : ""}</p>`;
 }
 function wireBed() {
   const setB = o => { LK.bed = Object.assign(bed(), o); NET.saveLK(); };

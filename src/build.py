@@ -13,7 +13,10 @@ HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-colo
 core = (d / "core.html").read_text(encoding="utf-8")
 js = "".join(f"<script>\n{(d / n).read_text(encoding='utf-8')}</script>\n" for n in ORDER if (d / n).exists())
 assert core.count("</body>") == 1 and core.count("</head>") == 1 and core.count("/*@PACK*/null/*@END*/") == 1
-html = core.replace("</head>", HEAD + "</head>").replace("</body>", js + "</body>")
+# v0.5: the release (sw.js VERSION) goes into the page, so the app can say "updated" and show its version in Settings
+import re as _re
+VER = _re.search(r'const VERSION = "([^"]+)"', (d.parent / "sw.js").read_text(encoding="utf-8")).group(1)
+html = core.replace("</head>", HEAD + f'<script>window.APP_VERSION = "{VER}";</script>' + "</head>").replace("</body>", js + "</body>")
 if len(sys.argv) >= 4 and sys.argv[1] == "--private":
     pack = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
     html = html.replace("/*@PACK*/null/*@END*/", json.dumps(pack, ensure_ascii=False).replace("</", "<\\/"))
