@@ -1214,6 +1214,19 @@ const SHOWS = [["police", "Police", "siren, red / blue", "#2b4bd8"], ["bulgaria"
 const TRICKS = [["whee", "Spin her", "whee!"], ["dizzy", "Spin 3×", "dizzy"], ["peep", "One pat", "peep"], ["giggle", "Two pats", "giggles"], ["purr", "Three pats", "purrs"],
   ["help", "Upside down", "help!"], ["headrush", "Hold upside down", "blood rush"], ["lullaby", "Rock her", "lullaby"], ["oof", "Toss + catch", "oof"],
   ["grumpy", "Shake her", "grumpy"], ["police", "Pump her", "police!"], ["battery", "Dock / lift", "battery colour"]];
+/* v0.5.1: say right here why a show is silent or a trick doesn't react (owner: "spin gets nothing, shows have no sound").
+   From the hedgehog's own status: o = sounds/vibration/lights switches, qo/qf/qt = quiet hours (checked in this phone's
+   time: the hedgehog's zone is the same), tm = tricks master switch, br = brightness. */
+function whyQuiet(st) {
+  const w = [], hr = new Date().getHours(), qf = st.qf ?? 22, qt = st.qt ?? 8;
+  const quiet = (st.qo ?? 1) && qf !== qt && (qf > qt ? hr >= qf || hr < qt : hr >= qf && hr < qt);
+  if (st.o && st.o[0] === "0") w.push("Sounds are switched off (Settings → Hedgehog), so shows play without sound.");
+  else if (quiet) w.push(`It's quiet hours on the hedgehog (${String(qf).padStart(2, "0")}:00–${String(qt).padStart(2, "0")}:00): shows and tricks play lights and buzz only. Switch Quiet hours off in Settings → Hedgehog to hear them now.`);
+  if (st.o && st.o[2] === "0") w.push("Lights are switched off.");
+  if (st.tm === 0) w.push("Tricks are switched off, so it won't react to spins, pats or rocking.");
+  if (st.v && !st.on) w.push("The hedgehog is asleep: a nose press wakes it.");
+  return w.length ? `<div style="background:#fff3cd;border-radius:14px;padding:10px 12px;margin:6px 0 10px;font-size:14px">${w.map(x => `<div>${x}</div>`).join("")}</div>` : "";
+}
 function showsSheet() {
   const lv = Object.assign({s: 80, v: 80}, LK.showfx || {});
   const st = ((NET.hogStatus || {})[LK.dev]) || {};
@@ -1222,13 +1235,13 @@ function showsSheet() {
   SP.openSheet(SP.head("Tricks & shows", "Lights, sounds and buzzes on the real hedgehog. The rings join in while it's on the mushroom.") + `
     <style>.shw{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 12px;border-radius:16px;border:0;background:var(--c);color:#fff;text-align:left;font:inherit}
     .shw small{opacity:.85;font-size:12px}.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}.trk{background:#efe7d6;color:#2b2418}.trk small{opacity:.7}</style>
-    ${!on ? `<p style="color:#c8201a">Not connected to the relay: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The hedgehog runs firmware ${SP.esc(st.v || "?")}; shows need 0.5.0 or newer.</p>` : ""}
+    ${!on ? `<p style="color:#c8201a">Not connected to the relay: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The hedgehog runs firmware ${SP.esc(st.v || "?")}; shows need 0.5.0 or newer.</p>` : whyQuiet(st)}
     <div class="shgrid">${SHOWS.map(x => btn(...x)).join("")}</div>
     <button id="sh-stop" style="width:100%">Stop the show</button>
     <label class="hsb" for="sh-s" style="display:block;margin-top:10px"><span>Sound <b id="sh-sv">${lv.s} %</b></span><input id="sh-s" type="range" min="0" max="100" step="10" value="${lv.s}" style="width:100%"></label>
     <label class="hsb" for="sh-v" style="display:block"><span>Vibration <b id="sh-vv">${lv.v} %</b></span><input id="sh-v" type="range" min="0" max="100" step="10" value="${lv.v}" style="width:100%"></label>
     <h3 style="margin-top:16px">Tricks: try a reaction</h3>
-    <p style="font-size:14px">Outside games the hedgehog reacts by itself to how it's handled. Tap one to see it without doing the move.</p>
+    <p style="font-size:14px">Outside games the hedgehog reacts by itself to how it's handled (not while a game or Hedgehog link is open on a phone: then the moves go to the game). Spin = a full turn flat on the table, quick. Tap one to see it without doing the move.</p>
     <div class="shgrid">${TRICKS.map(([k, n, sub]) => `<button class="shw trk" data-trick="${k}"><b>${n}</b><small>${sub}</small></button>`).join("")}</div>
     <p style="font-size:13px;opacity:.75">At night (quiet hours) shows play lights and buzz only. Switch single tricks off in Settings → Your hedgehog → Tricks.</p>`);
   const send = c => { if (!NET.connected) return SP.toast("Not connected: open Hedgehog link first."); if (!ok) return SP.toast("Update the hedgehog to firmware 0.5.0 first.");
