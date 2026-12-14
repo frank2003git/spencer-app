@@ -92,7 +92,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 #cheek{transition:fill .3s,opacity .3s}
 @media(prefers-reduced-motion:reduce){.breathe,.float{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8342a"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612151000";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8342a"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612151200";</script></head>
 <body>
 <div id="app">
   <header class="top">
@@ -967,6 +967,8 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M17 3.2c1.4 0 2.2 1.2 1.9 2.6-.3 1.2-.9 2-.9 3.4 0 1.6 1.8 3.2 1.8 6.2 0 3-1.4 5.6-2.8 5.6s-2.8-2.6-2.8-5.6c0-3 1.8-4.6 1.8-6.2 0-1.4-.6-2.2-.9-3.4-.3-1.4.5-2.6 1.9-2.6Z" fill="#f6f1e4"/><path d="M15.4 7.2h3.2" stroke="#c8201a" stroke-width="1.2"/><circle cx="8.4" cy="15" r="6.2" fill="#3b2a66"/><circle cx="7" cy="12.6" r=".9" fill="#1b1233"/><circle cx="9.6" cy="12.2" r=".9" fill="#1b1233"/><circle cx="8.6" cy="14.6" r=".9" fill="#1b1233"/></symbol>
 <symbol id="i-golf" viewBox="0 0 24 24"><path d="M12 3v14" stroke="#5a3d24" stroke-width="1.6"/><path d="M12.2 3.4 19 6.2 12.2 9Z" fill="#c8201a"/><ellipse cx="12" cy="18.6" rx="8" ry="2.8" fill="#6b9a3a"/><ellipse cx="12" cy="18.4" rx="2" ry=".8" fill="#1d1712"/><circle cx="6.4" cy="17" r="1.4" fill="#fffdf6"/></symbol>
 <symbol id="i-show" viewBox="0 0 24 24"><path d="M12 2.6 14.4 8.6 20.8 9 15.9 13 17.5 19.3 12 15.8 6.5 19.3 8.1 13 3.2 9 9.6 8.6Z" fill="#f2b632"/><circle cx="5" cy="4.5" r="1.3" fill="#d23a2c"/><circle cx="19.5" cy="4" r="1.1" fill="#3a6fd8"/><circle cx="20" cy="20" r="1.2" fill="#5f9a2c"/></symbol>
+<symbol id="i-fish" viewBox="0 0 24 24"><path d="M3 12c3-4.6 8.6-5.6 13-2.2L20.4 6.6v10.8L16 14.2C11.6 17.6 6 16.6 3 12Z" fill="#3a8fc8"/><circle cx="7.2" cy="11.2" r="1" fill="#10202c"/><path d="M10.5 9.4c1 1.6 1 3.6 0 5.2" stroke="#2a6f9c" stroke-width="1.1" fill="none"/></symbol>
+<symbol id="i-acorn2" viewBox="0 0 24 24"><ellipse cx="12" cy="14.6" rx="4.6" ry="5.6" fill="#c98a3c"/><path d="M6.6 10.4c0-3 2.4-4.8 5.4-4.8s5.4 1.8 5.4 4.8Z" fill="#7a5226"/><path d="M12 5.6V3" stroke="#5a3d24" stroke-width="1.6"/><path d="M3 21h18" stroke="#5f9a2c" stroke-width="2"/></symbol>
 <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5a3d24"/><circle cx="12" cy="12" r="9" fill="none" stroke="#9a7048" stroke-width="2.4" stroke-dasharray="1.6 2.2"/><circle cx="14.6" cy="14" r="3.4" fill="#e6c9a0"/><circle cx="16.8" cy="15.4" r="1.1" fill="#1d1712"/></symbol>
 <symbol id="i-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="9.5" fill="none" stroke="#8fa3c8" stroke-width="1.6" stroke-dasharray="2.4 2"/><use href="#i-hog" x="3.5" y="3" width="17" height="17"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.8 13a7.4 7.4 0 0 1 10.4 0" stroke="#5f7a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="2.4" fill="#d23a2c"/></symbol>`);
@@ -1100,7 +1102,7 @@ MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer
     <label style="flex:1">Hedgehog sound<input type="range" id="gfx-${game}-s" min="0" max="100" step="10" value="${own.s}" style="width:100%;height:36px;accent-color:#c8201a"></label>
     <label style="flex:1">Vibration<input type="range" id="gfx-${game}-v" min="0" max="100" step="10" value="${own.v}" style="width:100%;height:36px;accent-color:#c8201a"></label></div>`; };
 MO.wireFx = game => { for (const k of ["s", "v"]) { const el = document.getElementById(`gfx-${game}-${k}`); if (el) el.onchange = () => { MO.setLevels(game, {[k]: +el.value}); MO.cue(k === "s" ? "ding" : "tick"); }; } };
-MO.profile = "";
+MO.profile = ""; MO.reflex = undefined; MO.ping = () => ping();
 window.SPENCER_DEBUG = {MO, feed, LK, euler, devEvent, EXT};
 feed.now = false;
 
@@ -1110,8 +1112,8 @@ const loadScript = NET.loadScript;
 const imuTopic = () => `${LK.dev}/imu`;
 function ping() {
   if (!NET.connected || !MO.want) return;
-  const lv = MO.levels(MO.profile);
-  NET.cmd(LK.dev, MO.profile ? `game ${MO.profile} ${lv.s} ${lv.v}` : "game");   // firmware 0.4.0 plays its local reflexes at these levels
+  const lv = MO.levels(MO.profile), p = MO.reflex !== undefined ? MO.reflex : MO.profile;   // MO.reflex: a game can switch the hedgehog's own reflexes off for a moment ("-")
+  NET.cmd(LK.dev, p ? `game ${p} ${lv.s} ${lv.v}` : "game");   // firmware 0.4.0 plays its local reflexes at these levels
 }
 setInterval(ping, 3000);
 let imuOn = "";
@@ -1259,7 +1261,7 @@ function keySim(mode) {
 }
 function fit(cv) { return SP.fitCanvas(cv); }
 const how = (hog, touch) => live() || MO.src === "hog" ? hog : touch;
-function stopMotion() { MO.h = {}; MO.profile = ""; want(false); if (!live()) setEuler(0, 0, 0); }
+function stopMotion() { MO.h = {}; MO.profile = ""; MO.reflex = undefined; want(false); if (!live()) setEuler(0, 0, 0); }
 const hud = (c, txt, x, y, al = "left", size = 16, col = "#fffdf6") => { c.font = `600 ${size}px Fredoka, Nunito, sans-serif`; c.textAlign = al; c.lineWidth = 4; c.lineJoin = "round"; c.strokeStyle = "#0007"; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
 
 /* ---------- link sheet: connect + calibrate ---------- */
@@ -2157,6 +2159,168 @@ function showsSheet() {
 }
 EXT.shows = {open: showsSheet};
 
+/* ===================== 8. Fishing + 9. Balance (v0.5) ===================== */
+const gyroRate = () => { const g = MO.rawG[MO.rawG.length - 1]; return g ? Math.hypot(g[0] - LK.bias[0], g[1] - LK.bias[1], g[2] - LK.bias[2]) * GS : 0; };   // rad/s
+
+/* Fishing: swing to cast (the hedgehog whooshes itself), wait for the bobber, lift / swing / nose when it dips = strike,
+   then turn the hedgehog round and round like a reel. Reel while the fish rests, ease off while it pulls, or the line snaps.
+   The hedgehog: nibble taps, a big "bite" when it takes, reel buzzes while it fights, splash + fanfare when it's landed. */
+const FISH = [{n: "minnow", w: 0.15, pts: 10, str: 0.35, col: "#9fb7c4"}, {n: "perch", w: 0.6, pts: 25, str: 0.55, col: "#8ea648"},
+  {n: "trout", w: 1.4, pts: 45, str: 0.75, col: "#c48a6a"}, {n: "carp", w: 3.2, pts: 70, str: 0.95, col: "#b8892e"}, {n: "golden fish", w: 2, pts: 150, str: 1.1, col: "#f2c230"}];
+function fishing() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "fish";
+  const TIME = 90, WATER = h * 0.42;
+  let st = "ready", t = 0, last = performance.now(), score = 0, catches = [], dist = 0, bob = {x: w * 0.5, y: WATER, dip: 0}, castT = 0, power = 0;
+  let nextNib = 0, biteAt = 0, fish = null, fd = 0, tension = 0, over = 0, pullT = 0, pulling = false, msg = "", msgT = 0, reelF = 0, lastReelCue = 0, spin = 0;
+  const quiet = () => MO.hogSound();
+  const say = (m, s = 1.6) => { msg = m; msgT = s; };
+  let lastSt = "ready";   // the hedgehog's own cast whoosh only while a cast is possible, not while reeling
+  const syncReflex = () => { if (st === lastSt) return; const r = st === "ready" ? undefined : "-"; lastSt = st; if (r !== MO.reflex) { MO.reflex = r; MO.ping(); } };
+  function cast(p) {
+    if (st !== "ready" || !SP.G.on) return;
+    power = clamp(p || 0.5, 0.15, 1); st = "cast"; castT = 0; dist = 0.25 + power * 0.7;
+    if (!quiet()) SP.tone(900, 300, .35, "sine", .08);
+  }
+  function strike() {
+    if (st === "wait") { st = "ready"; say("too early: it got away", 1.4); MO.cue("oops"); return; }
+    if (st !== "bite") return;
+    const r = Math.random(); fish = r < .04 ? FISH[4] : r < .25 ? FISH[3] : r < .5 ? FISH[2] : r < .78 ? FISH[1] : FISH[0];
+    st = "fight"; fd = dist; tension = 0.3; over = 0; pullT = 0.8; pulling = true; say("fish on!", 1.2); MO.cue("bite");
+  }
+  MO.h.swing = d => { if (st === "ready") cast(swingPower(d.dps)); else strike(); };
+  MO.h.lift = () => strike(); MO.h.noseDown = () => { if (st === "ready") cast(0.5); else strike(); };
+  swipeIn(cv, (a, b) => { if (live()) return; const dy = a[1] - b[1], dt = Math.max(30, b[2] - a[2]); if (st === "ready" && dy > 30) cast(clamp(dy / dt / 2.2, 0.15, 1)); else if (st === "bite" || st === "wait") strike(); },
+    (a, p, down) => { if (live() || st !== "fight" || down) return; const ang = Math.atan2(p[1] - h * 0.75, p[0] - w * 0.8); if (spin !== null && !isNaN(spin)) { let d = ang - spin; d = Math.atan2(Math.sin(d), Math.cos(d)); reelF = Math.min(9, reelF + Math.abs(d) * 18); } spin = ang; });
+  SP.G.key = e => { if (e.key === " ") { e.preventDefault(); if (st === "ready") cast(0.6); else strike(); } if (e.key === "ArrowUp" && st === "fight") reelF = Math.min(9, reelF + 3); };
+  function land() {
+    const pts = fish.pts; score += pts; catches.push(fish.n); st = "ready";
+    say(`${fish.n}! ${fish.w} kg  +${pts}`, 2.2); MO.cue("splash"); setTimeout(() => MO.cue("catch"), 250); if (!quiet()) SP.SND.level();
+    if (fish.n === "golden fish") SP.blush();
+  }
+  function step(dt) {
+    reelF *= Math.exp(-dt * 3);                     // touch reel winds down
+    const reel = live() ? Math.min(9, gyroRate()) : reelF;   // rad/s of turning the hedgehog
+    if (st === "cast") { castT += dt; if (castT > 0.9) { st = "wait"; nextNib = t + 1 + Math.random() * 2; biteAt = t + 3 + Math.random() * 6; MO.cue("splash"); } }
+    else if (st === "wait") {
+      if (t > nextNib && t < biteAt - 0.5) { bob.dip = 0.35; MO.cue("tick"); /* a nibble: a light tap */ nextNib = t + 0.8 + Math.random() * 1.6; }
+      if (t > biteAt) { st = "bite"; bob.dip = 1; biteAt = t + 0.95; MO.cue("bite"); if (!quiet()) SP.tone(300, 200, .2, "square", .06); }
+    } else if (st === "bite") { bob.dip = 1; if (t > biteAt) { st = "wait"; biteAt = t + 2 + Math.random() * 5; nextNib = t + 1; say("missed it…", 1.2); } }
+    else if (st === "fight") {
+      pullT -= dt; if (pullT <= 0) { pulling = !pulling; pullT = pulling ? 0.6 + Math.random() * 0.9 * fish.str : 0.8 + Math.random() * 1.2; }
+      const pull = pulling ? fish.str : 0.05;
+      fd = Math.max(0, fd - reel * 0.018 * dt * (pulling ? 0.35 : 1) + (pulling ? fish.str * 0.03 * dt : 0));
+      const target = clamp(0.15 + pull * 0.55 + reel / 9 * 0.55, 0, 1.3);
+      tension += (target - tension) * Math.min(1, dt * 4);
+      over = tension > 1 ? over + dt : 0;
+      if (reel > 2.5 && t - lastReelCue > 0.7) { MO.cue("reel"); lastReelCue = t; }
+      if (over > 0.45) { st = "ready"; say("snap! the line broke", 1.8); MO.cue("oops"); if (!quiet()) SP.SND.no(); fish = null; }
+      else if (fd <= 0.02) land();
+    }
+    bob.dip *= Math.exp(-dt * 5);
+  }
+  function draw() {
+    const g = c.createLinearGradient(0, 0, 0, WATER); g.addColorStop(0, "#f7d9a8"); g.addColorStop(1, "#c9e2e8"); c.fillStyle = g; c.fillRect(0, 0, w, WATER);
+    c.fillStyle = "#6f9b4a"; c.beginPath(); c.moveTo(0, WATER); for (let x = 0; x <= w; x += 20) c.lineTo(x, WATER - 30 - 18 * Math.sin(x / 70)); c.lineTo(w, WATER); c.fill();
+    const wg = c.createLinearGradient(0, WATER, 0, h); wg.addColorStop(0, "#4a9cc4"); wg.addColorStop(1, "#1d4e72"); c.fillStyle = wg; c.fillRect(0, WATER, w, h - WATER);
+    c.strokeStyle = "#ffffff33"; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const y = WATER + 14 + i * 22, o = (t * 18 + i * 40) % 60; c.beginPath(); for (let x = -60 + o; x < w; x += 60) { c.moveTo(x, y); c.quadraticCurveTo(x + 15, y - 4, x + 30, y); } c.stroke(); }
+    // jetty + Spencer with his rod
+    c.fillStyle = "#8a5a33"; c.fillRect(w * 0.62, WATER - 6, w * 0.4, 12); for (const x of [0.66, 0.8, 0.94]) c.fillRect(w * x, WATER, 8, 40);
+    const sx = w * 0.82, sy = WATER - 22; c.fillStyle = "#5a3d24"; c.beginPath(); c.ellipse(sx, sy, 22, 16, 0, Math.PI, 0); c.fill(); c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(sx - 18, sy - 2, 10, 8, 0, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(sx - 26, sy - 2, 2.2, 0, TAU); c.fill();
+    const tipX = sx - 30 - (st === "fight" ? 6 : 0), tipY = sy - 60 + (st === "fight" ? tension * 18 : 0); c.strokeStyle = "#3a2a1a"; c.lineWidth = 3; c.beginPath(); c.moveTo(sx - 10, sy - 4); c.quadraticCurveTo(sx - 18, sy - 40, tipX, tipY); c.stroke();
+    // line + bobber / lure
+    if (st !== "ready") {
+      const k = st === "cast" ? Math.min(1, castT / 0.9) : 1, bx = sx - 40 - (sx - 60) * (st === "fight" ? fd : dist) * (st === "cast" ? k : 1) * 0.95;
+      const by = st === "cast" ? WATER - Math.sin(k * Math.PI) * h * 0.25 : WATER + bob.dip * 10 + Math.sin(t * 3) * 1.5;
+      c.strokeStyle = st === "fight" && tension > 0.85 ? "#e04030" : "#ffffffcc"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tipX, tipY); c.quadraticCurveTo((tipX + bx) / 2, Math.min(tipY, by) + (st === "fight" ? 10 : 40), bx, by); c.stroke();
+      if (st === "fight") { c.fillStyle = fish.col; c.beginPath(); c.ellipse(bx, by + 22 + Math.sin(t * 9) * 4, 16, 7, Math.sin(t * 7) * 0.3, 0, TAU); c.fill(); }
+      else { c.fillStyle = "#e03a2a"; c.beginPath(); c.arc(bx, by - 4, 6, Math.PI, 0); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(bx, by - 4, 6, 0, Math.PI); c.fill(); }
+    }
+    if (st === "fight") {     // tension bar
+      const bw = w * 0.6, bx = w * 0.2, by = h * 0.9; c.fillStyle = "#0006"; c.beginPath(); c.roundRect(bx, by, bw, 14, 7); c.fill();
+      c.fillStyle = tension > 0.85 ? "#e04030" : tension > 0.6 ? "#e0a030" : "#5fbf4a"; c.beginPath(); c.roundRect(bx, by, bw * clamp(tension, 0, 1), 14, 7); c.fill();
+      hud(c, pulling ? "it's pulling: ease off!" : "reel!", w / 2, by - 8, "center", 14);
+    }
+    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s · ${catches.length} caught`, 14, 28, "left", 15);
+    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.25, "center", 24); c.globalAlpha = 1; }
+    if (st === "ready" && t < 8) hud(c, how("Swing the hedgehog to cast. When the bobber dips: lift it! Then turn it round and round to reel.", "Flick up to cast, tap when the bobber dips, then draw circles to reel."), w / 2, h * 0.97, "center", 12);
+  }
+  function loop(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    step(dt); syncReflex(); draw(); SP.G.score = score; $("#g-score").textContent = score;
+    if (t >= TIME) { MO.cue("stop"); return SP.endGame(); }
+    SP.G.loop = requestAnimationFrame(loop);
+  }
+  EXT.fish.peek = () => ({st, score, catches, tension, fd, fish: fish && fish.n});   // for tests
+  EXT.fish.ctl = {cast, strike, reel: v => { reelF = v; }};
+  SP.G.loop = requestAnimationFrame(loop);
+}
+EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => live() || MO.src === "hog" ? MO.fxPanel("fish") : "", wireFx: () => MO.wireFx("fish"),
+  intro: () => `90 seconds at the pond. ${how("Swing the hedgehog to cast. It taps when a fish nibbles and buzzes hard when one bites: lift it right then! Turn it round and round like a reel, but ease off while the fish pulls, or the line snaps.", "Flick up to cast, tap when the bobber dips, then draw circles to reel. Ease off when the fish pulls!")} Rumour has it there's a golden fish.`,
+  start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
+
+/* Balance: Spencer walks with an acorn on his head. The acorn wants to fall (inverted pendulum); tilt to move his head
+   under it. Gusts of wind push it (the hedgehog buzzes a warning first). Three acorns; the further, the better. */
+function balance() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "balance";
+  let th = 0.02, om = 0, hx = 0, hv = 0, dist = 0, t = 0, last = performance.now(), lives = 3, gust = 0, gustAt = 4, warn = false, fall = 0, msg = "", msgT = 0, lastWob = 0, roll0 = MO.roll, keyX = 0, touchX = null;
+  const quiet = () => MO.hogSound();
+  MO.h.noseDown = () => { roll0 = MO.roll; };
+  swipeIn(cv, () => { touchX = null; }, (a, p) => { if (!live()) touchX = (p[0] / w - 0.5) * 2; });
+  SP.G.key = e => { if (e.key === "ArrowLeft") keyX = -1; if (e.key === "ArrowRight") keyX = 1; };
+  SP.G.keyup = () => { keyX = 0; };
+  function step(dt) {
+    if (fall > 0) { fall -= dt; if (fall <= 0) { th = 0.02 * (Math.random() < .5 ? -1 : 1); om = 0; } return; }
+    const speed = 1 + Math.min(1.6, dist / 250);   // tuned offline with a 150 ms-reaction player: rounds of ~20–60 s    // it gets harder the further he walks
+    const input = live() ? clamp((MO.roll - roll0) / 0.4, -1, 1) : touchX !== null ? clamp(touchX, -1, 1) : keyX;
+    const target = input * 1.6; hv += (target - hv) * Math.min(1, dt * 8); hx += hv * dt;   // the head's sideways speed
+    if (t > gustAt - 0.8 && !warn) { warn = true; gust = (Math.random() < .5 ? -1 : 1) * (0.6 + Math.random() * 0.8) * speed; MO.cue("wobble"); }
+    const g = t > gustAt && t < gustAt + 1.2 ? gust : 0; if (t > gustAt + 1.2) { gustAt = t + 3 + Math.random() * 4; warn = false; }
+    om += (3 * Math.sin(th) * speed - hv * 3.2 * Math.cos(th) + g * 0.5) * dt; om *= 1 - 2.5 * dt; th += om * dt;   // inverted pendulum, pushed by the head and the wind
+    dist += dt * 6 * speed;
+    if (Math.abs(th) > 0.5 && t - lastWob > 0.6) { MO.cue("wobble"); lastWob = t; if (!quiet()) SP.tone(500, 420, .05, "triangle", .05); }
+    if (Math.abs(th) > 1.05) {
+      lives--; fall = 1.3; msg = lives > 0 ? "oops! the acorn fell" : "the last acorn fell!"; msgT = 1.4; MO.cue("drop"); MO.cue("oops"); if (!quiet()) SP.SND.no();
+      if (lives <= 0) setTimeout(() => SP.G.on && SP.endGame(), 1400);
+    }
+  }
+  function draw() {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#cfe8d2"); g.addColorStop(1, "#eef2d6"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const gy = h * 0.78; c.fillStyle = "#7da84a"; c.fillRect(0, gy, w, h - gy);
+    c.fillStyle = "#5f8a34"; for (let i = 0; i < 12; i++) { const x = ((i * 97 - dist * 12) % (w + 60) + w + 60) % (w + 60) - 30; c.beginPath(); c.moveTo(x, gy); c.lineTo(x + 5, gy - 12); c.lineTo(x + 10, gy); c.fill(); }
+    for (let i = 0; i < 4; i++) { const x = ((i * 210 - dist * 4) % (w + 200) + w + 200) % (w + 200) - 100; c.fillStyle = "#9cc48a"; c.beginPath(); c.arc(x, gy - 40, 50, Math.PI, 0); c.fill(); }
+    if (t > gustAt - 0.8 && t < gustAt + 1.2) { c.strokeStyle = "#ffffff99"; c.lineWidth = 2; for (let i = 0; i < 4; i++) { const y = h * (0.25 + i * 0.08), x = gust > 0 ? ((t * 400 + i * 90) % (w + 80)) - 80 : w - ((t * 400 + i * 90) % (w + 80)); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 50 * Math.sign(gust), y); c.stroke(); } }
+    // Spencer (side view, walking) – his head moves with hx
+    const cx = w / 2 + Math.sin(dist * 0.9) * 2, cy = gy - 30, headX = cx + clamp(hv * 10, -26, 26);
+    c.fillStyle = "#5a3d24"; c.beginPath(); c.ellipse(cx, cy, 44, 30, 0, Math.PI, 0); c.fill();
+    c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(headX + 30, cy - 6, 20, 16, 0, 0, TAU); c.fill();
+    c.fillStyle = "#1d1712"; c.beginPath(); c.arc(headX + 46, cy - 4, 3, 0, TAU); c.fill(); c.beginPath(); c.arc(headX + 33, cy - 11, 2.6, 0, TAU); c.fill();
+    c.fillStyle = "#3a2a1a"; for (const k of [-1, 1]) c.fillRect(cx + k * 22 + Math.sin(dist * 2 + k) * 5, cy - 2, 7, 14);
+    // the acorn on a stick on his head
+    const px = headX + 24, py = cy - 22, L = 70;
+    if (fall <= 0) {
+      const ax = px + Math.sin(th) * L, ay = py - Math.cos(th) * L;
+      c.strokeStyle = "#7a5226"; c.lineWidth = 3; c.beginPath(); c.moveTo(px, py); c.lineTo(ax, ay); c.stroke();
+      c.save(); c.translate(ax, ay); c.rotate(th); c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(0, -2, 13, 16, 0, 0, TAU); c.fill(); c.fillStyle = "#7a5226"; c.beginPath(); c.ellipse(0, -12, 15, 8, 0, Math.PI, 0); c.fill(); c.restore();
+      if (Math.abs(th) > 0.5) { c.fillStyle = "#e04030"; c.font = "bold 22px Fredoka, system-ui"; c.textAlign = "center"; c.fillText("!", ax, ay - 32); }
+    } else { const k = 1.3 - fall; c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(px + Math.sign(th) * (40 + k * 80), py + k * k * 160, 12, 15, k * 5, 0, TAU); c.fill(); }
+    hud(c, `${Math.floor(dist)} m · acorns left: ${Math.max(0, lives)}`, 14, 28, "left", 15);
+    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.3, "center", 24); c.globalAlpha = 1; }
+    if (t < 5) hud(c, how("Tilt the hedgehog to keep the acorn up. It buzzes before a gust of wind.", "Hold the screen left or right of the middle to move his head."), w / 2, h * 0.97, "center", 12);
+  }
+  function loop(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    step(dt); draw(); const score = Math.floor(dist); SP.G.score = score; $("#g-score").textContent = score;
+    SP.G.loop = requestAnimationFrame(loop);
+  }
+  EXT.balance.peek = () => ({th, dist, lives, fall});   // for tests
+  SP.G.loop = requestAnimationFrame(loop);
+}
+EXT.balance = {title: "Acorn balance", icon: "i-acorn2", fx: () => live() || MO.src === "hog" ? MO.fxPanel("balance") : "", wireFx: () => MO.wireFx("balance"),
+  intro: () => `Spencer carries an acorn on a stick on his head. ${how("Tilt the hedgehog to move his head under the acorn. It buzzes before a gust of wind, and wobbles when the acorn is about to fall.", "Hold the screen left or right of the middle to move his head under it.")} Three acorns: how far can he walk?`,
+  start: balance, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 6)};
+
 // v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the mushroom,
 // which is exactly where the full light shows happen)
 SP.section({title: "The real hedgehog", sleepOk: true, note: () => live() || MO.src === "hog" ? "Connected." : "Link it once to play shows on it.",
@@ -2173,6 +2337,8 @@ SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" 
     {id: "nuts", name: "Nut sorter", icon: "i-nut", sub: () => "best " + (SP.S.best.nuts || 0)},
     {id: "bowl", name: "Bowling", icon: "i-bowl", sub: () => "best " + (SP.S.best.bowl || 0)},
     {id: "golf", name: "Mini golf", icon: "i-golf", sub: () => "best " + (SP.S.best.golf || 0)},
+    {id: "fish", name: "Fishing", icon: "i-fish", sub: () => "best " + (SP.S.best.fish || 0)},
+    {id: "balance", name: "Acorn balance", icon: "i-acorn2", sub: () => "best " + (SP.S.best.balance || 0) + " m"},
   ].map(x => Object.assign(x, {sub: x.sub}))});
 })();
 </script>
