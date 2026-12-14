@@ -1195,7 +1195,9 @@ function showsSheet() {
     <p style="font-size:14px">Outside games the hedgehog reacts by itself to how it's handled. Tap one to see it without doing the move.</p>
     <div class="shgrid">${TRICKS.map(([k, n, sub]) => `<button class="shw trk" data-trick="${k}"><b>${n}</b><small>${sub}</small></button>`).join("")}</div>
     <p style="font-size:13px;opacity:.75">At night (quiet hours) shows play lights and buzz only. Switch single tricks off in Settings → Your hedgehog → Tricks.</p>`);
-  const send = c => { if (!NET.connected) return SP.toast("Not connected: open Hedgehog link first."); if (!ok) return SP.toast("Update the hedgehog to firmware 0.5.0 first."); NET.cmd(LK.dev, c); };
+  const send = c => { if (!NET.connected) return SP.toast("Not connected: open Hedgehog link first."); if (!ok) return SP.toast("Update the hedgehog to firmware 0.5.0 first.");
+    if (window.SPENCER_BED) window.SPENCER_BED.stop();   // the phone's lullaby stops: the hedgehog's show has the stage
+    NET.cmd(LK.dev, c); };
   document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const L = Object.assign({s: 80, v: 80}, LK.showfx || {}); send(`show ${b.dataset.show} ${L.s} ${L.v}`); SP.toast(`${b.querySelector("b").textContent} on the hedgehog`); });
   document.querySelectorAll("[data-trick]").forEach(b => b.onclick = () => send(`trick ${b.dataset.trick}`));
   $("#sh-stop").onclick = () => send("show stop");
@@ -1203,10 +1205,15 @@ function showsSheet() {
 }
 EXT.shows = {open: showsSheet};
 
+// v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the mushroom,
+// which is exactly where the full light shows happen)
+SP.section({title: "The real hedgehog", sleepOk: true, note: () => live() || MO.src === "hog" ? "Connected." : "Link it once to play shows on it.",
+  items: () => [
+    {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, Bulgaria…"},
+    {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
+  ]});
 SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
-    {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
-    {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, Bulgaria…"},
     {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
     {id: "blade", name: "Pirate blade", icon: "i-sword", sub: () => "best " + (SP.S.best.blade || 0)},
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},

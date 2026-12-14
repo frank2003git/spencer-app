@@ -56,16 +56,19 @@ const vol = k => 0.25 * (bedCfg().lv || 60) / 100 * k;
 const LULLABY = [["E5", .5], ["E5", .5], ["G5", 2], ["E5", .5], ["E5", .5], ["G5", 2], ["E5", .5], ["G5", .5], ["C6", 1], ["B5", 1.5], ["A5", .5], ["A5", 1], ["G5", 2],
   ["D5", .5], ["E5", .5], ["F5", 1], ["D5", 2], ["D5", .5], ["E5", .5], ["F5", 2], ["D5", .5], ["F5", .5], ["B5", .5], ["A5", .5], ["G5", 1], ["B5", 1], ["C6", 3]];
 const HZ = n => { const i = {C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2}[n[0]]; return 440 * Math.pow(2, (i + (+n[1] - 4) * 12) / 12); };
+// v0.5.1: each note is its own timer, so the lullaby can stop (a show on the hedgehog starts: no two tunes at once)
+let lullT = [];
+function stopLullaby() { lullT.forEach(clearTimeout); lullT = []; }
 function lullaby(maxNotes = 99) {
-  let t = 0.1; const beat = 0.46;
-  for (const [n, d] of LULLABY.slice(0, maxNotes)) { const f = HZ(n); SP.tone(f, f, Math.max(0.5, d * beat * 1.6), "sine", vol(1), t); SP.tone(f * 2, f * 2, 0.25, "triangle", vol(0.18), t); t += d * beat; }
+  stopLullaby(); let t = 0.1; const beat = 0.46;
+  for (const [n, d] of LULLABY.slice(0, maxNotes)) { const f = HZ(n); lullT.push(setTimeout(() => { SP.tone(f, f, Math.max(0.5, d * beat * 1.6), "sine", vol(1)); SP.tone(f * 2, f * 2, 0.25, "triangle", vol(0.18)); }, t * 1000)); t += d * beat; }
 }
 function rooster() {
   SP.tone(520, 820, 0.13, "square", vol(0.35), 0); SP.tone(820, 900, 0.12, "square", vol(0.35), 0.15);
   SP.tone(900, 1150, 0.2, "square", vol(0.4), 0.3); SP.tone(1150, 620, 0.65, "square", vol(0.4), 0.52);
   SP.tone(1150, 620, 0.65, "triangle", vol(0.6), 0.52);
 }
-window.SPENCER_BED = {lullaby, rooster};
+window.SPENCER_BED = {lullaby, rooster, stop: stopLullaby};
 function fresh(st) { return st && NET.connected; }
 const myHog = () => (NET.LK && NET.LK.dev) || NET.myHog;
 function onStatus() {
