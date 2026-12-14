@@ -20,7 +20,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Fredoka,Nunito,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;background:var(--btn);border-radius:16px;min-height:44px;padding:0 14px;cursor:pointer}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#app{max-width:520px;margin:0 auto;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:520px;margin:0 auto;height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .top{display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
 .lvl{position:relative;width:46px;height:46px;flex:none}.lvl svg{width:100%;height:100%}.lvl b{position:absolute;inset:0;display:grid;place-items:center;font-size:18px}
 .who{flex:1}.who h1{margin:0;font-size:24px;line-height:1.05;font-weight:600}.who small{color:var(--soft);font-size:13px}
@@ -62,8 +62,8 @@ transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px c
 .paper .sig{text-align:right;margin-top:10px;font-weight:600}
 input[type=text],input[type=password]{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-150%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:16px;font-weight:500;transition:.3s;z-index:9;max-width:90vw;text-align:center}
-.toast.on{transform:translate(-50%,0)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,calc(-100% - 30px - env(safe-area-inset-top)));opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:16px;font-weight:500;transition:.3s;z-index:9;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 .game{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .game.on{display:flex}
 .g-head{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:520px;width:100%;margin:0 auto}.g-head h2{flex:1;margin:0;font-size:22px;font-weight:600}
@@ -356,6 +356,13 @@ function setNight(on) {
 const mood = () => (S.love + S.energy + S.tummy + S.fun) / 4;
 let bubbleT;
 function say(t) { const b = $("#bubble"), n = $("#nose"), sc = $("#scene").getBoundingClientRect(); if (n) { const r = n.getBoundingClientRect(); b.style.left = Math.min(sc.width - 130, r.left - sc.left) + "px"; b.style.top = Math.max(8, r.top - sc.top - 120) + "px"; } b.textContent = t; b.classList.add("on"); clearTimeout(bubbleT); bubbleT = setTimeout(() => b.classList.remove("on"), 1300); }
+/* v0.5: the app's height from the real window, re-measured when it changes and shortly after opening. On an iPhone home-screen
+   app, 100dvh is sometimes wrong right after launch or a reload (the bottom buttons were cut off until the app was reopened). */
+function fitHeight() { const h = Math.round(window.innerHeight);   // innerHeight, not the visual viewport: the keyboard must not squash the app
+  if (h > 200) document.documentElement.style.setProperty("--app-h", h + "px"); }
+fitHeight(); [50, 300, 1000, 2500].forEach(ms => setTimeout(fitHeight, ms));
+window.addEventListener("resize", fitHeight); window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { fitHeight(); setTimeout(fitHeight, 300); } });
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2600); }
 function floaty(icon, n = 3) {
   const sc = $("#scene"), r = sc.getBoundingClientRect();
