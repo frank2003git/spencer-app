@@ -568,7 +568,7 @@ function rider() {
     while (z + 300 > nextS) { const side = Math.random() < 0.5 ? -1 : 1; objs.push({z: nextS, k: ["tree", "tree", "bush", "shroom"][Math.floor(Math.random() * 4)], x: side * (1.5 + Math.random() * 2.2), sc: 1}); nextS += 14; }
     const j = journey(), after = passed(SP.S.rideKm);
     // v0.4: max(0): the very first metre of a new player was counted as reaching Sofia (+200 acorns)
-    if (after > passed(Math.max(0, SP.S.rideKm - spd * dt * 0.011))) { const i = after % (CITIES.length - 1), sofia = i === 0; SP.toast(sofia ? "Spencer rode all the way to Sofia! +200 acorns" : `Spencer rode into ${CITIES[i][1]}! +20 acorns`); SP.S.acorns += sofia ? 200 : 20; SP.SND.level(); MO.cue(sofia ? "win" : "city"); }
+    if (after > passed(Math.max(0, SP.S.rideKm - spd * dt * 0.011))) { const i = after % (CITIES.length - 1), sofia = i === 0; SP.toast(sofia ? "Spencer rode all the way to Sofia! +200 acorns" : `Spencer rode into ${CITIES[i][1]}! +20 acorns`); SP.S.acorns += sofia ? 200 : 20; SP.SND.level(); MO.cue(sofia ? "win" : "city"); if (sofia) SP.moment && SP.moment("sofia"); if (SP.S.rideKm >= 100) SP.moment && SP.moment("ride100"); }
     // sky + hills
     const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#9fd0e8"); g.addColorStop(1, "#e8f1d8"); c.fillStyle = g; c.fillRect(0, 0, w, HZ + 2);
     c.fillStyle = "#fff6c8"; c.beginPath(); c.arc(w * 0.78 - bend * 20 % w, HZ * 0.35, 18, 0, TAU); c.fill();
@@ -1034,7 +1034,7 @@ function bowling() {
   function endRoll() {
     const down = pins.filter(p => p.down).length - (roll === 1 ? first : 0);
     let pts = down, txt = down ? `${down} pin${down > 1 ? "s" : ""}` : (ball && ball.gut ? "gutter ball" : "missed");
-    if (roll === 0 && down === 10) { pts += 10; txt = "STRIKE!"; MO.cue("strike"); SP.blush(); if (!quiet()) SP.SND.level(); }
+    if (roll === 0 && down === 10) { pts += 10; txt = "STRIKE!"; MO.cue("strike"); SP.blush(); SP.moment && SP.moment("strike"); if (!quiet()) SP.SND.level(); }
     else if (roll === 1 && first + down === 10) { pts += 5; txt = "spare!"; MO.cue("hole"); if (!quiet()) SP.SND.coin(); }
     else if (!down) MO.cue("oops");
     score += pts; rolls.push(txt); msg = txt; msgT = 1.6; ball = null;
@@ -1290,7 +1290,7 @@ function fishing() {
   function land() {
     const pts = fish.pts; score += pts; catches.push(fish.n); st = "ready";
     say(`${fish.n}! ${fish.w} kg  +${pts}`, 2.2); MO.cue("splash"); setTimeout(() => MO.cue("catch"), 250); if (!quiet()) SP.SND.level();
-    if (fish.n === "golden fish") SP.blush();
+    if (fish.n === "golden fish") { SP.blush(); SP.moment && SP.moment("golden"); }
   }
   function step(dt) {
     reelF *= Math.exp(-dt * 3);                     // touch reel winds down
@@ -1479,7 +1479,7 @@ function nails() {
     score += stars * 25 + (stars ? quick : 0); served++;
     guest.st = "done"; guest.stars = stars; guest.doneT = t;
     say(stars === 3 ? `${guest.g[0]} loves it! ★★★` : stars === 2 ? `${guest.g[0]} is happy ★★` : stars === 1 ? `${guest.g[0]}: hmm, okay ★` : `${guest.g[0]} wanted other colours…`, 2);
-    MO.cue(stars >= 2 ? "polish" : stars ? "ding" : "oops"); if (!quiet()) (stars >= 2 ? SP.SND.level() : stars ? SP.SND.coin() : SP.SND.no());
+    MO.cue(stars >= 2 ? "polish" : stars ? "ding" : "oops"); if (stars === 3) SP.moment && SP.moment("salon"); if (!quiet()) (stars >= 2 ? SP.SND.level() : stars ? SP.SND.coin() : SP.SND.no());
   }
   MO.h.noseDown = startPaint; MO.h.noseUp = stopPaint;
   MO.h.shake = () => dry(0.4);
@@ -1586,7 +1586,7 @@ const AIR_INK = ["#2b2140", "#d0251c", "#f27ba5", "#3d82dc", "#56c9a3", "#e8b830
 NET.air = NET.air || {};
 NET.sub(/^app\/\w+\/air$/, (msg, s, parts) => {
   let d = null; try { d = JSON.parse(msg.toString()); } catch (e) {} if (!d || !d.s) return;
-  const who = parts[1]; NET.air[who] = d;
+  const who = parts[1]; NET.air[who] = d; if (who === NET.partner) SP.moment && SP.moment("air");
   if (who === NET.partner && d.t > (SP.S.airSeen || 0) && !(SP.G.on && SP.G.id === "air")) SP.toast(`✉️ An air letter from ${NET.name(who)}! Play → Air letters`);
 });
 function airLetters() {

@@ -1,6 +1,6 @@
 /* ============================================================================================================
    world.js – the scene follows real life.
-   1. Day and night by the phone's local time: dawn and dusk tints, the sun travels and sets, moon and stars at night,
+   1. Day and night by Sofia's time (v0.5.2; was the phone's local time): dawn and dusk tints, the sun travels and sets, moon and stars at night,
       and the mushroom glows at night like the real station's nightlight.
    2. Spencer sleeps while the real hedgehog charges on the mushroom (status on = 1 and dock = 1): Spencer in the app is
       asleep too and "Wake up" can't wake him (owner's choice: battery-saving sleep / "off" doesn't lock). When the real one is
@@ -19,8 +19,14 @@ function phase(h) {      // darkness 0..1 and warm tint 0..1 for hour h (0..24)
   return {dark, warm: clamp01(warm)};
 }
 let forced = null;      // for testing: SPENCER_CLOCK.at(22)
+/* v0.5.2 art pass: Spencer lives in Sofia, so his sky follows Sofia's clock on both phones (the same sunset for both of you). */
+function sofiaHour(now) {
+  try { const p = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Sofia", hour: "numeric", minute: "numeric", hourCycle: "h23"}).formatToParts(now);
+    const g = t => +(p.find(x => x.type === t) || {}).value; const h = g("hour"), m = g("minute"); if (!isNaN(h) && !isNaN(m)) return h + m / 60; } catch (e) {}
+  return now.getHours() + now.getMinutes() / 60;
+}
 function paint() {
-  const now = new Date(), h = forced !== null ? forced : now.getHours() + now.getMinutes() / 60;
+  const now = new Date(), h = forced !== null ? forced : sofiaHour(now);
   const {dark, warm} = phase(h), S = SP.S;
   const tint = $("#tod-tint"); if (!tint) return;
   tint.setAttribute("opacity", (0.66 * Math.pow(dark, 1.7)).toFixed(3));                 // night: deep blue (soft at twilight)
@@ -42,7 +48,7 @@ function paint() {
 }
 setInterval(paint, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) paint(); });
-window.SPENCER_CLOCK = {paint, at: h => { forced = h; paint(); }, phase};
+window.SPENCER_CLOCK = {paint, at: h => { forced = h; paint(); }, phase, sofiaHour};
 paint();
 
 /* ---------------- 2. sleeping with the real hedgehog ---------------- */
@@ -81,6 +87,7 @@ function onStatus() {
   // no Wi-Fi or switched off, so it doesn't lock the app. v0.5: and only if Bedtime → "Sleeps while charging" is on.
   lock = dockNow && b.sleep ? "charging" : "";
   const S = SP.S;
+  if (dockNow) SP.moment && SP.moment("dock");   // v0.5.2: a letter may wait for the first time she puts him on the mushroom (also with Bedtime off)
   if (lock && !S.asleep) { SP.sleep(true); if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); }
   else if (!lock && was && S.asleep && st.on) {
     SP.sleep(false);

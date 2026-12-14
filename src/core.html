@@ -58,14 +58,38 @@ transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px c
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .letter{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin-bottom:8px;min-height:60px}
 .letter svg{width:36px;height:36px;flex:none}
-.paper{background:#fff8e6;color:#3a2e1c;border-radius:18px;padding:22px 20px;font-size:19px;line-height:1.5;box-shadow:inset 0 0 0 2px #ecdcb6}
-.paper .sig{text-align:right;margin-top:10px;font-weight:600}
+@font-face{font-family:"Hand";font-display:swap;src:url(fonts/caveat-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Hand";font-display:swap;src:url(fonts/caveat-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+A720-A7FF}
+@font-face{font-family:"Hand";font-display:swap;src:url(fonts/caveat-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+.paper{background:#fff8e6 radial-gradient(circle at 20% 10%,#fffdf5,transparent 60%);color:#3a2e1c;border-radius:18px;padding:22px 22px 26px;font:400 25px/34px "Hand","Segoe Print","Bradley Hand",cursive;box-shadow:inset 0 0 0 2px #ecdcb6,0 10px 30px #0002;white-space:pre-wrap;animation:paperIn .5s ease-out}
+.paper .sig{text-align:right;margin-top:14px;font-size:28px}
+.paper .when{display:block;font:500 13px/1.4 Nunito,system-ui;color:#9a8a66;margin-bottom:8px;white-space:normal}
+@keyframes paperIn{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
+.letter.env{position:relative;background:#fbf1dc;border:0;box-shadow:inset 0 0 0 2px #ecdcb6}
+.letter.env.new{background:#fff3f5;box-shadow:inset 0 0 0 2px #f5b8c6}.letter.env.new b::after{content:" · new";color:#c8201a;font-weight:600}
+.env-ov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#2a1d1488;animation:fadeIn .25s}
+.env-box{position:relative;width:min(78vw,320px);aspect-ratio:1.55;perspective:700px}
+.env-back{position:absolute;inset:0;background:#e9c98f;border-radius:10px;box-shadow:0 18px 40px #0005}
+.env-paper{position:absolute;z-index:1;left:7%;right:7%;top:8%;height:84%;background:#fff8e6;border-radius:6px;transition:transform .7s cubic-bezier(.3,1.3,.5,1) .55s;box-shadow:0 2px 6px #0002}
+.env-paper i{display:block;height:3px;margin:16% 10% 0;background:#e3d4b0;box-shadow:0 14px 0 #e3d4b0,0 28px 0 #e3d4b0,0 42px 0 #e3d4b0}
+.env-front{position:absolute;inset:0;border-radius:0 0 10px 10px;background:linear-gradient(160deg,#f3dcae,#ecd09a);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%);pointer-events:none;z-index:2}
+.env-flap{position:absolute;left:0;right:0;top:0;height:58%;background:#ecc98a;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .55s ease-in;z-index:3}
+.env-seal{position:absolute;left:50%;top:52%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0474f,#9e1b22);display:grid;place-items:center;color:#ffd9dc;font-size:22px;z-index:4;transition:opacity .2s}
+.env-box.open .env-flap{transform:rotateX(180deg);z-index:0}.env-box.open .env-seal{opacity:0}.env-box.open .env-paper{transform:translateY(-62%)}
+.env-tip{position:absolute;bottom:-44px;left:0;right:0;text-align:center;color:#fff;font-size:15px}
+.fly-env{position:fixed;z-index:55;width:46px;height:32px;border-radius:5px;background:#f6e2b8;box-shadow:0 6px 14px #0004;pointer-events:none}
+.fly-env::before{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 60%);background:#e8c88c;border-radius:5px}
+.fly-env::after{content:"♥";position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);color:#c8201a;font-size:13px}
+@keyframes fadeIn{from{opacity:0}}
 input[type=text],input[type=password]{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,calc(-100% - 30px - env(safe-area-inset-top)));opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:16px;font-weight:500;transition:.3s;z-index:9;max-width:90vw;text-align:center}
 .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 .game{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.game.on{display:flex}
+.game.on{display:flex;animation:gameIn .28s ease-out}
+@keyframes gameIn{from{opacity:0;transform:scale(.985)}}
+.sheet.swap > *{animation:swapIn .22s ease-out}@keyframes swapIn{from{opacity:0;transform:translateY(6px)}}
+.spane.on{animation:swapIn .2s ease-out}
 .g-head{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:520px;width:100%;margin:0 auto}.g-head h2{flex:1;margin:0;font-size:22px;font-weight:600}
 .g-head .pill{font-size:18px}.g-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-body{position:relative;flex:1;max-width:520px;width:100%;margin:0 auto;padding:0 10px}
@@ -90,7 +114,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .roll{animation:roll .9s ease}
 @keyframes roll{50%{transform:rotate(-18deg) translateX(-6px)}}
 #cheek{transition:fill .3s,opacity .3s}
-@media(prefers-reduced-motion:reduce){.breathe,.float{animation:none}}
+@media(prefers-reduced-motion:reduce){.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
 </head>
 <body>
@@ -160,6 +184,47 @@ function usePack(p) {
   if (!p || typeof p !== "object") return;
   LETTERS = Array.isArray(p.letters) ? p.letters : []; SIGN = p.sign || ""; HER = p.her || "";
   window.SPENCER_PACK = p;
+  if (window.__spReady) setTimeout(announceLetters, 1200);   // a letter added to the pack later may already be due
+}
+/* v0.5.2 Spencer the Messenger. A letter in the pack opens by one of: lvl (a level, as before), on (a moment: dock, boops100,
+   boops1000, sofia, strike, golden, salon, air, tap, ride100) or at ("2026-12-30": from that day). Its id: l.id, else
+   on:<moment> / at:<date> / the level number (the old "read" list keeps working). New letters fly in as an envelope. */
+const letterId = l => l.id || (l.on ? "on:" + l.on : l.at ? "at:" + l.at : l.lvl);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function letterOpen(l) {
+  if (l.on) return !!(S.moments && S.moments[l.on]);
+  if (l.at) return today() >= l.at;
+  return typeof l.lvl === "number" && S.lvl >= l.lvl;
+}
+function letterWhy(l) {
+  const M = {dock: "the first time on the mushroom", boops100: "100 boops", boops1000: "1000 boops", sofia: "riding all the way to Sofia", strike: "the first strike",
+    golden: "the golden fish", salon: "a three-star manicure", air: "the first air letter", tap: "the first tap talk", ride100: "100 km on horseback"};
+  if (l.on) { const t = S.moments && S.moments[l.on]; return `for ${M[l.on] || l.on}${t ? " · " + new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long"}) : ""}`; }
+  if (l.at) return new Date(l.at + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+  return `level ${l.lvl}`;
+}
+function moment(key) {   // something real happened for the first time: remember it, maybe a letter is waiting for it
+  if (!S.moments) S.moments = {};
+  if (S.moments[key]) return false;
+  S.moments[key] = Date.now(); save();
+  announceLetters();
+  return true;
+}
+function announceLetters() {
+  if (!S.seenL) S.seenL = LETTERS.filter(l => letterOpen(l)).map(letterId);   // first run: what was already open is not "new"
+  const fresh = LETTERS.filter(l => letterOpen(l) && !S.seenL.includes(letterId(l)));
+  if (!fresh.length) return;
+  fresh.forEach(l => S.seenL.push(letterId(l))); save();
+  flyEnvelope(); $("#maildot").style.display = "block";
+  toast(`${S.name} the Messenger brought you ${fresh.length > 1 ? fresh.length + " letters" : "a letter"} ✉️`);
+}
+function flyEnvelope() {   // an envelope flies across the meadow into the Letters button
+  const b = $("#b-mail"); if (!b) return;
+  const r = b.getBoundingClientRect(), e = document.createElement("div"); e.className = "fly-env"; document.body.appendChild(e);
+  const x0 = innerWidth + 30, y0 = innerHeight * 0.3, x1 = r.left + r.width / 2 - 23, y1 = r.top + r.height / 2 - 16;
+  e.animate([{transform: `translate(${x0}px,${y0}px) rotate(-20deg)`}, {transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 120}px) rotate(10deg)`, offset: .55},
+    {transform: `translate(${x1}px,${y1}px) rotate(0deg) scale(.6)`}], {duration: 1700, easing: "ease-in-out"}).onfinish = () => { e.remove(); b.animate([{transform: "scale(1)"}, {transform: "scale(1.18)"}, {transform: "scale(1)"}], {duration: 380}); };
+  SND.pop && SND.pop();
 }
 usePack(PACK);
 
@@ -198,6 +263,7 @@ const DEF = {v: 1, name: "Spencer", me: "", love: 80, energy: 80, tummy: 75, fun
 let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 S.wear = Object.assign({hat: "", neck: "", face: "", bg: ""}, S.wear || {});
+window.__spReady = true; setTimeout(() => { try { announceLetters(); } catch (e) {} }, 2500);   // v0.5.2: date letters due today
 const SAVE_HOOKS = [], END_HOOKS = [];
 const save = () => { S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} for (const f of SAVE_HOOKS) try { f(S); } catch (e) {} };
 { // time passed while away
@@ -381,9 +447,9 @@ function gain(xp, acorns = 0) {
 }
 function levelUp() {
   SND.level(); S.acorns += 5 + S.lvl * 3;
-  const L = LETTERS.find(l => l.lvl === S.lvl);
-  toast(L ? `Level ${S.lvl}! ${S.name} the Messenger brought you a letter.` : `Level ${S.lvl}! +${5 + S.lvl * 3} acorns`);
-  if (L) $("#maildot").style.display = "block";
+  const L = LETTERS.find(l => !l.on && !l.at && l.lvl === S.lvl);
+  toast(`Level ${S.lvl}! +${5 + S.lvl * 3} acorns`);
+  if (L) setTimeout(announceLetters, 1600);
 }
 
 /* ---------------- hedgehog interactions ---------------- */
@@ -392,6 +458,7 @@ function boop() {
   if (S.asleep) { say("zzz…"); return; }
   SND.boop(); anim("shiver"); blush(); setFace("happy", 1400); say("aboop!"); floaty("i-heart", 3);
   S.boops++; S.love = clamp(S.love + 6); S.fun = clamp(S.fun + 1);
+  if (S.boops === 100) moment("boops100"); if (S.boops === 1000) moment("boops1000");
   if (Date.now() - lastBoop > 900) gain(2); else render();
   lastBoop = Date.now();
 }
@@ -441,7 +508,7 @@ function render() {
 
 /* ---------------- sheets ---------------- */
 const sheet = $("#sheet");
-function openSheet(html) { sheet.innerHTML = html; sheet.classList.add("on"); const x = sheet.querySelector(".x"); if (x) x.onclick = closeSheet; }
+function openSheet(html) { const was = sheet.classList.contains("on"); sheet.classList.remove("swap"); sheet.innerHTML = html; if (was) { void sheet.offsetWidth; sheet.classList.add("swap"); } sheet.classList.add("on"); const x = sheet.querySelector(".x"); if (x) x.onclick = closeSheet; }
 function closeSheet() { sheet.classList.remove("on"); }
 const head = (t, p) => `<div class="sh-head"><h2>${t}</h2><button class="x" aria-label="Close">✕</button></div>${p ? `<p>${p}</p>` : ""}`;
 const ico = id => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
@@ -505,18 +572,33 @@ function wearSheet() {
 }
 function lettersSheet() {
   $("#maildot").style.display = "none";
-  const got = LETTERS.filter(l => l.lvl <= S.lvl), next = LETTERS.find(l => l.lvl > S.lvl);
-  let html = head("Letters", `${esc(S.name)} the Messenger delivers a letter at some levels.`) + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
-  html += got.length ? got.map((l, i) => `<button class="letter" data-l="${i}">${ico("i-letter")}<span><b>${esc(l.title)}</b><br><small>level ${l.lvl}${S.read.includes(l.lvl) ? "" : " · new"}</small></span></button>`).join("") : `<p>No letters yet. Keep booping.</p>`;
+  const got = LETTERS.filter(letterOpen).sort((x, y) => (letterOrder(y) - letterOrder(x))), next = LETTERS.filter(l => !l.on && !l.at && l.lvl > S.lvl).sort((x, y) => x.lvl - y.lvl)[0];
+  const secret = LETTERS.filter(l => (l.on || l.at) && !letterOpen(l)).length;
+  let html = head("Letters", `${esc(S.name)} the Messenger brings a letter at some levels and on special moments.`) + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
+  html += got.length ? got.map((l, i) => `<button class="letter env ${S.read.includes(letterId(l)) ? "" : "new"}" data-l="${i}">${ico("i-letter")}<span><b>${esc(l.title)}</b><br><small>${esc(letterWhy(l))}</small></span></button>`).join("") : `<p>No letters yet. Keep booping.</p>`;
   if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
+  if (secret) html += `<p style="font-size:14px">${secret === 1 ? "One more letter is" : secret + " more letters are"} waiting for a special moment…</p>`;
   html += `<div id="mailbox"></div>`;
   openSheet(html);
-  sheet.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
-    const l = got[+b.dataset.l]; if (!S.read.includes(l.lvl)) { S.read.push(l.lvl); save(); }
-    openSheet(head(esc(l.title)) + `<div class="paper">${esc(l.body)}<div class="sig">${esc(SIGN)}</div></div><div class="row" style="margin-top:14px"><button id="back">All letters</button></div>`);
-    $("#back").onclick = lettersSheet; blush(); setFace("happy", 1500);
-  });
+  sheet.querySelectorAll("[data-l]").forEach(b => b.onclick = () => openLetter(got[+b.dataset.l]));
   renderMailbox();
+}
+function letterOrder(l) { if (l.on) return (S.moments && S.moments[l.on]) || 0; if (l.at) return +new Date(l.at + "T12:00"); return l.lvl * 1000; }
+function openLetter(l) {   // the envelope: tap the seal, the flap opens, the letter slides out, then it reads in handwriting
+  const first = !S.read.includes(letterId(l));
+  const showPaper = () => {
+    if (!S.read.includes(letterId(l))) { S.read.push(letterId(l)); save(); }
+    openSheet(head(esc(l.title)) + `<div class="paper"><span class="when">${esc(letterWhy(l))}</span>${esc(l.body)}<div class="sig">${esc(SIGN)}</div></div><div class="row" style="margin-top:14px"><button id="back">All letters</button></div>`);
+    $("#back").onclick = lettersSheet; blush(); setFace("happy", 1500);
+  };
+  if (!first || matchMedia("(prefers-reduced-motion: reduce)").matches) return showPaper();
+  const ov = document.createElement("div"); ov.className = "env-ov";
+  ov.innerHTML = `<div class="env-box"><div class="env-back"></div><div class="env-paper"><i></i></div><div class="env-front"></div><div class="env-flap"></div><div class="env-seal">♥</div><div class="env-tip">tap to open</div></div>`;
+  document.body.appendChild(ov); closeSheet();
+  let opened = false;
+  const open = () => { if (opened) return; opened = true; ov.querySelector(".env-box").classList.add("open"); ov.querySelector(".env-tip").textContent = ""; SND.pop && SND.pop();
+    setTimeout(() => { ov.animate([{opacity: 1}, {opacity: 0}], {duration: 250}).onfinish = () => ov.remove(); showPaper(); }, 1500); };
+  ov.onclick = open; setTimeout(open, 4000);
 }
 function setSheet() {
   openSheet(head("Settings") + `<label for="s-name">Hedgehog's name</label><input id="s-name" type="text" maxlength="16" value="${esc(S.name)}">
@@ -712,7 +794,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: on => sleep(on), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: on => sleep(on), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
@@ -733,7 +815,7 @@ birthdayCheck();
   const today = new Date().toDateString();
   if (S.day !== today) { const first = !S.day; S.day = today; S.acorns += first ? 0 : 10; save(); setTimeout(() => toast(first ? `Meet ${S.name}! Tap his nose to say hello.` : `${S.name} found 10 acorns for you today.`), 600); }
 }
-function mailDot() { $("#maildot").style.display = LETTERS.some(l => l.lvl <= S.lvl && !S.read.includes(l.lvl)) || (window.SPENCER_MAIL && window.SPENCER_MAIL.unread()) ? "block" : "none"; }
+function mailDot() { $("#maildot").style.display = LETTERS.some(l => letterOpen(l) && !S.read.includes(letterId(l))) || (window.SPENCER_MAIL && window.SPENCER_MAIL.unread()) ? "block" : "none"; }
 mailDot();
 setInterval(() => {
   const s = 1 / 3600;
@@ -748,6 +830,22 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) save(
 { // blink
   const blink = () => { const e = $("#eyes"); if (e && e.dataset.e === "open" && !S.asleep) { e.style.transform = "scaleY(.1)"; e.style.transformBox = "fill-box"; e.style.transformOrigin = "center"; setTimeout(() => e.style.transform = "", 140); } setTimeout(blink, 2500 + Math.random() * 3000); };
   setTimeout(blink, 2000);
+  /* v0.5.2 art pass: little signs of life while he's awake and nobody is busy with him – a sniff, a look around,
+     a happy wiggle when he's loved, a stretch when he's tired. Never during a game, a sheet or sleep. */
+  const still = () => S.asleep || document.hidden || G.on || sheet.classList.contains("on") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fb = el => { if (el) { el.style.transformBox = "fill-box"; el.style.transformOrigin = "center"; } return el; };
+  const IDLE = {
+    sniff: () => { const n = fb($("#nose")); if (n) n.animate([{transform: "none"}, {transform: "scale(1.18,0.9)"}, {transform: "none"}, {transform: "scale(1.15,0.92)"}, {transform: "none"}], {duration: 700}); },
+    look: () => { const f = $("#face"), d = Math.random() < .5 ? -1 : 1; if (f) f.animate([{transform: "none"}, {transform: `translateX(${3 * d}px)`, offset: .2}, {transform: `translateX(${3 * d}px)`, offset: .75}, {transform: "none"}], {duration: 1800, easing: "ease-in-out"}); },
+    wiggle: () => { const h = fb($("#hogin")); if (h) h.animate([{transform: "none"}, {transform: "rotate(-2.5deg)"}, {transform: "rotate(2.5deg)"}, {transform: "rotate(-1.5deg)"}, {transform: "none"}], {duration: 900, easing: "ease-in-out"}); },
+    stretch: () => { const h = $("#hogin"); if (h) h.animate([{transform: "none"}, {transform: "scale(1.06,0.94)", offset: .4}, {transform: "scale(1.06,0.94)", offset: .7}, {transform: "none"}], {duration: 1600, easing: "ease-in-out"}); },
+  };
+  const idle = () => {
+    if (!still()) { const r = Math.random(), k = S.energy < 30 && r < .4 ? "stretch" : S.love > 85 && r < .3 ? "wiggle" : r < .65 ? "sniff" : "look"; try { IDLE[k](); } catch (e) {} }
+    setTimeout(idle, 6000 + Math.random() * 8000);
+  };
+  setTimeout(idle, 5000);
+  window.SPENCER_IDLE = IDLE;
 }
 }
 </script>
