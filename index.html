@@ -92,7 +92,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 #cheek{transition:fill .3s,opacity .3s}
 @media(prefers-reduced-motion:reduce){.breathe,.float{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8342a"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612142100";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8342a"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612142200";</script></head>
 <body>
 <div id="app">
   <header class="top">
@@ -964,6 +964,8 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-horse" viewBox="0 0 24 24"><path d="M7 22 7.5 14C5.5 13 4.4 11 5 9L9 3.2 10.3 5C13.6 4.4 17.4 6.6 18.4 10.5L20.6 15.4C21 17 19.2 17.8 18 16.6L14.6 13.4 14 22Z" fill="#8a5a33"/><path d="M9 3.4C7 6.4 6.2 9.6 7.2 13.4" stroke="#3e2a18" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14.2" cy="8.6" r="1" fill="#1d1712"/></symbol>
 <symbol id="i-sword" viewBox="0 0 24 24"><path d="M19.5 2.5 21.5 4.5 10.5 15.5 8.5 13.5Z" fill="#c9d3dc"/><path d="M19.5 2.5 21.5 4.5 15 11" stroke="#fff" stroke-width=".8" fill="none"/><path d="M6.2 12.6 11.4 17.8" stroke="#c99a2e" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 15.4 4.4 19.6" stroke="#6b4a2e" stroke-width="2.8" stroke-linecap="round"/><circle cx="3.8" cy="20.2" r="1.8" fill="#c99a2e"/></symbol>
 <symbol id="i-nut" viewBox="0 0 24 24"><ellipse cx="8.5" cy="13" rx="4.6" ry="6.6" transform="rotate(-24 8.5 13)" fill="#a8682f"/><path d="M5.6 9.4 9.8 16.6M7.4 8 11 14" stroke="#7d4a1f" stroke-width="1" fill="none"/><path d="M14 7.4C19.4 6.2 22.4 11.6 19.6 16.2 18.6 17.8 16.6 17.4 16.8 15.6 17.6 12.2 16 10.4 13.6 10.2 12.2 10 12.4 7.8 14 7.4Z" fill="#efd6a2"/></symbol>
+<symbol id="i-bowl" viewBox="0 0 24 24"><path d="M17 3.2c1.4 0 2.2 1.2 1.9 2.6-.3 1.2-.9 2-.9 3.4 0 1.6 1.8 3.2 1.8 6.2 0 3-1.4 5.6-2.8 5.6s-2.8-2.6-2.8-5.6c0-3 1.8-4.6 1.8-6.2 0-1.4-.6-2.2-.9-3.4-.3-1.4.5-2.6 1.9-2.6Z" fill="#f6f1e4"/><path d="M15.4 7.2h3.2" stroke="#c8201a" stroke-width="1.2"/><circle cx="8.4" cy="15" r="6.2" fill="#3b2a66"/><circle cx="7" cy="12.6" r=".9" fill="#1b1233"/><circle cx="9.6" cy="12.2" r=".9" fill="#1b1233"/><circle cx="8.6" cy="14.6" r=".9" fill="#1b1233"/></symbol>
+<symbol id="i-golf" viewBox="0 0 24 24"><path d="M12 3v14" stroke="#5a3d24" stroke-width="1.6"/><path d="M12.2 3.4 19 6.2 12.2 9Z" fill="#c8201a"/><ellipse cx="12" cy="18.6" rx="8" ry="2.8" fill="#6b9a3a"/><ellipse cx="12" cy="18.4" rx="2" ry=".8" fill="#1d1712"/><circle cx="6.4" cy="17" r="1.4" fill="#fffdf6"/></symbol>
 <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5a3d24"/><circle cx="12" cy="12" r="9" fill="none" stroke="#9a7048" stroke-width="2.4" stroke-dasharray="1.6 2.2"/><circle cx="14.6" cy="14" r="3.4" fill="#e6c9a0"/><circle cx="16.8" cy="15.4" r="1.1" fill="#1d1712"/></symbol>
 <symbol id="i-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="9.5" fill="none" stroke="#8fa3c8" stroke-width="1.6" stroke-dasharray="2.4 2"/><use href="#i-hog" x="3.5" y="3" width="17" height="17"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.8 13a7.4 7.4 0 0 1 10.4 0" stroke="#5f7a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="2.4" fill="#d23a2c"/></symbol>`);
@@ -1906,6 +1908,217 @@ EXT.nuts = {title: "Nut sorter", icon: "i-nut", fx: () => live() || MO.src === "
   intro: () => `Almonds, cashews and pistachios got all mixed up! ${how("Tilt the hedgehog to move Spencer's paw, hold his nose to grab a nut (his cheeks glow in its colour) and let go over the right bowl.", "Press on a nut, drag it to the right bowl and let go.")} 60 seconds: a streak of right ones scores more.`,
   start: nuts, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
 
+/* ===================== 6. Bowling + 7. Mini golf (v0.5: shared swing) =====================
+   The hedgehog swings like a ball or a putter. Firmware 0.4.0+ sends "sw:<°/s>:<axis>" when a swing lets go (it drops to half
+   its peak) and plays the whoosh / click itself at once; the app turns the speed into power. Touch: a quick swipe. */
+const swingPower = dps => clamp((dps - 200) / 1100, 0.08, 1);       // her swings: ~230 (gentle) … ~1700 °/s (wild)
+function swipeIn(cv, onSwipe, onMove) {      // touch stand-in: press, drag, let go; a quick flick = a throw / putt
+  let pts = [];
+  const at = e => { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top, performance.now()]; };
+  cv.onpointerdown = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} pts = [at(e)]; if (onMove) onMove(pts[0], pts[0], true); };
+  cv.onpointermove = e => { if (!pts.length) return; const p = at(e); pts.push(p); if (pts.length > 8) pts.shift(); if (onMove) onMove(pts[0], p, false); };
+  cv.onpointerup = cv.onpointercancel = e => { if (!pts.length) return; const p = at(e), q = pts[0]; pts = []; onSwipe(q, p); };
+}
+
+function bowling() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "bowl";
+  const FRAMES = 5, LANE = 18, BR = 0.2, PR = 0.12;
+  const PINS = [[0, 15.5], [-0.29, 15.95], [0.29, 15.95], [-0.58, 16.4], [0, 16.4], [0.58, 16.4], [-0.87, 16.85], [-0.29, 16.85], [0.29, 16.85], [0.87, 16.85]];
+  let pins, ball = null, frame = 0, roll = 0, first = 0, score = 0, rolls = [], msg = "", msgT = 0, aimX = 0, aimA = 0, last = performance.now(), roll0 = MO.roll, wait = 0;
+  const fxA = MO.oneEuro(1.2, 0.6), quiet = () => MO.hogSound();
+  const rack = () => { pins = PINS.map(([x, z]) => ({x, z, vx: 0, vz: 0, down: false, x0: x, z0: z, fall: 0})); };
+  rack();
+  const standing = () => pins.filter(p => !p.down).length;
+  function throwBall(power, angle) {
+    if (ball || wait > 0 || !SP.G.on) return;
+    const v = 7 + power * 9;
+    ball = {x: aimX, z: 0.6, vx: Math.sin(angle) * v, vz: Math.cos(angle) * v, gut: false, hit: false, t: 0};
+    if (!quiet()) SP.tone(160, 120, .5, "triangle", .1);
+  }
+  MO.h.swing = d => throwBall(swingPower(d.dps), aimA);
+  MO.h.noseDown = () => { roll0 = MO.roll; };   // nose: re-centre (the lane's middle = how she holds it now)
+  swipeIn(cv, (a, b) => {
+    const dy = a[1] - b[1], dt = Math.max(30, b[2] - a[2]);
+    if (live()) { roll0 = MO.roll; return; }
+    if (dy < 30) return;
+    throwBall(clamp(dy / dt / 2.2, 0.08, 1), clamp(Math.atan2(b[0] - a[0], dy) * 0.35, -0.12, 0.12));
+  }, (a, p, down) => { if (!live() && down) aimX = clamp((p[0] / w - 0.5) * 2.2, -0.85, 0.85); });
+  SP.G.key = e => { if (e.key === "ArrowLeft") aimX = clamp(aimX - 0.1, -0.85, 0.85); if (e.key === "ArrowRight") aimX = clamp(aimX + 0.1, -0.85, 0.85); if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); throwBall(0.6, 0); } };
+  // perspective: z (0 = foul line … 18 = pins) -> screen
+  const K = 0.085, P = (x, z) => { const s = 1 / (1 + z * K), s1 = 1 / (1 + (LANE + 1.5) * K), y = h * 0.14 + (h * 0.86 - h * 0.14) * (s - s1) / (1 - s1); return [w / 2 + x * w * 0.4 * s, y, s]; };
+  function endRoll() {
+    const down = pins.filter(p => p.down).length - (roll === 1 ? first : 0);
+    let pts = down, txt = down ? `${down} pin${down > 1 ? "s" : ""}` : (ball && ball.gut ? "gutter ball" : "missed");
+    if (roll === 0 && down === 10) { pts += 10; txt = "STRIKE!"; MO.cue("strike"); SP.blush(); if (!quiet()) SP.SND.level(); }
+    else if (roll === 1 && first + down === 10) { pts += 5; txt = "spare!"; MO.cue("hole"); if (!quiet()) SP.SND.coin(); }
+    else if (!down) MO.cue("oops");
+    score += pts; rolls.push(txt); msg = txt; msgT = 1.6; ball = null;
+    if (roll === 0 && down < 10) { first = down; roll = 1; pins.forEach(p => { if (p.down) p.gone = true; }); }
+    else { roll = 0; first = 0; frame++; if (frame >= FRAMES) { wait = 99; setTimeout(() => SP.G.on && SP.endGame(), 1400); return; } wait = 1.2; setTimeout(rack, 900); }
+    wait = Math.max(wait, 0.9);
+  }
+  function step(dt) {
+    if (ball) {
+      ball.t += dt; ball.x += ball.vx * dt; ball.z += ball.vz * dt;
+      if (!ball.gut && Math.abs(ball.x) > 1) { ball.gut = true; ball.x = Math.sign(ball.x) * 1.08; ball.vx = 0; if (!quiet()) SP.tone(200, 140, .3, "sawtooth", .05); }
+      if (!ball.gut) for (const p of pins) {
+        if (p.gone) continue;
+        const dx = p.x - ball.x, dz = p.z - ball.z, d = Math.hypot(dx, dz);
+        if (d < BR + PR && d > 0) {
+          const nx = dx / d, nz = dz / d, rel = (ball.vx - p.vx) * nx + (ball.vz - p.vz) * nz;
+          if (rel > 0) { const m = 2 * rel / (1 + 0.25); p.vx += nx * m; p.vz += nz * m; ball.vx -= nx * m * 0.25; ball.vz -= nz * m * 0.25; }
+          if (!ball.hit) { ball.hit = true; MO.cue("pins"); if (!quiet()) SP.SND.eat(); }
+        }
+      }
+      if (ball.z > LANE + 1.5 || ball.t > 6) { ball.done = (ball.done || 0) + dt; }
+    }
+    for (const p of pins) {                         // pins knock each other, slide, and fall once they move
+      if (p.gone) continue;
+      p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= 1 - 2.5 * dt; p.vz *= 1 - 2.5 * dt;
+      if (!p.down && (Math.hypot(p.vx, p.vz) > 0.6 || Math.hypot(p.x - p.x0, p.z - p.z0) > 0.12)) p.down = true;
+      if (p.down) p.fall = Math.min(1, p.fall + dt * 4);
+      for (const q of pins) {
+        if (q === p || q.gone) continue;
+        const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+        if (d < PR * 2 && d > 0) { const nx = dx / d, nz = dz / d, rel = (p.vx - q.vx) * nx + (p.vz - q.vz) * nz; if (rel > 0) { p.vx -= nx * rel; p.vz -= nz * rel; q.vx += nx * rel; q.vz += nz * rel; } }
+      }
+      if (Math.abs(p.x) > 1.1) p.gone = p.down = true;
+    }
+    if (ball && ball.done > 0.9) endRoll();
+  }
+  function draw() {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#2b2140"); g.addColorStop(1, "#4a3a6a"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const [a1, y1] = P(-1.12, 0), [a2] = P(1.12, 0), [b1, y2] = P(-1.12, LANE + 1.5), [b2] = P(1.12, LANE + 1.5);
+    c.fillStyle = "#2a2a2a"; c.beginPath(); c.moveTo(a1 - 14, y1); c.lineTo(a2 + 14, y1); c.lineTo(b2 + 4, y2); c.lineTo(b1 - 4, y2); c.fill();
+    const [l1] = P(-1, 0), [l2] = P(1, 0), [m1] = P(-1, LANE + 1.5), [m2] = P(1, LANE + 1.5);
+    const lg = c.createLinearGradient(0, y2, 0, y1); lg.addColorStop(0, "#c99a5f"); lg.addColorStop(1, "#e7c08a"); c.fillStyle = lg;
+    c.beginPath(); c.moveTo(l1, y1); c.lineTo(l2, y1); c.lineTo(m2, y2); c.lineTo(m1, y2); c.fill();
+    c.strokeStyle = "#0000001a"; c.lineWidth = 1; for (let i = -4; i <= 4; i++) { const [x0, yy0] = P(i * 0.22, 0), [x1, yy1] = P(i * 0.22, LANE + 1.5); c.beginPath(); c.moveTo(x0, yy0); c.lineTo(x1, yy1); c.stroke(); }
+    for (let i = -2; i <= 2; i++) { const [x, y, s] = P(i * 0.3, 4.5); c.fillStyle = "#8a4b1e"; c.beginPath(); c.moveTo(x, y - 7 * s); c.lineTo(x + 5 * s, y + 4 * s); c.lineTo(x - 5 * s, y + 4 * s); c.fill(); }   // aiming arrows
+    const [fx0, fy] = P(-1, 0.6), [fx1] = P(1, 0.6); c.strokeStyle = "#b03020"; c.lineWidth = 2; c.beginPath(); c.moveTo(fx0, fy); c.lineTo(fx1, fy); c.stroke();
+    // pins (far first), the ball in between by depth
+    const objs = pins.filter(p => !p.gone).map(p => ({z: p.z, d: () => {
+      const [x, y, s] = P(p.x, p.z), ph = 64 * s, pw = 15 * s;
+      c.save(); c.translate(x, y); c.rotate(p.fall * 1.35 * (p.vx >= 0 ? 1 : -1)); c.globalAlpha = 1 - p.fall * 0.35;
+      c.fillStyle = "#fffdf6"; c.beginPath(); c.moveTo(0, -ph); c.bezierCurveTo(pw * 0.9, -ph, pw * 0.5, -ph * 0.62, pw * 0.42, -ph * 0.55); c.bezierCurveTo(pw * 1.2, -ph * 0.35, pw * 1.1, 0, 0, 0); c.bezierCurveTo(-pw * 1.1, 0, -pw * 1.2, -ph * 0.35, -pw * 0.42, -ph * 0.55); c.bezierCurveTo(-pw * 0.5, -ph * 0.62, -pw * 0.9, -ph, 0, -ph); c.fill();
+      c.fillStyle = "#c8201a"; c.fillRect(-pw * 0.45, -ph * 0.72, pw * 0.9, ph * 0.06); c.fillRect(-pw * 0.42, -ph * 0.64, pw * 0.84, ph * 0.04); c.restore(); }}));
+    const bz = ball ? ball.z : 0.6, bx = ball ? ball.x : aimX;
+    objs.push({z: bz, d: () => { const [x, y, s] = P(bx, bz), r = 30 * s; c.fillStyle = "#0004"; c.beginPath(); c.ellipse(x, y, r, r * 0.3, 0, 0, TAU); c.fill();
+      const bg = c.createRadialGradient(x - r * 0.35, y - r * 1.35, r * 0.1, x, y - r, r); bg.addColorStop(0, "#7a66b8"); bg.addColorStop(1, "#2c1f55"); c.fillStyle = bg; c.beginPath(); c.arc(x, y - r, r, 0, TAU); c.fill();
+      c.fillStyle = "#140c2a"; for (const [ox, oy] of [[-0.25, -1.35], [0.12, -1.42], [-0.05, -1.05]]) { c.beginPath(); c.arc(x + ox * r, y + oy * r, r * 0.1, 0, TAU); c.fill(); } }});
+    objs.sort((a, b) => b.z - a.z).forEach(o => o.d());
+    if (!ball && wait <= 0) {     // where it will go
+      const [x0, y0] = P(aimX, 1.2), [x1, y1] = P(aimX + Math.sin(aimA) * 8, 1.2 + Math.cos(aimA) * 8);
+      c.setLineDash([6, 8]); c.strokeStyle = "#fff8"; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
+    }
+    hud(c, `frame ${Math.min(frame + 1, FRAMES)}/${FRAMES} · ball ${roll + 1}`, 14, 28, "left", 15);
+    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.42, "center", msg === "STRIKE!" ? 40 : 28); c.globalAlpha = 1; }
+    if (frame === 0 && roll === 0 && !ball) hud(c, how("Tilt to step left / right, hold the nose and tilt to angle it, then swing her like a bowling ball!", "Touch where to stand, then flick up to bowl."), w / 2, h * 0.965, "center", 12);
+  }
+  function loop(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt; if (wait > 0 && wait < 50) wait -= dt;
+    if (live() && !ball) {
+      const a = fxA.f(clamp((MO.roll - roll0) / 0.45, -1, 1), now / 1000);
+      if (MO.nose) aimA = clamp(a * 0.12, -0.12, 0.12); else aimX = a * 0.85;
+    }
+    for (let i = 0; i < 4; i++) step(dt / 4);
+    draw(); SP.G.score = score; $("#g-score").textContent = score;
+    SP.G.loop = requestAnimationFrame(loop);
+  }
+  EXT.bowl.peek = () => ({frame, roll, score, standing: standing(), ball: !!ball, wait, rolls});   // for tests
+  EXT.bowl.throwFor = (p, a, x) => { aimX = x; throwBall(p, a); };
+  SP.G.loop = requestAnimationFrame(loop);
+}
+EXT.bowl = {title: "Hedgehog bowling", icon: "i-bowl", fx: () => live() || MO.src === "hog" ? MO.fxPanel("bowl") : "", wireFx: () => MO.wireFx("bowl"),
+  intro: () => `Five frames, two balls each. ${how("Tilt the hedgehog to step left or right, hold his nose and tilt to angle the throw, then swing him like a bowling ball: the faster the swing, the harder the throw.", "Touch where Spencer stands, then flick up: the faster the flick, the harder the throw.")} A strike scores +10 extra, a spare +5.`,
+  start: bowling, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 4)};
+
+const GOLF = [     // 10 × 16 grid; walls [x, y, w, h]; sand / water areas; tee, cup, par
+  {par: 2, tee: [5, 14], cup: [5, 3], walls: [], sand: [], water: []},
+  {par: 3, tee: [2, 14], cup: [8, 3], walls: [[0, 7, 6.5, 1]], sand: [[6.5, 10, 3.5, 2]], water: []},
+  {par: 3, tee: [5, 14.5], cup: [5, 2], walls: [[3, 8, 4, 0.8]], sand: [], water: [[0, 4.5, 3, 2.5], [7, 4.5, 3, 2.5]]},
+  {par: 4, tee: [1.5, 14.5], cup: [8.5, 1.5], walls: [[0, 11, 7.5, 0.8], [2.5, 6, 7.5, 0.8]], sand: [[0, 2, 3, 2]], water: []},
+  {par: 3, tee: [5, 14.5], cup: [5, 5], walls: [[2, 3, 6, 0.6], [2, 3, 0.6, 5], [7.4, 3, 0.6, 5]], sand: [], water: [[3.5, 9.5, 3, 2]]},
+];
+function golf() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "golf";
+  const BR = 0.16, CUP = 0.3, MAXV = 13;
+  let hole = 0, L, bx, by, vx = 0, vy = 0, safe, strokes = 0, total = 0, score = 0, aim = -Math.PI / 2, last = performance.now(), msg = "", msgT = 0, sunk = 0, drag = null, cards = [];
+  const quiet = () => MO.hogSound(), S = () => Math.min(w / 10.8, h / 17), O = () => [(w - S() * 10) / 2, (h - S() * 16) / 2 + S() * 0.3];
+  const load = () => { L = GOLF[hole]; [bx, by] = L.tee; vx = vy = 0; safe = [bx, by]; strokes = 0; aim = Math.atan2(L.cup[1] - by, L.cup[0] - bx); sunk = 0; msg = `Hole ${hole + 1} · par ${L.par}`; msgT = 1.6; };
+  load();
+  const moving = () => Math.hypot(vx, vy) > 0.05;
+  const inRect = (x, y, r) => x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3];
+  function putt(power) {
+    if (moving() || sunk || !SP.G.on) return;
+    strokes++; safe = [bx, by]; const v = 0.6 + power * MAXV; vx = Math.cos(aim) * v; vy = Math.sin(aim) * v;
+    if (!quiet()) SP.tone(900, 700, .05, "square", .08);
+  }
+  MO.h.swing = d => putt(swingPower(d.dps));
+  MO.h.noseDown = () => { if (!moving()) aim = Math.atan2(L.cup[1] - by, L.cup[0] - bx); };   // nose: point at the flag again
+  // touch: pull back from the ball like a slingshot, let go to putt
+  swipeIn(cv, (a, b) => { if (live() || !drag) { drag = null; return; } const s = S(), dx = (a[0] - b[0]) / s, dy = (a[1] - b[1]) / s, d = Math.hypot(dx, dy); drag = null; if (d < 0.3) return; aim = Math.atan2(dy, dx); putt(clamp(d / 5, 0.05, 1)); },
+    (a, p, down) => { if (live() || moving()) return; if (down) drag = a; if (drag) { const dx = a[0] - p[0], dy = a[1] - p[1]; if (Math.hypot(dx, dy) > 8) aim = Math.atan2(dy, dx); } });
+  SP.G.key = e => { if (e.key === "ArrowLeft") aim -= 0.08; if (e.key === "ArrowRight") aim += 0.08; if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); putt(0.45); } };
+  function sink() {
+    sunk = 1; const d = strokes - L.par, name = strokes === 1 ? "HOLE IN ONE!" : d <= -2 ? "eagle!" : d === -1 ? "birdie!" : d === 0 ? "par" : d === 1 ? "bogey" : `+${d}`;
+    const pts = Math.max(0, (L.par + 2 - strokes) * 20) + (strokes === 1 ? 50 : 0); score += pts; total += strokes; cards.push(strokes);
+    msg = `${name}  +${pts}`; msgT = 2; MO.cue("hole"); if (strokes <= L.par) SP.blush(); if (!quiet()) SP.SND.level();
+    setTimeout(() => { if (!SP.G.on) return; hole++; if (hole >= GOLF.length) return SP.endGame(); load(); }, 1800);
+  }
+  function step(dt) {
+    if (sunk || !moving()) return;
+    const sand = L.sand.some(r => inRect(bx, by, r)), fr = sand ? 4.5 : 1.25;
+    const k = Math.exp(-fr * dt); vx *= k; vy *= k; if (Math.hypot(vx, vy) < 0.12) { vx = vy = 0; }
+    bx += vx * dt; by += vy * dt;
+    const walls = [[-1, 0, 1, 16], [10, 0, 1, 16], [0, -1, 10, 1], [0, 16, 10, 1], ...L.walls];
+    for (const r of walls) {    // circle vs box: push out along the nearest side, bounce with a little loss
+      const cx = clamp(bx, r[0], r[0] + r[2]), cy = clamp(by, r[1], r[1] + r[3]), dx = bx - cx, dy = by - cy, d = Math.hypot(dx, dy);
+      if (d < BR && d > 1e-6) { const nx = dx / d, ny = dy / d, dot = vx * nx + vy * ny; bx = cx + nx * BR; by = cy + ny * BR; if (dot < 0) { vx -= 1.75 * dot * nx; vy -= 1.75 * dot * ny; if (Math.abs(dot) > 1.5) { MO.cue("tick"); if (!quiet()) SP.tone(500, 400, .03, "square", .05); } } }
+    }
+    if (L.water.some(r => inRect(bx, by, r))) { [bx, by] = safe; vx = vy = 0; strokes++; msg = "splash! +1"; msgT = 1.3; MO.cue("splash"); if (!quiet()) SP.tone(400, 120, .35, "sine", .12); return; }
+    const dc = Math.hypot(bx - L.cup[0], by - L.cup[1]), sp = Math.hypot(vx, vy);
+    if (dc < CUP && sp < 7) { bx = L.cup[0]; by = L.cup[1]; vx = vy = 0; sink(); }
+    else if (dc < CUP * 1.6 && sp < 2.5) { vx += (L.cup[0] - bx) * 6 * dt; vy += (L.cup[1] - by) * 6 * dt; }   // the lip pulls a slow ball in
+  }
+  function draw() {
+    const s = S(), [ox, oy] = O(), X = x => ox + x * s, Y = y => oy + y * s;
+    c.fillStyle = "#3f6a2a"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#79ad46"; c.beginPath(); c.roundRect(X(0), Y(0), s * 10, s * 16, s * 0.4); c.fill();
+    c.fillStyle = "#86ba52"; for (let i = 0; i < 16; i += 2) c.fillRect(X(0), Y(i), s * 10, s);
+    for (const r of L.sand) { c.fillStyle = "#e8d39a"; c.beginPath(); c.roundRect(X(r[0]), Y(r[1]), r[2] * s, r[3] * s, s * 0.5); c.fill(); }
+    for (const r of L.water) { c.fillStyle = "#4f9fcf"; c.beginPath(); c.roundRect(X(r[0]), Y(r[1]), r[2] * s, r[3] * s, s * 0.5); c.fill(); c.strokeStyle = "#ffffff55"; c.lineWidth = 2; c.beginPath(); c.moveTo(X(r[0] + 0.5), Y(r[1] + r[3] / 2)); c.quadraticCurveTo(X(r[0] + r[2] / 2), Y(r[1] + r[3] / 2 - 0.3), X(r[0] + r[2] - 0.5), Y(r[1] + r[3] / 2)); c.stroke(); }
+    for (const r of L.walls) { c.fillStyle = "#8a5a33"; c.fillRect(X(r[0]), Y(r[1]), r[2] * s, r[3] * s); c.fillStyle = "#a8743f"; c.fillRect(X(r[0]), Y(r[1]), r[2] * s, Math.min(r[3], 0.25) * s); }
+    c.strokeStyle = "#8a5a33"; c.lineWidth = s * 0.3; c.strokeRect(X(0) - s * 0.15, Y(0) - s * 0.15, s * 10.3, s * 16.3);
+    c.fillStyle = "#1d1712"; c.beginPath(); c.arc(X(L.cup[0]), Y(L.cup[1]), CUP * s, 0, TAU); c.fill();
+    c.strokeStyle = "#5a3d24"; c.lineWidth = 2; c.beginPath(); c.moveTo(X(L.cup[0]), Y(L.cup[1])); c.lineTo(X(L.cup[0]), Y(L.cup[1]) - s * 1.6); c.stroke();
+    c.fillStyle = "#c8201a"; c.beginPath(); c.moveTo(X(L.cup[0]), Y(L.cup[1]) - s * 1.6); c.lineTo(X(L.cup[0]) + s * 0.8, Y(L.cup[1]) - s * 1.3); c.lineTo(X(L.cup[0]), Y(L.cup[1]) - s); c.fill();
+    if (!moving() && !sunk) {    // the aim line
+      c.setLineDash([5, 7]); c.strokeStyle = "#fffdf6cc"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(bx), Y(by)); c.lineTo(X(bx + Math.cos(aim) * 3), Y(by + Math.sin(aim) * 3)); c.stroke(); c.setLineDash([]);
+      const tx = X(bx + Math.cos(aim) * 3), ty = Y(by + Math.sin(aim) * 3); c.fillStyle = "#fffdf6"; c.beginPath(); c.moveTo(tx + Math.cos(aim) * 9, ty + Math.sin(aim) * 9); c.lineTo(tx + Math.cos(aim + 2.5) * 8, ty + Math.sin(aim + 2.5) * 8); c.lineTo(tx + Math.cos(aim - 2.5) * 8, ty + Math.sin(aim - 2.5) * 8); c.fill();
+    }
+    if (!sunk) { c.fillStyle = "#0003"; c.beginPath(); c.arc(X(bx) + 2, Y(by) + 3, BR * s, 0, TAU); c.fill(); c.fillStyle = "#fffdf6"; c.beginPath(); c.arc(X(bx), Y(by), BR * s, 0, TAU); c.fill(); }
+    hud(c, `hole ${hole + 1}/${GOLF.length} · par ${L.par} · stroke ${strokes}`, 14, 28, "left", 15);
+    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.5, "center", msg.startsWith("HOLE") ? 34 : 26); c.globalAlpha = 1; }
+    if (hole === 0 && strokes === 0) hud(c, how("Tilt to turn the arrow, swing the hedgehog like a putter. Nose: aim at the flag.", "Pull back from the ball and let go, like a slingshot."), w / 2, h * 0.975, "center", 12);
+  }
+  function loop(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt;
+    if (live() && !moving() && !sunk) { const t = MO.roll; if (Math.abs(t) > 0.12) aim += Math.sign(t) * Math.min(1, (Math.abs(t) - 0.12) / 0.4) * 1.6 * dt; }   // tilt = turn the arrow (no compass: rate, not angle)
+    for (let i = 0; i < 4; i++) step(dt / 4);
+    draw(); SP.G.score = score; $("#g-score").textContent = score;
+    SP.G.loop = requestAnimationFrame(loop);
+  }
+  EXT.golf.peek = () => ({hole, strokes, score, moving: moving(), sunk, bx, by, aim, cards});   // for tests
+  EXT.golf.puttFor = (p, a) => { aim = a; putt(p); };
+  SP.G.loop = requestAnimationFrame(loop);
+}
+EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => live() || MO.src === "hog" ? MO.fxPanel("golf") : "", wireFx: () => MO.wireFx("golf"),
+  intro: () => `Five holes in Spencer's garden. ${how("Tilt the hedgehog to turn the arrow, then swing him gently like a putter: a soft swing for a short putt, a big one for a long one. Hold the nose to aim straight at the flag.", "Pull back from the ball and let go, like a slingshot.")} Mind the sand and the ponds!`,
+  start: golf, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
+
 SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
     {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
@@ -1914,6 +2127,8 @@ SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" 
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
     {id: "mirror", name: "Mirror me", icon: "i-mirror", sub: () => "best " + (SP.S.best.mirror || 0)},
     {id: "nuts", name: "Nut sorter", icon: "i-nut", sub: () => "best " + (SP.S.best.nuts || 0)},
+    {id: "bowl", name: "Bowling", icon: "i-bowl", sub: () => "best " + (SP.S.best.bowl || 0)},
+    {id: "golf", name: "Mini golf", icon: "i-golf", sub: () => "best " + (SP.S.best.golf || 0)},
   ].map(x => Object.assign(x, {sub: x.sub}))});
 })();
 </script>
