@@ -421,39 +421,55 @@ function hat(c, x, y, s, id) {
   else if (id === "beanie") { c.fillStyle = "#3f6fb5"; c.beginPath(); c.ellipse(0, 0, 20, 16, 0, Math.PI, 0); c.fill(); c.fillStyle = "#f1ecdd"; c.beginPath(); c.arc(0, -17, 6, 0, TAU); c.fill(); }
   else if (id === "party") { c.fillStyle = "#f2b632"; c.beginPath(); c.moveTo(-12, 0); c.lineTo(0, -32); c.lineTo(12, 0); c.fill(); c.fillStyle = "#e0475f"; c.beginPath(); c.arc(0, -33, 5, 0, TAU); c.fill(); }
   else if (id === "crown") { c.fillStyle = "#f2c94c"; c.beginPath(); c.moveTo(-16, 0); c.lineTo(-18, -18); c.lineTo(-7, -9); c.lineTo(0, -22); c.lineTo(7, -9); c.lineTo(18, -18); c.lineTo(16, 0); c.fill(); }
+  else if (id === "cowboy") { c.fillStyle = "#7a5230"; c.beginPath(); c.ellipse(0, -2, 30, 7, 0, 0, TAU); c.fill(); c.fillStyle = "#8c6038"; c.beginPath(); c.moveTo(-15, -3); c.quadraticCurveTo(-17, -24, -6, -26); c.quadraticCurveTo(0, -20, 6, -26); c.quadraticCurveTo(17, -24, 15, -3); c.fill(); c.fillStyle = "#3b2a1c"; c.fillRect(-15, -9, 30, 5); c.strokeStyle = "#2a1c10"; c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, -2, 30, 7, 0, 0, TAU); c.stroke(); }
   else if (id === "flowers") { ["#f2b632", "#ff9fb0", "#fffaf0", "#ff9fb0", "#f2b632"].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(-20 + i * 10, -2 - Math.sin(i / 4 * Math.PI) * 5, 5, 0, TAU); c.fill(); }); }
   c.restore();
 }
 function drawRider(c, x, y, s, lean, ph, look, jy) {
+  // v0.5.2: a golden palomino with a cream mane, a turquoise western blanket and a dark saddle, so the brown hedgehog
+  // on top reads as a rider (owner: "they look like one odd entity"); Spencer gets an outline, a cowboy hat and a bandana
   c.save(); c.translate(x, y); c.scale(s, s);
   c.fillStyle = "#0003"; c.beginPath(); c.ellipse(0, 0, Math.max(26, 70 - jy * 24), Math.max(5, 12 - jy * 4), 0, 0, TAU); c.fill();
   const air = jy > 0.05, bob = air ? 0 : Math.abs(Math.sin(ph)) * -6;
   c.translate(0, -jy * 62 + bob); c.rotate(lean * 0.45 + (air ? 0 : Math.sin(ph) * 0.025));
   legs(c, ph, jy, true);                                                                            // front legs, far away under the belly
-  c.fillStyle = "#7a4e2c"; c.beginPath(); c.ellipse(0, -150, 22, 30, 0, 0, TAU); c.fill();       // neck
+  c.fillStyle = "#c48a42"; c.beginPath(); c.ellipse(0, -150, 22, 30, 0, 0, TAU); c.fill();       // neck
   c.beginPath(); c.ellipse(0, -186, 17, 19, 0, 0, TAU); c.fill();                                  // head (from behind)
   c.beginPath(); c.moveTo(-14, -196); c.lineTo(-9, -216); c.lineTo(-3, -199); c.moveTo(14, -196); c.lineTo(9, -216); c.lineTo(3, -199); c.fill();
-  c.strokeStyle = "#3e2a18"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -200); c.lineTo(0, -128); c.stroke();   // mane
+  c.strokeStyle = "#f1e0b8"; c.lineWidth = 8; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -202); c.lineTo(0, -128); c.stroke();   // cream mane
   legs(c, ph, jy, false);                                                                           // hind legs
-  c.fillStyle = "#8a5a33"; c.beginPath(); c.ellipse(0, -92, 64, 46, 0, 0, TAU); c.fill();         // rump
-  c.fillStyle = "#7a4e2c"; c.beginPath(); c.ellipse(-36, -78, 24, 34, 0.18, 0, TAU); c.ellipse(36, -78, 24, 34, -0.18, 0, TAU); c.fill();   // haunches
-  c.fillStyle = "#9c6a3e"; c.beginPath(); c.ellipse(-18, -108, 22, 12, -0.3, 0, TAU); c.fill();
-  c.strokeStyle = "#3e2a18"; c.lineWidth = 13; c.beginPath(); c.moveTo(0, -104); c.quadraticCurveTo(Math.sin(ph * 0.5) * 26, -66, Math.sin(ph * 0.5 + 1) * 16, -30); c.stroke();   // tail
-  c.fillStyle = "#d23a2c"; c.beginPath(); c.ellipse(0, -124, 48, 19, 0, 0, TAU); c.fill();         // fly-agaric saddle blanket
-  c.fillStyle = "#fffaf0"; for (const [a, b] of [[-30, -126], [-12, -134], [14, -130], [32, -122], [2, -118]]) { c.beginPath(); c.arc(a, b, 3.4, 0, TAU); c.fill(); }
+  c.fillStyle = "#d9a352"; c.beginPath(); c.ellipse(0, -92, 64, 46, 0, 0, TAU); c.fill();         // rump
+  c.fillStyle = "#c48a42"; c.beginPath(); c.ellipse(-36, -78, 24, 34, 0.18, 0, TAU); c.ellipse(36, -78, 24, 34, -0.18, 0, TAU); c.fill();   // haunches
+  c.fillStyle = "#ebc382"; c.beginPath(); c.ellipse(-18, -108, 22, 12, -0.3, 0, TAU); c.fill();
+  c.strokeStyle = "#f1e0b8"; c.lineWidth = 13; c.beginPath(); c.moveTo(0, -104); c.quadraticCurveTo(Math.sin(ph * 0.5) * 26, -66, Math.sin(ph * 0.5 + 1) * 16, -30); c.stroke();   // cream tail
+  c.strokeStyle = "#e2cc9a"; c.lineWidth = 4; c.beginPath(); c.moveTo(-3, -100); c.quadraticCurveTo(Math.sin(ph * 0.5) * 22, -66, Math.sin(ph * 0.5 + 1) * 13, -34); c.stroke();
+  // western saddle blanket (turquoise, a red / cream zigzag) and a dark leather saddle with a horn
+  c.fillStyle = "#2f7d82"; c.beginPath(); c.roundRect(-50, -138, 100, 30, 9); c.fill();
+  c.fillStyle = "#c63a2c"; c.fillRect(-50, -127, 100, 8);
+  c.strokeStyle = "#f3e6cf"; c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 10; i++) c.lineTo(-50 + i * 10, -123 + (i % 2 ? -3 : 3)); c.stroke();
+  c.fillStyle = "#4a2c1a"; c.beginPath(); c.ellipse(0, -134, 34, 13, 0, 0, TAU); c.fill();
+  c.fillStyle = "#6b4027"; c.beginPath(); c.ellipse(0, -137, 26, 8, 0, 0, TAU); c.fill();
+  c.strokeStyle = "#2a1a10"; c.lineWidth = 3; c.beginPath(); c.moveTo(-30, -126); c.lineTo(-32, -104); c.moveTo(30, -126); c.lineTo(32, -104); c.stroke();   // stirrup straps
   // Spencer from behind
-  c.strokeStyle = "#f3e6cf"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-26, -138); c.lineTo(-10, -186); c.moveTo(26, -138); c.lineTo(10, -186); c.stroke();   // reins
+  c.strokeStyle = "#3b2a1c"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-26, -138); c.lineTo(-10, -186); c.moveTo(26, -138); c.lineTo(10, -186); c.stroke();   // reins
   c.save(); c.translate(0, -128); c.scale(1.3, 1.3); c.translate(0, 128);   // Spencer a bit bigger than life
-  c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(-30, -136, 9, 7, 0, 0, TAU); c.ellipse(30, -136, 9, 7, 0, 0, TAU); c.fill();
+  c.fillStyle = "#0004"; c.beginPath(); c.ellipse(0, -130, 34, 8, 0, 0, TAU); c.fill();                                          // his shadow on the saddle
+  c.fillStyle = "#e6c9a0"; c.strokeStyle = "#2a1c10"; c.lineWidth = 2; c.beginPath(); c.ellipse(-30, -136, 9, 7, 0, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.ellipse(30, -136, 9, 7, 0, 0, TAU); c.fill(); c.stroke();   // paws
   if (look > 0.08) { c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(0, -170 - look * 22, 9, 11 + look * 6, 0, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(0, -180 - look * 30, 4, 0, TAU); c.fill(); }
-  c.fillStyle = "#5a3d24"; c.beginPath();
+  c.beginPath();
   for (let i = 0; i <= 18; i++) { const a = Math.PI + i / 18 * Math.PI, r = i % 2 ? 44 : 34; c.lineTo(Math.cos(a) * r, -134 + Math.sin(a) * r * 1.05); }
-  c.fill();
+  c.closePath(); c.fillStyle = "#4e3320"; c.fill(); c.strokeStyle = "#1d140c"; c.lineWidth = 3; c.lineJoin = "round"; c.stroke();   // quills, outlined
+  c.strokeStyle = "#8a6440"; c.lineWidth = 1.4; for (let i = 1; i < 18; i += 2) { const a = Math.PI + i / 18 * Math.PI; c.beginPath(); c.moveTo(Math.cos(a) * 22, -134 + Math.sin(a) * 23); c.lineTo(Math.cos(a) * 40, -134 + Math.sin(a) * 42); c.stroke(); }
   c.fillStyle = "#7b5536"; c.beginPath(); c.ellipse(0, -140, 26, 22, 0, Math.PI, 0); c.fill();
-  c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(-20, -170, 7, 0, TAU); c.arc(20, -170, 7, 0, TAU); c.fill();
+  c.fillStyle = "#e6c9a0"; c.strokeStyle = "#2a1c10"; c.lineWidth = 1.6; c.beginPath(); c.arc(-20, -170, 7, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.arc(20, -170, 7, 0, TAU); c.fill(); c.stroke();
   c.fillStyle = "#f3a7a7"; c.beginPath(); c.arc(-20, -170, 3.5, 0, TAU); c.arc(20, -170, 3.5, 0, TAU); c.fill();
-  if (SP.S.wear.neck === "scarf") { c.fillStyle = "#d23a2c"; c.fillRect(-26, -140, 52, 9); c.beginPath(); c.moveTo(18, -136); c.lineTo(48 + Math.sin(ph * 1.3) * 6, -128 + Math.sin(ph) * 6); c.lineTo(44, -120); c.lineTo(14, -130); c.fill(); }
-  hat(c, 0, -170, 1, SP.S.wear.hat);
+  const neck = SP.S.wear.neck;
+  if (neck === "scarf" || !neck) {   // the scarf, or in the ride a red bandana knotted at the back
+    c.fillStyle = "#c63a2c"; c.fillRect(-26, -140, 52, 8);
+    c.beginPath(); c.moveTo(-6, -134); c.lineTo(6, -134); c.lineTo(Math.sin(ph * 1.3) * 4, -118 + Math.sin(ph) * 3); c.fill();
+    c.fillStyle = "#f3e6cf"; for (const xx of [-18, -6, 8, 20]) { c.beginPath(); c.arc(xx, -136, 1.4, 0, TAU); c.fill(); }
+  }
+  hat(c, 0, -170, 1, SP.S.wear.hat || "cowboy");
   c.restore();
   c.restore();
 }
@@ -481,8 +497,8 @@ function legs(c, ph, jy, front) {
   const offs = front ? [0.5, 0.75] : [0, 0.22];
   for (const [i, side] of [[0, -1], [1, 1]]) {
     const lift = air ? 0.85 : cyc(ph + offs[i] * TAU), tuck = air ? 0.6 : lift * 0.5;
-    if (front) leg(c, side * 15, side, -66, 56, 13, lift, tuck, "#5a381e", "#1f1913");
-    else leg(c, side * 34, side, -74, 74, 22, lift, tuck, "#6a4325", "#2b2418");
+    if (front) leg(c, side * 15, side, -66, 56, 13, lift, tuck, "#a8743a", "#2a2018");
+    else leg(c, side * 34, side, -74, 74, 22, lift, tuck, "#b98042", "#2b2418");
   }
 }
 function sprite(c, k, x, y, s, t) {
@@ -495,6 +511,119 @@ function sprite(c, k, x, y, s, t) {
   else if (k === "tree") { c.fillStyle = "#6b4a2e"; c.fillRect(-0.06, -0.6, 0.12, 0.6); c.fillStyle = "#4f6b27"; c.beginPath(); c.arc(0, -0.85, 0.36, 0, TAU); c.arc(-0.22, -0.7, 0.24, 0, TAU); c.arc(0.22, -0.7, 0.24, 0, TAU); c.fill(); }
   else if (k === "shroom") { c.fillStyle = "#f6f1e4"; c.fillRect(-0.04, -0.2, 0.08, 0.2); c.fillStyle = "#d23a2c"; c.beginPath(); c.ellipse(0, -0.2, 0.16, 0.1, 0, Math.PI, 0); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(-0.06, -0.25, 0.02, 0, TAU); c.arc(0.05, -0.27, 0.025, 0, TAU); c.fill(); }
   else if (k === "bush") { c.fillStyle = "#5c7d2e"; c.beginPath(); c.arc(-0.12, -0.12, 0.16, 0, TAU); c.arc(0.12, -0.14, 0.18, 0, TAU); c.arc(0, -0.24, 0.16, 0, TAU); c.fill(); }
+  c.restore();
+}
+/* ===================== v0.5.2: the ride becomes a western (owner: "a western ride, decorations on the side, easter eggs") =====================
+   An original frontier look (no game's names, logos or characters): golden-hour desert, red buttes, saguaros, telegraph poles,
+   tumbleweeds, false-front towns at every city on the way to Sofia, a steam train on the horizon. At night (Sofia's clock):
+   moon, stars, campfires. Easter eggs are counted in SP.S.eggs. */
+const WEST = {
+  day: {sky: ["#f2b46a", "#fbe2b0"], sun: "#fff1c4", far: "#c9785a", mid: "#b45a35", ground: ["#d8ad6c", "#cfa262"], road: ["#b8774a", "#ad6d42"], edge: ["#a0603a", "#985a36"], rut: "#8f5432"},
+  night: {sky: ["#141b3a", "#3a3a66"], sun: "#f5efd2", far: "#3b3557", mid: "#2c2846", ground: ["#5b4c4a", "#544545"], road: ["#6e5148", "#664a42"], edge: ["#5a4038", "#553c35"], rut: "#4a352f"},
+};
+const westPal = () => { const W = window.SPENCER_CLOCK; const h = W && W.sofiaHour ? W.sofiaHour(new Date()) : 12; return h < 5.5 || h >= 20.5 ? "night" : "day"; };
+const EGGS = {poster: "the WANTED poster", train: "the steam train", ufo: "the light over the butte", squatch: "something big in the hills", coyote: "the coyote's song", skull: "the cow skull's wink"};
+function egg(k) {
+  const S = SP.S; S.eggs = S.eggs || {};
+  if (S.eggs[k]) return; S.eggs[k] = Date.now(); SP.save && SP.save();
+  SP.toast(`🤠 Easter egg: ${EGGS[k]} (${Object.keys(S.eggs).length} of ${Object.keys(EGGS).length})`); SP.SND.coin();
+}
+function westSky(c, w, HZ, bend, t, km, pal, st) {
+  const P = WEST[pal];
+  const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, P.sky[0]); g.addColorStop(1, P.sky[1]); c.fillStyle = g; c.fillRect(0, 0, w, HZ + 2);
+  if (pal === "night") { c.fillStyle = "#fff8dc"; for (let i = 0; i < 46; i++) { const x = (i * 97.3 + 13) % w, y = (i * 53.7) % (HZ * 0.85); c.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * 0.8 + i)); c.fillRect(x, y, 1.6, 1.6); } c.globalAlpha = 1; }
+  // the sun / moon, low and big
+  const sx = ((w * 0.74 - bend * 14) % (w + 80) + w + 80) % (w + 80) - 40;
+  c.fillStyle = P.sun + "55"; c.beginPath(); c.arc(sx, HZ * 0.62, 46, 0, TAU); c.fill();
+  c.fillStyle = P.sun; c.beginPath(); c.arc(sx, HZ * 0.62, 30, 0, TAU); c.fill();
+  if (pal === "night") { c.fillStyle = P.sky[0]; c.beginPath(); c.arc(sx + 11, HZ * 0.62 - 6, 26, 0, TAU); c.fill(); }
+  // far buttes and mesas (parallax), then a nearer ridge
+  const butte = (off, base, hh, col, k) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, HZ);
+    for (let x = 0; x <= w; x += 6) { const q = (x + bend * k + off) / 90, m = Math.sin(q) + 0.6 * Math.sin(q * 2.3 + 1), flat = m > 0.55 ? 0.55 + (m - 0.55) * 0.15 : m; c.lineTo(x, HZ - base - Math.max(0, flat) * hh); }
+    c.lineTo(w, HZ); c.fill(); };
+  butte(0, 6, 46, P.far, 22); butte(140, 2, 26, P.mid, 46);
+  // easter eggs on the horizon
+  if (st.train) {   // a steam train crossing far away, with a puff trail
+    const x = st.train.x; c.fillStyle = pal === "night" ? "#1a1626" : "#4a2f22"; const y = HZ - 4;
+    c.fillRect(x, y - 9, 22, 9); c.fillRect(x + 14, y - 15, 5, 6); c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x, y - 6); c.lineTo(x, y); c.fill();
+    for (let i = 1; i <= 5; i++) c.fillRect(x + 22 + i * 3 + (i - 1) * 16, y - 8, 16, 8);
+    c.fillStyle = "#ffffffaa"; for (let i = 0; i < 6; i++) { c.globalAlpha = 0.6 - i * 0.09; c.beginPath(); c.arc(x + 16 + i * 9, y - 18 - i * 4, 4 + i * 1.6, 0, TAU); c.fill(); } c.globalAlpha = 1;
+    if (pal === "night") { c.fillStyle = "#ffe08a"; for (let i = 1; i <= 5; i++) c.fillRect(x + 25 + i * 3 + (i - 1) * 16, y - 6, 10, 3); }
+  }
+  if (st.squatch) { const x = st.squatch.x, y = HZ - 2 - 26 * 0.55; c.fillStyle = P.mid; c.beginPath(); c.ellipse(x, y - 9, 4, 7, 0.15, 0, TAU); c.fill(); c.beginPath(); c.arc(x + 1, y - 18, 3, 0, TAU); c.fill(); c.fillRect(x - 3, y - 3, 2, 6); c.fillRect(x + 1, y - 3, 2, 6); }
+  if (st.ufo) { const x = st.ufo.x, y = HZ - 64 + Math.sin(t * 3) * 3; c.fillStyle = "#b7f5d0" + "55"; c.beginPath(); c.moveTo(x - 4, y + 3); c.lineTo(x + 4, y + 3); c.lineTo(x + 18, HZ - 30); c.lineTo(x - 18, HZ - 30); c.fill();
+    c.fillStyle = "#cfd8e6"; c.beginPath(); c.ellipse(x, y, 14, 4, 0, 0, TAU); c.fill(); c.fillStyle = "#9fe8ff"; c.beginPath(); c.ellipse(x, y - 3, 6, 4, 0, Math.PI, 0); c.fill(); }
+  if (st.coyote) { const x = st.coyote.x, y = HZ - 30; c.fillStyle = pal === "night" ? "#0d0b18" : "#3c2416"; c.beginPath(); c.moveTo(x - 9, y); c.lineTo(x - 6, y - 7); c.lineTo(x + 3, y - 8); c.lineTo(x + 6, y - 15); c.lineTo(x + 8, y - 14); c.lineTo(x + 8, y - 8); c.lineTo(x + 9, y); c.fill(); }
+}
+// the road, row by row from the bottom up; returns the centre-line rows for placing things on it
+function westRoad(c, w, h, HZ, RW, z, px, curve, pal) {
+  const P = WEST[pal], rows = []; let slope = 0, X = 0, prevD = 1;
+  for (let y = h; y > HZ + 1; y -= 2) {
+    const p = (y - HZ) / (h - HZ), d = 1 / p, wz = z + d * 6;
+    slope += curve(wz) * 0.012 * (d - prevD); X += slope * (d - prevD); prevD = d;
+    const cx = w / 2 + (X - px) * RW * p, rw = RW * p, alt = Math.floor(wz / 14) % 2;
+    c.fillStyle = P.ground[alt]; c.fillRect(0, y - 2, w, 2);
+    c.fillStyle = P.edge[alt]; c.fillRect(cx - rw * 1.12, y - 2, rw * 2.24, 2);
+    c.fillStyle = P.road[alt]; c.fillRect(cx - rw, y - 2, rw * 2, 2);
+    c.fillStyle = P.rut; c.fillRect(cx - rw * 0.42 - rw * 0.04, y - 2, rw * 0.08, 2); c.fillRect(cx + rw * 0.42 - rw * 0.04, y - 2, rw * 0.08, 2);   // wagon-wheel ruts
+    rows.push([d, X]);
+  }
+  return rows;
+}
+// western things by the road (units: the road's half width). Old keys (fence, hay, apple, shoe, mud …) are in sprite()
+const TX = (c, str, x, y, size, weight) => { c.save(); c.scale(0.01, 0.01); c.font = `${weight} ${size * 100}px Georgia, "Times New Roman", serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(str, x * 100, y * 100); c.restore(); };
+function westSprite(c, k, x, y, s, t, o) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  const night = o && o.night;
+  if (k === "cactus") {   // a saguaro: tall, can't be jumped
+    c.fillStyle = night ? "#2f4a33" : "#4f8a4a"; c.strokeStyle = night ? "#1f3324" : "#2f5e31"; c.lineWidth = 0.02;
+    const arm = (sx, h0, h1) => { c.beginPath(); c.roundRect(sx * 0.07, -h0, sx * 0.16, 0.06, 0.03); c.fill(); c.beginPath(); c.roundRect(sx * 0.19 - 0.035, -h1, 0.07, h1 - h0 + 0.05, 0.035); c.fill(); };
+    c.beginPath(); c.roundRect(-0.06, -0.95, 0.12, 0.95, 0.06); c.fill(); arm(1, 0.45, 0.72); arm(-1, 0.32, 0.58);
+    c.fillStyle = "#ffffff22"; c.fillRect(-0.02, -0.9, 0.012, 0.85);
+    if (o && o.flower) { c.fillStyle = "#f5a3c0"; c.beginPath(); c.arc(0, -0.96, 0.035, 0, TAU); c.fill(); }
+  }
+  else if (k === "rock") { c.fillStyle = night ? "#4a3d3f" : "#a4674a"; c.beginPath(); c.moveTo(-0.24, 0); c.lineTo(-0.18, -0.16); c.lineTo(-0.02, -0.22); c.lineTo(0.16, -0.14); c.lineTo(0.24, 0); c.fill(); c.fillStyle = "#0002"; c.beginPath(); c.moveTo(0.02, -0.2); c.lineTo(0.16, -0.14); c.lineTo(0.24, 0); c.lineTo(0.04, 0); c.fill(); }
+  else if (k === "skull") { c.fillStyle = "#f2e8d2"; c.beginPath(); c.ellipse(0, -0.07, 0.09, 0.07, 0, 0, TAU); c.fill(); c.strokeStyle = "#f2e8d2"; c.lineWidth = 0.035; c.lineCap = "round";
+    c.beginPath(); c.moveTo(-0.08, -0.1); c.quadraticCurveTo(-0.2, -0.14, -0.2, -0.24); c.moveTo(0.08, -0.1); c.quadraticCurveTo(0.2, -0.14, 0.2, -0.24); c.stroke();
+    c.fillStyle = "#2b1d14"; c.beginPath(); c.arc(-0.035, -0.08, 0.018, 0, TAU); c.fill(); if (!(o && o.wink && Math.floor(t * 2) % 3 === 0)) { c.beginPath(); c.arc(0.035, -0.08, 0.018, 0, TAU); c.fill(); } else c.fillRect(0.02, -0.082, 0.03, 0.006); }
+  else if (k === "barrel") { c.fillStyle = "#8a5a33"; c.beginPath(); c.roundRect(-0.13, -0.36, 0.26, 0.36, 0.05); c.fill(); c.fillStyle = "#3b2a1c"; c.fillRect(-0.135, -0.3, 0.27, 0.025); c.fillRect(-0.135, -0.08, 0.27, 0.025); }
+  else if (k === "pole") {   // telegraph pole (the wires are drawn between neighbours by the caller)
+    c.fillStyle = night ? "#2b2028" : "#6b4a33"; c.fillRect(-0.025, -1.45, 0.05, 1.45); c.fillRect(-0.18, -1.36, 0.36, 0.035); c.fillStyle = "#cfe2e8"; c.fillRect(-0.16, -1.39, 0.03, 0.03); c.fillRect(0.13, -1.39, 0.03, 0.03); }
+  else if (k === "tumble") { const r = 0.16, a = t * 6 * (o && o.vx ? Math.sign(o.vx) : 1); c.translate(0, -r - Math.abs(Math.sin(t * 7)) * 0.08); c.rotate(a); c.strokeStyle = "#a07b45"; c.lineWidth = 0.022;
+    for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(0, 0, r, r * (0.3 + (i % 3) * 0.25), i * 0.7, 0, TAU); c.stroke(); } }
+  else if (k === "wheel") { c.strokeStyle = "#6b4a33"; c.lineWidth = 0.03; c.beginPath(); c.arc(0, -0.2, 0.2, 0, TAU); c.stroke(); for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(0, -0.2); c.lineTo(Math.cos(i) * 0.2, -0.2 + Math.sin(i) * 0.2); c.stroke(); } }
+  else if (k === "pump") {   // a farm windpump
+    c.strokeStyle = night ? "#2b2028" : "#5e4a3a"; c.lineWidth = 0.03; c.beginPath(); c.moveTo(-0.2, 0); c.lineTo(0, -1.3); c.lineTo(0.2, 0); c.moveTo(-0.12, -0.5); c.lineTo(0.12, -0.5); c.stroke();
+    c.save(); c.translate(0, -1.35); c.rotate(t * 2.5); c.fillStyle = night ? "#3a3040" : "#d8d2c4"; for (let i = 0; i < 12; i++) { c.rotate(TAU / 12); c.fillRect(0.03, -0.015, 0.26, 0.03); } c.restore();
+    c.fillStyle = night ? "#3a3040" : "#c9452f"; c.beginPath(); c.moveTo(0.02, -1.35); c.lineTo(0.42, -1.42); c.lineTo(0.42, -1.28); c.fill(); }
+  else if (k === "town") {   // a false-front building: o.v picks the sign, o.col the paint
+    c.scale(1.7, 1.7); const H = [0.95, 1.1, 0.85, 1.0][o.v % 4], W2 = 0.42;   // towns are bigger than the desert things
+    c.fillStyle = night ? "#3a2c30" : o.col; c.fillRect(-W2, -H, W2 * 2, H);
+    c.fillStyle = "#0002"; c.fillRect(-W2, -H * 0.42, W2 * 2, 0.05);
+    c.fillStyle = night ? "#ffd27a" : "#3b2a20"; c.fillRect(-W2 * 0.7, -H * 0.36, W2 * 0.45, H * 0.3); c.fillRect(W2 * 0.25, -H * 0.36, W2 * 0.45, H * 0.3);   // windows, lit at night
+    c.fillStyle = night ? "#20171a" : "#5a3d28"; c.fillRect(-W2 * 0.18, -H * 0.36, W2 * 0.36, H * 0.36);                                                  // door
+    c.fillStyle = "#f1e2c2"; c.fillRect(-W2 * 0.85, -H * 0.86, W2 * 1.7, H * 0.2);
+    c.fillStyle = "#3b2a20"; TX(c, ["SALOON", "GENERAL STORE", "SHERIFF", "HOTEL", "BLACKSMITH", "BANK", "BARBER"][o.v % 7], 0, -H * 0.76, H * 0.13, 600);
+    c.fillStyle = night ? "#2a1f22" : "#6b4a33"; c.fillRect(-W2 - 0.05, -H * 0.4, W2 * 2 + 0.1, 0.035);   // porch roof
+  }
+  else if (k === "sign") {   // the town sign: "WELCOME TO …"
+    c.scale(1.4, 1.4);
+    c.fillStyle = "#6b4a33"; c.fillRect(-0.32, -0.75, 0.04, 0.75); c.fillRect(0.28, -0.75, 0.04, 0.75);
+    c.fillStyle = "#e8d3a8"; c.fillRect(-0.42, -0.92, 0.84, 0.3); c.strokeStyle = "#6b4a33"; c.lineWidth = 0.02; c.strokeRect(-0.42, -0.92, 0.84, 0.3);
+    c.fillStyle = "#3b2a20"; TX(c, "WELCOME TO", 0, -0.86, 0.07, 600);
+    TX(c, (o.label || "").toUpperCase(), 0, -0.75, 0.11, 700); TX(c, o.sub || "", 0, -0.66, 0.055, 500);
+  }
+  else if (k === "poster") {   // easter egg: Spencer is wanted
+    c.scale(1.5, 1.5);
+    c.fillStyle = "#6b4a33"; c.fillRect(-0.025, -0.8, 0.05, 0.8);
+    c.fillStyle = "#efe0b9"; c.fillRect(-0.2, -0.95, 0.4, 0.5); c.fillStyle = "#3b2a20";
+    TX(c, "WANTED", 0, -0.9, 0.08, 700); TX(c, (SP.S.name || "SPENCER").toUpperCase(), 0, -0.56, 0.045, 600); TX(c, "for stealing hearts · 1000 acorns", 0, -0.5, 0.03, 500);
+    c.fillStyle = "#5a3d24"; c.beginPath(); c.arc(0, -0.71, 0.08, Math.PI, 0); c.fill(); c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(0.07, -0.69, 0.05, 0.035, 0, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(0.11, -0.69, 0.01, 0, TAU); c.fill();
+  }
+  else if (k === "fire") {   // a campfire by the road at night
+    c.fillStyle = "#5a3d28"; c.fillRect(-0.12, -0.03, 0.24, 0.03); for (let i = 0; i < 3; i++) { c.fillStyle = ["#ff7a2a", "#ffb03a", "#ffe28a"][i]; c.beginPath(); const f = 0.16 - i * 0.04 + Math.sin(t * 12 + i) * 0.02; c.moveTo(-0.09 + i * 0.03, -0.03); c.quadraticCurveTo(0, -0.03 - f * 2.2, 0.09 - i * 0.03, -0.03); c.fill(); }
+    c.fillStyle = "#ffb03a22"; c.beginPath(); c.arc(0, -0.08, 0.4, 0, TAU); c.fill();
+  }
   c.restore();
 }
 /* live hooks (live.js): broadcast the ride, receive gusts from the partner */
@@ -518,6 +647,8 @@ function rider() {
   const HZ = Math.round(h * 0.33), RW = w * 0.62, sc = Math.min(w / 360, h / 620);
   let z = 0, px = 0, spd = 18, gait = 0, vj = 0, jy = 0, lives = 3, apples = 0, inv = 0, t = 0, km = 0, bend = 0, nextO = 70, nextS = 0, last = performance.now(), flash = 0;
   const objs = [];
+  const pal = westPal(), night = pal === "night", st = {}, TOWN = ["#c9a26b", "#b5654a", "#8a9a6a", "#d8b98a", "#9c6b4a", "#7f8fa6"];
+  let nextE = 30, nextP = 6, hint = 0;
   const curve = q => Math.sin(q / 260) * 1.0 + Math.sin(q / 97 + 2) * 0.45;
   // v0.5: with firmware 0.4.6 the hedgehog thumps nose jumps (and their landing) itself, at once; lifts it always did.
   // Then the phone stays quiet for the jump: the hedgehog's sound is the one in time.
@@ -526,15 +657,16 @@ function rider() {
   MO.h.lift = () => jump(false); MO.h.nose = () => jump(true);    // a real lift: the hedgehog already played "jump" itself
   setTimeout(() => MO.cue("neigh"), 400);
   const bits = [];                                                                                   // splinters, straw, dust
-  RIDE.dbg = {objs, get z() { return z; }, jump: () => MO.h.lift(), get jy() { return jy; }, get lives() { return lives; }};
+  RIDE.dbg = {objs, st, get z() { return z; }, get px() { return px; }, set px(v) { px = v; }, jump: () => MO.h.lift(), get jy() { return jy; }, get lives() { return lives; }};
   const burst = (x, y, col, n, up = 1) => { for (let i = 0; i < n; i++) bits.push({x, y, vx: (Math.random() - 0.5) * 260, vy: -(80 + Math.random() * 220) * up, life: 0.7 + Math.random() * 0.4, col, r: 2 + Math.random() * 3}); };
   const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); MO.cue(lives <= 0 ? "lose" : "oops"); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) setTimeout(() => SP.endGame(), 250); };
   RIDE.on = true; RIDE.gusts = 0; RIDE.survived = 0; RIDE.wind = null; RIDE.onStart.forEach(f => { try { f(); } catch (e) {} });
   function spawn() {
     const r = Math.random(), lane = [-0.55, 0, 0.55][Math.floor(Math.random() * 3)], at = z + 300;
-    if (r < 0.2 && t > 4) objs.push({z: at, k: "fence", x: 0});
-    else if (r < 0.48) objs.push({z: at, k: "hay", x: lane});
-    else if (r < 0.58) objs.push({z: at, k: "mud", x: lane});
+    if (r < 0.18 && t > 4) objs.push({z: at, k: "fence", x: 0});
+    else if (r < 0.40) objs.push({z: at, k: "hay", x: lane});
+    else if (r < 0.50) objs.push({z: at, k: "mud", x: lane});
+    else if (r < 0.58 && t > 6) { const sd = Math.random() < .5 ? -1 : 1; objs.push({z: at + 40, k: "tumble", x: sd * 1.5, vx: -sd * (0.3 + Math.random() * 0.25)}); }   // rolls across the trail
     else if (r < 0.62) objs.push({z: at, k: "shoe", x: lane});
     else for (let i = 0; i < 4; i++) objs.push({z: at + i * 9, k: "apple", x: lane});
   }
@@ -565,38 +697,49 @@ function rider() {
     fxGallop(now);
     inv = Math.max(0, inv - dt); flash = Math.max(0, flash - dt);
     if (z > nextO) { spawn(); nextO = z + Math.max(26, 60 - t * 0.5) + Math.random() * 30; }
-    while (z + 300 > nextS) { const side = Math.random() < 0.5 ? -1 : 1; objs.push({z: nextS, k: ["tree", "tree", "bush", "shroom"][Math.floor(Math.random() * 4)], x: side * (1.5 + Math.random() * 2.2), sc: 1}); nextS += 14; }
+    const jj = journey(), toCity = jj.next[0] - jj.km;
+    while (z + 300 > nextS) {
+      const side = Math.random() < 0.5 ? -1 : 1, r = Math.random();
+      if (toCity > 0 && toCity < 2.4) objs.push({z: nextS, k: "town", x: side * (2.0 + Math.random() * 0.4), v: Math.floor(Math.random() * 7), col: TOWN[Math.floor(Math.random() * TOWN.length)], sc: 1, night});
+      else if (night && r < 0.05) objs.push({z: nextS, k: "fire", x: side * (1.7 + Math.random()), sc: 1});
+      else if (r < 0.012) objs.push({z: nextS, k: "poster", x: side * 1.62, sc: 1, egg: "poster"});
+      else if (r < 0.06) objs.push({z: nextS, k: "skull", x: side * (1.6 + Math.random()), sc: 1, wink: Math.random() < 0.08, egg: "skull"});
+      else if (r < 0.1) objs.push({z: nextS, k: Math.random() < 0.5 ? "pump" : "wheel", x: side * (2 + Math.random() * 1.5), sc: 1, night});
+      else objs.push({z: nextS, k: r < 0.62 ? "cactus" : "rock", x: side * (1.6 + Math.random() * 2.4), sc: 1, night, flower: Math.random() < 0.15});
+      nextS += 12;
+    }
+    if (toCity > 0 && toCity < 2.6 && st.signFor !== jj.next[1]) { st.signFor = jj.next[1]; objs.push({z: z + 290, k: "sign", x: -1.5, sc: 1, label: jj.next[1], sub: `pop. ${12 + jj.next[0] % 89} · and one hedgehog`}); }
+    while (z + 300 > nextP) { objs.push({z: nextP, k: "pole", x: 2.05, sc: 1, night}); nextP += 24; }
+    // v0.5.2 (owner: "drifting along the side and never meeting obstacles shouldn't be an option"): the trail's edges are lined
+    // with cacti, rocks and barrels. Rocks can be jumped, cacti and barrels are too tall.
+    while (z + 300 > nextE) { const side = Math.random() < 0.5 ? -1 : 1, r = Math.random();
+      objs.push({z: nextE, k: r < 0.5 ? "cactus" : r < 0.82 ? "rock" : "barrel", x: side * (1.2 + Math.random() * 0.32), edge: true, night, flower: Math.random() < 0.12}); nextE += 11 + Math.random() * 14; }
+    for (const o of objs) if (o.k === "tumble") o.x += o.vx * dt;
+    // easter eggs on the horizon
+    if (!st.train && Math.random() < dt / 45) { st.train = {x: -170}; SP.tone(520, 520, .5, "triangle", .05); SP.tone(660, 660, .5, "triangle", .05, .05); }
+    if (st.train) { st.train.x += 26 * dt; if (st.train.x > 20) egg("train"); if (st.train.x > w + 30) st.train = null; }
+    for (const [k, odds, dur, onlyNight] of [["squatch", 1 / 500, 5, false], ["ufo", 1 / 160, 6, true], ["coyote", 1 / 110, 5, false]]) {
+      if (!st[k] && (!onlyNight || night) && Math.random() < dt * odds) { st[k] = {x: w * (0.15 + Math.random() * 0.7), until: t + dur}; egg(k); if (k === "coyote") { SP.tone(500, 900, .7, "sine", .04); SP.tone(900, 600, .9, "sine", .04, .7); } }
+      if (st[k] && t > st[k].until) st[k] = null;
+    }
     const j = journey(), after = passed(SP.S.rideKm);
     // v0.4: max(0): the very first metre of a new player was counted as reaching Sofia (+200 acorns)
-    if (after > passed(Math.max(0, SP.S.rideKm - spd * dt * 0.011))) { const i = after % (CITIES.length - 1), sofia = i === 0; SP.toast(sofia ? "Spencer rode all the way to Sofia! +200 acorns" : `Spencer rode into ${CITIES[i][1]}! +20 acorns`); SP.S.acorns += sofia ? 200 : 20; SP.SND.level(); MO.cue(sofia ? "win" : "city"); if (sofia) SP.moment && SP.moment("sofia"); if (SP.S.rideKm >= 100) SP.moment && SP.moment("ride100"); }
-    // sky + hills
-    const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#9fd0e8"); g.addColorStop(1, "#e8f1d8"); c.fillStyle = g; c.fillRect(0, 0, w, HZ + 2);
-    c.fillStyle = "#fff6c8"; c.beginPath(); c.arc(w * 0.78 - bend * 20 % w, HZ * 0.35, 18, 0, TAU); c.fill();
-    const far = j.km > 600;
-    c.fillStyle = far ? "#8c9bb0" : "#9cbf7a"; c.beginPath(); c.moveTo(0, HZ);
-    for (let x = 0; x <= w; x += 8) c.lineTo(x, HZ - (far ? 38 : 18) - Math.sin((x + bend * 60) / 50) * (far ? 22 : 9) - Math.sin((x + bend * 60) / 23) * (far ? 10 : 4));
-    c.lineTo(w, HZ); c.fill();
-    if (!far) for (const wx of [0.2, 0.62]) { const X = ((wx * w - bend * 60) % w + w) % w, Y = HZ - 22; c.fillStyle = "#7a6a5a"; c.fillRect(X - 3, Y - 18, 6, 18); c.save(); c.translate(X, Y - 18); c.rotate(t * 1.5); c.fillStyle = "#f1ecdd"; for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.fillRect(-1, 0, 2.4, 14); } c.restore(); }
-    else { c.fillStyle = "#fff"; for (let x = 0; x <= w; x += 8) { const yy = HZ - 38 - Math.sin((x + bend * 60) / 50) * 22 - Math.sin((x + bend * 60) / 23) * 10; if (yy < HZ - 62) c.fillRect(x, yy, 8, 4); } }
-    // road, row by row from the bottom up
-    const rows = []; let slope = 0, X = 0, prevD = 1;
-    for (let y = h; y > HZ + 1; y -= 2) {
-      const p = (y - HZ) / (h - HZ), d = 1 / p, wz = z + d * 6;
-      slope += curve(wz) * 0.012 * (d - prevD); X += slope * (d - prevD); prevD = d;
-      const cx = w / 2 + (X - px) * RW * p, rw = RW * p, alt = Math.floor(wz / 14) % 2;
-      c.fillStyle = alt ? "#7fa33a" : "#739733"; c.fillRect(0, y - 2, w, 2);
-      c.fillStyle = alt ? "#a67f4a" : "#9a7444"; c.fillRect(cx - rw * 1.1, y - 2, rw * 2.2, 2);
-      c.fillStyle = alt ? "#cfac72" : "#c6a36a"; c.fillRect(cx - rw, y - 2, rw * 2, 2);
-      rows.push([d, X]);
-    }
+    if (after > passed(Math.max(0, SP.S.rideKm - spd * dt * 0.011))) { const i = after % (CITIES.length - 1), sofia = i === 0; SP.toast(sofia ? "Spencer rode all the way to Sofia! +200 acorns" : `Spencer rode into ${CITIES[i][1]}! Howdy! +20 acorns`); SP.S.acorns += sofia ? 200 : 20; SP.SND.level(); MO.cue(sofia ? "win" : "city"); if (sofia) SP.moment && SP.moment("sofia"); if (SP.S.rideKm >= 100) SP.moment && SP.moment("ride100"); }
+    // sky, buttes and the trail (v0.5.2: western)
+    westSky(c, w, HZ, bend, t, j.km, pal, st);
+    const rows = westRoad(c, w, h, HZ, RW, z, px, curve, pal);
     const XatD = d => { let lo = 0, hi = rows.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m][0] < d) lo = m + 1; else hi = m; } return rows[lo] ? rows[lo][1] : 0; };
     // things on and along the road, far to near
     objs.sort((a, b) => b.z - a.z);
     const HORSE_D = 1.06;                                     // the depth where the horse's hooves are
+    const WK = {cactus: 1, rock: 1, skull: 1, barrel: 1, pole: 1, tumble: 1, wheel: 1, pump: 1, town: 1, sign: 1, poster: 1, fire: 1};
+    let lastPole = null;
     const drawObj = o => {
       const d = (o.z - z) / 6, p = 1 / d, sx = w / 2 + (XatD(Math.max(1, d)) + o.x - px) * RW * p, sy = HZ + (h - HZ) * p;
+      if (o.k === "pole") { const top = [sx, sy - 1.375 * RW * p, RW * p]; if (lastPole) { c.strokeStyle = night ? "#00000088" : "#3b2a2088"; c.lineWidth = 1; for (const off of [-0.145, 0.145]) { c.beginPath(); c.moveTo(lastPole[0] + off * lastPole[2], lastPole[1]); c.quadraticCurveTo((lastPole[0] + sx) / 2, Math.max(lastPole[1], top[1]) + 6, sx + off * top[2], top[1]); c.stroke(); } } lastPole = top; }
       if (sx < -RW * 1.5 || sx > w + RW * 1.5) return;
-      sprite(c, o.k, sx, sy, RW * p, t);
+      if (WK[o.k]) westSprite(c, o.k, sx, sy, RW * p, t, o); else sprite(c, o.k, sx, sy, RW * p, t);
+      if (o.egg && d < 3 && (o.k !== "skull" || o.wink)) egg(o.egg);
     };
     for (const o of objs) { const d = (o.z - z) / 6; if (d >= HORSE_D && d <= 52 && !o.gone) drawObj(o); }
     // collisions where the horse is (its hooves are at HORSE_D)
@@ -608,6 +751,14 @@ function rider() {
       else if (o.k === "apple" && near) { apples++; o.gone = true; SP.tone(880, 1320, .08, "square", .06); if (now - fx.coin > 160) { fx.coin = now; MO.cue("coin"); } }
       else if (o.k === "shoe" && near) { apples += 5; o.gone = true; SP.SND.coin(); MO.cue("ding"); }
       else if (o.k === "mud" && near && !air) { spd *= 0.55; SP.tone(200, 90, .2, "sawtooth", .05); MO.cue("splash"); }
+      else if (o.k === "tumble" && near && !air) { hurt(); o.gone = true; burst(w / 2, h - 50 * sc, "#a07b45", 18); }
+      else if (o.k === "tumble" && near && air) { o.cleared = true; SP.tone(600, 900, .08, "triangle", .05); }
+      else if (o.edge && Math.abs(o.x - px) < 0.27) {
+        const tall = o.k !== "rock";
+        if (tall || !air) { hurt(); o.gone = true; burst(w / 2 + (o.x - px) * 40, h - 70 * sc, o.k === "cactus" ? "#4f8a4a" : o.k === "barrel" ? "#8a5a33" : "#a4674a", 20);
+          if (!hint++) SP.toast(o.k === "cactus" ? "Ouch, a cactus! Stay on the trail." : "Bonk! Keep to the trail."); }
+        else { o.cleared = true; SP.tone(600, 900, .08, "triangle", .05); }
+      }
     }
     for (let i = objs.length - 1; i >= 0; i--) if (objs[i].z - z < 3 || objs[i].gone) objs.splice(i, 1);
     if (!(inv > 0 && Math.floor(t * 12) % 2)) drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(RIDE.steer * 1.2, -0.8, 0.8), gait, clamp(MO.pitch, -0.6, 0.8), jy);
@@ -631,9 +782,9 @@ function rider() {
   }
   SP.G.loop = requestAnimationFrame(frame);
 }
-window.SPENCER_ARC = {drawRider, sprite, hud, CITIES, TRIP, journey, MO, fit, live, want, ping};
+window.SPENCER_ARC = {drawRider, sprite, hud, CITIES, TRIP, journey, MO, fit, live, want, ping, westSky, westRoad, westSprite, westPal};
 EXT.rider = {title: "Ride to Sofia", icon: "i-horse", fx: () => live() || MO.src === "hog" ? MO.fxPanel("ride") : "", wireFx: () => MO.wireFx("ride"),
-  intro: () => `Spencer rides from Enschede to Sofia, a little further every game. ${how("Tilt the hedgehog left or right to steer, lift him up quickly (or press his nose) to jump, nose down to gallop faster.", "Drag left or right to steer, flick up or tap to jump. With the real hedgehog: tilt to steer, lift to jump.")} Jump the fences, dodge the hay, grab the apples.`,
+  intro: () => `Spencer rides the frontier trail from Enschede to Sofia, a little further every game. ${how("Tilt the hedgehog left or right to steer, lift him up quickly (or press his nose) to jump, nose down to gallop faster.", "Drag left or right to steer, flick up or tap to jump. With the real hedgehog: tilt to steer, lift to jump.")} Jump the fences, dodge hay bales and tumbleweeds, keep off the cactus-lined edges and grab the apples. Keep your eyes open: the desert has a few secrets ${SP.S.eggs ? `(${Object.keys(SP.S.eggs).length} of 6 found)` : ""}.`,
   start: rider, stop: () => { MO.cue("stop"); stopMotion(); if (RIDE.on) { RIDE.on = false; RIDE.wind = null; RIDE.onEnd.forEach(f => { try { f(RIDE.s); } catch (e) {} }); } }, reward: s => s, summary: () => `${Math.round(TRIP - journey().km)} km left to Sofia.`, sub: () => `${Math.round(TRIP - journey().km)} km to Sofia`};
 
 /* ===================== 2. Pirate blade (Beat Saber with a sword) ===================== */

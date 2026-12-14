@@ -114,24 +114,12 @@ function startWatch() {
     if (s) { W.z += s.spd * dt; if (W.z < s.z - 8 || W.z > s.z + 25) W.z = s.z; W.px += (s.px - W.px) * Math.min(1, dt * 8); }
     const stale = performance.now() - W.rx;
     if (stale > 30000 && !W.ended) { W.ended = {k: "lost"}; return finish(); }
-    // sky + hills
-    const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#9fd0e8"); g.addColorStop(1, "#e8f1d8"); c.fillStyle = g; c.fillRect(0, 0, w, HZ + 2);
-    const bend = W.z * 0.002, km = s ? s.km % ARC.TRIP : 0, far = km > 600;
-    c.fillStyle = far ? "#8c9bb0" : "#9cbf7a"; c.beginPath(); c.moveTo(0, HZ);
-    for (let x = 0; x <= w; x += 8) c.lineTo(x, HZ - (far ? 38 : 18) - Math.sin((x + bend * 60) / 50) * (far ? 22 : 9) - Math.sin((x + bend * 60) / 23) * (far ? 10 : 4));
-    c.lineTo(w, HZ); c.fill();
-    // road
-    let slope = 0, X = 0, prevD = 1; const z = W.z, px = W.px;
-    for (let y = h; y > HZ + 1; y -= 2) {
-      const p = (y - HZ) / (h - HZ), d = 1 / p, wz = z + d * 6;
-      slope += curve(wz) * 0.012 * (d - prevD); X += slope * (d - prevD); prevD = d;
-      const cx = w / 2 + (X - px) * RW * p, rw = RW * p, alt = Math.floor(wz / 14) % 2;
-      c.fillStyle = alt ? "#7fa33a" : "#739733"; c.fillRect(0, y - 2, w, 2);
-      c.fillStyle = alt ? "#a67f4a" : "#9a7444"; c.fillRect(cx - rw * 1.1, y - 2, rw * 2.2, 2);
-      c.fillStyle = alt ? "#cfac72" : "#c6a36a"; c.fillRect(cx - rw, y - 2, rw * 2, 2);
-    }
-    for (let k = 0; k < 10; k++) { const zz = Math.ceil(z / 14) * 14 + k * 14, d = (zz - z) / 6; if (d < 1.2) continue; const p = 1 / d, side = (k % 2 ? 1 : -1) * (1.7 + (k * 37 % 10) / 8);
-      ARC.sprite(c, k % 3 ? "tree" : "bush", w / 2 + (side - px) * RW * p, HZ + (h - HZ) * p, RW * p, t); }
+    // v0.5.2: the same western trail as the ride
+    const bend = W.z * 0.002, km = s ? s.km % ARC.TRIP : 0, z = W.z, px = W.px, pal = ARC.westPal();
+    ARC.westSky(c, w, HZ, bend, t, km, pal, {});
+    ARC.westRoad(c, w, h, HZ, RW, z, px, curve, pal);
+    for (let k = 9; k >= 0; k--) { const zz = Math.ceil(z / 14) * 14 + k * 14, d = (zz - z) / 6; if (d < 1.2) continue; const p = 1 / d, side = (k % 2 ? 1 : -1) * (1.7 + (k * 37 % 10) / 8);
+      ARC.westSprite(c, k % 3 ? "cactus" : "rock", w / 2 + (side - px) * RW * p, HZ + (h - HZ) * p, RW * p, t, {night: pal === "night"}); }
     if (s) ARC.drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(s.r || 0, -0.8, 0.8), gait, clamp(s.p || 0, -0.6, 0.8), s.jy || 0);
     if (s && s.w) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = HZ + ((i * 53 + t * 90) % (h - HZ)), xx = ((i * 97 + t * 420 * s.w) % (w + 80) + w + 80) % (w + 80) - 40; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 38 * s.w, yy - 2); c.stroke(); } }
     // HUD

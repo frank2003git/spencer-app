@@ -20,30 +20,36 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Fredoka,Nunito,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;background:var(--btn);border-radius:16px;min-height:44px;padding:0 14px;cursor:pointer}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#app{max-width:520px;margin:0 auto;height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.top{display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
+#app{max-width:520px;margin:0 auto;height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);position:relative}
+/* v0.5.2 (owner: "less of a block with red above and under"): the meadow fills the whole screen, also behind the status bar
+   and the home bar; the header, needs and dock float on it as frosted glass. */
+#app>.top,#app>.needs,#app>.dock{position:relative;z-index:2}
+.glass{background:color-mix(in srgb,var(--panel) 70%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);box-shadow:0 6px 24px #0002,inset 0 0 0 1px color-mix(in srgb,#fff 22%,transparent)}
+.top{display:flex;align-items:center;gap:10px;margin:8px 10px 0;padding:8px 8px 8px 10px;border-radius:24px}
+.top .pill,.top .gear{background:color-mix(in srgb,var(--btn) 80%,transparent)}
 .lvl{position:relative;width:46px;height:46px;flex:none}.lvl svg{width:100%;height:100%}.lvl b{position:absolute;inset:0;display:grid;place-items:center;font-size:18px}
 .who{flex:1}.who h1{margin:0;font-size:24px;line-height:1.05;font-weight:600}.who small{color:var(--soft);font-size:13px}
 .pill{display:flex;align-items:center;gap:6px;background:var(--btn);border-radius:99px;padding:6px 12px;font-weight:600}
 .pill svg{width:20px;height:20px}
 .gear{width:44px;padding:0;display:grid;place-items:center}.gear svg{width:22px}
-.needs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 14px 8px}
+.needs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 10px 0;padding:9px 12px;border-radius:18px;justify-self:stretch}
 .need{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}.need svg{width:20px;height:20px;flex:none}
 .bar{flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:50%;border-radius:9px;background:var(--moss);transition:width .6s}
 .bar i.low{background:var(--red)}
-.scene{position:relative;overflow:hidden;border-radius:26px;margin:0 10px;background:#cfe3c0}
+.scene{position:fixed;inset:0;overflow:hidden;background:#cfe3c0;z-index:0}
 .scene>svg{position:absolute;inset:0;width:100%;height:100%}
 .bubble{position:absolute;left:50%;top:50%;transform:translate(-30%,0) scale(.6);opacity:0;background:#fffdf6;color:#2b2418;border-radius:18px;padding:8px 14px;font-weight:600;font-size:20px;box-shadow:0 4px 0 #0002;transition:.25s;pointer-events:none;white-space:nowrap}
 .bubble.on{opacity:1;transform:translate(-30%,0) scale(1)}
 .float{position:absolute;pointer-events:none;animation:up 1.3s ease-out forwards;width:26px;height:26px}
 @keyframes up{to{transform:translateY(-120px) scale(1.4);opacity:0}}
 @keyframes twinkle{50%{opacity:.35}}.twinkle{animation:twinkle 3s ease-in-out infinite}
-.sleepbtn{position:absolute;right:12px;bottom:12px;background:#fffdf6;color:#2b2418;display:none}
+.sleepbtn{position:absolute;right:max(12px,calc(50% - 248px));bottom:calc(env(safe-area-inset-bottom) + 104px);background:#fffdf6;color:#2b2418;display:none}
 .scene.night .sleepbtn{display:block}
-.charge{position:absolute;left:12px;bottom:12px;background:#0008;color:#ffe9b8;border-radius:12px;padding:6px 10px;font-size:14px;display:none}
+.charge{position:absolute;left:max(12px,calc(50% - 248px));bottom:calc(env(safe-area-inset-bottom) + 108px);background:#0008;color:#ffe9b8;border-radius:12px;padding:6px 10px;font-size:14px;display:none}
 .scene.night .charge{display:block}
-.dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:10px 10px 12px}
-.dock button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:64px;font-size:13px;font-weight:500}
+.dock{grid-row:4;align-self:end;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 10px 8px;padding:6px;border-radius:26px}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:62px;font-size:13px;font-weight:500;background:transparent;border-radius:20px}
+.dock button:active{background:color-mix(in srgb,var(--btn) 85%,transparent)}
 .dock svg{width:28px;height:28px}
 .dock .dot{position:absolute;margin:-4px 0 0 22px;width:10px;height:10px;border-radius:50%;background:var(--red);display:none}
 .sheet{position:fixed;left:50%;bottom:0;width:min(520px,100%);max-height:78dvh;overflow:auto;background:var(--panel);border-radius:26px 26px 0 0;
@@ -98,8 +104,14 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .over{position:absolute;inset:0 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1b2418d9;color:#f1ecdd;border-radius:22px;text-align:center;padding:20px}
 .over h3{margin:0;font-size:30px;font-weight:600}.over p{margin:0;max-width:30ch}
 .over button{background:var(--red);color:#fff;font-weight:600;padding:0 26px}
-.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:8px;justify-content:center;padding:10px}
-.pad button{font-size:24px;padding:0}
+.pad{display:grid;place-items:center;padding:8px 10px 10px}
+/* v0.5.2 snake: one thumb joystick instead of four buttons; the strongest direction of the drag wins */
+.joy{position:relative;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 45%,var(--btn),color-mix(in srgb,var(--btn) 70%,#000));box-shadow:inset 0 2px 8px #0005,0 2px 0 #fff1;touch-action:none}
+.joy-ring{position:absolute;inset:18px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--ink) 15%,transparent)}
+.joy-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f06a5c,var(--red) 60%,#9e2318);box-shadow:0 5px 12px #0006,inset 0 -3px 0 #0003;transition:transform .12s ease-out}
+.joy.drag .joy-knob{transition:none}
+.joy-a{position:absolute;font-size:13px;color:var(--soft);opacity:.55;transition:opacity .1s,color .1s}.joy-a.u{left:50%;top:6px;transform:translateX(-50%)}.joy-a.d{left:50%;bottom:6px;transform:translateX(-50%)}
+.joy-a.l{top:50%;left:8px;transform:translateY(-50%)}.joy-a.r{top:50%;right:8px;transform:translateY(-50%)}.joy-a.on{opacity:1;color:var(--red)}
 .mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;height:100%;align-content:center}
 .tile{aspect-ratio:3/4;border-radius:16px;background:var(--moss);display:grid;place-items:center;padding:0;perspective:600px}
 .tile svg{width:70%;height:70%;transition:transform .25s;transform:scale(0)}
@@ -119,25 +131,25 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 </head>
 <body>
 <div id="app">
-  <header class="top">
+  <header class="top glass">
     <div class="lvl" title="Level"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--line)" stroke-width="6"/><circle id="xpring" cx="23" cy="23" r="19" fill="none" stroke="var(--red)" stroke-width="6" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 23 23)"/></svg><b id="lvl">1</b></div>
     <div class="who"><h1 id="petname">Spencer</h1><small id="mood">happy to see you</small></div>
     <div class="pill" title="Acorns"><svg viewBox="0 0 24 24"><use href="#i-acorn"/></svg><span id="acorns">0</span></div>
     <button class="gear" id="b-set" aria-label="Settings"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
   </header>
-  <div class="needs">
+  <div class="needs glass">
     <div class="need" title="Love"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><div class="bar"><i id="n-love"></i></div></div>
     <div class="need" title="Energy"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg><div class="bar"><i id="n-energy"></i></div></div>
     <div class="need" title="Tummy"><svg viewBox="0 0 24 24"><use href="#i-apple"/></svg><div class="bar"><i id="n-tummy"></i></div></div>
     <div class="need" title="Fun"><svg viewBox="0 0 24 24"><use href="#i-leaf"/></svg><div class="bar"><i id="n-fun"></i></div></div>
   </div>
   <main class="scene" id="scene">
-    <svg id="world" viewBox="0 -300 360 600" preserveAspectRatio="xMidYMax slice" aria-label="Spencer the hedgehog on the moss"></svg>
+    <svg id="world" viewBox="0 -390 360 780" preserveAspectRatio="xMidYMax slice" aria-label="Spencer the hedgehog on the moss"></svg>
     <div class="bubble" id="bubble">aboop!</div>
     <div class="charge" id="charge">charging 0%</div>
     <button class="sleepbtn" id="b-wake">Wake up</button>
   </main>
-  <nav class="dock">
+  <nav class="dock glass">
     <button id="b-feed"><svg viewBox="0 0 24 24"><use href="#i-apple"/></svg>Feed</button>
     <button id="b-sleep"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg>Sleep</button>
     <button id="b-play"><svg viewBox="0 0 24 24"><use href="#i-leaf"/></svg>Play</button>
@@ -150,7 +162,8 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 <div class="game" id="game">
   <div class="g-head"><h2 id="g-title">Game</h2><div class="pill"><span id="g-score">0</span></div><button class="x" id="g-close" aria-label="Close">✕</button></div>
   <div class="g-body" id="g-body"></div>
-  <div class="pad" id="pad"><span></span><button data-d="up" aria-label="Up">▲</button><span></span><button data-d="left" aria-label="Left">◀</button><button data-d="down" aria-label="Down">▼</button><button data-d="right" aria-label="Right">▶</button></div>
+  <div class="pad" id="pad"><div class="joy" id="joy" role="application" aria-label="Joystick: drag up, down, left or right"><i class="joy-ring"></i><b class="joy-knob" id="joyk"></b>
+    <span class="joy-a u">▲</span><span class="joy-a d">▼</span><span class="joy-a l">◀</span><span class="joy-a r">▶</span></div></div>
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -326,14 +339,14 @@ function drawWorld() {
     <radialGradient id="g-halo"><stop offset="0" stop-color="#ff6fae" stop-opacity=".8"/><stop offset=".6" stop-color="#6f8cff" stop-opacity=".35"/><stop offset="1" stop-color="#6f8cff" stop-opacity="0"/></radialGradient>
     <filter id="f-blush" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
   </defs>
-  <rect y="-300" width="360" height="600" fill="url(#g-sky)"/>
+  <rect y="-390" width="360" height="780" fill="url(#g-sky)"/>
   ${bg === "starry" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
 <g id="branch"><path id="branch-wood" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
   <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
-  <path d="M0 212 Q90 196 180 206 T360 204 V300 H0z" fill="url(#g-gr)"/>
+  <path d="M0 212 Q90 196 180 206 T360 204 V390 H0z" fill="url(#g-gr)"/>
   ${deco}
-  <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-300" width="360" height="600" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-300" width="360" height="600" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-210" r="15" fill="#fff6d2"/><circle cx="84" cy="-215" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
-  <g id="night" opacity="0" style="pointer-events:none"><rect y="-300" width="360" height="600" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
+  <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-390" width="360" height="780" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-390" width="360" height="780" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-210" r="15" fill="#fff6d2"/><circle cx="84" cy="-215" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
+  <g id="night" opacity="0" style="pointer-events:none"><rect y="-390" width="360" height="780" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
   <!-- the fly agaric station -->
   <g id="shroom">
     <circle id="glow" cx="72" cy="150" r="95" fill="url(#g-glow)" opacity="0"/>
@@ -715,7 +728,21 @@ function snake() {
   function place() { let p; do { p = [Math.floor(Math.random() * cols), Math.floor(Math.random() * rows)]; } while (sn && sn.some(s => s[0] === p[0] && s[1] === p[1])); return p; }
   const turn = d => { const v = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]}[d]; if (v && (v[0] !== -dir[0] || v[1] !== -dir[1])) next = v; };
   G.key = e => { const k = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right"}[e.key]; if (k) { e.preventDefault(); turn(k); } };
-  pad.querySelectorAll("button").forEach(b => b.onpointerdown = e => { e.preventDefault(); turn(b.dataset.d); });
+  { // joystick: drag the knob (it follows the thumb up to the rim); past 14 px the dominant axis turns the hoglet train
+    const joy = $("#joy"), knob = $("#joyk"), arrows = {up: joy.querySelector(".u"), down: joy.querySelector(".d"), left: joy.querySelector(".l"), right: joy.querySelector(".r")};
+    let id = null, last = "";
+    const show = d => { for (const k in arrows) arrows[k].classList.toggle("on", k === d); };
+    const move = e => {
+      const r = joy.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), m = Math.hypot(dx, dy), R = r.width / 2 - 26;
+      const k = m > R ? R / m : 1; knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+      if (m < 14) return;
+      const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+      if (d !== last) { last = d; turn(d); show(d); if (navigator.vibrate) navigator.vibrate(8); }
+    };
+    joy.onpointerdown = e => { e.preventDefault(); id = e.pointerId; try { joy.setPointerCapture(id); } catch (x) {} joy.classList.add("drag"); last = ""; move(e); };
+    joy.onpointermove = e => { if (e.pointerId === id) move(e); };
+    joy.onpointerup = joy.onpointercancel = e => { if (e.pointerId !== id) return; id = null; joy.classList.remove("drag"); knob.style.transform = ""; show(""); };
+  }
   let sx = 0, sy = 0; cv.onpointerdown = e => { sx = e.clientX; sy = e.clientY; };
   cv.onpointerup = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); };
   function draw() {
