@@ -11,6 +11,7 @@ const MQTT_URL = "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js";
 document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
 <symbol id="i-horse" viewBox="0 0 24 24"><path d="M7 22 7.5 14C5.5 13 4.4 11 5 9L9 3.2 10.3 5C13.6 4.4 17.4 6.6 18.4 10.5L20.6 15.4C21 17 19.2 17.8 18 16.6L14.6 13.4 14 22Z" fill="#8a5a33"/><path d="M9 3.4C7 6.4 6.2 9.6 7.2 13.4" stroke="#3e2a18" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14.2" cy="8.6" r="1" fill="#1d1712"/></symbol>
 <symbol id="i-sword" viewBox="0 0 24 24"><path d="M19.5 2.5 21.5 4.5 10.5 15.5 8.5 13.5Z" fill="#c9d3dc"/><path d="M19.5 2.5 21.5 4.5 15 11" stroke="#fff" stroke-width=".8" fill="none"/><path d="M6.2 12.6 11.4 17.8" stroke="#c99a2e" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 15.4 4.4 19.6" stroke="#6b4a2e" stroke-width="2.8" stroke-linecap="round"/><circle cx="3.8" cy="20.2" r="1.8" fill="#c99a2e"/></symbol>
+<symbol id="i-nut" viewBox="0 0 24 24"><ellipse cx="8.5" cy="13" rx="4.6" ry="6.6" transform="rotate(-24 8.5 13)" fill="#a8682f"/><path d="M5.6 9.4 9.8 16.6M7.4 8 11 14" stroke="#7d4a1f" stroke-width="1" fill="none"/><path d="M14 7.4C19.4 6.2 22.4 11.6 19.6 16.2 18.6 17.8 16.6 17.4 16.8 15.6 17.6 12.2 16 10.4 13.6 10.2 12.2 10 12.4 7.8 14 7.4Z" fill="#efd6a2"/></symbol>
 <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5a3d24"/><circle cx="12" cy="12" r="9" fill="none" stroke="#9a7048" stroke-width="2.4" stroke-dasharray="1.6 2.2"/><circle cx="14.6" cy="14" r="3.4" fill="#e6c9a0"/><circle cx="16.8" cy="15.4" r="1.1" fill="#1d1712"/></symbol>
 <symbol id="i-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="9.5" fill="none" stroke="#8fa3c8" stroke-width="1.6" stroke-dasharray="2.4 2"/><use href="#i-hog" x="3.5" y="3" width="17" height="17"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.8 13a7.4 7.4 0 0 1 10.4 0" stroke="#5f7a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="2.4" fill="#d23a2c"/></symbol>`);
@@ -145,7 +146,7 @@ MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer
     <label style="flex:1">Vibration<input type="range" id="gfx-${game}-v" min="0" max="100" step="10" value="${own.v}" style="width:100%;height:36px;accent-color:#c8201a"></label></div>`; };
 MO.wireFx = game => { for (const k of ["s", "v"]) { const el = document.getElementById(`gfx-${game}-${k}`); if (el) el.onchange = () => { MO.setLevels(game, {[k]: +el.value}); MO.cue(k === "s" ? "ding" : "tick"); }; } };
 MO.profile = "";
-window.SPENCER_DEBUG = {MO, feed, LK, euler, devEvent};
+window.SPENCER_DEBUG = {MO, feed, LK, euler, devEvent, EXT};
 feed.now = false;
 
 /* ---------- relay connection (works when the page is opened outside the Claude app) ---------- */
@@ -304,7 +305,7 @@ function keySim(mode) {
 function fit(cv) { return SP.fitCanvas(cv); }
 const how = (hog, touch) => live() || MO.src === "hog" ? hog : touch;
 function stopMotion() { MO.h = {}; MO.profile = ""; want(false); if (!live()) setEuler(0, 0, 0); }
-const hud = (c, txt, x, y, al = "left", size = 16, col = "#fffdf6") => { c.font = `600 ${size}px Fredoka, Nunito, sans-serif`; c.textAlign = al; c.lineWidth = 4; c.strokeStyle = "#0007"; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
+const hud = (c, txt, x, y, al = "left", size = 16, col = "#fffdf6") => { c.font = `600 ${size}px Fredoka, Nunito, sans-serif`; c.textAlign = al; c.lineWidth = 4; c.lineJoin = "round"; c.strokeStyle = "#0007"; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
 
 /* ---------- link sheet: connect + calibrate ---------- */
 let linkOpen = false;
@@ -823,6 +824,136 @@ EXT.mirror = {title: "Mirror me", icon: "i-mirror",
   intro: () => `A 3D Spencer copies ${how("every move of the real hedgehog", "your drags (and the real hedgehog when it's connected)")}. Match the blue ghost's pose and hold it. How many poses in 60 seconds?`,
   start: mirror, stop: () => { stopMotion(); if (R3) R3.ghost.visible = false; }, reward: s => s * 3};
 
+/* ===================== 5. Nut sorter (v0.5) =====================
+   Almonds, cashews and pistachios lie mixed on the tray. Tilt the hedgehog to move the paw, hold the nose to grab
+   (the cheeks glow in the nut's colour), let go over the right bowl. Touch: press and drag; keys: arrows + hold space.
+   The hedgehog: hover tick over a nut, grab (cheeks = nut colour), drop, coin on a right bowl, oops on a wrong one. */
+const NUTS = {
+  almond: {name: "almonds", col: "#a8682f", hex: "a0602a"},
+  cashew: {name: "cashews", col: "#efd6a2", hex: "f0c878"},
+  pista: {name: "pistachios", col: "#c9b48a", hex: "58c030"},
+};
+function drawNut(c, kind, x, y, s, rot = 0) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+  c.shadowColor = "#0004"; c.shadowBlur = 4; c.shadowOffsetY = 2;
+  if (kind === "almond") {
+    c.fillStyle = "#a8682f"; c.beginPath(); c.moveTo(0, -1.15); c.bezierCurveTo(0.75, -0.6, 0.7, 0.8, 0, 1); c.bezierCurveTo(-0.7, 0.8, -0.75, -0.6, 0, -1.15); c.fill();
+    c.shadowColor = "transparent"; c.strokeStyle = "#7d4a1f"; c.lineWidth = 0.07;
+    for (const k of [-0.25, 0, 0.25]) { c.beginPath(); c.moveTo(k * 0.8, -0.7); c.quadraticCurveTo(k * 1.4, 0.1, k * 0.8, 0.75); c.stroke(); }
+  } else if (kind === "cashew") {
+    // a fat kidney: a thick curved stroke with round ends, plus a soft highlight
+    c.strokeStyle = "#efd6a2"; c.lineCap = "round"; c.lineWidth = 0.62; c.beginPath(); c.arc(0, -0.25, 0.62, Math.PI * 0.95, Math.PI * 2.05, true); c.stroke();
+    c.shadowColor = "transparent"; c.strokeStyle = "#fbebc9"; c.lineWidth = 0.16; c.beginPath(); c.arc(0, -0.25, 0.75, Math.PI * 0.3, Math.PI * 0.7); c.stroke();
+  } else {
+    c.fillStyle = "#d8c49a"; c.beginPath(); c.ellipse(0, 0, 0.72, 1, 0, 0, TAU); c.fill();
+    c.shadowColor = "transparent"; c.fillStyle = "#7fa83a"; c.beginPath(); c.ellipse(0.05, -0.05, 0.26, 0.72, 0.1, 0, TAU); c.fill();
+    c.fillStyle = "#5d8a26"; c.beginPath(); c.ellipse(0.08, -0.1, 0.12, 0.45, 0.1, 0, TAU); c.fill();
+  }
+  c.restore();
+}
+function nuts() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "nuts";
+  const KINDS = Object.keys(NUTS), TIME = 60, r = Math.min(w, h) * 0.045;
+  const bowls = KINDS.map((k, i) => ({k, x: w * (0.2 + i * 0.3), y: h * 0.2, rx: w * 0.13, n: 0}));
+  let pile = [], held = null, px = w / 2, py = h * 0.62, t = 0, score = 0, streak = 0, last = performance.now(), hoverId = -1, lastHover = 0;
+  let grabbing = false, fx = [], roll0 = MO.roll, pitch0 = MO.pitch, id = 0;
+  const fxX = MO.oneEuro(1.2, 0.6), fxY = MO.oneEuro(1.2, 0.6);
+  const quiet = () => MO.hogSound();      // the hedgehog makes the sound: the phone stays quiet (no echo)
+  const add = () => {     // a free spot on the tray (a few tries), so nuts don't pile on top of each other
+    const k = KINDS[Math.floor(Math.random() * 3)]; let x, y;
+    for (let i = 0; i < 12; i++) { x = w * (0.14 + Math.random() * 0.72); y = h * (0.5 + Math.random() * 0.36); if (pile.every(n => Math.hypot(n.x - x, n.y - y) > r * 2.6)) break; }
+    pile.push({id: id++, k, x, y, rot: Math.random() * TAU, pop: 1});
+  };
+  for (let i = 0; i < 9; i++) add();
+  const near = () => { let best = null, bd = r * 1.5; for (const n of pile) { const d = Math.hypot(n.x - px, n.y - py); if (d < bd) { bd = d; best = n; } } return best; };
+  function grab() {
+    if (held || !SP.G.on) return; grabbing = true;
+    const n = near(); if (!n) { MO.cue("tick"); return; }
+    held = n; pile = pile.filter(q => q !== n);
+    MO.cue("grab", NUTS[n.k].hex); if (!quiet()) SP.tone(520, 760, .06, "triangle", .12);
+  }
+  function drop() {
+    grabbing = false; if (!held) return;
+    const n = held; held = null;
+    const b = bowls.find(b => Math.abs(px - b.x) < b.rx && Math.abs(py - b.y) < h * 0.11);
+    if (!b) { n.x = px; n.y = py; n.pop = 1; pile.push(n); MO.cue("drop"); if (!quiet()) SP.tone(300, 220, .06, "sine", .1); return; }
+    if (b.k === n.k) {
+      streak++; const pts = 10 + Math.min(10, (streak - 1) * 2); score += pts; b.n++;
+      fx.push({x: b.x, y: b.y - h * 0.06, txt: "+" + pts, t: 0, good: true});
+      MO.cue("drop"); setTimeout(() => MO.cue("coin"), 120); if (!quiet()) SP.SND.coin();
+      if (streak % 5 === 0) { SP.blush(); MO.cue("sparkle"); }
+    } else {
+      streak = 0; score = Math.max(0, score - 5);
+      fx.push({x: b.x, y: b.y - h * 0.06, txt: `that's ${NUTS[n.k].name}!`, t: 0, good: false});
+      MO.cue("hold", "off"); MO.cue("oops"); if (!quiet()) SP.SND.no();   // cheeks back to normal, then the "oops"
+      n.x = b.x; n.y = h * 0.5; n.pop = 1; pile.push(n);     // it bounces back onto the tray
+      return;
+    }
+    add();
+  }
+  MO.h.noseDown = grab; MO.h.noseUp = drop;
+  EXT.nuts.peek = () => ({pile: pile.map(n => ({k: n.k, x: n.x, y: n.y})), bowls: bowls.map(b => ({k: b.k, x: b.x, y: b.y, n: b.n})), score, streak, held: !!held});   // for tests
+  // touch: press = paw there + grab, drag = move, let go = drop. Keys: arrows move, space held = grab
+  let touchOn = false;
+  const at = e => { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+  cv.onpointerdown = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (live()) { roll0 = MO.roll; pitch0 = MO.pitch; SP.toast("Centred: hold her like this to aim at the middle."); return; } touchOn = true; [px, py] = at(e); grab(); };
+  cv.onpointermove = e => { if (touchOn) [px, py] = at(e); };
+  cv.onpointerup = cv.onpointercancel = () => { if (!touchOn) return; touchOn = false; drop(); };
+  const keys = {};
+  SP.G.key = e => { if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault(); if (keys[e.key]) return; keys[e.key] = true; if (e.key === " ") grab(); };
+  SP.G.keyup = e => { keys[e.key] = false; if (e.key === " ") drop(); };
+  function frame(now) {
+    if (!SP.G.on) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    if (live()) {     // tilt = where the paw is (not how fast it moves): ±0.5 rad covers the screen
+      const ax = clamp((MO.roll - roll0) / 0.5, -1, 1), ay = clamp((MO.pitch - pitch0) / 0.45, -1, 1);
+      px = w / 2 + fxX.f(ax, now / 1000) * w * 0.46; py = h * 0.55 + fxY.f(ay, now / 1000) * h * 0.42;
+    } else if (!touchOn) {
+      px = clamp(px + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * w * 0.8 * dt, 10, w - 10);
+      py = clamp(py + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * h * 0.8 * dt, 10, h - 10);
+    }
+    const hv = held ? null : near();
+    if (hv && hv.id !== hoverId && now - lastHover > 250) { MO.cue("hover"); lastHover = now; }
+    hoverId = hv ? hv.id : -1;
+    // draw: wooden table, tray, bowls
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#c99a62"); g.addColorStop(1, "#a8774a"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#0000000f"; for (let i = 0; i < 9; i++) c.fillRect(0, h * i / 9, w, 2);
+    c.fillStyle = "#e9dcc2"; c.beginPath(); c.roundRect(w * 0.06, h * 0.42, w * 0.88, h * 0.5, 18); c.fill();
+    c.strokeStyle = "#c9b896"; c.lineWidth = 3; c.stroke();
+    for (const b of bowls) {
+      const over = held && Math.abs(px - b.x) < b.rx && Math.abs(py - b.y) < h * 0.11;
+      const by = b.y + h * 0.03, bg = c.createLinearGradient(0, by, 0, by + h * 0.07);
+      bg.addColorStop(0, over ? "#a56c38" : "#93602f"); bg.addColorStop(1, "#5e3a1a");
+      c.fillStyle = bg; c.beginPath(); c.ellipse(b.x, by, b.rx, h * 0.07, 0, 0, Math.PI); c.fill();
+      c.fillStyle = "#6e4522"; c.beginPath(); c.ellipse(b.x, by, b.rx, h * 0.028, 0, 0, TAU); c.fill();
+      c.strokeStyle = "#c08a52"; c.lineWidth = 3; c.stroke();
+      for (let i = 0; i < Math.min(b.n, 9); i++) drawNut(c, b.k, b.x + (i % 5 - 2) * b.rx * 0.32, b.y + h * 0.025 - Math.floor(i / 5) * r * 0.5, r * 0.55, i * 1.7);
+      if (over) { c.strokeStyle = "#ffe38a"; c.lineWidth = 3; c.beginPath(); c.ellipse(b.x, b.y + h * 0.03, b.rx + 4, h * 0.035, 0, 0, TAU); c.stroke(); }
+      drawNut(c, b.k, b.x, b.y - h * 0.045, r * 0.7, 0.3);
+      hud(c, NUTS[b.k].name, b.x, b.y + h * 0.13, "center", 13);
+    }
+    for (const n of pile) { if (n.pop > 0) n.pop = Math.max(0, n.pop - dt * 3); const s = r * (1 + n.pop * 0.3 + (n === hv ? 0.15 : 0)); drawNut(c, n.k, n.x, n.y, s, n.rot); }
+    if (hv) { c.strokeStyle = "#fff8"; c.lineWidth = 2; c.beginPath(); c.arc(hv.x, hv.y, r * 1.45, 0, TAU); c.stroke(); }
+    // the paw: Spencer's little paw, fingers closed while holding
+    if (held) drawNut(c, held.k, px, py + r * 0.6, r, held.rot);
+    c.save(); c.translate(px, py); c.fillStyle = "#6b4a32"; c.beginPath(); c.ellipse(0, -r * 0.2, r * 0.75, r * 0.6, 0, 0, TAU); c.fill();
+    c.fillStyle = "#e6c9a0"; const cl = held || grabbing ? 0.35 : 0.6;
+    for (const k of [-1, 0, 1]) { c.beginPath(); c.ellipse(k * r * cl, r * 0.35, r * 0.2, r * 0.28, 0, 0, TAU); c.fill(); }
+    c.restore();
+    fx = fx.filter(f => (f.t += dt) < 1.1);
+    for (const f of fx) { c.globalAlpha = 1 - f.t / 1.1; hud(c, f.txt, f.x, f.y - f.t * 30, "center", f.good ? 20 : 14); c.globalAlpha = 1; }
+    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s${streak > 1 ? ` · streak ${streak}` : ""}`, w / 2, h * 0.37, "center", 15);
+    if (t < 5) hud(c, how("Tilt to move the paw. Hold the nose to grab, let go over the right bowl. Tap the screen to re-centre.", "Press on a nut, drag it to its bowl, let go."), w / 2, h * 0.97, "center", 12);
+    SP.G.score = score; $("#g-score").textContent = score;
+    if (t >= TIME) { MO.cue("stop"); return SP.endGame(); }
+    SP.G.loop = requestAnimationFrame(frame);
+  }
+  SP.G.loop = requestAnimationFrame(frame);
+}
+EXT.nuts = {title: "Nut sorter", icon: "i-nut", fx: () => live() || MO.src === "hog" ? MO.fxPanel("nuts") : "", wireFx: () => MO.wireFx("nuts"),
+  intro: () => `Almonds, cashews and pistachios got all mixed up! ${how("Tilt the hedgehog to move Spencer's paw, hold his nose to grab a nut (his cheeks glow in its colour) and let go over the right bowl.", "Press on a nut, drag it to the right bowl and let go.")} 60 seconds: a streak of right ones scores more.`,
+  start: nuts, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
+
 SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
     {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
@@ -830,5 +961,6 @@ SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" 
     {id: "blade", name: "Pirate blade", icon: "i-sword", sub: () => "best " + (SP.S.best.blade || 0)},
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
     {id: "mirror", name: "Mirror me", icon: "i-mirror", sub: () => "best " + (SP.S.best.mirror || 0)},
+    {id: "nuts", name: "Nut sorter", icon: "i-nut", sub: () => "best " + (SP.S.best.nuts || 0)},
   ].map(x => Object.assign(x, {sub: x.sub}))});
 })();
