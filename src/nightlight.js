@@ -127,7 +127,7 @@ function sheet() {
     .nl-chips button[aria-pressed=true]{background:#c8201a;color:#fff}.nl-row{display:flex;gap:10px;align-items:center;margin:4px 0}.nl-row label{flex:1;font-size:14px}.nl-row input[type=range]{width:100%;height:40px;accent-color:#c8201a}
     .nl-go{display:flex;gap:8px;margin-top:12px}.nl-go button{flex:1;min-height:50px;font-weight:600}</style>
     ${!NET.connected ? `<p style="color:#c8201a">Not connected: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The nightlight needs firmware 0.5.3 (the hedgehog runs ${SP.esc(hogSt.v || "?")}).</p>` : ""}
-    ${hogSt.gl ? `<p style="font-size:14px">Now on the hedgehog: <b>${SP.esc((MODES.find(x => x[0] === hogSt.gl) || [, , , , hogSt.gl])[4])}</b></p>` : ""}
+    <p style="font-size:14px;min-height:20px" id="nl-now"></p>
     <canvas class="nl-big" id="nl-big" width="640" height="300"></canvas>
     <div class="nl-groups">${GROUPS.map((g, i) => `<button data-grp="${i}" aria-pressed="${i === group}">${g}</button>`).join("")}</div>
     <div class="nl-grid" id="nl-grid"></div>
@@ -151,7 +151,14 @@ function sheet() {
     document.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === sel.mins));
     document.querySelectorAll(".nl-card").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === sel.name));
   };
-  let liveT = 0; const lit = () => !!((NET.hogStatus[LK.dev] || {}).gl);
+  let liveT = 0, wait = null; const lit = () => !!((NET.hogStatus[LK.dev] || {}).gl) || !!(wait && wait.gl);
+  const nowLine = () => {   // v0.5.4 (owner: picking sunset still said ocean until the screen was reopened): live from the status
+    const el = $("#nl-now"); if (!el) return; const g = ((NET.hogStatus || {})[LK.dev] || {}).gl || "";
+    if (wait && g === wait.gl) wait = null;
+    if (wait && performance.now() - wait.t > 6000) { wait = null; SP.toast("The hedgehog didn't answer. Is it awake and online? If it is, reload the app."); }
+    const name = g ? (MODES.find(x => x[0] === g) || [, , , , g])[4] : "";
+    el.innerHTML = wait ? (wait.gl ? "Switching on the hedgehog …" : "Turning off …") : name ? `Now on the hedgehog: <b>${SP.esc(name)}</b>` : "";
+  };
   const push = (force) => { clearTimeout(liveT); liveT = setTimeout(() => { if (force || lit()) send(); }, force ? 0 : 450); };
   const pick = name => { sel = cfgFor(name); LK.glowLast = name; NET.saveLK(); controls(); t0 = performance.now(); if (lit()) push(); };
   const send = () => {
@@ -159,7 +166,7 @@ function sheet() {
     const z = (sel.zones & 1 ? "c" : "") + (sel.zones & 2 ? "m" : "") + (sel.zones & 4 ? "b" : "");
     if (!z) return SP.toast("Pick at least one light.");
     NET.cmd(LK.dev, `glow ${sel.name} ${z} ${sel.bright} ${sel.speed} ${hex(sel.col)} ${sel.mins}`); saveCfg(sel);
-    NET.hogStatus[LK.dev] = Object.assign({}, NET.hogStatus[LK.dev], {gl: sel.name});
+    wait = {gl: sel.name, t: performance.now()};   // v0.5.4: the line above follows the hedgehog's own status, not a guess
     SP.toast(`${MODES[sel.mode][4]} on the hedgehog${sel.mins ? `, off after ${TIMERS.find(x => x[0] === sel.mins)[1]}` : ""}`);
   };
   document.querySelectorAll("[data-grp]").forEach(b => b.onclick = () => { group = +b.dataset.grp; document.querySelectorAll("[data-grp]").forEach(x => x.setAttribute("aria-pressed", x === b)); grid(); controls(); });
@@ -169,13 +176,13 @@ function sheet() {
   $("#nl-c").oninput = e => { sel.col = unhex(e.target.value.slice(1)); push(); };
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sel.mins = +b.dataset.t; controls(); push(); });
   $("#nl-on").onclick = () => push(true);
-  $("#nl-off").onclick = () => { if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); NET.hogStatus[LK.dev] = Object.assign({}, NET.hogStatus[LK.dev], {gl: ""}); SP.toast("Nightlight off"); };
+  $("#nl-off").onclick = () => { if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); wait = {gl: "", t: performance.now()}; SP.toast("Nightlight off"); };
   grid(); controls();
   cancelAnimationFrame(raf); let lastMini = 0;
   const loop = now => {
     const big = $("#nl-big"); if (!big || !SP.sheet.classList.contains("on")) return;
     const T = (now - t0) / 1000; drawStation(big, Object.assign({}, sel, {mins: 0}), T, false);
-    if (now - lastMini > 90) { lastMini = now; for (const [cv, st] of minis) drawStation(cv, Object.assign({}, st, {mins: 0, bright: Math.max(60, st.bright)}), now / 1000, true); }
+    if (now - lastMini > 90) { lastMini = now; nowLine(); for (const [cv, st] of minis) drawStation(cv, Object.assign({}, st, {mins: 0, bright: Math.max(60, st.bright)}), now / 1000, true); }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);

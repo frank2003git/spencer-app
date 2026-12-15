@@ -18,3 +18,8 @@ No secrets in this file. The keys are made on Frank's laptop and pasted into Clo
 
 Optional, hedgehog boops as notifications: EMQX → Data Integration → Webhook to `<address>/emqx`, header `x-hook: <HOOK_KEY>`,
 rule `SELECT topic, payload FROM "aboop/+/+/event"`. (If the Serverless plan doesn't offer it, everything else still works.)
+
+**Private firmware updates (v0.5.4):** the same worker keeps a firmware for 24 h under a secret link, so updates with voice
+clips never go through a public place. Nothing to set up beyond the steps above (it uses `HOOK_KEY` and the `SUBS` store);
+after changing `push-worker.js`, paste it again (**Edit code** → Deploy). Then on the laptop:
+`python hog_admin.py update hers <firmware.bin>` – it uploads, sends the signed update, waits for the hedgehog, deletes it.

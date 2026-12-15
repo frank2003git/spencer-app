@@ -10,6 +10,9 @@
      Secret        VAPID_PUBLIC  public key, base64url    (same command; also goes into the setup link)
      Variable      VAPID_SUB     "mailto:you@example.com"
      Variable      ORIGIN        "https://frank2003git.github.io"
+   v0.5.4 firmware drop (private update location): the laptop uploads a signed firmware with HOOK_KEY (PUT /fw), gets a
+   link with a random 64-hex name that expires after 24 h (KV TTL) and is deleted after the update (DELETE /fw/<id>).
+   Voice clips never sit in a public place; the hedgehog checks the signature anyway.
    Routes: POST /subscribe · DELETE /subscribe · POST /notify · POST /emqx · GET /
    ============================================================================================================ */
 const enc = new TextEncoder();
@@ -108,6 +111,25 @@ export default {
       if (!text) return json({skip: true});
       const k = `${from}>${to}:${p.k}`; if (Date.now() - (lastSent.get(k) || 0) < 45000) return json({throttled: true}); lastSent.set(k, Date.now());
       return json(await notify(env, to, {title: text[0], body: text[1], tag: p.k, from}));
+    }
+
+    const fw = /^\/fw(?:\/([0-9a-f]{64}))?$/.exec(url.pathname);
+    if (fw) {                                                             // v0.5.4 firmware drop (see the top)
+      const id = fw[1], admin = env.HOOK_KEY && req.headers.get("x-hook") === env.HOOK_KEY;
+      if (req.method === "GET" && id) {
+        const bin = await env.SUBS.get("fw:" + id, {type: "arrayBuffer"});
+        return bin ? new Response(bin, {headers: {"content-type": "application/octet-stream", "cache-control": "no-store"}}) : new Response("gone", {status: 404});
+      }
+      if (!admin) return json({error: "no"}, 403);
+      if (req.method === "PUT" && !id) {
+        const bin = await req.arrayBuffer();
+        if (bin.byteLength < 1024 || bin.byteLength > 4 * 1024 * 1024) return json({error: "size"}, 400);
+        const r = crypto.getRandomValues(new Uint8Array(32)), nid = [...r].map(b => b.toString(16).padStart(2, "0")).join("");
+        await env.SUBS.put("fw:" + nid, bin, {expirationTtl: 86400});
+        return json({url: `${url.origin}/fw/${nid}`, bytes: bin.byteLength, expires_h: 24});
+      }
+      if (req.method === "DELETE" && id) { await env.SUBS.delete("fw:" + id); return json({ok: true}); }
+      return json({error: "bad"}, 400);
     }
 
     if (req.headers.get("x-key") !== env.APP_KEY) return cors(env, json({error: "key"}, 403));
