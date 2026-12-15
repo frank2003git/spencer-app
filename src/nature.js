@@ -11,9 +11,9 @@
 const SP = window.SP, $ = s => document.querySelector(s);
 const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2;
 const W = $("#world");
-const ANCHOR = [360, -300];
+const ANCHOR = [360, -245];   // v0.5.4: 55 lower (owner: it hid behind the energy / hunger bars)
 // the branch's rest shape: two quadratic curves (same as in core.html)
-const CURVES = [[[360, -300], [300, -250], [240, -262]], [[240, -262], [200, -268], [170, -240]]];
+const CURVES = [[[360, -245], [300, -195], [240, -207]], [[240, -207], [200, -213], [170, -185]]];
 const N = 24;
 const rest = [];
 for (let i = 0; i <= N; i++) {

@@ -138,7 +138,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612162200";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612170900";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -386,7 +386,7 @@ function drawWorld() {
   </defs>
   <rect y="-390" width="360" height="780" fill="url(#g-sky)"/>
   ${bg === "starry" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
-<g id="branch"><path id="branch-wood" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
+<g id="branch"><path id="branch-wood" d="M360 -245 Q300 -195 240 -207 Q200 -213 170 -185" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-207],[262,-215],[220,-203],[186,-191],[330,-225]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -245 Q300 -195 240 -207 Q200 -213 170 -185" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
   <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
   ${far}
   <path d="M0 212 Q90 196 180 206 T360 204 V390 H0z" fill="url(#g-gr)"/>
@@ -1518,6 +1518,40 @@ function keySim(mode) {
 function fit(cv) { return SP.fitCanvas(cv); }
 const how = (hog, touch) => live() || MO.src === "hog" ? hog : touch;
 function stopMotion() { MO.h = {}; MO.profile = ""; MO.reflex = undefined; want(false); if (!live()) setEuler(0, 0, 0); }
+/* v0.5.4 art pass: one look for every game's words. chip = a small dark pill for the status line (time, score, hole …);
+   hint = the how-to line at the bottom, wrapped onto up to three lines in a soft dark pill instead of running off the screen. */
+function chip(c, txt, x, y, al = "left", size = 14) {
+  if (!txt) return; c.font = `600 ${size}px Fredoka, Nunito, sans-serif`; const tw = c.measureText(txt).width, ph = size + 12, pw = tw + 22;
+  const x0 = al === "left" ? x - 6 : al === "right" ? x - pw + 6 : x - pw / 2;
+  c.fillStyle = "rgba(29,23,18,.55)"; c.beginPath(); c.roundRect(x0, y - size - 3, pw, ph, ph / 2); c.fill();
+  c.fillStyle = "#fffdf6"; c.textAlign = "left"; c.fillText(txt, x0 + 11, y + 1);
+}
+/* a side-view Spencer for the canvas games (same shape as the nightlight preview): feet at 0,0, facing right, ~100 wide at k = 1 */
+function hogSide(c, x, y, k, dir = 1) {
+  c.save(); c.translate(x, y); c.scale(k * dir, k);
+  c.fillStyle = "#00000033"; c.beginPath(); c.ellipse(4, 2, 56, 6, 0, 0, TAU); c.fill();
+  c.fillStyle = "#2c1f16"; for (const fx of [-26, 18]) { c.beginPath(); c.ellipse(fx, -2, 9, 5, 0, 0, TAU); c.fill(); }
+  c.beginPath(); for (let i = 0; i <= 22; i++) { const a = Math.PI * (1.02 + i / 22 * 0.86), r = i % 2 ? 50 : 41; c.lineTo(-6 + Math.cos(a) * r * 1.12, -6 + Math.sin(a) * r); } c.lineTo(30, -6); c.closePath();
+  const q = c.createLinearGradient(0, -56, 0, 0); q.addColorStop(0, "#6b4c34"); q.addColorStop(1, "#3e2b1e"); c.fillStyle = q; c.fill();
+  c.strokeStyle = "#8a6a4a66"; c.lineWidth = 1.4; for (let i = 1; i < 22; i += 2) { const a = Math.PI * (1.02 + i / 22 * 0.86); c.beginPath(); c.moveTo(-6 + Math.cos(a) * 18, -6 + Math.sin(a) * 16); c.lineTo(-6 + Math.cos(a) * 44, -6 + Math.sin(a) * 40); c.stroke(); }
+  c.fillStyle = "#c9ad86"; c.beginPath(); c.ellipse(-2, -9, 40, 9, 0, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(14, -40); c.quadraticCurveTo(40, -46, 52, -26); c.quadraticCurveTo(60, -21, 68, -17); c.quadraticCurveTo(72, -12, 66, -9); c.quadraticCurveTo(44, -4, 22, -8); c.quadraticCurveTo(8, -22, 14, -40); c.closePath();
+  const f = c.createLinearGradient(14, -44, 60, -6); f.addColorStop(0, "#d9bf98"); f.addColorStop(1, "#b89a72"); c.fillStyle = f; c.fill();
+  c.fillStyle = "#c9ad86"; c.beginPath(); c.arc(22, -40, 6.5, 0, TAU); c.fill(); c.fillStyle = "#9a7a5a"; c.beginPath(); c.arc(22, -40, 3.2, 0, TAU); c.fill();
+  c.fillStyle = "#ff8fa855"; c.beginPath(); c.ellipse(44, -18, 6, 4, 0, 0, TAU); c.fill();
+  c.fillStyle = "#1d1712"; c.beginPath(); c.ellipse(40, -29, 3, 3.6, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(68, -13, 4.2, 0, TAU); c.fill();
+  c.fillStyle = "#ffffffaa"; c.beginPath(); c.arc(41, -30.5, 1, 0, TAU); c.fill(); c.beginPath(); c.arc(66.8, -14.5, 1.3, 0, TAU); c.fill();
+  c.restore();
+}
+function hint(c, txt, w, y, size = 13) {
+  if (!txt) return; c.font = `600 ${size}px Fredoka, Nunito, sans-serif`;
+  const max = w - 44, lines = []; let cur = "";
+  for (const word of txt.split(" ")) { const t = cur ? cur + " " + word : word; if (c.measureText(t).width > max && cur) { lines.push(cur); cur = word; } else cur = t; }
+  if (cur) lines.push(cur); lines.splice(3);
+  const lh = size + 5, bw = Math.min(w - 20, Math.max(...lines.map(l => c.measureText(l).width)) + 28), bh = lines.length * lh + 12, by = y + 8 - bh;
+  c.fillStyle = "rgba(29,23,18,.6)"; c.beginPath(); c.roundRect(w / 2 - bw / 2, by, bw, bh, 14); c.fill();
+  c.fillStyle = "#fffdf6"; c.textAlign = "center"; lines.forEach((l, i) => c.fillText(l, w / 2, by + 6 + size + i * lh));
+}
 const hud = (c, txt, x, y, al = "left", size = 16, col = "#fffdf6") => { c.font = `600 ${size}px Fredoka, Nunito, sans-serif`; c.textAlign = al; c.lineWidth = 4; c.lineJoin = "round"; c.strokeStyle = "#0007"; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y); };
 
 /* ---------- link sheet: connect + calibrate ---------- */
@@ -2091,8 +2125,8 @@ function blade() {
     if (shake) c.restore();
     hud(c, "♥".repeat(Math.max(0, lives)), 14, 28, "left", 18, "#ff9fb0");
     if (combo > 1) hud(c, `combo ${combo} · x${Math.min(4, 1 + Math.floor(combo / 6))}`, w - 14, 28, "right", 15, "#f2c94c");
-    if (t < 4) hud(c, how("Swing the hedgehog in the arrow's direction. Tap the screen to re-centre.", "Swipe through each item in the arrow's direction."), w / 2, h * 0.7, "center", 14);
-    if (t < 4) hud(c, "Never cut a powder keg!", w / 2, h * 0.7 + 20, "center", 14, "#ffb0a0");
+    if (t < 4) hint(c, how("Swing the hedgehog in the arrow's direction. Tap the screen to re-centre.", "Swipe through each item in the arrow's direction."), w, h * 0.7);
+    if (t < 4) hud(c, "Never cut a powder keg!", w / 2, h * 0.7 + 34, "center", 14, "#ffb0a0");
     SP.G.score = score; $("#g-score").textContent = score;
     if (lives <= 0 || t > LEN + 1) return SP.endGame();
     SP.G.loop = requestAnimationFrame(frame);
@@ -2153,8 +2187,8 @@ function roll() {
     c.fillStyle = "#0004"; c.beginPath(); c.ellipse(X + shx * .6, Y + shy * .6 + r * .2, r, r * .8, 0, 0, TAU); c.fill();
     c.save(); c.translate(X, Y); c.rotate(spin); c.fillStyle = "#5a3d24"; c.beginPath(); for (let i = 0; i <= 20; i++) { const a = i / 20 * TAU, rr = i % 2 ? r * 1.18 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.fill();
     c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(r * .3, r * .1, r * .42, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(r * .62, r * .2, r * .12, 0, TAU); c.fill(); c.restore();
-    hud(c, `garden ${lv + 1} · berries ${berries}/${total}`, w / 2, oy + ts * .68, "center", 14);
-    if (t < 4) hud(c, how("Tilt the hedgehog to roll Spencer. Berries first, then the mushroom.", "Drag to tilt the garden. Berries first, then the mushroom."), w / 2, oy + ts * 12.7, "center", 13);
+    chip(c, `garden ${lv + 1} · berries ${berries}/${total}`, w / 2, oy + ts * .68, "center");
+    if (t < 4) hint(c, how("Tilt the hedgehog to roll Spencer. Berries first, then the mushroom.", "Drag to tilt the garden. Berries first, then the mushroom."), w, oy + ts * 12.7);
     SP.G.score = score; $("#g-score").textContent = score;
     SP.G.loop = requestAnimationFrame(frame);
   }
@@ -2316,8 +2350,8 @@ function nuts() {
     c.restore();
     fx = fx.filter(f => (f.t += dt) < 1.1);
     for (const f of fx) { c.globalAlpha = 1 - f.t / 1.1; hud(c, f.txt, f.x, f.y - f.t * 30, "center", f.good ? 20 : 14); c.globalAlpha = 1; }
-    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s${streak > 1 ? ` · streak ${streak}` : ""}`, w / 2, h * 0.37, "center", 15);
-    if (t < 5) hud(c, how("Tilt to move the paw. Hold the nose to grab, let go over the right bowl. Tap the screen to re-centre.", "Press on a nut, drag it to its bowl, let go."), w / 2, h * 0.97, "center", 12);
+    chip(c, `${Math.max(0, Math.ceil(TIME - t))} s${streak > 1 ? ` · streak ${streak}` : ""}`, w / 2, h * 0.37, "center");
+    if (t < 5) hint(c, how("Tilt to move the paw. Hold the nose to grab, let go over the right bowl. Tap the screen to re-centre.", "Press on a nut, drag it to its bowl, let go."), w, h * 0.97);
     SP.G.score = score; $("#g-score").textContent = score;
     if (t >= TIME) { MO.cue("stop"); return SP.endGame(); }
     SP.G.loop = requestAnimationFrame(frame);
@@ -2340,11 +2374,23 @@ function swipeIn(cv, onSwipe, onMove) {      // touch stand-in: press, drag, let
   cv.onpointerup = cv.onpointercancel = e => { if (!pts.length) return; const p = at(e), q = pts[0]; pts = []; onSwipe(q, p); };
 }
 
+/* v0.5.4 (owner: the swing was too sensitive for bowling + golf and a hard swing moved the set-up): with the hedgehog these
+   two only shoot on a nose press. A power bar goes up and down; press when it's where you want it. Swings do nothing. */
+const meterP = t => { const f = (t / 1.5) % 1; return f < 0.5 ? f * 2 : 2 - f * 2; };      // 0 → 1 → 0 every 1.5 s
+function drawMeter(c, x, y, hh, p, label) {
+  c.fillStyle = "#0007"; c.beginPath(); c.roundRect(x - 13, y - 6, 26, hh + 12, 13); c.fill();
+  const g = c.createLinearGradient(0, y + hh, 0, y); g.addColorStop(0, "#6fbf4a"); g.addColorStop(0.6, "#f2c94c"); g.addColorStop(1, "#e0452c");
+  c.fillStyle = g; c.beginPath(); c.roundRect(x - 7, y + hh * (1 - p), 14, hh * p, 7); c.fill();
+  c.fillStyle = "#fff"; c.fillRect(x - 11, y + hh * (1 - p) - 1.5, 22, 3);
+  if (label) hud(c, label, x, y + hh + 24, "center", 12);
+}
+
 function bowling() {
-  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "bowl";
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "";   // v0.5.4: no swing reflex on the hedgehog
   const FRAMES = 5, LANE = 18, BR = 0.2, PR = 0.12;
   const PINS = [[0, 15.5], [-0.29, 15.95], [0.29, 15.95], [-0.58, 16.4], [0, 16.4], [0.58, 16.4], [-0.87, 16.85], [-0.29, 16.85], [0.29, 16.85], [0.87, 16.85]];
   let pins, ball = null, frame = 0, roll = 0, first = 0, score = 0, rolls = [], msg = "", msgT = 0, aimX = 0, aimA = 0, last = performance.now(), roll0 = MO.roll, wait = 0;
+  let phase = "pos", meterT0 = 0;   // with the hedgehog: pos (tilt = step) → nose → angle (tilt = turn) → nose → power (bar) → nose = throw
   const fxA = MO.oneEuro(1.2, 0.6), quiet = () => MO.hogSound();
   const rack = () => { pins = PINS.map(([x, z]) => ({x, z, vx: 0, vz: 0, down: false, x0: x, z0: z, fall: 0})); };
   rack();
@@ -2355,8 +2401,12 @@ function bowling() {
     ball = {x: aimX, z: 0.6, vx: Math.sin(angle) * v, vz: Math.cos(angle) * v, gut: false, hit: false, t: 0};
     if (!quiet()) SP.tone(160, 120, .5, "triangle", .1);
   }
-  MO.h.swing = d => throwBall(swingPower(d.dps), aimA);
-  MO.h.noseDown = () => { roll0 = MO.roll; };   // nose: re-centre (the lane's middle = how she holds it now)
+  MO.h.noseDown = () => {
+    if (ball || wait > 0) return;
+    if (phase === "pos") { phase = "angle"; roll0 = MO.roll; if (!quiet()) SP.tone(660, 660, .05, "sine", .06); }
+    else if (phase === "angle") { phase = "power"; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }
+    else { throwBall(Math.max(0.08, meterP((performance.now() - meterT0) / 1000)), aimA); phase = "pos"; roll0 = MO.roll; }
+  };
   swipeIn(cv, (a, b) => {
     const dy = a[1] - b[1], dt = Math.max(30, b[2] - a[2]);
     if (live()) { roll0 = MO.roll; return; }
@@ -2431,16 +2481,19 @@ function bowling() {
       const [x0, y0] = P(aimX, 1.2), [x1, y1] = P(aimX + Math.sin(aimA) * 8, 1.2 + Math.cos(aimA) * 8);
       c.setLineDash([6, 8]); c.strokeStyle = "#fff8"; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
     }
-    hud(c, `frame ${Math.min(frame + 1, FRAMES)}/${FRAMES} · ball ${roll + 1}`, 14, 28, "left", 15);
+    chip(c, `frame ${Math.min(frame + 1, FRAMES)}/${FRAMES} · ball ${roll + 1}`, 14, 28);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.42, "center", msg === "STRIKE!" ? 40 : 28); c.globalAlpha = 1; }
-    if (frame === 0 && roll === 0 && !ball) hud(c, how("Tilt to step left / right, hold the nose and tilt to angle it, then swing her like a bowling ball!", "Touch where to stand, then flick up to bowl."), w / 2, h * 0.965, "center", 12);
+    if (live() && !ball && wait <= 0) {
+      hint(c, phase === "pos" ? "1 · tilt to step left / right, nose = here" : phase === "angle" ? "2 · tilt to angle the throw, nose = this way" : "3 · nose when the bar is right!", w, h * 0.965);
+      if (phase === "power") drawMeter(c, w - 30, h * 0.35, h * 0.3, meterP((performance.now() - meterT0) / 1000), "power");
+    } else if (frame === 0 && roll === 0 && !ball) hint(c, how("", "Touch where to stand, then flick up to bowl."), w, h * 0.965);
   }
   function loop(now) {
     if (!SP.G.on) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt; if (wait > 0 && wait < 50) wait -= dt;
-    if (live() && !ball) {
+    if (live() && !ball && wait <= 0) {
       const a = fxA.f(clamp((MO.roll - roll0) * MO.sens("bowl") / 0.45, -1, 1), now / 1000);
-      if (MO.nose) aimA = clamp(a * 0.12, -0.12, 0.12); else aimX = a * 0.85;
+      if (phase === "pos") aimX = clamp(a * 0.85, -0.85, 0.85); else if (phase === "angle") aimA = clamp(a * 0.12, -0.12, 0.12);   // power: nothing moves any more
     }
     for (let i = 0; i < 4; i++) step(dt / 4);
     draw(); SP.G.score = score; $("#g-score").textContent = score;
@@ -2451,7 +2504,7 @@ function bowling() {
   SP.G.loop = requestAnimationFrame(loop);
 }
 EXT.bowl = {title: "Hedgehog bowling", icon: "i-bowl", fx: () => live() || MO.src === "hog" ? MO.fxPanel("bowl") : "", wireFx: () => MO.wireFx("bowl"),
-  intro: () => `Five frames, two balls each. ${how("Tilt the hedgehog to step left or right, hold his nose and tilt to angle the throw, then swing him like a bowling ball: the faster the swing, the harder the throw.", "Touch where Spencer stands, then flick up: the faster the flick, the harder the throw.")} A strike scores +10 extra, a spare +5.`,
+  intro: () => `Five frames, two balls each. ${how("With the hedgehog it's three nose presses: tilt to step left or right and press, tilt to angle the throw and press, then press again when the power bar is where you want it.", "Touch where Spencer stands, then flick up: the faster the flick, the harder the throw.")} A strike scores +10 extra, a spare +5.`,
   start: bowling, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 4)};
 
 const GOLF = [     // 10 × 16 grid; walls [x, y, w, h]; sand / water areas; tee, cup, par
@@ -2462,9 +2515,10 @@ const GOLF = [     // 10 × 16 grid; walls [x, y, w, h]; sand / water areas; tee
   {par: 3, tee: [5, 14.5], cup: [5, 5], walls: [[2, 3, 6, 0.6], [2, 3, 0.6, 5], [7.4, 3, 0.6, 5]], sand: [], water: [[3.5, 9.5, 3, 2]]},
 ];
 function golf() {
-  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "golf";
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "";   // v0.5.4: no swing reflex on the hedgehog
   const BR = 0.16, CUP = 0.3, MAXV = 13;
   let hole = 0, L, bx, by, vx = 0, vy = 0, safe, strokes = 0, total = 0, score = 0, aim = -Math.PI / 2, last = performance.now(), msg = "", msgT = 0, sunk = 0, drag = null, cards = [];
+  let power = false, meterT0 = 0;   // with the hedgehog: tilt turns the arrow → nose → power bar → nose = putt
   const quiet = () => MO.hogSound(), S = () => Math.min(w / 10.8, h / 17), O = () => [(w - S() * 10) / 2, (h - S() * 16) / 2 + S() * 0.3];
   const load = () => { L = GOLF[hole]; [bx, by] = L.tee; vx = vy = 0; safe = [bx, by]; strokes = 0; aim = Math.atan2(L.cup[1] - by, L.cup[0] - bx); sunk = 0; msg = `Hole ${hole + 1} · par ${L.par}`; msgT = 1.6; };
   load();
@@ -2475,8 +2529,11 @@ function golf() {
     strokes++; safe = [bx, by]; const v = 0.6 + power * MAXV; vx = Math.cos(aim) * v; vy = Math.sin(aim) * v;
     if (!quiet()) SP.tone(900, 700, .05, "square", .08);
   }
-  MO.h.swing = d => putt(swingPower(d.dps));
-  MO.h.noseDown = () => { if (!moving()) aim = Math.atan2(L.cup[1] - by, L.cup[0] - bx); };   // nose: point at the flag again
+  MO.h.noseDown = () => {
+    if (moving() || sunk) return;
+    if (!power) { power = true; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }
+    else { power = false; putt(Math.max(0.03, meterP((performance.now() - meterT0) / 1000))); }
+  };
   // touch: pull back from the ball like a slingshot, let go to putt
   swipeIn(cv, (a, b) => { if (live() || !drag) { drag = null; return; } const s = S(), dx = (a[0] - b[0]) / s, dy = (a[1] - b[1]) / s, d = Math.hypot(dx, dy); drag = null; if (d < 0.3) return; aim = Math.atan2(dy, dx); putt(clamp(d / 5, 0.05, 1)); },
     (a, p, down) => { if (live() || moving()) return; if (down) drag = a; if (drag) { const dx = a[0] - p[0], dy = a[1] - p[1]; if (Math.hypot(dx, dy) > 8) aim = Math.atan2(dy, dx); } });
@@ -2519,14 +2576,17 @@ function golf() {
       const tx = X(bx + Math.cos(aim) * 3), ty = Y(by + Math.sin(aim) * 3); c.fillStyle = "#fffdf6"; c.beginPath(); c.moveTo(tx + Math.cos(aim) * 9, ty + Math.sin(aim) * 9); c.lineTo(tx + Math.cos(aim + 2.5) * 8, ty + Math.sin(aim + 2.5) * 8); c.lineTo(tx + Math.cos(aim - 2.5) * 8, ty + Math.sin(aim - 2.5) * 8); c.fill();
     }
     if (!sunk) { c.fillStyle = "#0003"; c.beginPath(); c.arc(X(bx) + 2, Y(by) + 3, BR * s, 0, TAU); c.fill(); c.fillStyle = "#fffdf6"; c.beginPath(); c.arc(X(bx), Y(by), BR * s, 0, TAU); c.fill(); }
-    hud(c, `hole ${hole + 1}/${GOLF.length} · par ${L.par} · stroke ${strokes}`, 14, 28, "left", 15);
+    chip(c, `hole ${hole + 1}/${GOLF.length} · par ${L.par} · stroke ${strokes}`, 14, 28);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.5, "center", msg.startsWith("HOLE") ? 34 : 26); c.globalAlpha = 1; }
-    if (hole === 0 && strokes === 0) hud(c, how("Tilt to turn the arrow, swing the hedgehog like a putter. Nose: aim at the flag.", "Pull back from the ball and let go, like a slingshot."), w / 2, h * 0.975, "center", 12);
+    if (live() && !moving() && !sunk) {
+      hint(c, power ? "nose when the bar is right!" : "tilt to turn the arrow, nose = this way", w, h * 0.975);
+      if (power) drawMeter(c, w - 30, h * 0.35, h * 0.3, meterP((performance.now() - meterT0) / 1000), "power");
+    } else if (hole === 0 && strokes === 0) hint(c, how("", "Pull back from the ball and let go, like a slingshot."), w, h * 0.975);
   }
   function loop(now) {
     if (!SP.G.on) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt;
-    if (live() && !moving() && !sunk) { const t = MO.roll * MO.sens("golf"); if (Math.abs(t) > 0.12) aim += Math.sign(t) * Math.min(1, (Math.abs(t) - 0.12) / 0.4) * 1.6 * dt; }   // tilt = turn the arrow (no compass: rate, not angle)
+    if (live() && !moving() && !sunk && !power) { const t = MO.roll * MO.sens("golf"); if (Math.abs(t) > 0.12) aim += Math.sign(t) * Math.min(1, (Math.abs(t) - 0.12) / 0.4) * 1.6 * dt; }   // tilt = turn the arrow (no compass: rate, not angle)
     for (let i = 0; i < 4; i++) step(dt / 4);
     draw(); SP.G.score = score; $("#g-score").textContent = score;
     SP.G.loop = requestAnimationFrame(loop);
@@ -2536,7 +2596,7 @@ function golf() {
   SP.G.loop = requestAnimationFrame(loop);
 }
 EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => live() || MO.src === "hog" ? MO.fxPanel("golf") : "", wireFx: () => MO.wireFx("golf"),
-  intro: () => `Five holes in Spencer's garden. ${how("Tilt the hedgehog to turn the arrow, then swing him gently like a putter: a soft swing for a short putt, a big one for a long one. Hold the nose to aim straight at the flag.", "Pull back from the ball and let go, like a slingshot.")} Mind the sand and the ponds!`,
+  intro: () => `Five holes in Spencer's garden. ${how("Tilt the hedgehog to turn the arrow and press the nose; a power bar goes up and down, press again when it's right: low for a short putt, high for a long one.", "Pull back from the ball and let go, like a slingshot.")} Mind the sand and the ponds!`,
   start: golf, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
 
 /* ===================== Tricks & shows (v0.5, firmware 0.5.0) =====================
@@ -2649,13 +2709,25 @@ function fishing() {
     bob.dip *= Math.exp(-dt * 5);
   }
   function draw() {
-    const g = c.createLinearGradient(0, 0, 0, WATER); g.addColorStop(0, "#f7d9a8"); g.addColorStop(1, "#c9e2e8"); c.fillStyle = g; c.fillRect(0, 0, w, WATER);
-    c.fillStyle = "#6f9b4a"; c.beginPath(); c.moveTo(0, WATER); for (let x = 0; x <= w; x += 20) c.lineTo(x, WATER - 30 - 18 * Math.sin(x / 70)); c.lineTo(w, WATER); c.fill();
-    const wg = c.createLinearGradient(0, WATER, 0, h); wg.addColorStop(0, "#4a9cc4"); wg.addColorStop(1, "#1d4e72"); c.fillStyle = wg; c.fillRect(0, WATER, w, h - WATER);
-    c.strokeStyle = "#ffffff33"; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const y = WATER + 14 + i * 22, o = (t * 18 + i * 40) % 60; c.beginPath(); for (let x = -60 + o; x < w; x += 60) { c.moveTo(x, y); c.quadraticCurveTo(x + 15, y - 4, x + 30, y); } c.stroke(); }
+    // v0.5.4 art pass: an evening lake – sun and its glitter path, two layers of hills, reeds, fish moving below, lily pads
+    const g = c.createLinearGradient(0, 0, 0, WATER); g.addColorStop(0, "#f4b98a"); g.addColorStop(0.55, "#f9dca8"); g.addColorStop(1, "#d9ecea"); c.fillStyle = g; c.fillRect(0, 0, w, WATER);
+    const sunX = w * 0.3, sunY = WATER - 46; const sg = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, 90); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(0.25, "#ffe08ccc"); sg.addColorStop(1, "#ffe08c00"); c.fillStyle = sg; c.fillRect(0, 0, w, WATER);
+    c.fillStyle = "#fff3c4"; c.beginPath(); c.arc(sunX, sunY, 22, 0, TAU); c.fill();
+    c.fillStyle = "#ffffffb0"; for (let i = 0; i < 3; i++) { const cx = ((t * (6 + i * 3) + i * 170) % (w + 160)) - 80, cy = WATER * (0.16 + i * 0.14); c.beginPath(); c.ellipse(cx, cy, 34, 9, 0, 0, TAU); c.ellipse(cx + 22, cy - 6, 22, 9, 0, 0, TAU); c.fill(); }
+    c.fillStyle = "#a9b98a"; c.beginPath(); c.moveTo(0, WATER); for (let x = 0; x <= w; x += 16) c.lineTo(x, WATER - 46 - 22 * Math.sin(x / 90 + 1)); c.lineTo(w, WATER); c.fill();
+    c.fillStyle = "#6f9b4a"; c.beginPath(); c.moveTo(0, WATER); for (let x = 0; x <= w; x += 16) c.lineTo(x, WATER - 24 - 14 * Math.sin(x / 60)); c.lineTo(w, WATER); c.fill();
+    c.fillStyle = "#4f7a30"; for (let i = 0; i < 7; i++) { const tx = w * (0.05 + i * 0.13), ty = WATER - 24 - 14 * Math.sin(tx / 60); c.beginPath(); c.moveTo(tx - 9, ty + 2); c.lineTo(tx, ty - 26 - (i % 3) * 6); c.lineTo(tx + 9, ty + 2); c.fill(); }
+    const wg = c.createLinearGradient(0, WATER, 0, h); wg.addColorStop(0, "#5aa7c8"); wg.addColorStop(0.5, "#2f7aa3"); wg.addColorStop(1, "#173f5f"); c.fillStyle = wg; c.fillRect(0, WATER, w, h - WATER);
+    c.fillStyle = "#fff3c4"; for (let i = 0; i < 14; i++) { const y = WATER + 4 + i * i * 1.6, ww = 18 - i * 0.6 + Math.sin(t * 3 + i) * 5; c.globalAlpha = 0.55 - i * 0.035; c.fillRect(sunX - ww / 2 + Math.sin(t * 2 + i * 1.7) * 4, y, ww, 2); } c.globalAlpha = 1;
+    c.strokeStyle = "#ffffff30"; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const y = WATER + 18 + i * 24, o = (t * 18 + i * 40) % 60; c.beginPath(); for (let x = -60 + o; x < w; x += 60) { c.moveTo(x, y); c.quadraticCurveTo(x + 15, y - 4, x + 30, y); } c.stroke(); }
+    c.fillStyle = "#0f2e4a55"; for (let i = 0; i < 4; i++) { const fx = ((t * (14 + i * 5) * (i % 2 ? 1 : -1) + i * 230) % (w + 120) + w + 120) % (w + 120) - 60, fy = WATER + (h - WATER) * (0.45 + i * 0.12); c.save(); c.translate(fx, fy); c.scale(i % 2 ? 1 : -1, 1); c.beginPath(); c.ellipse(0, 0, 16, 6, 0, 0, TAU); c.moveTo(-14, 0); c.lineTo(-24, -6); c.lineTo(-24, 6); c.fill(); c.restore(); }
+    for (const [lx, ly, r] of [[0.1, 0.12, 12], [0.2, 0.2, 9], [0.08, 0.3, 10]]) { const X = w * lx, Y = WATER + (h - WATER) * ly; c.fillStyle = "#5f9a3a"; c.beginPath(); c.ellipse(X, Y, r * 1.4, r * 0.55, 0, 0.3, TAU - 0.3); c.lineTo(X, Y); c.fill(); }
+    c.fillStyle = "#f6c6d6"; c.beginPath(); c.arc(w * 0.2 + 4, WATER + (h - WATER) * 0.2 - 3, 4, 0, TAU); c.fill();
+    c.strokeStyle = "#5f7a2c"; c.lineWidth = 2.5; for (let i = 0; i < 9; i++) { const rx = w * 0.02 + i * 7, sw = Math.sin(t * 1.5 + i) * 3; c.beginPath(); c.moveTo(rx, WATER + 22); c.quadraticCurveTo(rx + sw, WATER - 6, rx + sw * 2, WATER - 26 - (i % 3) * 8); c.stroke(); if (i % 3 === 1) { c.fillStyle = "#6b4a2a"; c.beginPath(); c.ellipse(rx + sw * 2, WATER - 30 - (i % 3) * 8, 3, 7, 0, 0, TAU); c.fill(); } }
     // jetty + Spencer with his rod
-    c.fillStyle = "#8a5a33"; c.fillRect(w * 0.62, WATER - 6, w * 0.4, 12); for (const x of [0.66, 0.8, 0.94]) c.fillRect(w * x, WATER, 8, 40);
-    const sx = w * 0.82, sy = WATER - 22; c.fillStyle = "#5a3d24"; c.beginPath(); c.ellipse(sx, sy, 22, 16, 0, Math.PI, 0); c.fill(); c.fillStyle = "#e6c9a0"; c.beginPath(); c.ellipse(sx - 18, sy - 2, 10, 8, 0, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(sx - 26, sy - 2, 2.2, 0, TAU); c.fill();
+    c.fillStyle = "#7a4e2c"; for (const x of [0.66, 0.8, 0.94]) c.fillRect(w * x, WATER, 8, 44);
+    c.fillStyle = "#9a6a40"; c.fillRect(w * 0.62, WATER - 6, w * 0.4, 12); c.fillStyle = "#7a4e2c"; for (let x = w * 0.62; x < w; x += 16) c.fillRect(x, WATER - 6, 2, 12);
+    const sx = w * 0.82, sy = WATER - 22; hogSide(c, sx + 6, WATER - 6, 0.56, -1);
     const tipX = sx - 30 - (st === "fight" ? 6 : 0), tipY = sy - 60 + (st === "fight" ? tension * 18 : 0); c.strokeStyle = "#3a2a1a"; c.lineWidth = 3; c.beginPath(); c.moveTo(sx - 10, sy - 4); c.quadraticCurveTo(sx - 18, sy - 40, tipX, tipY); c.stroke();
     // line + bobber / lure
     if (st !== "ready") {
@@ -2670,9 +2742,9 @@ function fishing() {
       c.fillStyle = tension > 0.85 ? "#e04030" : tension > 0.6 ? "#e0a030" : "#5fbf4a"; c.beginPath(); c.roundRect(bx, by, bw * clamp(tension, 0, 1), 14, 7); c.fill();
       hud(c, pulling ? "it's pulling: ease off!" : "reel!", w / 2, by - 8, "center", 14);
     }
-    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s · ${catches.length} caught`, 14, 28, "left", 15);
+    chip(c, `${Math.max(0, Math.ceil(TIME - t))} s · ${catches.length} caught`, 14, 28);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.25, "center", 24); c.globalAlpha = 1; }
-    if (st === "ready" && t < 8) hud(c, how("Swing the hedgehog to cast. When the bobber dips: lift it! Then turn it round and round to reel.", "Flick up to cast, tap when the bobber dips, then draw circles to reel."), w / 2, h * 0.97, "center", 12);
+    if (st === "ready" && t < 8) hint(c, how("Swing the hedgehog to cast. When the bobber dips: lift it! Then turn it round and round to reel.", "Flick up to cast, tap when the bobber dips, then draw circles to reel."), w, h * 0.97);
   }
   function loop(now) {
     if (!SP.G.on) return;
@@ -2718,20 +2790,37 @@ function balance() {
     }
   }
   function draw() {
-    const HZ = h * 0.34, g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#bfe0ef"); g.addColorStop(1, "#e9f2dc"); c.fillStyle = g; c.fillRect(0, 0, w, HZ);
-    c.fillStyle = "#7da84a"; c.fillRect(0, HZ, w, h - HZ);
-    // the path into the distance, stripes scrolling toward us
-    c.fillStyle = "#d8c08e"; c.beginPath(); c.moveTo(w * 0.47, HZ); c.lineTo(w * 0.53, HZ); c.lineTo(w * 0.85, h); c.lineTo(w * 0.15, h); c.fill();
-    for (let i = 0; i < 9; i++) { const k = ((i / 9 + dist * 0.02) % 1), y = HZ + (h - HZ) * k * k, hw = (0.03 + 0.32 * k * k) * w; c.fillStyle = "#c9ae78"; c.fillRect(w / 2 - hw, y, hw * 2, 2 + 6 * k * k); }
-    for (let i = 0; i < 8; i++) { const k = ((i / 8 + dist * 0.02) % 1), y = HZ + (h - HZ) * k * k, s = 0.2 + 1.6 * k * k, side = i % 2 ? 1 : -1, x = w / 2 + side * (0.07 + 0.55 * k * k) * w;
-      c.fillStyle = "#4f7a30"; c.beginPath(); c.arc(x, y - 30 * s, 20 * s, 0, TAU); c.fill(); c.fillStyle = "#6b4a2a"; c.fillRect(x - 3 * s, y - 14 * s, 6 * s, 14 * s); }
+    // v0.5.4 art pass: a summer lane – sun, drifting clouds, two rows of far hills, fence posts and flowers along a lane
+    // that runs toward the horizon, round trees and pines passing by
+    const HZ = h * 0.34, g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#9fd0ea"); g.addColorStop(1, "#eaf4dc"); c.fillStyle = g; c.fillRect(0, 0, w, HZ);
+    const sg = c.createRadialGradient(w * 0.8, HZ * 0.28, 4, w * 0.8, HZ * 0.28, 70); sg.addColorStop(0, "#fff7d0"); sg.addColorStop(0.3, "#fff1b0aa"); sg.addColorStop(1, "#fff1b000"); c.fillStyle = sg; c.fillRect(0, 0, w, HZ);
+    c.fillStyle = "#fff7d0"; c.beginPath(); c.arc(w * 0.8, HZ * 0.28, 16, 0, TAU); c.fill();
+    c.fillStyle = "#ffffffd0"; for (let i = 0; i < 3; i++) { const cx = ((i * 160 - dist * (3 + i)) % (w + 160) + w + 160) % (w + 160) - 80, cy = HZ * (0.2 + i * 0.18); c.beginPath(); c.ellipse(cx, cy, 30, 8, 0, 0, TAU); c.ellipse(cx + 18, cy - 6, 18, 8, 0, 0, TAU); c.fill(); }
+    c.fillStyle = "#b5cf9a"; c.beginPath(); c.moveTo(0, HZ); for (let x = 0; x <= w; x += 12) c.lineTo(x, HZ - 18 - 12 * Math.sin(x / 50 + 2)); c.lineTo(w, HZ); c.fill();
+    c.fillStyle = "#8fb868"; c.beginPath(); c.moveTo(0, HZ); for (let x = 0; x <= w; x += 12) c.lineTo(x, HZ - 8 - 7 * Math.sin(x / 34)); c.lineTo(w, HZ); c.fill();
+    const gg = c.createLinearGradient(0, HZ, 0, h); gg.addColorStop(0, "#8fb85c"); gg.addColorStop(1, "#6f9e3e"); c.fillStyle = gg; c.fillRect(0, HZ, w, h - HZ);
+    // the lane into the distance, stripes scrolling toward us
+    c.fillStyle = "#c9ab74"; c.beginPath(); c.moveTo(w * 0.465, HZ); c.lineTo(w * 0.535, HZ); c.lineTo(w * 0.87, h); c.lineTo(w * 0.13, h); c.fill();
+    c.fillStyle = "#e2cc98"; c.beginPath(); c.moveTo(w * 0.47, HZ); c.lineTo(w * 0.53, HZ); c.lineTo(w * 0.85, h); c.lineTo(w * 0.15, h); c.fill();
+    for (let i = 0; i < 9; i++) { const k = ((i / 9 + dist * 0.02) % 1), y = HZ + (h - HZ) * k * k, hw = (0.03 + 0.32 * k * k) * w; c.fillStyle = "#cfb47e"; c.fillRect(w / 2 - hw * 0.8, y, hw * 1.6, 1 + 4 * k * k); }
+    for (let i = 0; i < 14; i++) { const k = ((i / 14 + dist * 0.02) % 1), y = HZ + (h - HZ) * k * k, s2 = 0.15 + 1.3 * k * k;   // fence posts + flowers
+      for (const side of [-1, 1]) { const x = w / 2 + side * (0.045 + 0.4 * k * k) * w; c.fillStyle = "#8a6a44"; c.fillRect(x - 2 * s2, y - 16 * s2, 4 * s2, 16 * s2);
+        if (i % 2) { const fx = w / 2 + side * (0.1 + 0.62 * k * k) * w; c.fillStyle = ["#ffffff", "#f2c94c", "#ff9fb0", "#b088e6"][i % 4]; c.beginPath(); c.arc(fx, y - 3 * s2, 3.2 * s2, 0, TAU); c.fill(); } } }
+    for (let i = 0; i < 8; i++) { const k = ((i / 8 + dist * 0.02) % 1), y = HZ + (h - HZ) * k * k, s = 0.2 + 1.6 * k * k, side = i % 2 ? 1 : -1, x = w / 2 + side * (0.09 + 0.6 * k * k) * w;
+      c.fillStyle = "#00000022"; c.beginPath(); c.ellipse(x, y, 18 * s, 5 * s, 0, 0, TAU); c.fill();
+      if (i % 3 === 2) { c.fillStyle = "#3f6a2a"; for (let l = 0; l < 3; l++) { c.beginPath(); c.moveTo(x - (16 - l * 4) * s, y - (10 + l * 14) * s); c.lineTo(x, y - (34 + l * 14) * s); c.lineTo(x + (16 - l * 4) * s, y - (10 + l * 14) * s); c.fill(); } c.fillStyle = "#6b4a2a"; c.fillRect(x - 2.5 * s, y - 10 * s, 5 * s, 10 * s); continue; }
+      c.fillStyle = "#6b4a2a"; c.fillRect(x - 3 * s, y - 16 * s, 6 * s, 16 * s);
+      c.fillStyle = "#4f7a30"; for (const [ox, oy, r] of [[-9, -28, 13], [9, -30, 13], [0, -40, 15]]) { c.beginPath(); c.arc(x + ox * s, y + oy * s, r * s, 0, TAU); c.fill(); }
+      c.fillStyle = "#6f9a44"; c.beginPath(); c.arc(x - 4 * s, y - 44 * s, 7 * s, 0, TAU); c.fill(); }
     if (warn || (t > gustAt && t < gustAt + 1)) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 3; for (let i = 0; i < 5; i++) { const y = h * (0.18 + i * 0.07), x = gust > 0 ? ((t * 420 + i * 110) % (w + 100)) - 100 : w - ((t * 420 + i * 110) % (w + 100)); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 60 * Math.sign(gust), y); c.stroke(); } }
     // Spencer from behind, leaning with your tilt
     const cx = w / 2, cy = h * 0.74, lean = inS * 0.28, bob = Math.sin(dist * 1.6) * 3;
     c.save(); c.translate(cx, cy + bob); c.rotate(lean);
     c.fillStyle = "#3a2a1a"; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * 30, 52 + Math.sin(dist * 1.6 + (k > 0 ? 0 : Math.PI)) * 4, 13, 9, 0, 0, TAU); c.fill(); }
     c.fillStyle = "#e9dcc4"; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * 46, -40, 14, 17, k * 0.4, 0, TAU); c.fill(); }   // ears peeking out
-    c.fillStyle = "#5b3b22"; c.beginPath(); c.ellipse(0, 0, 62, 58, 0, 0, TAU); c.fill();
+    c.fillStyle = "#00000030"; c.beginPath(); c.ellipse(0, 60, 66, 12, 0, 0, TAU); c.fill();
+    { const qg = c.createRadialGradient(-14, -22, 6, 0, 0, 70); qg.addColorStop(0, "#7a573a"); qg.addColorStop(1, "#3e2b1e"); c.fillStyle = qg;
+      c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = i % 2 ? 66 : 56; c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.92 + (Math.sin(a) > 0.6 ? 4 : 0)); } c.closePath(); c.fill(); }
     c.strokeStyle = "#3f2816"; c.lineWidth = 3; c.lineCap = "round";
     for (let i = 0; i < 46; i++) { const a = (i * 2.4) % TAU, r = 14 + (i * 37 % 40); const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.9; c.beginPath(); c.moveTo(x, y); c.lineTo(x * 1.12, y * 1.12 + 9); c.stroke(); }
     // the stick + acorn on his head (pivot on top of the head)
@@ -2748,9 +2837,9 @@ function balance() {
     const k = clamp(th / 1.0, -1, 1); c.fillStyle = Math.abs(k) > 0.55 ? "#e04030" : "#f6f1e4"; c.beginPath(); c.arc(w / 2 + k * mw / 2, my + 6, 10, 0, TAU); c.fill();
     if (fall <= 0 && Math.abs(th) > 0.3) hud(c, th > 0 ? "tilt right ▶" : "◀ tilt left", w / 2, my + 40, "center", 18);
     if (fall > 0) { const q = 1.3 - fall; c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(cx + Math.sign(th) * (60 + q * 90), cy - 160 + q * q * 260, 15, 19, q * 5, 0, TAU); c.fill(); }
-    hud(c, `${Math.floor(dist)} m · acorns: ${Math.max(0, lives)}${best ? " · best " + best : ""}`, 14, 28, "left", 15);
+    chip(c, `${Math.floor(dist)} m · acorns: ${Math.max(0, lives)}${best ? " · best " + best : ""}`, 14, 28);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.3, "center", 24); c.globalAlpha = 1; }
-    if (t < 6) hud(c, how("Hold the hedgehog nose away from you. Tilt it the way the acorn leans. Nose press = this is straight.", "Hold your finger on the side the acorn leans to."), w / 2, h * 0.97, "center", 12);
+    if (t < 6) hint(c, how("Hold the hedgehog nose away from you. Tilt it the way the acorn leans. Nose press = this is straight.", "Hold your finger on the side the acorn leans to."), w, h * 0.97);
   }
   function loop(now) {
     if (!SP.G.on) return;
@@ -2773,6 +2862,48 @@ const POLISH = [["red", "#d0251c", "d01810"], ["pink", "#f27ba5", "ff3070"], ["c
   ["blue", "#3d82dc", "1050ff"], ["mint", "#56c9a3", "10d070"], ["gold", "#e8b830", "ffa000"]];
 const GUESTS = [["Spencer", "#5b3b22", "#e9dcc4"], ["Miss Mouse", "#9a9aa6", "#f2c6cc"], ["Bunny", "#efe9e2", "#f6c3cf"], ["Fox", "#d9762b", "#fbe6d0"],
   ["Frog", "#6eae45", "#c9e49b"], ["Little bear", "#8a5a33", "#d9b48c"], ["Owl", "#a7835c", "#f1dfbf"]];
+/* v0.5.4 art pass: every guest gets its own face (before, all were the same round head with bear ears) */
+function guestFace(c, name, x, y, fur, light, happy, t) {
+  const blink = (t % 4.2) < 0.12, eye = (ex, ey, r = 4) => { c.fillStyle = "#1d1712"; if (blink) c.fillRect(ex - r, ey - 1, r * 2, 2); else { c.beginPath(); c.arc(ex, ey, r, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(ex - r * 0.3, ey - r * 0.35, r * 0.32, 0, TAU); c.fill(); } };
+  const smile = (my, r = 9) => { c.strokeStyle = "#1d1712"; c.lineWidth = 2.5; c.lineCap = "round"; c.beginPath(); const up = happy >= 0; c.arc(x, my - (up ? happy * 3 : -6), r, up ? 0.2 * Math.PI : 1.2 * Math.PI, up ? 0.8 * Math.PI : 1.8 * Math.PI); c.stroke(); };
+  const blush = dy => { c.fillStyle = "#ff8fa866"; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(x + k * 21, y + dy, 7, 4, 0, 0, TAU); c.fill(); } };
+  const circ = (cx, cy, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); };
+  c.save();
+  if (name === "Spencer") {               // quills all round the top, a pale face, a little snout
+    c.fillStyle = fur; c.beginPath(); for (let i = 0; i <= 18; i++) { const a = Math.PI * (0.92 + i / 18 * 1.16), r = i % 2 ? 50 : 38; c.lineTo(x + Math.cos(a) * r, y + 4 + Math.sin(a) * r); } c.closePath(); c.fill();
+    circ(x - 24, y - 22, 8, "#c9a37a"); circ(x + 24, y - 22, 8, "#c9a37a");
+    c.fillStyle = light; c.beginPath(); c.ellipse(x, y + 6, 30, 27, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(x, y + 16, 13, 11, 0, 0, TAU); c.fill();
+    eye(x - 12, y); eye(x + 12, y); circ(x, y + 12, 5, "#1d1712"); blush(10); smile(y + 20, 7);
+  } else if (name === "Miss Mouse") {     // big round ears, whiskers
+    for (const k of [-1, 1]) { circ(x + k * 30, y - 24, 19, fur); circ(x + k * 30, y - 24, 12, light); }
+    circ(x, y + 2, 32, fur); eye(x - 12, y - 2); eye(x + 12, y - 2); circ(x, y + 10, 4.5, "#ff8fa8");
+    c.strokeStyle = "#5a5a66"; c.lineWidth = 1.2; for (const k of [-1, 1]) for (const d of [-3, 2]) { c.beginPath(); c.moveTo(x + k * 6, y + 11); c.lineTo(x + k * 30, y + 9 + d * 2); c.stroke(); }
+    blush(10); smile(y + 18, 7);
+  } else if (name === "Bunny") {          // long ears
+    for (const k of [-1, 1]) { c.save(); c.translate(x + k * 13, y - 30); c.rotate(k * 0.15); c.fillStyle = fur; c.beginPath(); c.ellipse(0, -16, 10, 26, 0, 0, TAU); c.fill(); c.fillStyle = light; c.beginPath(); c.ellipse(0, -14, 5, 19, 0, 0, TAU); c.fill(); c.restore(); }
+    circ(x, y + 2, 32, fur); eye(x - 12, y - 2); eye(x + 12, y - 2); c.fillStyle = "#ff8fa8"; c.beginPath(); c.moveTo(x - 4, y + 8); c.lineTo(x + 4, y + 8); c.lineTo(x, y + 13); c.fill();
+    blush(10); smile(y + 18, 6);
+  } else if (name === "Fox") {            // pointed ears, white cheeks
+    for (const k of [-1, 1]) { c.fillStyle = fur; c.beginPath(); c.moveTo(x + k * 12, y - 22); c.lineTo(x + k * 34, y - 50); c.lineTo(x + k * 34, y - 10); c.fill(); c.fillStyle = "#3a2a1a"; c.beginPath(); c.moveTo(x + k * 28, y - 40); c.lineTo(x + k * 34, y - 50); c.lineTo(x + k * 33, y - 32); c.fill(); }
+    circ(x, y, 32, fur); c.fillStyle = light; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(x + k * 12, y + 15, 15, 11, k * -0.3, 0, TAU); c.fill(); }
+    eye(x - 12, y - 4); eye(x + 12, y - 4); circ(x, y + 12, 4.5, "#1d1712"); smile(y + 20, 6);
+  } else if (name === "Frog") {           // eyes on top, a wide smile
+    c.fillStyle = fur; c.beginPath(); c.ellipse(x, y + 6, 38, 28, 0, 0, TAU); c.fill(); circ(x - 18, y - 18, 14, fur); circ(x + 18, y - 18, 14, fur);
+    circ(x - 18, y - 18, 9, "#fff"); circ(x + 18, y - 18, 9, "#fff"); eye(x - 18, y - 18, 4.5); eye(x + 18, y - 18, 4.5);
+    c.fillStyle = light; c.beginPath(); c.ellipse(x, y + 18, 24, 10, 0, 0, TAU); c.fill(); blush(8); smile(y + 8, 16);
+  } else if (name === "Owl") {            // ear tufts, big eyes, a beak
+    for (const k of [-1, 1]) { c.fillStyle = fur; c.beginPath(); c.moveTo(x + k * 14, y - 26); c.lineTo(x + k * 30, y - 46); c.lineTo(x + k * 32, y - 18); c.fill(); }
+    circ(x, y + 2, 34, fur); c.fillStyle = light; c.beginPath(); c.ellipse(x, y + 14, 22, 20, 0, 0, TAU); c.fill();
+    for (const k of [-1, 1]) { circ(x + k * 13, y - 4, 12, "#fff8ea"); eye(x + k * 13, y - 4, 6); }
+    c.fillStyle = "#e0a21a"; c.beginPath(); c.moveTo(x - 5, y + 6); c.lineTo(x + 5, y + 6); c.lineTo(x, y + 15); c.fill();
+  } else {                                // Little bear: round ears, a muzzle
+    for (const k of [-1, 1]) { circ(x + k * 26, y - 26, 12, fur); circ(x + k * 26, y - 26, 6, light); }
+    circ(x, y, 34, fur); c.fillStyle = light; c.beginPath(); c.ellipse(x, y + 12, 16, 12, 0, 0, TAU); c.fill();
+    eye(x - 12, y - 4); eye(x + 12, y - 4); circ(x, y + 6, 5, "#1d1712"); blush(10); smile(y + 16, 6);
+  }
+  c.restore();
+}
+window.SPENCER_FACES = (c, n, x, y, f, l, hp, t) => guestFace(c, n, x, y, f, l, hp, t);   // for the art tests
 function nails() {
   const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "nails";
   const TIME = 150;
@@ -2851,6 +2982,12 @@ function nails() {
   function draw() {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#fbe3ea"); g.addColorStop(1, "#f3d0dc"); c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.fillStyle = "#ffffff55"; for (let i = 0; i < 10; i++) c.fillRect(0, h * (0.25 + i * 0.08), w, 2);
+    // v0.5.4 art pass: a salon – a round mirror with bulbs behind the guest, a counter with a towel under the paw
+    c.fillStyle = "#e9b9c8"; c.beginPath(); c.ellipse(w / 2, h * 0.3, 74, 70, 0, 0, TAU); c.fill(); c.fillStyle = "#dff1f6"; c.beginPath(); c.ellipse(w / 2, h * 0.3, 62, 58, 0, 0, TAU); c.fill();
+    c.fillStyle = "#ffffff99"; c.beginPath(); c.ellipse(w / 2 - 30, h * 0.3 - 26, 10, 22, 0.6, 0, TAU); c.fill();
+    for (let k = 0; k < 9; k++) { const a = Math.PI * (1.05 + k / 8 * 0.9); c.fillStyle = "#fff4c4"; c.beginPath(); c.arc(w / 2 + Math.cos(a) * 74, h * 0.3 + Math.sin(a) * 70, 5, 0, TAU); c.fill(); }
+    c.fillStyle = "#d9a3b5"; c.fillRect(0, h * 0.5, w, h * 0.5); c.fillStyle = "#e7b8c7"; c.fillRect(0, h * 0.5, w, 8);
+    c.fillStyle = "#fffaf4"; c.beginPath(); c.roundRect(w * 0.16, h * 0.6, w * 0.68, h * 0.3, 18); c.fill(); c.fillStyle = "#f4dde6"; for (let k = 1; k < 4; k++) c.fillRect(w * 0.16, h * 0.6 + k * h * 0.075, w * 0.68, 3);
     // shelf + bottles
     c.fillStyle = "#c79a6b"; c.fillRect(w * 0.04, shelfY() + 26, w * 0.92, 8);
     POLISH.forEach(([n, col], i) => {
@@ -2864,11 +3001,9 @@ function nails() {
     if (!guest) return;
     // the customer: face up top, paw in the middle
     const [px, py] = pawC(), G = guest.g, R = Math.min(w, h) * 0.24;
-    c.fillStyle = G[1]; c.beginPath(); c.arc(w / 2, h * 0.3, 34, 0, TAU); c.fill();
-    for (const k of [-1, 1]) { c.beginPath(); c.arc(w / 2 + k * 26, h * 0.3 - 26, 12, 0, TAU); c.fill(); }
-    c.fillStyle = "#1d1712"; for (const k of [-1, 1]) { c.beginPath(); c.arc(w / 2 + k * 12, h * 0.3 - 4, 4, 0, TAU); c.fill(); }
-    c.strokeStyle = "#1d1712"; c.lineWidth = 2.5; c.beginPath(); const happy = guest.st === "done" ? guest.stars - 1 : 0.5; c.arc(w / 2, h * 0.3 + 6 - happy * 3, 9, 0.2 * Math.PI + (happy < 0 ? Math.PI : 0), 0.8 * Math.PI + (happy < 0 ? Math.PI : 0)); c.stroke();
-    hud(c, G[0], w / 2, h * 0.3 + 54, "center", 14);
+    const happy = guest.st === "done" ? guest.stars - 1 : 0.5;
+    guestFace(c, G[0], w / 2, h * 0.3, G[1], G[2], happy, t);
+    chip(c, G[0], w / 2, h * 0.3 + 62, "center", 13);
     c.fillStyle = G[1]; c.beginPath(); c.ellipse(px, py + 20, R * 0.75, R * 0.62, 0, 0, TAU); c.fill();
     for (let i = 0; i < 5; i++) { const [x, y, a] = nailPos(i), d = Math.hypot(x - px, y - py - 20); c.beginPath(); c.ellipse(px + (x - px) * 0.62, py + 20 + (y - py - 20) * 0.62, 19, d * 0.46, a + Math.PI / 2, 0, TAU); c.fill(); }   // fingers reach the nails
     c.fillStyle = G[2]; c.beginPath(); c.ellipse(px, py + 30, R * 0.38, R * 0.3, 0, 0, TAU); c.fill();
@@ -2895,9 +3030,9 @@ function nails() {
       c.fillStyle = "#0003"; c.fillRect(w * 0.2, h * 0.94, w * 0.6, 10); c.fillStyle = "#9ad0e8"; c.fillRect(w * 0.2, h * 0.94, w * 0.6 * guest.dry, 10);
       hud(c, how("shake him to dry!", "rub here to dry!"), w / 2, h * 0.92, "center", 16);
     }
-    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s · ${served} done`, 14, h - 14, "left", 14);
+    chip(c, `${Math.max(0, Math.ceil(TIME - t))} s · ${served} done`, 14, 28);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.45, "center", 22); c.globalAlpha = 1; }
-    if (t < 7 && guest.st === "paint") hud(c, how("Tilt = pick a polish · hold the nose = paint · let go when it's full", "Tap a bottle · hold on the paw to paint · let go when it's full"), w / 2, h * 0.97, "center", 12);
+    if (t < 7 && guest.st === "paint") hint(c, how("Tilt = pick a polish · hold the nose = paint · let go when it's full", "Tap a bottle · hold on the paw to paint · let go when it's full"), w, h * 0.97);
   }
   function loop(now) {
     if (!SP.G.on) return;
@@ -3009,7 +3144,7 @@ function airLetters() {
     // the pen (with the hedgehog: always shown; down = filled)
     if (live() || touchOn) { c.fillStyle = cur ? AIR_INK[ink] : "transparent"; c.strokeStyle = AIR_INK[ink]; c.lineWidth = 2; c.beginPath(); c.arc(px, py, cur ? 6 : 9, 0, TAU); c.fill(); c.stroke(); }
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, PH() * 0.5, "center", 20); c.globalAlpha = 1; }
-    if (t < 6 && !strokes.length && !view) hud(c, how("Tilt to move the pen · hold the nose = pen down · tap the screen = centre", "Draw with your finger, then send it"), w / 2, PH() - 16, "center", 12);
+    if (t < 6 && !strokes.length && !view) hint(c, how("Tilt to move the pen · hold the nose = pen down · tap the screen = centre", "Draw with your finger, then send it"), w, PH() - 16);
   }
   function loop(now) {
     if (!SP.G.on) return;
@@ -3175,14 +3310,14 @@ function showdown() {
     if (slow > 0) { c.fillStyle = "#3a1d1066"; c.fillRect(0, 0, w, h); for (const o of T) if (!o.dead && o.k !== "sheriff" && o.k !== "grandma") { c.strokeStyle = "#ff5d4a"; c.lineWidth = 2; c.beginPath(); c.arc(o.x, o.cy || o.y, o.r, 0, TAU); c.stroke(); } }
     for (const p of pops) { c.globalAlpha = 1 - (t - p.t) / 0.9; hud(c, p.txt, p.x, p.y - (t - p.t) * 40, "center", 16, "#ffe28a"); } c.globalAlpha = 1;
     // HUD: time, ammo (bullets), focus meter
-    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s`, 14, 26, "left", 16);
+    chip(c, `${Math.max(0, Math.ceil(TIME - t))} s`, 14, 28);
     for (let i = 0; i < 6; i++) { c.fillStyle = i < ammo ? "#e8b830" : "#00000055"; c.beginPath(); c.roundRect(w - 20 - i * 12, 14, 7, 16, 3); c.fill(); }
     if (reloadT > 0) hud(c, "reloading…", w - 14, 46, "right", 12);
     c.fillStyle = "#0005"; c.fillRect(w / 2 - 60, 16, 120, 8); c.fillStyle = focus >= 1 ? "#ff5d4a" : "#ffb03a"; c.fillRect(w / 2 - 60, 16, 120 * focus, 8);
     if (focus >= 1 && slow <= 0) hud(c, how("focus ready: keep the nose pressed after a shot", "focus ready"), w / 2, 40, "center", 11);
     if (combo >= 3) hud(c, `combo ×${1 + Math.min(4, Math.floor(combo / 3))}`, 14, 48, "left", 13, "#ffe28a");
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.56, "center", 22); c.globalAlpha = 1; }
-    if (t < 5) hud(c, how("Tilt to aim · nose = shoot · lift = reload · tap the screen = centre", "Tap to shoot · don't shoot the sheriff or grandma"), w / 2, h * 0.97, "center", 12);
+    if (t < 5) hint(c, how("Tilt to aim · nose = shoot · lift = reload · tap the screen = centre", "Tap to shoot · don't shoot the sheriff or grandma"), w, h * 0.97);
   }
   function loop(now) {
     if (!SP.G.on) return;
@@ -4499,9 +4634,9 @@ window.SPENCER_REALHOG = {get lock() { return lock; }, onStatus};
 const SP = window.SP, $ = s => document.querySelector(s);
 const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2;
 const W = $("#world");
-const ANCHOR = [360, -300];
+const ANCHOR = [360, -245];   // v0.5.4: 55 lower (owner: it hid behind the energy / hunger bars)
 // the branch's rest shape: two quadratic curves (same as in core.html)
-const CURVES = [[[360, -300], [300, -250], [240, -262]], [[240, -262], [200, -268], [170, -240]]];
+const CURVES = [[[360, -245], [300, -195], [240, -207]], [[240, -207], [200, -213], [170, -185]]];
 const N = 24;
 const rest = [];
 for (let i = 0; i <= N; i++) {
