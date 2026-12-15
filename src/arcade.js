@@ -1365,7 +1365,7 @@ function golf() {
   const inRect = (x, y, r) => x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3];
   function putt(power) {
     if (moving() || sunk || !SP.G.on) return;
-    strokes++; safe = [bx, by]; const v = 0.6 + power * MAXV; vx = Math.cos(aim) * v; vy = Math.sin(aim) * v;
+    strokes++; safe = [bx, by]; const v = power * MAXV * 2; vx = Math.cos(aim) * v; vy = Math.sin(aim) * v;   // v0.5.4: twice as strong at the top of the bar, in proportion below
     if (!quiet()) SP.tone(900, 700, .05, "square", .08);
   }
   MO.h.noseDown = () => {
@@ -1489,7 +1489,9 @@ function showsSheet() {
 EXT.shows = {open: showsSheet};
 
 /* ===================== 8. Fishing + 9. Balance (v0.5) ===================== */
-const gyroRate = () => { const g = MO.rawG[MO.rawG.length - 1]; return g ? Math.hypot(g[0] - LK.bias[0], g[1] - LK.bias[1], g[2] - LK.bias[2]) * GS : 0; };   // rad/s
+// v0.5.4 fix: rawG is already in rad/s (feed() scales by GS); this multiplied by GS a second time, so the reel read ~0
+// and no fish could ever be reeled in. Averaged over the last 10 samples (0.1 s) so a crank reads steady.
+const gyroRate = () => { const n = Math.min(10, MO.rawG.length); if (!n) return 0; let s = 0; for (let i = MO.rawG.length - n; i < MO.rawG.length; i++) { const g = MO.rawG[i]; s += Math.hypot(g[0] - LK.bias[0], g[1] - LK.bias[1], g[2] - LK.bias[2]); } return s / n; };   // rad/s
 
 /* Fishing (v0.5.4 rework, owner: it cast by itself from a small move, a press "pulled it in", and nobody knew how to reel):
    cast = a real rod throw (a fast swing, ≥ CAST_DPS; nothing else casts), strike = the nose when the bobber dips (a press
@@ -1546,11 +1548,11 @@ function fishing() {
       rz += clamp(rzT - rz, -1, 1) * Math.min(1, dt * (0.6 + fish.str)); rz = clamp(rz, 0.2, 0.8);
       dot += (clamp(reel / RMAX, 0, 1) - dot) * Math.min(1, dt * 5);   // smoothed, so a jerky crank doesn't jump
       const half = zoneW() / 2, off = Math.abs(dot - rz) / half;
-      if (off <= 1) { prog += dt * (0.07 + 0.09 * (1 - off)) / (0.6 + fish.str * 0.5); esc = Math.max(0, esc - dt * 0.6); pulling = false; }
+      if (off <= 1) { prog += dt * (0.07 + 0.09 * (1 - off)) / (0.6 + fish.str * 0.5); esc = Math.max(0, esc - dt * 1.2); pulling = false; }
       else { esc += dt; pulling = true; }
       fd = dist * (1 - prog);
       if (reel > 2.5 && t - lastReelCue > 0.7) { MO.cue("reel"); lastReelCue = t; }
-      if (esc > 2.2) { st = "ready"; say("it got away…", 1.8); MO.cue("oops"); if (!quiet()) SP.SND.no(); fish = null; }
+      if (esc > 4.5) { st = "ready"; say("it got away…", 1.8); MO.cue("oops"); if (!quiet()) SP.SND.no(); fish = null; }
       else if (prog >= 1) land();
     }
     bob.dip *= Math.exp(-dt * 5);
@@ -1592,7 +1594,7 @@ function fishing() {
       c.fillStyle = "#ffffff66"; c.fillRect(bx + bw * rz - 1, by + 2, 2, 14);
       c.fillStyle = "#fffdf6"; c.beginPath(); c.arc(bx + bw * dot, by + 9, 9, 0, TAU); c.fill(); c.strokeStyle = "#1d1712"; c.lineWidth = 2; c.stroke();
       c.fillStyle = "#ffffff26"; c.beginPath(); c.roundRect(bx, by - 26, bw, 8, 4); c.fill(); c.fillStyle = "#7fd0f0"; c.beginPath(); c.roundRect(bx, by - 26, bw * clamp(prog, 0, 1), 8, 4); c.fill();
-      if (esc > 0) { c.fillStyle = "#e04030"; c.beginPath(); c.roundRect(bx, by + 24, bw * clamp(esc / 2.2, 0, 1), 5, 2.5); c.fill(); }
+      if (esc > 0) { c.fillStyle = "#e04030"; c.beginPath(); c.roundRect(bx, by + 24, bw * clamp(esc / 4.5, 0, 1), 5, 2.5); c.fill(); }
       c.font = "600 12px Fredoka, Nunito, sans-serif"; c.fillStyle = "#fffdf6"; c.textAlign = "left"; c.fillText("reeling in", bx, by - 32);
       c.textAlign = "right"; c.fillText(dot < rz - zw / 2 ? "crank faster ▶" : dot > rz + zw / 2 ? "◀ slower" : "keep it there!", bx + bw, by - 32);
     }
