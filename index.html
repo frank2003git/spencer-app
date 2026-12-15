@@ -139,7 +139,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612180400";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612180500";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -949,6 +949,14 @@ function birthdayCheck() {
   }
 }
 birthdayCheck();
+// v0.5.5 dry run: open the app with #bday-test at the end of its address to see the birthday surprise now.
+// Nothing is saved (no acorns, the hat comes off on the next screen change), so the real one on the day still happens.
+function birthdayTest() {
+  const p = window.SPENCER_PACK || {}, who = HER || "you", was = S.wear.hat;
+  S.wear.hat = "party"; drawWear(); S.wear.hat = was;
+  setTimeout(() => { toast(`Happy birthday, ${who}! ${S.name} brought a party hat and 100 acorns. (test${p.birthday ? `: the real one is on ${p.birthday}` : ": no letter pack loaded yet"})`); SND.level(); blush(3000); floaty("i-heart", 8); }, 1200);
+}
+if (location.hash === "#bday-test") { setTimeout(birthdayTest, 1500); history.replaceState(null, "", location.pathname + location.search); }
 { // daily gift
   const today = new Date().toDateString();
   if (S.day !== today) { const first = !S.day; S.day = today; S.acorns += first ? 0 : 10; save(); setTimeout(() => toast(first ? `Meet ${S.name}! Tap his nose to say hello.` : `${S.name} found 10 acorns for you today.`), 600); }

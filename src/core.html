@@ -949,6 +949,14 @@ function birthdayCheck() {
   }
 }
 birthdayCheck();
+// v0.5.5 dry run: open the app with #bday-test at the end of its address to see the birthday surprise now.
+// Nothing is saved (no acorns, the hat comes off on the next screen change), so the real one on the day still happens.
+function birthdayTest() {
+  const p = window.SPENCER_PACK || {}, who = HER || "you", was = S.wear.hat;
+  S.wear.hat = "party"; drawWear(); S.wear.hat = was;
+  setTimeout(() => { toast(`Happy birthday, ${who}! ${S.name} brought a party hat and 100 acorns. (test${p.birthday ? `: the real one is on ${p.birthday}` : ": no letter pack loaded yet"})`); SND.level(); blush(3000); floaty("i-heart", 8); }, 1200);
+}
+if (location.hash === "#bday-test") { setTimeout(birthdayTest, 1500); history.replaceState(null, "", location.pathname + location.search); }
 { // daily gift
   const today = new Date().toDateString();
   if (S.day !== today) { const first = !S.day; S.day = today; S.acorns += first ? 0 : 10; save(); setTimeout(() => toast(first ? `Meet ${S.name}! Tap his nose to say hello.` : `${S.name} found 10 acorns for you today.`), 600); }
