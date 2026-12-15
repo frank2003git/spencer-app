@@ -390,7 +390,9 @@ function calibrate() {
   }, 600);
 }
 function linkSheet() {
-  linkOpen = true; want(true);
+  // v0.5.3: "link" = just watching the motion (firmware 0.5.3 keeps the nose a normal boop button then). Before, the link view
+  // put the hedgehog in game mode: nose presses were swallowed as game buttons, so right after waking it never blushed.
+  linkOpen = true; if (!SP.G || !SP.G.on) MO.profile = "link"; want(true);
   SP.openSheet(SP.head("Hedgehog link", "Move the real hedgehog and the motion games follow him.") + `
   <div id="lk-3d" style="height:230px;border-radius:20px;background:linear-gradient(#cfe8d2,#eef2d6);position:relative;overflow:hidden"><small id="lk-live" style="position:absolute;left:12px;top:10px;color:#3a2e1c;z-index:1"></small></div>
   <p id="lk-msg" style="margin-top:10px">${SP.esc(MO.status || (MO.src === "hog" ? "Connected." : "Not connected: the games use touch. Drag the 3D Spencer to turn him."))}</p>
@@ -406,12 +408,15 @@ function linkSheet() {
   const devs = () => document.querySelectorAll("[data-dev]").forEach(b => { b.style.boxShadow = b.dataset.dev === LK.dev ? "inset 0 0 0 2px var(--red)" : ""; b.onclick = () => { LK.dev = b.dataset.dev; saveLK(); devs(); }; });
   devs(); linkButtons();
   const box = $("#lk-3d");
+  // v0.5.4: stop watching when the sheet closes, also when the 3D view never loaded (offline): before, only the 3D loop did
+  // this, so without three.js the pings ran on and the hedgehog stayed in game mode (nose = no blush)
+  const bye = setInterval(() => { if (!box.isConnected || !SP.sheet.classList.contains("on")) { clearInterval(bye); linkOpen = false; if (MO.profile === "link") MO.profile = ""; want(false); } }, 400);
   three().then(() => {
     if (!box.isConnected) return;
     attach3D(box); R3.ghost.visible = false;
     touchSim(R3.renderer.domElement, "turn");
     const loop = () => {
-      if (!box.isConnected || !SP.sheet.classList.contains("on")) { linkOpen = false; want(false); return; }
+      if (!box.isConnected || !SP.sheet.classList.contains("on")) return;   // the watcher above does the cleanup
       pose(R3.hog, MO.F, MO.L, MO.U, yawRef()); R3.renderer.render(R3.scene, R3.cam);
       const lv = $("#lk-live"); if (lv) lv.textContent = live() ? `live · ${Math.round(MO.roll * 57)}° lean · ${Math.round(MO.pitch * 57)}° nose` : MO.src === "hog" ? "waiting for data…" : "touch: drag to turn";
       requestAnimationFrame(loop);
@@ -433,6 +438,11 @@ function hat(c, x, y, s, id) {
   else if (id === "party") { c.fillStyle = "#f2b632"; c.beginPath(); c.moveTo(-12, 0); c.lineTo(0, -32); c.lineTo(12, 0); c.fill(); c.fillStyle = "#e0475f"; c.beginPath(); c.arc(0, -33, 5, 0, TAU); c.fill(); }
   else if (id === "crown") { c.fillStyle = "#f2c94c"; c.beginPath(); c.moveTo(-16, 0); c.lineTo(-18, -18); c.lineTo(-7, -9); c.lineTo(0, -22); c.lineTo(7, -9); c.lineTo(18, -18); c.lineTo(16, 0); c.fill(); }
   else if (id === "cowboy") { c.fillStyle = "#7a5230"; c.beginPath(); c.ellipse(0, -2, 30, 7, 0, 0, TAU); c.fill(); c.fillStyle = "#8c6038"; c.beginPath(); c.moveTo(-15, -3); c.quadraticCurveTo(-17, -24, -6, -26); c.quadraticCurveTo(0, -20, 6, -26); c.quadraticCurveTo(17, -24, 15, -3); c.fill(); c.fillStyle = "#3b2a1c"; c.fillRect(-15, -9, 30, 5); c.strokeStyle = "#2a1c10"; c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, -2, 30, 7, 0, 0, TAU); c.stroke(); }
+  else if (id === "beret") { c.fillStyle = "#6a34bf"; c.beginPath(); c.ellipse(0, -2, 22, 6, -0.12, 0, TAU); c.fill(); c.fillStyle = "#8e52e0"; c.beginPath(); c.ellipse(2, -7, 19, 8, -0.12, 0, TAU); c.fill(); c.fillStyle = "#5a2aa0"; c.beginPath(); c.arc(4, -15, 2.5, 0, TAU); c.fill(); }
+  else if (id === "witch") { c.fillStyle = "#43237d"; c.beginPath(); c.ellipse(0, -2, 28, 6, 0, 0, TAU); c.fill(); c.fillStyle = "#5f35a8"; c.beginPath(); c.moveTo(-14, -3); c.quadraticCurveTo(-4, -24, 8, -44); c.quadraticCurveTo(4, -26, 15, -3); c.fill(); c.fillStyle = "#f2c94c"; c.fillRect(-13, -8, 27, 4); c.fillStyle = "#ffe9a8"; c.beginPath(); c.arc(1, -20, 2.2, 0, TAU); c.fill(); }
+  else if (id === "phones") { c.strokeStyle = "#3a2f45"; c.lineWidth = 4; c.beginPath(); c.arc(0, 2, 22, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); c.fillStyle = "#9b5de5"; for (const sx of [-21, 21]) { c.beginPath(); c.ellipse(sx, 4, 6, 8, 0, 0, TAU); c.fill(); } }
+  else if (id === "tiara") { c.fillStyle = "#e4e4f0"; c.beginPath(); c.moveTo(-15, 0); c.lineTo(-13, -9); c.lineTo(-6, -3); c.lineTo(0, -14); c.lineTo(6, -3); c.lineTo(13, -9); c.lineTo(15, 0); c.fill(); c.fillStyle = "#9b5de5"; c.beginPath(); c.arc(0, -6, 3, 0, TAU); c.fill(); }
+  else if (id === "gradcap") { c.fillStyle = "#2b2418"; c.fillRect(-13, -8, 26, 9); c.fillStyle = "#3a3330"; c.beginPath(); c.moveTo(-26, -9); c.lineTo(0, -18); c.lineTo(26, -9); c.lineTo(0, 0); c.fill(); c.strokeStyle = "#f2c94c"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -9); c.lineTo(20, -5); c.lineTo(21, 9); c.stroke(); }
   else if (id === "flowers") { ["#f2b632", "#ff9fb0", "#fffaf0", "#ff9fb0", "#f2b632"].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(-20 + i * 10, -2 - Math.sin(i / 4 * Math.PI) * 5, 5, 0, TAU); c.fill(); }); }
   c.restore();
 }
@@ -475,8 +485,8 @@ function drawRider(c, x, y, s, lean, ph, look, jy) {
   c.fillStyle = "#e6c9a0"; c.strokeStyle = "#2a1c10"; c.lineWidth = 1.6; c.beginPath(); c.arc(-20, -170, 7, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.arc(20, -170, 7, 0, TAU); c.fill(); c.stroke();
   c.fillStyle = "#f3a7a7"; c.beginPath(); c.arc(-20, -170, 3.5, 0, TAU); c.arc(20, -170, 3.5, 0, TAU); c.fill();
   const neck = SP.S.wear.neck;
-  if (neck === "scarf" || !neck) {   // the scarf, or in the ride a red bandana knotted at the back
-    c.fillStyle = "#c63a2c"; c.fillRect(-26, -140, 52, 8);
+  if (neck === "scarf" || neck === "bandana" || !neck) {   // the scarf, or in the ride a bandana knotted at the back (v0.5.4: purple one too)
+    c.fillStyle = neck === "bandana" ? "#7b3fd0" : "#c63a2c"; c.fillRect(-26, -140, 52, 8);
     c.beginPath(); c.moveTo(-6, -134); c.lineTo(6, -134); c.lineTo(Math.sin(ph * 1.3) * 4, -118 + Math.sin(ph) * 3); c.fill();
     c.fillStyle = "#f3e6cf"; for (const xx of [-18, -6, 8, 20]) { c.beginPath(); c.arc(xx, -136, 1.4, 0, TAU); c.fill(); }
   }
@@ -1369,7 +1379,7 @@ EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => live() || MO.src === "
 /* ===================== Tricks & shows (v0.5, firmware 0.5.0) =====================
    Buttons that start a show on the linked hedgehog ("show <name> <sound> <vib>") or try one of its reactions
    ("trick <name>"). Anyone linked may do this (the hedgehog allows one every 2.5 s; at night: lights + buzz, no sound). */
-const SHOWS = [["police", "Police", "siren, red / blue", "#2b4bd8"], ["bulgaria", "Bulgaria", "white, green, red", "#2f9a4a"], ["disco", "Disco", "colour on the beat", "#b03ad0"],
+const SHOWS = [["police", "Police", "siren, red / blue", "#2b4bd8"], ["bulgaria", "Bulgaria", "white, green, red", "#2f9a4a"], ["dutch", "Netherlands", "Wilhelmus · orange", "#e0641a", "0.5.3"], ["purple", "Purple dream", "lavender + violet", "#7b3fd0", "0.5.3"], ["disco", "Disco", "colour on the beat", "#b03ad0"],
   ["heartbeat", "Heartbeat", "lub-dub", "#d23a5c"], ["campfire", "Campfire", "crackling glow", "#e07a1a"], ["storm", "Thunderstorm", "rain + lightning", "#4a5a78"],
   ["ocean", "Ocean", "waves", "#1a9ac8"], ["aurora", "Aurora", "green + purple", "#3ab88a"], ["fireworks", "Fireworks", "rockets + bursts", "#e0a21a"],
   ["birthday", "Birthday", "Happy Birthday", "#e05a9a"], ["xmas", "Jingle Bells", "red + green", "#c8201a"], ["lullaby", "Lullaby", "sleepy hum", "#7a6ad8"], ["lightshow", "Light show", "the station's showcase", "#555"]];
@@ -1393,7 +1403,7 @@ function showsSheet() {
   const lv = Object.assign({s: 80, v: 80}, LK.showfx || {});
   const st = ((NET.hogStatus || {})[LK.dev]) || {};
   const ok = MO.fw("0.5.0"), on = NET.connected;
-  const btn = (k, n, sub, c) => `<button class="shw" data-show="${k}" style="--c:${c}"><b>${n}</b><small>${sub}</small></button>`;
+  const btn = (k, n, sub, c, fw) => `<button class="shw" data-show="${k}"${fw ? ` data-fw="${fw}"` : ""} style="--c:${c}"><b>${n}</b><small>${sub}</small></button>`;
   SP.openSheet(SP.head("Tricks & shows", "Lights, sounds and buzzes on the real hedgehog. The rings join in while it's on the mushroom.") + `
     <style>.shw{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 12px;border-radius:16px;border:0;background:var(--c);color:#fff;text-align:left;font:inherit}
     .shw small{opacity:.85;font-size:12px}.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}.trk{background:#efe7d6;color:#2b2418}.trk small{opacity:.7}</style>
@@ -1409,7 +1419,7 @@ function showsSheet() {
   const send = c => { if (!NET.connected) return SP.toast("Not connected: open Hedgehog link first."); if (!ok) return SP.toast("Update the hedgehog to firmware 0.5.0 first.");
     if (window.SPENCER_BED) window.SPENCER_BED.stop();   // the phone's lullaby stops: the hedgehog's show has the stage
     NET.cmd(LK.dev, c); };
-  document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const L = Object.assign({s: 80, v: 80}, LK.showfx || {}); send(`show ${b.dataset.show} ${L.s} ${L.v}`); SP.toast(`${b.querySelector("b").textContent} on the hedgehog`); });
+  document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { if (b.dataset.fw && !MO.fw(b.dataset.fw)) return SP.toast(`This show needs hedgehog firmware ${b.dataset.fw}.`); const L = Object.assign({s: 80, v: 80}, LK.showfx || {}); send(`show ${b.dataset.show} ${L.s} ${L.v}`); SP.toast(`${b.querySelector("b").textContent} on the hedgehog`); });
   document.querySelectorAll("[data-trick]").forEach(b => b.onclick = () => send(`trick ${b.dataset.trick}`));
   $("#sh-stop").onclick = () => send("show stop");
   for (const k of ["s", "v"]) { const el = $("#sh-" + k); el.oninput = () => { $("#sh-" + k + "v").textContent = el.value + " %"; }; el.onchange = () => { LK.showfx = Object.assign({s: 80, v: 80}, LK.showfx || {}, {[k]: +el.value}); saveLK(); }; }

@@ -18,6 +18,7 @@ const MODES = [   // name, group, default zones (1 cheeks, 2 mushroom, 4 base), 
   ["bounce", 2, 7, [255, 0, 120], "Bounce", "jumps between the lights"], ["confetti", 2, 7, [255, 0, 0], "Confetti", "coloured pops"],
   ["warm", 3, 6, [255, 147, 41], "Warm lamp", "cosy reading corner"], ["reading", 3, 6, [255, 225, 190], "Reading", "bright neutral white"],
   ["color", 3, 6, [255, 60, 140], "One colour", "pick any colour"], ["path", 3, 4, [255, 90, 10], "Path light", "a dim amber floor glow"],
+  ["lavender", 0, 7, [180, 120, 255], "Lavender", "lilac drifts, slow breaths"], ["amethyst", 0, 7, [130, 40, 230], "Amethyst", "violet with crystal glints"],   // 0.5.3 purple
 ];
 const GROUPS = ["Calm", "Ring", "Party", "Lamp"], COLOURED = new Set(["breathe", "orbit", "tide", "clock", "moon", "color", "candle", "fireflies"]);
 const TIMERS = [[0, "all night"], [15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"]];
@@ -63,6 +64,8 @@ function pixel(st, zone, i, n, T) {   // st: {mode index, zones, bright, speed, 
     case 17: { const slot = u32(t * 6), k = fr(t * 6), p = hash(Math.imul(slot, 977) + id) < 0.22 ? 1 - k : 0; c = sc(hsv(hash(Math.imul(slot, 31) + id), 0.9, 1), p); break; }
     case 18: case 19: case 20: c = C; break;
     case 21: c = sc(C, 0.22); break;
+    case 22: { const d = noise(t * 0.12 + pos * 2.2 + zone * 1.3, 29), br = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / 9); c = sc(mix([150, 90, 255], [220, 170, 255], d), 0.45 + 0.55 * br); break; }
+    case 23: { const bg = mix([70, 0, 170], [170, 0, 150], noise(t * 0.15 + pos * 2.7, 31)), gl = Math.pow(c01(Math.sin(t * (0.5 + hash(id)) + hash(id * 11) * 6.283)), 24); c = mix(bg, [255, 200, 255], gl); break; }
   }
   let fade = 1; if (st.mins) fade = c01((st.mins * 60 - T) / 60);
   return sc(c, st.bright / 100 * fade);

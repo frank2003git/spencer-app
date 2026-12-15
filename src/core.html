@@ -126,7 +126,17 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .roll{animation:roll .9s ease}
 @keyframes roll{50%{transform:rotate(-18deg) translateX(-6px)}}
 #cheek{transition:fill .3s,opacity .3s}
-@media(prefers-reduced-motion:reduce){.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
+[class*="pet-"],.mill{transform-box:fill-box}.pet-in{transform-origin:50% 100%}.pet-yay{animation:petyay .6s ease}@keyframes petyay{35%{transform:translateY(-16px) scale(1.06)}70%{transform:translateY(0) scale(1.1,.9)}}
+.pet-crawl{animation:petcrawl 9s ease-in-out infinite}@keyframes petcrawl{0%,100%{transform:translateX(0)}45%,55%{transform:translateX(-12px)}}
+.pet-flutter{animation:petflut 7s ease-in-out infinite}@keyframes petflut{25%{transform:translate(-12px,-8px)}50%{transform:translate(-3px,-18px)}75%{transform:translate(8px,-6px)}}
+.pet-wings{transform-origin:50% 50%;animation:petflap .32s ease-in-out infinite alternate}@keyframes petflap{to{transform:scaleX(.3)}}
+.pet-tail,.pet-wag{transform-origin:0% 100%;animation:petwag 1.6s ease-in-out infinite alternate}@keyframes petwag{to{transform:rotate(-14deg)}}
+.pet-hop{transform-origin:50% 100%;animation:pethop 4s ease infinite}@keyframes pethop{0%,80%,100%{transform:none}86%{transform:translateY(-12px) scale(.96,1.05)}92%{transform:translateY(0) scale(1.06,.94)}}
+.pet-blink{transform-origin:50% 0%;animation:petblink 5s infinite}@keyframes petblink{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+.pet-hover{animation:pethov 3s ease-in-out infinite}@keyframes pethov{50%{transform:translateY(-3px)}}.pet-wing{transform-origin:10% 100%;animation:petwing .5s ease-in-out infinite alternate}@keyframes petwing{to{transform:rotate(18deg) scaleY(.8)}}
+.pet-puff{opacity:0;animation:petpuff 6s infinite}@keyframes petpuff{0%,85%,100%{opacity:0;transform:none}90%{opacity:1}97%{opacity:0;transform:translate(-6px,-4px) scale(1.4)}}
+.mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
 </head>
 <body>
@@ -268,14 +278,40 @@ const WEAR = [
   {id: "autumn", slot: "bg", name: "Autumn", cost: 60, lvl: 3},
   {id: "snow", slot: "bg", name: "Birthday snow", cost: 80, lvl: 5},
   {id: "starry", slot: "bg", name: "Starry night", cost: 90, lvl: 6},
+  // v0.5.4 wardrobe 2: more to unlock with levels, lots of purple, and pets (one at a time stands next to Spencer)
+  {id: "beret", slot: "hat", name: "Lavender beret", cost: 45, lvl: 3},
+  {id: "witch", slot: "hat", name: "Starry witch hat", cost: 90, lvl: 5},
+  {id: "phones", slot: "hat", name: "Headphones", cost: 70, lvl: 6},
+  {id: "tiara", slot: "hat", name: "Amethyst tiara", cost: 140, lvl: 10},
+  {id: "gradcap", slot: "hat", name: "Graduation cap", cost: 160, lvl: 12},
+  {id: "bandana", slot: "neck", name: "Purple bandana", cost: 35, lvl: 2},
+  {id: "bigbow", slot: "neck", name: "Purple bow", cost: 50, lvl: 4},
+  {id: "lei", slot: "neck", name: "Flower lei", cost: 70, lvl: 7},
+  {id: "pearls", slot: "neck", name: "Pearls", cost: 110, lvl: 9},
+  {id: "pendant", slot: "neck", name: "Amethyst pendant", cost: 150, lvl: 13},
+  {id: "shades", slot: "face", name: "Sunglasses", cost: 40, lvl: 2},
+  {id: "hearts", slot: "face", name: "Heart glasses", cost: 60, lvl: 4},
+  {id: "tash", slot: "face", name: "Moustache", cost: 55, lvl: 5, vb: "54 -50 44 44"},
+  {id: "monocle", slot: "face", name: "Monocle", cost: 100, lvl: 8},
+  {id: "lavender", slot: "bg", name: "Lavender field", cost: 90, lvl: 4},
+  {id: "beach", slot: "bg", name: "Beach", cost: 110, lvl: 7},
+  {id: "tulips", slot: "bg", name: "Tulip field", cost: 130, lvl: 9},
+  {id: "peaks", slot: "bg", name: "Mountains", cost: 150, lvl: 11},
+  {id: "ladybird", slot: "pet", name: "Ladybird", cost: 40, lvl: 2, say: "a little friend!"},
+  {id: "butterfly", slot: "pet", name: "Purple butterfly", cost: 60, lvl: 3, say: "so pretty!"},
+  {id: "mouse", slot: "pet", name: "Field mouse", cost: 80, lvl: 5, say: "squeak squeak"},
+  {id: "bunny", slot: "pet", name: "Bunny", cost: 100, lvl: 7, say: "boing!"},
+  {id: "owlet", slot: "pet", name: "Owlet", cost: 130, lvl: 9, say: "hoo hoo"},
+  {id: "fox", slot: "pet", name: "Fox kit", cost: 160, lvl: 11, say: "yip!"},
+  {id: "dragon", slot: "pet", name: "Little purple dragon", cost: 220, lvl: 14, say: "rawr (tiny)"},
 ];
 
 /* ---------------- state ---------------- */
 const DEF = {v: 1, name: "Spencer", me: "", love: 80, energy: 80, tummy: 75, fun: 70, xp: 0, lvl: 1, acorns: 50, owned: [],
-  wear: {hat: "", neck: "", face: "", bg: ""}, asleep: false, t: Date.now(), day: "", read: [], best: {snake: 0, catch: 0, memory: 0}, sound: true, boops: 0, seen: 0};
+  wear: {hat: "", neck: "", face: "", bg: "", pet: ""}, asleep: false, t: Date.now(), day: "", read: [], best: {snake: 0, catch: 0, memory: 0}, sound: true, boops: 0, seen: 0};
 let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
-S.wear = Object.assign({hat: "", neck: "", face: "", bg: ""}, S.wear || {});
+S.wear = Object.assign({hat: "", neck: "", face: "", bg: "", pet: ""}, S.wear || {});
 window.__spReady = true; setTimeout(() => { try { announceLetters(); } catch (e) {} }, 2500);   // v0.5.2: date letters due today
 const SAVE_HOOKS = [], END_HOOKS = [];
 const save = () => { S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} for (const f of SAVE_HOOKS) try { f(S); } catch (e) {} };
@@ -323,9 +359,17 @@ function quills(cx, cy, rx, ry, n, len, a0, a1, shift = 0) {
 const spots = (cx, cy, list) => list.map(([x, y, r]) => `<ellipse cx="${cx + x}" cy="${cy + y}" rx="${r}" ry="${r * .8}" fill="#fffaf0"/>`).join("");
 function drawWorld() {
   const bg = S.wear.bg || "station";
-  const sky = {station: ["#cfe8d2", "#eef2d6"], autumn: ["#f3d9b0", "#f8ecd2"], snow: ["#d9e6f2", "#f4f7fb"], starry: ["#1c2a4a", "#33406a"]}[bg];
-  const ground = {station: ["#6f8b33", "#4a6223"], autumn: ["#9a7a3a", "#6f5426"], snow: ["#eef3f8", "#cfdbe6"], starry: ["#3f5528", "#2c3d1c"]}[bg];
-  let deco = "";
+  const sky = {station: ["#cfe8d2", "#eef2d6"], autumn: ["#f3d9b0", "#f8ecd2"], snow: ["#d9e6f2", "#f4f7fb"], starry: ["#1c2a4a", "#33406a"],
+    lavender: ["#e3d6f5", "#f6effb"], beach: ["#bfe6f5", "#eaf7fb"], tulips: ["#d6ecfa", "#f2f8fc"], peaks: ["#c9dcee", "#eef3f6"]}[bg] || ["#cfe8d2", "#eef2d6"];
+  const ground = {station: ["#6f8b33", "#4a6223"], autumn: ["#9a7a3a", "#6f5426"], snow: ["#eef3f8", "#cfdbe6"], starry: ["#3f5528", "#2c3d1c"],
+    lavender: ["#6f8a3a", "#4f6a2a"], beach: ["#f0d9a0", "#d9bd7a"], tulips: ["#6f9a3a", "#4f7428"], peaks: ["#6f8b33", "#4a6223"]}[bg] || ["#6f8b33", "#4a6223"];
+  let deco = "", far = "";
+  if (bg === "lavender") for (let r = 0; r < 5; r++) for (let i = 0; i < 16; i++) { const x = (i * 24 + r * 11) % 372 - 6, y = 214 + r * 18, h = 9 + r * 2.4; deco += `<path d="M${x} ${y} v-${h}" stroke="#5f7a2c" stroke-width="${1 + r * .3}"/><ellipse cx="${x}" cy="${y - h - 3 - r}" rx="${2 + r * .5}" ry="${4.5 + r * 1.2}" fill="${["#9b6ad8", "#8456c8", "#b088e6"][(i + r) % 3]}"/>`; }
+  if (bg === "beach") { far = `<path d="M0 196 Q90 188 180 194 T360 192 V214 H0z" fill="#3aa0c8"/><path d="M0 204 Q30 200 60 204 T120 204 T180 204 T240 204 T300 204 T360 204" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`;
+    for (let i = 0; i < 6; i++) deco += `<path d="M${30 + i * 61} ${262 + (i * 23) % 40} a6 6 0 0 1 12 0z" fill="${["#f6c6b0", "#fff3e0", "#e8b4c8"][i % 3]}"/>`; }
+  if (bg === "tulips") { far = `<g transform="translate(336 206)"><path d="M-9 0 L-6 -44 L6 -44 L9 0z" fill="#8a6a4a"/><path d="M-8 -44 L0 -56 L8 -44z" fill="#6a4a30"/><g class="mill"><path d="M0 -46 L-4 -82 L4 -82z M0 -46 L-4 -10 L4 -10z M0 -46 L-36 -42 L-36 -50z M0 -46 L36 -50 L36 -42z" fill="#f3e6cf" stroke="#8a6a4a" stroke-width="1"/></g><circle cx="0" cy="-46" r="2.5" fill="#3a2a1a"/></g>`;
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 14; i++) { const x = (i * 27 + r * 13) % 372 - 6, y = 218 + r * 22, c = ["#d23a2c", "#f2b632", "#ff7fae", "#9b5de5"][r]; deco += `<path d="M${x} ${y} v-${10 + r * 3}" stroke="#4f7428" stroke-width="1.6"/><path d="M${x - 3.5 - r * .6} ${y - 10 - r * 3} q0 -${7 + r} ${3.5 + r * .6} -${7 + r * 1.4} q${3.5 + r * .6} ${r * .4} ${3.5 + r * .6} ${7 + r * 1.4}z" fill="${c}"/>`; } }
+  if (bg === "peaks") far = `<path d="M-10 210 L40 150 L70 176 L120 118 L170 172 L205 140 L250 182 L300 126 L370 204 V214 H-10z" fill="#8b9bb4"/><path d="M120 118 L107 134 L116 132 L124 138 L132 131 Z M300 126 L289 139 L298 137 L306 142 L312 138 Z M40 150 L33 160 L42 158 L47 160 Z" fill="#fff"/><path d="M-10 214 L60 178 L110 196 L180 170 L240 196 L320 176 L370 200 V220 H-10z" fill="#5f7a4a" opacity=".8"/>`;
   if (bg === "autumn") for (let i = 0; i < 14; i++) deco += `<use href="#i-leaf" x="${(i * 53) % 350}" y="${215 + (i * 37) % 70}" width="16" height="16" transform="rotate(${i * 40} ${(i * 53) % 350 + 8} ${215 + (i * 37) % 70 + 8})" style="filter:hue-rotate(${-60 - i * 9}deg) saturate(1.4)"/>`;
   if (bg === "snow") for (let i = 0; i < 40; i++) deco += `<circle class="flake" cx="${(i * 89) % 360}" cy="${(i * 47) % 500 - 290}" r="${1.5 + (i % 3)}" fill="#fff" opacity=".9"/>`;
   if (bg === "starry") for (let i = 0; i < 40; i++) deco += `<circle cx="${(i * 97) % 360}" cy="${(i * 31) % 420 - 280}" r="${.8 + (i % 3) * .5}" fill="#fff8d6"/>`;
@@ -343,6 +387,7 @@ function drawWorld() {
   ${bg === "starry" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
 <g id="branch"><path id="branch-wood" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-262],[262,-270],[220,-258],[186,-246],[330,-280]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -300 Q300 -250 240 -262 Q200 -268 170 -240" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
   <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
+  ${far}
   <path d="M0 212 Q90 196 180 206 T360 204 V390 H0z" fill="url(#g-gr)"/>
   ${deco}
   <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-390" width="360" height="780" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-390" width="360" height="780" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-210" r="15" fill="#fff6d2"/><circle cx="84" cy="-215" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
@@ -367,8 +412,9 @@ function drawWorld() {
   <ellipse cx="222" cy="240" rx="84" ry="17" fill="#8e8f91"/><ellipse cx="222" cy="236" rx="72" ry="12" fill="#a7a8aa"/>
   <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
+  <g id="pet" transform="translate(324 290) scale(1.3)"></g>
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
-  bindHog(); setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint(); if (window.SPENCER_NATURE) window.SPENCER_NATURE.bind();
+  bindHog(); $("#pet").onclick = petTap; setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint(); if (window.SPENCER_NATURE) window.SPENCER_NATURE.bind();
 }
 function hogSVG() {
   return `
@@ -403,16 +449,48 @@ const HATS = {
   beanie: `<g transform="translate(28 -82)"><path d="M-24 8 Q-24 -22 2 -22 Q28 -22 28 8z" fill="#3f6fb5"/><rect x="-26" y="2" width="56" height="10" rx="5" fill="#2e558f"/><circle cx="2" cy="-24" r="7" fill="#f1ecdd"/></g>`,
   party: `<g transform="translate(26 -86) rotate(14)"><path d="M-14 10 L2 -34 L18 10z" fill="#f2b632"/><path d="M-9 -4 L13 -4 M-5 -16 L9 -16" stroke="#d23a2c" stroke-width="3"/><circle cx="2" cy="-36" r="5" fill="#e0475f"/></g>`,
   flowers: `<g transform="translate(24 -80)">${[-22, -10, 2, 14, 26].map((x, i) => `<circle cx="${x}" cy="${Math.abs(x - 2) * .25 - 6}" r="6" fill="${["#f2b632", "#ff9fb0", "#fffaf0", "#ff9fb0", "#f2b632"][i]}"/><circle cx="${x}" cy="${Math.abs(x - 2) * .25 - 6}" r="2.2" fill="#d27a2c"/>`).join("")}</g>`,
+  beret: `<g transform="translate(30 -82) rotate(-8)"><ellipse cx="0" cy="2" rx="27" ry="8" fill="#6a34bf"/><ellipse cx="3" cy="-4" rx="23" ry="10" fill="#8e52e0"/><circle cx="6" cy="-14" r="2.6" fill="#5a2aa0"/></g>`,
+  witch: `<g transform="translate(30 -84) rotate(10)"><ellipse cx="0" cy="4" rx="32" ry="7" fill="#43237d"/><path d="M-16 4 Q-8 -18 6 -46 Q4 -30 18 4z" fill="#5f35a8"/><path d="M-15 0 Q1 5 17 0 L17 -5 Q1 0 -14 -5z" fill="#f2c94c"/><path d="M2 -20 l1.6 3.2 3.4 .5 -2.5 2.4 .6 3.4 -3.1 -1.6 -3.1 1.6 .6 -3.4 -2.5 -2.4 3.4 -.5z" fill="#ffe9a8"/><circle cx="-4" cy="-8" r="1.2" fill="#ffe9a8"/><circle cx="9" cy="-30" r="1" fill="#ffe9a8"/></g>`,
+  phones: `<g><path d="M16 -74 Q26 -102 52 -80 Q60 -72 58 -62" stroke="#3a2f45" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="-70" rx="10" ry="12" fill="#9b5de5" stroke="#5a2aa0" stroke-width="2.2"/><ellipse cx="26" cy="-70" rx="4" ry="5" fill="#c9a7f5"/></g>`,
+  tiara: `<g transform="translate(30 -82)"><path d="M-17 4 L-15 -7 L-7 -1 L0 -14 L7 -1 L15 -7 L17 4z" fill="#e4e4f0" stroke="#a9a9c0" stroke-width="1.2"/><path d="M0 -10 l4 5 -4 6 -4 -6z" fill="#9b5de5" stroke="#6a34bf" stroke-width=".8"/><circle cx="-10" cy="-1" r="2" fill="#c77dff"/><circle cx="10" cy="-1" r="2" fill="#c77dff"/></g>`,
+  gradcap: `<g transform="translate(28 -84) rotate(-6)"><path d="M-14 2 Q2 8 18 2 L18 -7 L-14 -7z" fill="#2b2418"/><path d="M-28 -9 L2 -19 L32 -9 L2 1z" fill="#3a3330"/><path d="M2 -9 L24 -5 L25 10" stroke="#f2c94c" stroke-width="1.8" fill="none"/><circle cx="25" cy="12" r="2.6" fill="#f2c94c"/></g>`,
   crown: `<g transform="translate(26 -84)"><path d="M-18 6 L-20 -16 L-8 -6 L2 -22 L12 -6 L24 -16 L22 6z" fill="#f2c94c" stroke="#c99a2e" stroke-width="1.5"/><circle cx="2" cy="-4" r="3" fill="#e0475f"/></g>`,
 };
 const NECK = {
   scarf: `<path d="M8 -36 Q34 -16 62 -22 L64 -12 Q34 -4 6 -26z" fill="#d23a2c"/><path d="M40 -14 l6 22 l-9 1 l-4 -21z" fill="#b8301f"/>`,
   bowtie: `<g transform="translate(40 -16)"><path d="M0 0 L-12 -7 L-12 7z M0 0 L12 -7 L12 7z" fill="#3f6fb5"/><circle r="3" fill="#2e558f"/></g>`,
   locket: `<path d="M14 -30 Q38 -10 60 -20" stroke="#c99a2e" stroke-width="1.8" fill="none"/><use href="#i-heart" x="32" y="-20" width="16" height="16"/>`,
+  bandana: `<path d="M8 -36 Q34 -16 62 -22 L64 -12 Q34 -4 6 -26z" fill="#7b3fd0"/><path d="M28 -12 l12 19 l8 -16z" fill="#6a2fc0"/>${[[18, -26], [30, -18], [44, -16], [56, -18], [38, -6]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="#f3e6cf"/>`).join("")}`,
+  bigbow: `<g transform="translate(42 -18)"><path d="M-2 3 l-6 13 M2 3 l6 13" stroke="#8e52e0" stroke-width="3.2" stroke-linecap="round"/><path d="M0 0 C-8 -13 -21 -10 -19 0 C-21 10 -8 13 0 0z M0 0 C8 -13 21 -10 19 0 C21 10 8 13 0 0z" fill="#9b5de5"/><circle r="4.2" fill="#6a34bf"/></g>`,
+  lei: [...Array(10)].map((_, i) => { const t = i / 9, x = (1 - t) ** 2 * 12 + 2 * (1 - t) * t * 38 + t * t * 62, y = (1 - t) ** 2 * -32 + 2 * (1 - t) * t * -6 + t * t * -20; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.6" fill="${["#c77dff", "#ff9fb0", "#fff3a8", "#9b5de5"][i % 4]}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="#d27a2c"/>`; }).join(""),
+  pearls: [...Array(13)].map((_, i) => { const t = i / 12, x = (1 - t) ** 2 * 14 + 2 * (1 - t) * t * 38 + t * t * 60, y = (1 - t) ** 2 * -30 + 2 * (1 - t) * t * -8 + t * t * -20; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#fbf7ee" stroke="#d9cfbd" stroke-width=".6"/>`; }).join(""),
+  pendant: `<path d="M14 -30 Q38 -10 60 -20" stroke="#c4c4d4" stroke-width="1.6" fill="none"/><path d="M38 -17 l6 7 -6 11 -6 -11z" fill="#9b5de5" stroke="#5a2aa0" stroke-width="1"/><path d="M36 -12 l2 -3" stroke="#e8d6ff" stroke-width="1.2"/>`,
 };
-const FACE2 = {glasses: `<circle cx="48" cy="-50" r="11" fill="#bfe3ff" fill-opacity=".25" stroke="#2b2418" stroke-width="2.4"/><path d="M37 -52 L22 -60" stroke="#2b2418" stroke-width="2.2"/>`};
+const FACE2 = {glasses: `<circle cx="48" cy="-50" r="11" fill="#bfe3ff" fill-opacity=".25" stroke="#2b2418" stroke-width="2.4"/><path d="M37 -52 L22 -60" stroke="#2b2418" stroke-width="2.2"/>`,
+  shades: `<path d="M36 -57 Q48 -61 61 -57 L59 -46 Q48 -40 38 -46z" fill="#1d1712"/><path d="M37 -54 L22 -60" stroke="#1d1712" stroke-width="2.2"/><path d="M42 -55 l7 -1.5" stroke="#fff" stroke-width="1.4" opacity=".55"/>`,
+  hearts: `<path d="M48 -40 C35 -49 37 -63 48 -56 C59 -63 61 -49 48 -40z" fill="#9b5de5" fill-opacity=".7" stroke="#6a34bf" stroke-width="2.2"/><path d="M38 -54 L22 -60" stroke="#6a34bf" stroke-width="2.2"/>`,
+  tash: `<path d="M76 -31 C70 -38 61 -34 60 -27 C65 -31 70 -30 76 -28 C82 -30 87 -31 92 -27 C91 -34 82 -38 76 -31z" fill="#3a2a1a"/>`,
+  monocle: `<circle cx="48" cy="-50" r="10" fill="#bfe3ff" fill-opacity=".2" stroke="#c99a2e" stroke-width="2.4"/><path d="M48 -40 Q43 -24 52 -10" stroke="#c99a2e" stroke-width="1.2" fill="none"/>`};
+/* v0.5.4 pets: one stands on the grass in front of Spencer's nose, facing him, and does a little idle thing.
+   Drawn with the feet at 0,0, about 14–44 units tall. */
+const PETS = {
+  ladybird: `<g class="pet-crawl"><ellipse cx="0" cy="-6" rx="9" ry="7" fill="#d23a2c"/><path d="M0 -13 V1" stroke="#1d1712" stroke-width="1.2"/><circle cx="-8.5" cy="-6" r="4" fill="#1d1712"/>${[[-3, -9], [4, -9], [-3, -3], [4, -3]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#1d1712"/>`).join("")}<circle cx="-10" cy="-7.5" r="1" fill="#fff"/></g>`,
+  butterfly: `<g class="pet-flutter"><g transform="translate(0 -46)"><g class="pet-wings"><ellipse cx="-7" cy="-5" rx="8" ry="10" fill="#8e52e0" transform="rotate(-25 -7 -5)"/><ellipse cx="7" cy="-5" rx="8" ry="10" fill="#8e52e0" transform="rotate(25 7 -5)"/><ellipse cx="-5" cy="6" rx="5" ry="6" fill="#c77dff" transform="rotate(20 -5 6)"/><ellipse cx="5" cy="6" rx="5" ry="6" fill="#c77dff" transform="rotate(-20 5 6)"/><circle cx="-8" cy="-7" r="2.2" fill="#f3e6ff"/><circle cx="8" cy="-7" r="2.2" fill="#f3e6ff"/></g><ellipse cx="0" cy="0" rx="1.8" ry="8" fill="#2b2418"/><path d="M-1 -7 Q-4 -14 -6 -15 M1 -7 Q4 -14 6 -15" stroke="#2b2418" stroke-width="1" fill="none"/></g><ellipse cx="0" cy="0" rx="7" ry="2" fill="#000" opacity=".12"/></g>`,
+  mouse: `<g><path class="pet-tail" d="M10 -5 Q22 -2 24 -12 Q25 -18 30 -17" stroke="#d9a8a0" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-8" rx="12" ry="8" fill="#9a8f86"/><ellipse cx="-2" cy="-5" rx="7" ry="4" fill="#c9bfb6"/><circle cx="-11" cy="-11" r="6.5" fill="#a2978e"/><circle cx="-9" cy="-18" r="4.6" fill="#b5a89e"/><circle cx="-9" cy="-18" r="2.6" fill="#f3b0b0"/><circle cx="-13.5" cy="-12.5" r="1.4" fill="#1d1712"/><circle cx="-17.5" cy="-10" r="1.4" fill="#f08a9a"/><path d="M-17 -10 l-5 -2 M-17 -9 l-5 1" stroke="#6b625b" stroke-width=".6"/><ellipse cx="-6" cy="0" rx="3" ry="1.4" fill="#d9a8a0"/><ellipse cx="5" cy="0" rx="3" ry="1.4" fill="#d9a8a0"/></g>`,
+  bunny: `<g class="pet-hop"><ellipse cx="0" cy="0" rx="12" ry="2.5" fill="#000" opacity=".12"/><circle cx="14" cy="-9" r="4.5" fill="#fff"/><ellipse cx="3" cy="-11" rx="13" ry="11" fill="#f6f1e4"/><ellipse cx="-12" cy="-34" rx="3.2" ry="10" fill="#f6f1e4" transform="rotate(-12 -12 -34)"/><ellipse cx="-12" cy="-34" rx="1.5" ry="7" fill="#f3b0b0" transform="rotate(-12 -12 -34)"/><ellipse cx="-5" cy="-35" rx="3.2" ry="10" fill="#f6f1e4" transform="rotate(10 -5 -35)"/><ellipse cx="-5" cy="-35" rx="1.5" ry="7" fill="#f3b0b0" transform="rotate(10 -5 -35)"/><circle cx="-9" cy="-20" r="8.5" fill="#f6f1e4"/><circle cx="-12.5" cy="-21.5" r="1.6" fill="#1d1712"/><circle cx="-17" cy="-18" r="1.3" fill="#f08a9a"/><ellipse cx="-4" cy="-1" rx="5" ry="2" fill="#eae2cf"/></g>`,
+  owlet: `<g><ellipse cx="0" cy="0" rx="10" ry="2.2" fill="#000" opacity=".12"/><path d="M-9 -26 l-2 -8 l7 5z M9 -26 l2 -8 l-7 5z" fill="#7a5a3c"/><ellipse cx="0" cy="-15" rx="11" ry="14" fill="#8a6a4a"/><ellipse cx="0" cy="-10" rx="7" ry="8" fill="#e6d3b3"/>${[[-3, -12], [3, -12], [0, -8], [-3, -5], [3, -5]].map(([x, y]) => `<path d="M${x - 1.5} ${y} q1.5 1.6 3 0" stroke="#b89a72" stroke-width=".8" fill="none"/>`).join("")}<circle cx="-5" cy="-21" r="5" fill="#fffaf0"/><circle cx="5" cy="-21" r="5" fill="#fffaf0"/><circle cx="-5.5" cy="-21" r="2.6" fill="#1d1712"/><circle cx="4.5" cy="-21" r="2.6" fill="#1d1712"/><g class="pet-blink"><ellipse cx="-5" cy="-21" rx="5.4" ry="5.4" fill="#8a6a4a"/><ellipse cx="5" cy="-21" rx="5.4" ry="5.4" fill="#8a6a4a"/></g><path d="M-2 -17 L0 -13 L2 -17z" fill="#e0a21a"/><path d="M-5 -1 l-1.5 2 M-3 -1 l0 2.2 M3 -1 l0 2.2 M5 -1 l1.5 2" stroke="#e0a21a" stroke-width="1.3" stroke-linecap="round"/></g>`,
+  fox: `<g><ellipse cx="2" cy="0" rx="14" ry="2.4" fill="#000" opacity=".12"/><g class="pet-wag"><ellipse cx="18" cy="-14" rx="11" ry="5.5" fill="#e07a2a" transform="rotate(-35 18 -14)"/><ellipse cx="25" cy="-20" rx="4" ry="3" fill="#fbf3e4" transform="rotate(-35 25 -20)"/></g><ellipse cx="3" cy="-10" rx="13" ry="8.5" fill="#e07a2a"/><ellipse cx="0" cy="-7" rx="6" ry="4" fill="#fbf3e4"/><path d="M-19 -15 Q-12 -27 -3 -19 Q-4 -9 -12 -9 Q-17 -10 -19 -15z" fill="#e88a3a"/><path d="M-12 -23 l-4 -9 l7 5z M-6 -22 l1 -9 l4 7z" fill="#e07a2a"/><path d="M-12 -24 l-2 -5 l3 3z" fill="#3a2a1a"/><path d="M-19 -15 Q-15 -11 -10 -11 Q-14 -15 -19 -15z" fill="#fbf3e4"/><circle cx="-20" cy="-15" r="1.4" fill="#1d1712"/><circle cx="-11" cy="-18" r="1.4" fill="#1d1712"/><path d="M-6 0 v-3 M2 0 v-3 M9 0 v-3" stroke="#3a2a1a" stroke-width="2.4" stroke-linecap="round"/></g>`,
+  dragon: `<g class="pet-hover"><ellipse cx="0" cy="0" rx="13" ry="2.4" fill="#000" opacity=".12"/><path d="M12 -8 Q26 -6 28 -16 Q29 -22 33 -21 l-2 -4 l5 1 l-2 4" fill="none" stroke="#7b46c9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g class="pet-wing"><path d="M4 -24 Q10 -42 24 -38 Q18 -34 20 -28 Q14 -30 12 -24z" fill="#b38cf0" stroke="#7b46c9" stroke-width="1.2"/></g><ellipse cx="2" cy="-14" rx="13" ry="11" fill="#8e5bd8"/><ellipse cx="-2" cy="-11" rx="8" ry="7" fill="#e3c8ff"/>${[[2, -25], [8, -23], [13, -19]].map(([x, y]) => `<path d="M${x - 2} ${y + 1} l2 -4 l2 4z" fill="#5f35a8"/>`).join("")}<circle cx="-11" cy="-24" r="8.5" fill="#8e5bd8"/><ellipse cx="-17" cy="-21" rx="5.5" ry="4.2" fill="#9d6be0"/><path d="M-9 -31 l-1 -6 l4 4z M-13 -31 l-3 -5 l5 2z" fill="#f2c94c"/><circle cx="-12" cy="-26" r="2.4" fill="#fffaf0"/><circle cx="-12.8" cy="-26" r="1.3" fill="#1d1712"/><circle cx="-20" cy="-22" r=".9" fill="#5f35a8"/><path d="M-6 0 v-4 M6 0 v-4" stroke="#7b46c9" stroke-width="3.4" stroke-linecap="round"/><g class="pet-puff"><circle cx="-26" cy="-23" r="2.4" fill="#ffc6f0"/><circle cx="-30" cy="-26" r="1.6" fill="#ffd9f5"/><circle cx="-31" cy="-21" r="1.2" fill="#fff"/></g></g>`,
+};
 function drawWear() {
   $("#hat").innerHTML = HATS[S.wear.hat] || ""; $("#neck").innerHTML = NECK[S.wear.neck] || ""; $("#face2").innerHTML = FACE2[S.wear.face] || "";
+  const pet = $("#pet"); if (pet) { pet.innerHTML = PETS[S.wear.pet] ? `<g class="pet-in">${PETS[S.wear.pet]}</g>` : ""; pet.style.cursor = "pointer"; }
+}
+function petTap() {   // a tap on the pet: it jumps, Spencer smiles at it
+  const w = WEAR.find(x => x.id === S.wear.pet), g = document.querySelector("#pet .pet-in"); if (!w || !g) return;
+  g.classList.remove("pet-yay"); void g.getBoundingClientRect(); g.classList.add("pet-yay");
+  tone(900, 1400, .12, "sine", .15); tone(1400, 1100, .1, "sine", .12, .12);
+  if (!S.asleep) { setFace("happy", 900); say(w.say || "hi!"); }
 }
 let faceUntil = 0, tempFace = "";
 function setFace(f, ms) {
@@ -461,7 +539,8 @@ function gain(xp, acorns = 0) {
 function levelUp() {
   SND.level(); S.acorns += 5 + S.lvl * 3;
   const L = LETTERS.find(l => !l.on && !l.at && l.lvl === S.lvl);
-  toast(`Level ${S.lvl}! +${5 + S.lvl * 3} acorns`);
+  const nu = WEAR.filter(w => w.lvl === S.lvl).map(w => w.name);
+  toast(`Level ${S.lvl}! +${5 + S.lvl * 3} acorns${nu.length ? ` · new in the wardrobe: ${nu.join(", ")}` : ""}`);
   if (L) setTimeout(announceLetters, 1600);
 }
 
@@ -557,14 +636,16 @@ function playSheet() {
   sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) return x.open(); closeSheet(); startGame(b.dataset.g); });
 }
 function wearSheet() {
-  const slotName = {hat: "Hats", neck: "Neck", face: "Face", bg: "Places"};
-  const iconFor = w => w.slot === "bg" ? `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="${{autumn: "#c9893a", snow: "#cfdbe6", starry: "#1c2a4a"}[w.id]}"/><path d="M0 17 Q12 13 24 17 V24 H0z" fill="${{autumn: "#6f5426", snow: "#fff", starry: "#3f5528"}[w.id]}"/></svg>` :
-    `<svg viewBox="${{hat: "-2 -130 66 66", neck: "0 -45 70 70", face: "12 -76 54 54"}[w.slot]}">${(HATS[w.id] || NECK[w.id] || FACE2[w.id])}</svg>`;
-  let html = head("Wardrobe", "Buy with acorns, tap again to take it off.");
-  for (const slot of ["hat", "neck", "face", "bg"]) {
-    html += `<h3 style="margin:14px 0 8px;font-weight:500">${slotName[slot]}</h3><div class="grid">`;
+  const slotName = {hat: "Hats", neck: "Neck", face: "Face", pet: "Pets", bg: "Places"};
+  const PL = {autumn: ["#c9893a", "#6f5426"], snow: ["#cfdbe6", "#fff"], starry: ["#1c2a4a", "#3f5528"], lavender: ["#e3d6f5", "#8456c8"], beach: ["#3aa0c8", "#f0d9a0"], tulips: ["#d6ecfa", "#d23a2c"], peaks: ["#8b9bb4", "#6f8b33"]};
+  const iconFor = w => w.slot === "bg" ? `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="${PL[w.id][0]}"/><path d="M0 17 Q12 13 24 17 V24 H0z" fill="${PL[w.id][1]}"/></svg>` :
+    w.slot === "pet" ? `<svg viewBox="-34 -52 68 58">${PETS[w.id]}</svg>` :
+    `<svg viewBox="${w.vb || {hat: "-2 -130 66 66", neck: "0 -45 70 70", face: "12 -76 54 54"}[w.slot]}">${(HATS[w.id] || NECK[w.id] || FACE2[w.id])}</svg>`;
+  let html = head("Wardrobe", "Buy with acorns, tap again to take it off. New things unlock as Spencer levels up.");
+  for (const slot of ["hat", "neck", "face", "pet", "bg"]) {
+    html += `<h3 style="margin:14px 0 8px;font-weight:500">${slotName[slot]}</h3>${slot === "pet" ? `<p style="margin:-4px 0 8px;font-size:14px">One pet at a time stands next to ${esc(S.name)}. Tap it on the home screen.</p>` : ""}<div class="grid">`;
     if (slot === "bg") html += `<button class="card ${!S.wear.bg ? "on" : ""}" data-w="" data-s="bg"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#cfe8d2"/><path d="M0 17 Q12 13 24 17 V24 H0z" fill="#5f7a2c"/></svg>Mushroom meadow<small>home</small></button>`;
-    for (const w of WEAR.filter(x => x.slot === slot)) {
+    for (const w of WEAR.filter(x => x.slot === slot).sort((a, b) => a.lvl - b.lvl)) {
       const own = S.owned.includes(w.id), lock = S.lvl < w.lvl;
       html += `<button class="card ${S.wear[slot] === w.id ? "on" : ""} ${lock ? "lock" : ""}" data-w="${w.id}" data-s="${slot}">${iconFor(w)}${w.name}<small>${own ? (S.wear[slot] === w.id ? "wearing" : "owned") : lock ? "level " + w.lvl : w.cost + " acorns"}</small></button>`;
     }
@@ -579,7 +660,7 @@ function wearSheet() {
       S.acorns -= w.cost; S.owned.push(id); SND.coin();
     }
     S.wear[slot] = S.wear[slot] === id && slot !== "bg" ? "" : id;
-    if (slot === "bg") drawWorld(); else { drawWear(); anim("hop"); setFace("happy", 800); }
+    if (slot === "bg") drawWorld(); else { drawWear(); if (slot === "pet" && S.wear.pet) setTimeout(petTap, 350); else { anim("hop"); setFace("happy", 800); } }
     save(); render(); wearSheet();
   });
 }
