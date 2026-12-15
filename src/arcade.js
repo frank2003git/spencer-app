@@ -221,7 +221,8 @@ async function three() {
 }
 /* v0.5: the real hedgehog, 1:1. hog3d.bin is made from the printed CAD (HedgeHub 09_App/tools/hog_model.py): shell v2.10 outside
    (beige skin + ears, brown quills + fur, black eyes + mouth), base v3, nose cap. Only the outside, decimated, int16 mm. */
-const HOG_COL = [0xd8c6a6, 0x5b3b22, 0x161210, 0xd8c6a6];   // beige, brown, black, beige (base)
+const HOG_COL = [0xd8c6a6, 0x5b3b22, 0x161210, 0xd8c6a6,   // beige, brown, black, beige (base)
+  0x8d8f91, 0x1f3b2d, 0xc9cdd2, 0xd4a83a, 0x2d4f8a];       // v0.5.4 the inside: grey chassis + deck, dark PCBs, silver USB-C, gold pogo pins, blue battery
 let hogParts = null;
 function realHog(T) {
   if (hogParts) return Promise.resolve(hogParts);
@@ -244,7 +245,8 @@ function realHog(T) {
 }
 function realMeshes(T, parts, ghost) {
   return parts.map(({col, g}) => new T.Mesh(g, ghost ? new T.MeshBasicMaterial({color: 0xbcd4ff, transparent: true, opacity: 0.3, depthWrite: false})
-    : new T.MeshStandardMaterial({color: HOG_COL[col], roughness: col === 2 ? 0.35 : 0.85, flatShading: col === 1})));   // quills flat-shaded: crisp spikes
+    : new T.MeshStandardMaterial({color: HOG_COL[col] ?? 0x888888, roughness: col === 2 ? 0.35 : col >= 6 && col <= 7 ? 0.3 : 0.85, metalness: col === 6 || col === 7 ? 0.6 : 0,
+        flatShading: col === 1, side: col <= 3 ? T.DoubleSide : T.FrontSide})));   // quills flat-shaded: crisp spikes; v0.5.4 shell double-sided: no see-through gaps
 }
 function buildHog(T, ghost) {   // stand-in until hog3d.bin is loaded (offline first start); shaped after the v2.6 shell: round body, quill coat up to a diagonal line over the head, ears on that line
   const g = new T.Group(), SX = 1.12, SY = 0.96, SZ = 1.0;
@@ -1457,7 +1459,7 @@ function whyQuiet(st) {
   if (st.o && st.o[2] === "0") w.push("Lights are switched off.");
   if (st.tm === 0) w.push("Tricks are switched off, so it won't react to spins, pats or rocking.");
   if (st.v && !st.on) w.push("The hedgehog is asleep: a nose press wakes it.");
-  return w.length ? `<div style="background:#fff3cd;border-radius:14px;padding:10px 12px;margin:6px 0 10px;font-size:14px">${w.map(x => `<div>${x}</div>`).join("")}</div>` : "";
+  return w.length ? `<div style="background:#fff3cd;color:#3e2b1e;border-radius:14px;padding:10px 12px;margin:6px 0 10px;font-size:14px">${w.map(x => `<div>${x}</div>`).join("")}</div>` : "";
 }
 function showsSheet() {
   const lv = Object.assign({s: 80, v: 80}, LK.showfx || {});
@@ -1489,13 +1491,18 @@ EXT.shows = {open: showsSheet};
 /* ===================== 8. Fishing + 9. Balance (v0.5) ===================== */
 const gyroRate = () => { const g = MO.rawG[MO.rawG.length - 1]; return g ? Math.hypot(g[0] - LK.bias[0], g[1] - LK.bias[1], g[2] - LK.bias[2]) * GS : 0; };   // rad/s
 
-/* Fishing: swing to cast (the hedgehog whooshes itself), wait for the bobber, lift / swing / nose when it dips = strike,
-   then turn the hedgehog round and round like a reel. Reel while the fish rests, ease off while it pulls, or the line snaps.
+/* Fishing (v0.5.4 rework, owner: it cast by itself from a small move, a press "pulled it in", and nobody knew how to reel):
+   cast = a real rod throw (a fast swing, ≥ CAST_DPS; nothing else casts), strike = the nose when the bobber dips (a press
+   too early does nothing), then reel: crank the hedgehog round like a reel handle. Your cranking speed moves a dot along a
+   bar; keep it inside the green zone (which drifts as the fish fights) – in the middle reels fastest – and the progress bar
+   fills. Out of the zone too long and the fish gets away.
    The hedgehog: nibble taps, a big "bite" when it takes, reel buzzes while it fights, splash + fanfare when it's landed. */
 const FISH = [{n: "minnow", w: 0.15, pts: 10, str: 0.35, col: "#9fb7c4"}, {n: "perch", w: 0.6, pts: 25, str: 0.55, col: "#8ea648"},
   {n: "trout", w: 1.4, pts: 45, str: 0.75, col: "#c48a6a"}, {n: "carp", w: 3.2, pts: 70, str: 0.95, col: "#b8892e"}, {n: "golden fish", w: 2, pts: 150, str: 1.1, col: "#f2c230"}];
 function fishing() {
-  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "fish";
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "";   // v0.5.4: no local cast whoosh on every small swing
+  const CAST_DPS = 700, RMAX = 9;   // a rod throw; cranking speed (rad/s) at the bar's right end
+  let rz = 0.5, rzv = 0, rzT = 0.5, dot = 0, prog = 0, esc = 0, started = performance.now();
   const TIME = 90, WATER = h * 0.42;
   let st = "ready", t = 0, last = performance.now(), score = 0, catches = [], dist = 0, bob = {x: w * 0.5, y: WATER, dip: 0}, castT = 0, power = 0;
   let nextNib = 0, biteAt = 0, fish = null, fd = 0, tension = 0, over = 0, pullT = 0, pulling = false, msg = "", msgT = 0, reelF = 0, lastReelCue = 0, spin = 0;
@@ -1509,16 +1516,17 @@ function fishing() {
     if (!quiet()) SP.tone(900, 300, .35, "sine", .08);
   }
   function strike() {
-    if (st === "wait") { st = "ready"; say("too early: it got away", 1.4); MO.cue("oops"); return; }
+    if (st === "wait") { say("wait for the bobber to dip…", 1.1); return; }   // v0.5.4: no penalty, the line stays out
     if (st !== "bite") return;
     const r = Math.random(); fish = r < .04 ? FISH[4] : r < .25 ? FISH[3] : r < .5 ? FISH[2] : r < .78 ? FISH[1] : FISH[0];
-    st = "fight"; fd = dist; tension = 0.3; over = 0; pullT = 0.8; pulling = true; say("fish on!", 1.2); MO.cue("bite");
+    st = "fight"; fd = dist; prog = 0; esc = 0; rz = 0.5; rzT = 0.5; rzv = 0; dot = 0; say("fish on! reel!", 1.2); MO.cue("bite");
   }
-  MO.h.swing = d => { if (st === "ready") cast(swingPower(d.dps)); else strike(); };
-  MO.h.lift = () => strike(); MO.h.noseDown = () => { if (st === "ready") cast(0.5); else strike(); };
+  MO.h.swing = d => { if (st === "ready" && d.dps >= CAST_DPS && performance.now() - started > 1500) cast(clamp((d.dps - CAST_DPS) / 900 + 0.35, 0.35, 1)); };
+  MO.h.noseDown = () => { if (st === "ready") say("throw him like a fishing rod to cast", 1.4); else strike(); };
   swipeIn(cv, (a, b) => { if (live()) return; const dy = a[1] - b[1], dt = Math.max(30, b[2] - a[2]); if (st === "ready" && dy > 30) cast(clamp(dy / dt / 2.2, 0.15, 1)); else if (st === "bite" || st === "wait") strike(); },
     (a, p, down) => { if (live() || st !== "fight" || down) return; const ang = Math.atan2(p[1] - h * 0.75, p[0] - w * 0.8); if (spin !== null && !isNaN(spin)) { let d = ang - spin; d = Math.atan2(Math.sin(d), Math.cos(d)); reelF = Math.min(9, reelF + Math.abs(d) * 18); } spin = ang; });
   SP.G.key = e => { if (e.key === " ") { e.preventDefault(); if (st === "ready") cast(0.6); else strike(); } if (e.key === "ArrowUp" && st === "fight") reelF = Math.min(9, reelF + 3); };
+  const zoneW = () => fish ? 0.34 - fish.str * 0.12 : 0.3;
   function land() {
     const pts = fish.pts; score += pts; catches.push(fish.n); st = "ready";
     say(`${fish.n}! ${fish.w} kg  +${pts}`, 2.2); MO.cue("splash"); setTimeout(() => MO.cue("catch"), 250); if (!quiet()) SP.SND.level();
@@ -1533,15 +1541,17 @@ function fishing() {
       if (t > biteAt) { st = "bite"; bob.dip = 1; biteAt = t + 0.95; MO.cue("bite"); if (!quiet()) SP.tone(300, 200, .2, "square", .06); }
     } else if (st === "bite") { bob.dip = 1; if (t > biteAt) { st = "wait"; biteAt = t + 2 + Math.random() * 5; nextNib = t + 1; say("missed it…", 1.2); } }
     else if (st === "fight") {
-      pullT -= dt; if (pullT <= 0) { pulling = !pulling; pullT = pulling ? 0.6 + Math.random() * 0.9 * fish.str : 0.8 + Math.random() * 1.2; }
-      const pull = pulling ? fish.str : 0.05;
-      fd = Math.max(0, fd - reel * 0.018 * dt * (pulling ? 0.35 : 1) + (pulling ? fish.str * 0.03 * dt : 0));
-      const target = clamp(0.15 + pull * 0.55 + reel / 9 * 0.55, 0, 1.3);
-      tension += (target - tension) * Math.min(1, dt * 4);
-      over = tension > 1 ? over + dt : 0;
+      // the zone drifts like a fighting fish: a slow sway plus random tugs, stronger fish tug harder
+      if (t > rzv) { rzT = 0.5 + (Math.random() - 0.5) * (0.25 + 0.35 * fish.str); rzv = t + 0.9 + Math.random() * 1.6; }   // a new tug every 1–2.5 s
+      rz += clamp(rzT - rz, -1, 1) * Math.min(1, dt * (0.6 + fish.str)); rz = clamp(rz, 0.2, 0.8);
+      dot += (clamp(reel / RMAX, 0, 1) - dot) * Math.min(1, dt * 5);   // smoothed, so a jerky crank doesn't jump
+      const half = zoneW() / 2, off = Math.abs(dot - rz) / half;
+      if (off <= 1) { prog += dt * (0.07 + 0.09 * (1 - off)) / (0.6 + fish.str * 0.5); esc = Math.max(0, esc - dt * 0.6); pulling = false; }
+      else { esc += dt; pulling = true; }
+      fd = dist * (1 - prog);
       if (reel > 2.5 && t - lastReelCue > 0.7) { MO.cue("reel"); lastReelCue = t; }
-      if (over > 0.45) { st = "ready"; say("snap! the line broke", 1.8); MO.cue("oops"); if (!quiet()) SP.SND.no(); fish = null; }
-      else if (fd <= 0.02) land();
+      if (esc > 2.2) { st = "ready"; say("it got away…", 1.8); MO.cue("oops"); if (!quiet()) SP.SND.no(); fish = null; }
+      else if (prog >= 1) land();
     }
     bob.dip *= Math.exp(-dt * 5);
   }
@@ -1565,23 +1575,32 @@ function fishing() {
     c.fillStyle = "#7a4e2c"; for (const x of [0.66, 0.8, 0.94]) c.fillRect(w * x, WATER, 8, 44);
     c.fillStyle = "#9a6a40"; c.fillRect(w * 0.62, WATER - 6, w * 0.4, 12); c.fillStyle = "#7a4e2c"; for (let x = w * 0.62; x < w; x += 16) c.fillRect(x, WATER - 6, 2, 12);
     const sx = w * 0.82, sy = WATER - 22; hogSide(c, sx + 6, WATER - 6, 0.56, -1);
-    const tipX = sx - 30 - (st === "fight" ? 6 : 0), tipY = sy - 60 + (st === "fight" ? tension * 18 : 0); c.strokeStyle = "#3a2a1a"; c.lineWidth = 3; c.beginPath(); c.moveTo(sx - 10, sy - 4); c.quadraticCurveTo(sx - 18, sy - 40, tipX, tipY); c.stroke();
+    const tipX = sx - 30 - (st === "fight" ? 6 : 0), tipY = sy - 60 + (st === "fight" ? (pulling ? 16 : 7) + Math.sin(t * 9) * 2 : 0); c.strokeStyle = "#3a2a1a"; c.lineWidth = 3; c.beginPath(); c.moveTo(sx - 10, sy - 4); c.quadraticCurveTo(sx - 18, sy - 40, tipX, tipY); c.stroke();
     // line + bobber / lure
     if (st !== "ready") {
       const k = st === "cast" ? Math.min(1, castT / 0.9) : 1, bx = sx - 40 - (sx - 60) * (st === "fight" ? fd : dist) * (st === "cast" ? k : 1) * 0.95;
       const by = st === "cast" ? WATER - Math.sin(k * Math.PI) * h * 0.25 : WATER + bob.dip * 10 + Math.sin(t * 3) * 1.5;
-      c.strokeStyle = st === "fight" && tension > 0.85 ? "#e04030" : "#ffffffcc"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tipX, tipY); c.quadraticCurveTo((tipX + bx) / 2, Math.min(tipY, by) + (st === "fight" ? 10 : 40), bx, by); c.stroke();
+      c.strokeStyle = st === "fight" && esc > 1 ? "#e04030" : "#ffffffcc"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tipX, tipY); c.quadraticCurveTo((tipX + bx) / 2, Math.min(tipY, by) + (st === "fight" ? 10 : 40), bx, by); c.stroke();
       if (st === "fight") { c.fillStyle = fish.col; c.beginPath(); c.ellipse(bx, by + 22 + Math.sin(t * 9) * 4, 16, 7, Math.sin(t * 7) * 0.3, 0, TAU); c.fill(); }
       else { c.fillStyle = "#e03a2a"; c.beginPath(); c.arc(bx, by - 4, 6, Math.PI, 0); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(bx, by - 4, 6, 0, Math.PI); c.fill(); }
     }
-    if (st === "fight") {     // tension bar
-      const bw = w * 0.6, bx = w * 0.2, by = h * 0.9; c.fillStyle = "#0006"; c.beginPath(); c.roundRect(bx, by, bw, 14, 7); c.fill();
-      c.fillStyle = tension > 0.85 ? "#e04030" : tension > 0.6 ? "#e0a030" : "#5fbf4a"; c.beginPath(); c.roundRect(bx, by, bw * clamp(tension, 0, 1), 14, 7); c.fill();
-      hud(c, pulling ? "it's pulling: ease off!" : "reel!", w / 2, by - 8, "center", 14);
+    if (st === "fight") {     // v0.5.4 reel bar: keep the dot (your cranking speed) in the green zone; progress above it
+      const bw = w * 0.76, bx = w * 0.12, by = h * 0.86, zw = zoneW();
+      c.fillStyle = "rgba(29,23,18,.6)"; c.beginPath(); c.roundRect(bx - 12, by - 44, bw + 24, 78, 16); c.fill();
+      c.fillStyle = "#ffffff26"; c.beginPath(); c.roundRect(bx, by, bw, 18, 9); c.fill();
+      c.fillStyle = esc > 0.2 ? "#e0a030" : "#5fbf4a"; c.beginPath(); c.roundRect(bx + bw * (rz - zw / 2), by, bw * zw, 18, 9); c.fill();
+      c.fillStyle = "#ffffff66"; c.fillRect(bx + bw * rz - 1, by + 2, 2, 14);
+      c.fillStyle = "#fffdf6"; c.beginPath(); c.arc(bx + bw * dot, by + 9, 9, 0, TAU); c.fill(); c.strokeStyle = "#1d1712"; c.lineWidth = 2; c.stroke();
+      c.fillStyle = "#ffffff26"; c.beginPath(); c.roundRect(bx, by - 26, bw, 8, 4); c.fill(); c.fillStyle = "#7fd0f0"; c.beginPath(); c.roundRect(bx, by - 26, bw * clamp(prog, 0, 1), 8, 4); c.fill();
+      if (esc > 0) { c.fillStyle = "#e04030"; c.beginPath(); c.roundRect(bx, by + 24, bw * clamp(esc / 2.2, 0, 1), 5, 2.5); c.fill(); }
+      c.font = "600 12px Fredoka, Nunito, sans-serif"; c.fillStyle = "#fffdf6"; c.textAlign = "left"; c.fillText("reeling in", bx, by - 32);
+      c.textAlign = "right"; c.fillText(dot < rz - zw / 2 ? "crank faster ▶" : dot > rz + zw / 2 ? "◀ slower" : "keep it there!", bx + bw, by - 32);
     }
     chip(c, `${Math.max(0, Math.ceil(TIME - t))} s · ${catches.length} caught`, 14, 28);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.25, "center", 24); c.globalAlpha = 1; }
-    if (st === "ready" && t < 8) hint(c, how("Swing the hedgehog to cast. When the bobber dips: lift it! Then turn it round and round to reel.", "Flick up to cast, tap when the bobber dips, then draw circles to reel."), w, h * 0.97);
+    if (st === "ready" && t < 10) hint(c, how("Throw the hedgehog like a fishing rod to cast. When the bobber dips: nose! Then crank him round like a reel.", "Flick up to cast, tap when the bobber dips, then draw circles to reel."), w, h * 0.97);
+    else if (st === "wait" && catches.length === 0) hint(c, how("Wait… press the nose when the bobber dips under", "Wait… tap when the bobber dips under"), w, h * 0.97);
+    else if (st === "fight" && catches.length === 0) hint(c, how("Crank him round like a reel: the faster you turn, the further right the dot", "Draw circles: the faster, the further right the dot"), w, h * 0.74);
   }
   function loop(now) {
     if (!SP.G.on) return;
@@ -1590,12 +1609,12 @@ function fishing() {
     if (t >= TIME) { MO.cue("stop"); return SP.endGame(); }
     SP.G.loop = requestAnimationFrame(loop);
   }
-  EXT.fish.peek = () => ({st, score, catches, tension, fd, fish: fish && fish.n});   // for tests
+  EXT.fish.peek = () => ({st, score, catches, prog, esc, dot, rz, fd, fish: fish && fish.n});   // for tests
   EXT.fish.ctl = {cast, strike, reel: v => { reelF = v; }};
   SP.G.loop = requestAnimationFrame(loop);
 }
 EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => live() || MO.src === "hog" ? MO.fxPanel("fish") : "", wireFx: () => MO.wireFx("fish"),
-  intro: () => `90 seconds at the pond. ${how("Swing the hedgehog to cast. It taps when a fish nibbles and buzzes hard when one bites: lift it right then! Turn it round and round like a reel, but ease off while the fish pulls, or the line snaps.", "Flick up to cast, tap when the bobber dips, then draw circles to reel. Ease off when the fish pulls!")} Rumour has it there's a golden fish.`,
+  intro: () => `90 seconds at the pond. ${how("Throw the hedgehog like a real fishing rod to cast (a small move won't). It taps when a fish nibbles and buzzes hard when one bites: press the nose right then! Then crank him round like a reel handle: your speed moves a dot, keep it in the green zone (the middle reels fastest) until the fish is in. Out of the zone too long and it gets away.", "Flick up to cast, tap when the bobber dips, then draw circles to reel: keep the dot in the green zone.")} Rumour has it there's a golden fish.`,
   start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
 
 /* Balance v2 (owner: "impossible"): seen from BEHIND, so tilting the hedgehog right moves Spencer's head right on screen too

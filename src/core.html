@@ -71,8 +71,8 @@ transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px c
 .paper .sig{text-align:right;margin-top:14px;font-size:28px}
 .paper .when{display:block;font:500 13px/1.4 Nunito,system-ui;color:#9a8a66;margin-bottom:8px;white-space:normal}
 @keyframes paperIn{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
-.letter.env{position:relative;background:#fbf1dc;border:0;box-shadow:inset 0 0 0 2px #ecdcb6}
-.letter.env.new{background:#fff3f5;box-shadow:inset 0 0 0 2px #f5b8c6}.letter.env.new b::after{content:" · new";color:#c8201a;font-weight:600}
+.letter.env{position:relative;color:#3e2b1e;background:#fbf1dc;border:0;box-shadow:inset 0 0 0 2px #ecdcb6}
+.letter.env small{color:#7a5a3c}.letter.env.new{color:#3e2b1e;background:#fff3f5;box-shadow:inset 0 0 0 2px #f5b8c6}.letter.env.new b::after{content:" · new";color:#c8201a;font-weight:600}
 .env-ov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#2a1d1488;animation:fadeIn .25s}
 .env-box{position:relative;width:min(78vw,320px);aspect-ratio:1.55;perspective:700px}
 .env-back{position:absolute;inset:0;background:#e9c98f;border-radius:10px;box-shadow:0 18px 40px #0005}
@@ -115,7 +115,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;height:100%;align-content:center}
 .tile{aspect-ratio:3/4;border-radius:16px;background:var(--moss);display:grid;place-items:center;padding:0;perspective:600px}
 .tile svg{width:70%;height:70%;transition:transform .25s;transform:scale(0)}
-.tile.up{background:#fff8e6}.tile.up svg{transform:scale(1)}.tile.done{background:#f6e0a8}
+.tile.up{background:#fff8e6;color:#3e2b1e}.tile.up svg{transform:scale(1)}.tile.done{color:#3e2b1e;background:#f6e0a8}
 #breath,#hogin{transform-box:fill-box;transform-origin:50% 100%}
 .breathe{animation:breathe 3.2s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.025,0.985)}}
@@ -783,20 +783,28 @@ function intro() {
   o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p>${x && x.fx ? x.fx() : ""}<button id="g-go">Start</button>`;
   gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, catch: apples, memory: memory})[G.id](); };
 }
+/* the score so far counts: best, acorns, xp (v0.5.4: also when you quit with the ×, owner: "I beat two holes, quit,
+   and my best still said 0") */
+function bank(id, sc, x) {
+  if (sc > (S.best[id] || 0)) S.best[id] = sc;
+  const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {snake: sc * 2, catch: sc, memory: sc}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
+  S.fun = clamp(S.fun + 18); S.energy = clamp(S.energy - 6); S.tummy = clamp(S.tummy - 2);
+  G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
+  return acorns;
+}
 function endGame() {
   if (!G.on) return; cancelAnimationFrame(G.loop); clearTimeout(G.loop);
   const sc = G.score, id = G.id, best = sc > (S.best[id] || 0);
   if (best) S.best[id] = sc;
   const x = EXT[id]; if (x && x.stop) x.stop();
-  const acorns = x ? x.reward(sc) : {snake: sc * 2, catch: sc, memory: sc}[id], xp = Math.max(3, Math.round(acorns * .8));
-  S.fun = clamp(S.fun + 18); S.energy = clamp(S.energy - 6); S.tummy = clamp(S.tummy - 2);
-  G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
+  const acorns = bank(id, sc, x);
   const o = document.createElement("div"); o.className = "over";
   o.innerHTML = `<h3>${best && sc ? "New best!" : "Well played"}</h3><p>Score ${sc} · +${acorns} acorns</p>${x && x.summary ? `<p>${x.summary(sc)}</p>` : ""}<div class="row" style="justify-content:center"><button id="g-again">Again</button><button id="g-done" style="background:#f1ecdd;color:#2b2418">Done</button></div>`;
   gbody.appendChild(o);
   $("#g-again").onclick = () => startGame(id); $("#g-done").onclick = closeGame;
 }
-function closeGame() { for (const f of window.SP.gameCloseHooks) try { f(G.id); } catch (e) {} const x = EXT[G.id]; if (x && x.stop) x.stop(); G.key = G.keyup = null; if (G.on) { G.on = false; cancelAnimationFrame(G.loop); clearTimeout(G.loop); } $("#game").classList.remove("on"); gbody.innerHTML = ""; render(); }
+function closeGame() { for (const f of window.SP.gameCloseHooks) try { f(G.id); } catch (e) {} const x = EXT[G.id]; if (x && x.stop) x.stop(); G.key = G.keyup = null; if (G.on) { cancelAnimationFrame(G.loop); clearTimeout(G.loop);
+  if (G.score > 0) { const best = G.score > (S.best[G.id] || 0), sc = G.score, a = bank(G.id, sc, x); toast(`${best ? "New best! " : ""}Score ${sc} kept${a ? ` · +${a} acorns` : ""}`); } else G.on = false; } $("#game").classList.remove("on"); gbody.innerHTML = ""; render(); }
 $("#g-close").onclick = closeGame;
 function fitCanvas(cv) { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); return [c, r.width, r.height]; }
 function hogHead(c, x, y, r, dir) { // tiny hedgehog for the games, facing dir (angle)

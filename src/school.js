@@ -40,7 +40,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:54px;align-content:flex-start;justify-content:center}.tiles button{min-height:46px;font-size:18px;border:2px solid var(--line);background:var(--panel);padding:0 12px;border-radius:12px;box-shadow:0 3px 0 var(--line)}
 .slot{border-bottom:2px dashed var(--line);padding-bottom:8px;min-height:62px}
 .ls-gap{font-size:24px;font-weight:600}.ls-gap span{display:inline-block;min-width:70px;border-bottom:3px solid var(--red);margin:0 4px}
-.ls-fb{border-radius:18px;padding:12px 14px;color:#2b2418}.ls-fb.ok{background:#e3efcf}.ls-fb.bad{background:#f8d9d4}.ls-fb b{display:block}
+.ls-fb{border-radius:18px;padding:12px 14px;color:#2b2418}.ls-fb.ok{background:#e3efcf}.ls-fb.bad{background:#f8d9d4;color:#2b2418}.ls-fb b{display:block}
 .ls-go{background:var(--red)!important;color:#fff!important;font-weight:600;width:100%;min-height:52px;border-radius:16px}
 .ls-go:disabled{opacity:.4}.ls-done{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;flex:1}
 .ls-done .big{font-size:64px}.ls-stats{display:flex;gap:10px}.ls-stats div{background:var(--panel);border-radius:14px;padding:10px 14px;box-shadow:inset 0 0 0 2px var(--line)}.ls-stats b{display:block;font-size:22px}
