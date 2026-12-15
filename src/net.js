@@ -32,7 +32,7 @@ const NET = window.NET = {
   sub(match, fn) { subs.push({match, fn}); return NET; },
   pub(suffix, payload, opts = {}) {
     const c = NET.client; if (!c || !NET.connected) return false;
-    const body = typeof payload === "string" ? payload : JSON.stringify(payload);
+    const body = typeof payload === "string" || payload instanceof Uint8Array ? payload : JSON.stringify(payload);   // 0.5.5: binary (voice boops)
     try { c.publish(NET.base() + suffix, body, Object.assign({qos: 0, retain: false}, opts)); return true; } catch (e) { return false; }
   },
   /** send a public command to a hedgehog: "game", "vib heart", "alert ride" */
