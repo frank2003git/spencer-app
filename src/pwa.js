@@ -86,6 +86,7 @@ function addAppSection() {
       <button id="app-link">Hedgehog link</button>
       ${window.SPENCER_HEALTH ? `<button id="hl-open">Health check</button>` : ""}
       ${window.SPENCER_VISIT ? `<button id="vs-open">Next visit</button>` : ""}
+      ${window.SPENCER_VOICEBOX ? `<button id="vbx-open">Voice box</button>` : ""}
     </div><p id="app-msg" style="font-size:14px;margin-top:8px"></p>
     <p style="font-size:12px;opacity:.6;margin-top:16px">App version: ${appVer()}${(NET.hogStatus[NET.myHog] || {}).v ? ` · hedgehog firmware ${SP.esc(NET.hogStatus[NET.myHog].v)}` : ""}</p>
     <div id="hog-sec">${hogSwitchesHtml() || `<h3>Your hedgehog</h3><p style="font-size:14px">Link the app to your hedgehog first (App → Hedgehog link).</p>`}</div>`;

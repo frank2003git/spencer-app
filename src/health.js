@@ -10,7 +10,7 @@
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
 if (!SP || !NET) return;
-const FW_BUILT_IN = "0.5.4";           // the newest firmware this app knows of; hog_admin.py also announces newer ones (app/fw)
+const FW_BUILT_IN = "0.5.5";           // the newest firmware this app knows of; hog_admin.py also announces newer ones (app/fw)
 let fwNews = "";
 const vmax = (...v) => v.filter(Boolean).sort((a, b) => b.localeCompare(a, undefined, {numeric: true}))[0] || "";
 const latest = () => vmax(FW_BUILT_IN, fwNews, ...Object.values(H).map(r => r && r.last && r.last.v));   // a hedgehog running newer counts too
