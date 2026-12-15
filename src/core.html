@@ -502,8 +502,8 @@ function shake() {
   SND.giggle(); anim("roll"); setFace("dizzy", 1800); say("wheee… dizzy!"); floaty("i-star", 4);
   S.fun = clamp(S.fun + 8); S.energy = clamp(S.energy - 2); gain(2);
 }
-function sleep(on) {
-  S.asleep = on; setNight(on); setFace(); closeSheet(); save(); render();
+function sleep(on, quiet) {   // v0.5.2: quiet = the real hedgehog docked / undocked: change the scene, but leave open menus and games alone
+  S.asleep = on; setNight(on); setFace(); if (!quiet) closeSheet(); save(); render();
   if (on) { say("goodnight"); } else { SND.pop(); say(S.energy > 90 ? "fully charged!" : "yawn…"); }
 }
 
@@ -687,6 +687,7 @@ function startGame(id) {
   $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", catch: "Apple catch", memory: "Mushroom memory"}[id];
   pad.style.display = id === "snake" ? "grid" : "none";
   gbody.innerHTML = x ? (x.html || `<canvas id="cv"></canvas>`) : id === "memory" ? `<div class="mem" id="mem"></div>` : `<canvas id="cv"></canvas>`;
+  if (x && x.noIntro) return x.start();   // v0.5.2: screens with their own start (the language courses)
   intro();
 }
 function intro() {
@@ -821,7 +822,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: on => sleep(on), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;

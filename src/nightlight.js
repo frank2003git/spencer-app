@@ -1,0 +1,163 @@
+/* ============================================================================================================
+   nightlight.js (v0.5.2, firmware 0.5.3) – the hedgehog as a nightlight / party light: continuous modes without sound.
+   GLOW below is a line-by-line twin of firmware glow.cpp, so the previews here are what the LEDs do (checked against the
+   firmware's own samples in the tests). Per mode: which lights join (cheeks · mushroom ring · base ring), brightness,
+   speed, colour where it matters, and a sleep timer that fades out in its last minute. Command: glow <mode> <cmb> <%> <%> <rgb> <min>.
+   ============================================================================================================ */
+(() => {
+const SP = window.SP, NET = window.NET, LK = NET.LK, $ = s => document.querySelector(s);
+const MODES = [   // name, group, default zones (1 cheeks, 2 mushroom, 4 base), default colour, label, blurb
+  ["aurora", 0, 7, [60, 255, 160], "Aurora", "green and violet curtains"], ["ocean", 0, 7, [0, 120, 255], "Ocean", "swells running round"],
+  ["sunset", 0, 7, [255, 90, 40], "Sunset", "gold, orange, pink, violet"], ["lava", 0, 6, [255, 60, 0], "Lava lamp", "two hot blobs wander"],
+  ["fireflies", 0, 6, [190, 255, 40], "Fireflies", "moss with little lights"], ["candle", 0, 7, [255, 120, 30], "Candle", "a warm flicker"],
+  ["galaxy", 0, 7, [140, 60, 255], "Galaxy", "deep violet, twinkling stars"], ["sakura", 0, 7, [255, 150, 190], "Sakura", "pink and white petals"],
+  ["breathe", 0, 7, [255, 80, 140], "Breathe", "one colour, slow breaths"], ["rainbow", 0, 7, [255, 0, 0], "Slow rainbow", "colours turning slowly"],
+  ["orbit", 1, 4, [0, 200, 255], "Orbit", "a comet circles the base"], ["tide", 1, 4, [0, 90, 255], "Tide", "fills and drains, 20 s"],
+  ["clock", 1, 4, [255, 140, 40], "Clock", "hour warm, minute cool"], ["moon", 1, 4, [200, 210, 255], "Moon phase", "lit like tonight's moon"],
+  ["chase", 2, 7, [255, 0, 0], "Chase", "a rainbow races"], ["strobe", 2, 6, [255, 255, 255], "Soft strobe", "4 flashes a second"],
+  ["bounce", 2, 7, [255, 0, 120], "Bounce", "jumps between the lights"], ["confetti", 2, 7, [255, 0, 0], "Confetti", "coloured pops"],
+  ["warm", 3, 6, [255, 147, 41], "Warm lamp", "cosy reading corner"], ["reading", 3, 6, [255, 225, 190], "Reading", "bright neutral white"],
+  ["color", 3, 6, [255, 60, 140], "One colour", "pick any colour"], ["path", 3, 4, [255, 90, 10], "Path light", "a dim amber floor glow"],
+];
+const GROUPS = ["Calm", "Ring", "Party", "Lamp"], COLOURED = new Set(["breathe", "orbit", "tide", "clock", "moon", "color", "candle", "fireflies"]);
+const TIMERS = [[0, "all night"], [15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"]];
+
+/* ---------- the firmware's maths, in JS ---------- */
+const fr = x => x - Math.floor(x), c01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const hsv = (h, s, v) => { h = fr(h) * 6; const k = Math.floor(h), f = h - k, p = v * (1 - s), q = v * (1 - s * f), u = v * (1 - s * (1 - f));
+  const [r, g, b] = [[v, u, p], [q, v, p], [p, v, u], [p, q, v], [u, p, v], [v, p, q]][k > 5 ? 5 : k]; return [r * 255, g * 255, b * 255]; };
+const mix = (a, b, k) => { k = c01(k); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
+const sc = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const hash = a => { a >>>= 0; a ^= a >>> 16; a = Math.imul(a, 0x7feb352d) >>> 0; a ^= a >>> 15; a = Math.imul(a, 0x846ca68b) >>> 0; a ^= a >>> 16; return (a & 0xffff) / 65535; };
+const u32 = x => (Math.floor(x) >>> 0);
+const noise = (x, seed) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(Math.imul(i, 7919) + seed) * (1 - u) + hash(Math.imul(i + 1, 7919) + seed) * u; };
+const ringDist = (a, b) => { const d = Math.abs(fr(a - b)); return d > 0.5 ? 1 - d : d; };
+const CLOCK = {h: 0, m: 0, lit: 0.5, wax: true};
+function moonNow() { const days = Math.floor(Date.now() / 86400000), age = ((days - 10962 + 0.5) % 29.530589 + 29.530589) % 29.530589; return {lit: 0.5 - 0.5 * Math.cos(2 * Math.PI * age / 29.530589), wax: age < 14.77}; }
+function pixel(st, zone, i, n, T) {   // st: {mode index, zones, bright, speed, col, mins}; T: seconds since start
+  if (!(st.zones & (1 << zone))) return null;
+  const t = T * st.speed / 100, pos = i / n, id = zone * 64 + i, C = st.col;
+  let c = [0, 0, 0];
+  switch (st.mode) {
+    case 0: { const s = noise(t * 0.18 + pos * 2.3 + zone * 1.7, 11), v = noise(t * 0.27 + pos * 3.1, 23); c = sc(hsv(0.36 + 0.42 * s, 0.85, 1), 0.18 + 0.82 * v * v); break; }
+    case 1: { const w = 0.5 + 0.5 * Math.sin(2 * Math.PI * (pos - t * 0.11) + zone * 1.3), crest = Math.pow(w, 6); c = mix(mix([0, 18, 90], [0, 160, 200], w), [170, 240, 255], crest * 0.6); break; }
+    case 2: { const d = 0.5 + 0.5 * Math.sin(t * 0.25 + pos * 6.283);
+      const a = zone === 2 ? [255, 70, 10] : zone === 1 ? [230, 40, 120] : [255, 150, 30], b = zone === 2 ? [220, 30, 60] : zone === 1 ? [110, 30, 180] : [255, 90, 40]; c = mix(a, b, d); break; }
+    case 3: { const b1 = fr(t * 0.045), b2 = fr(0.5 - t * 0.031 + 0.2 * Math.sin(t * 0.13));
+      let h = Math.exp(-Math.pow(ringDist(pos, b1) * 7, 2)) + Math.exp(-Math.pow(ringDist(pos, b2) * 6, 2)); if (zone === 0) h = 0.5 + 0.5 * Math.sin(t * 0.6 + i * 2);
+      c = mix([60, 4, 0], mix([255, 60, 0], [255, 170, 30], c01(h - 0.6)), c01(h)); break; }
+    case 4: { const per = 2.6 + 2 * hash(id), ph = fr(t / per + hash(id * 3)), on = hash(Math.imul(u32(t / per), 131) + id) < 0.28; const e = on ? Math.pow(Math.sin(Math.PI * c01(ph * 2.5)), 2) : 0; c = mix([0, 14, 4], C, e); break; }
+    case 5: { const f = 0.62 + 0.25 * noise(t * 6 + id * 1.3, 5) + 0.13 * noise(t * 17 + id, 9); c = sc(mix([255, 90, 10], C, 0.6), f); break; }
+    case 6: { const bg = mix([20, 0, 60], [0, 20, 80], noise(t * 0.1 + pos * 2, 3)), tw = Math.pow(c01(Math.sin(t * (0.6 + hash(id)) + hash(id * 7) * 6.283)), 18); c = mix(bg, hash(id * 5) < 0.3 ? [255, 150, 220] : [255, 255, 255], tw); break; }
+    case 7: { const v = noise(t * 0.2 + pos * 3 + zone, 17); c = mix([255, 80, 140], [255, 220, 230], v); break; }
+    case 8: { const b = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / 6); c = sc(C, 0.12 + 0.88 * b * b); break; }
+    case 9: c = hsv(t * 0.02 + pos * 0.35 + zone * 0.12, 1, 1); break;
+    case 10: { const head = fr(t / 6), back = fr(head - pos), e = back < 0.02 ? 1 : Math.pow(1 - c01(back / 0.45), 2.5); c = sc(C, 0.03 + 0.97 * e); break; }
+    case 11: { const lvl = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / 20), k = c01((lvl * 1.15 - pos) * 6 + 0.5); c = mix([0, 6, 20], mix(C, [170, 230, 255], c01((lvl * 1.15 - pos) * 3) * 0.3), k); break; }
+    case 12: { const hp = fr(((CLOCK.h % 12) + CLOCK.m / 60) / 12), mp = CLOCK.m / 60, eh = c01(1 - ringDist(pos, hp) * n), em = c01(1 - ringDist(pos, mp) * n);
+      c = [Math.min(255, 6 + C[0] * eh + 40 * em), Math.min(255, 4 + C[1] * eh + 120 * em), Math.min(255, 6 + C[2] * eh + 255 * em)]; break; }
+    case 13: { const lit = CLOCK.lit * n, k = CLOCK.wax ? i : n - 1 - i; c = sc(C, k < lit - 1 ? 1 : k < lit ? 0.15 + 0.85 * (lit - k) : 0.02); break; }
+    case 14: { const u = fr(pos + zone * 0.33 - t * 2); c = sc(hsv(t * 0.3 + pos, 1, 1), Math.pow(1 - u, 3)); break; }
+    case 15: { const k = fr(t * 4); c = sc(hsv(Math.floor(t) * 0.17, 0.6, 1), k < 0.25 ? 1 - k * 4 : 0); break; }
+    case 16: { const beat = t * 2, b = Math.floor(beat), k = beat - b, e = Math.pow(1 - k, 2); c = b % 3 === zone ? sc(hsv(b * 0.13, 1, 1), e) : [0, 0, 0]; break; }
+    case 17: { const slot = u32(t * 6), k = fr(t * 6), p = hash(Math.imul(slot, 977) + id) < 0.22 ? 1 - k : 0; c = sc(hsv(hash(Math.imul(slot, 31) + id), 0.9, 1), p); break; }
+    case 18: case 19: case 20: c = C; break;
+    case 21: c = sc(C, 0.22); break;
+  }
+  let fade = 1; if (st.mins) fade = c01((st.mins * 60 - T) / 60);
+  return sc(c, st.bright / 100 * fade);
+}
+
+/* ---------- drawing the station: hedgehog cheeks, mushroom ring, base ring ---------- */
+function drawStation(cv, st, T, small) {
+  const c = cv.getContext("2d"), w = cv.width, h = cv.height; c.clearRect(0, 0, w, h);
+  const dot = (x, y, r, col) => { if (!col) { c.fillStyle = "#ffffff14"; c.beginPath(); c.arc(x, y, r * 0.7, 0, 7); c.fill(); return; }
+    const L = Math.max(col[0], col[1], col[2]) / 255, g = c.createRadialGradient(x, y, 0, x, y, r * (small ? 2.2 : 3));
+    g.addColorStop(0, `rgba(${col.map(Math.round).join(",")},${0.35 + 0.65 * L})`); g.addColorStop(1, `rgba(${col.map(Math.round).join(",")},0)`);
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * (small ? 2.2 : 3), 0, 7); c.fill();
+    c.fillStyle = `rgb(${col.map(v => Math.round(Math.min(255, v * 1.2 + 25))).join(",")})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const cx = w * 0.62, by = h * 0.82, R = w * 0.27;
+  if (!small) { c.fillStyle = "#2a2230"; c.beginPath(); c.ellipse(cx, by, R * 1.15, R * 0.34, 0, 0, 7); c.fill(); c.fillStyle = "#3a3040"; c.beginPath(); c.moveTo(cx - R * 0.95, h * 0.42); c.quadraticCurveTo(cx, h * 0.08, cx + R * 0.95, h * 0.42); c.closePath(); c.fill(); c.fillRect(cx - R * 0.16, h * 0.42, R * 0.32, by - h * 0.42); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; dot(cx + Math.sin(a) * R, by + Math.cos(a) * R * 0.3, small ? 3 : 6, pixel(st, 2, i, 8, T)); }   // base ring
+  for (let i = 0; i < 8; i++) { const a = -Math.PI * 0.9 + i / 7 * Math.PI * 0.8; dot(cx + Math.cos(a) * R * 0.85, h * 0.42 + Math.sin(a) * h * 0.26, small ? 3 : 6, pixel(st, 1, i, 8, T)); }   // mushroom ring
+  const hx = w * 0.18, hy = h * 0.72;
+  if (!small) { c.fillStyle = "#3a2a20"; c.beginPath(); c.ellipse(hx, hy, w * 0.13, h * 0.13, 0, Math.PI, 0); c.fill(); c.fillStyle = "#c9ad86"; c.beginPath(); c.ellipse(hx + w * 0.09, hy - 4, w * 0.06, h * 0.07, 0, 0, 7); c.fill(); }
+  for (let i = 0; i < 2; i++) dot(small ? w * 0.12 + i * 12 : hx + w * 0.06 + i * w * 0.05, small ? h * 0.18 : hy, small ? 3 : 5, pixel(st, 0, i, 2, T));
+}
+
+/* ---------- the sheet ---------- */
+const hex = c => c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+const unhex = s => [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
+let raf = 0, t0 = performance.now();
+function cfgFor(name) { const i = MODES.findIndex(m => m[0] === name), m = MODES[i], own = (LK.glowCfg || {})[name] || {};
+  return {mode: i, name, zones: own.z ?? m[2], bright: own.b ?? (m[1] === 3 ? 80 : 55), speed: own.s ?? 100, col: own.c ? unhex(own.c) : m[3].slice(), mins: own.m ?? (LK.glowMins ?? 0)}; }
+function saveCfg(st) { LK.glowCfg = Object.assign({}, LK.glowCfg, {[st.name]: {z: st.zones, b: st.bright, s: st.speed, c: hex(st.col), m: st.mins}}); LK.glowMins = st.mins; NET.saveLK(); }
+function sheet() {
+  const hogSt = (NET.hogStatus || {})[LK.dev] || {}, ok = (hogSt.v || "").localeCompare("0.5.3", undefined, {numeric: true}) >= 0;
+  let sel = cfgFor(LK.glowLast || (hogSt.gl) || "aurora"), group = MODES[sel.mode][1];
+  const m = moonNow(); CLOCK.lit = m.lit; CLOCK.wax = m.wax; const d = new Date(); CLOCK.h = d.getHours(); CLOCK.m = d.getMinutes();
+  SP.openSheet(SP.head("Nightlight", "Light without sound, for the room at night or a party. The mushroom rings only light while the hedgehog sits on the mushroom.") + `
+    <style>.nl-big{width:100%;height:170px;border-radius:18px;background:radial-gradient(circle at 60% 40%,#2a2440,#120f1c);display:block}
+    .nl-groups{display:flex;gap:6px;margin:10px 0 8px}.nl-groups button{flex:1;min-height:40px;border-radius:20px;font-size:14px}.nl-groups button[aria-pressed=true]{background:#c8201a;color:#fff}
+    .nl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.nl-card{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px;border-radius:14px;min-height:56px}
+    .nl-card canvas{width:56px;height:40px;border-radius:9px;background:#15111f;flex:none}.nl-card b{display:block;font-size:14px}.nl-card small{font-size:11px;opacity:.7;line-height:1.2;display:block}
+    .nl-card[aria-pressed=true]{box-shadow:inset 0 0 0 2px #c8201a}.nl-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.nl-chips button{min-height:40px;border-radius:20px;padding:0 14px;font-size:14px}
+    .nl-chips button[aria-pressed=true]{background:#c8201a;color:#fff}.nl-row{display:flex;gap:10px;align-items:center;margin:4px 0}.nl-row label{flex:1;font-size:14px}.nl-row input[type=range]{width:100%;height:40px;accent-color:#c8201a}
+    .nl-go{display:flex;gap:8px;margin-top:12px}.nl-go button{flex:1;min-height:50px;font-weight:600}</style>
+    ${!NET.connected ? `<p style="color:#c8201a">Not connected: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The nightlight needs firmware 0.5.3 (the hedgehog runs ${SP.esc(hogSt.v || "?")}).</p>` : ""}
+    ${hogSt.gl ? `<p style="font-size:14px">Now on the hedgehog: <b>${SP.esc((MODES.find(x => x[0] === hogSt.gl) || [, , , , hogSt.gl])[4])}</b></p>` : ""}
+    <canvas class="nl-big" id="nl-big" width="640" height="300"></canvas>
+    <div class="nl-groups">${GROUPS.map((g, i) => `<button data-grp="${i}" aria-pressed="${i === group}">${g}</button>`).join("")}</div>
+    <div class="nl-grid" id="nl-grid"></div>
+    <h3 style="margin:14px 0 4px">Which lights</h3>
+    <div class="nl-chips" id="nl-zones">${[[1, "Cheeks"], [2, "Mushroom"], [4, "Base ring"]].map(([b, t]) => `<button data-z="${b}">${t}</button>`).join("")}</div>
+    <div class="nl-row"><label>Brightness <b id="nl-bv"></b><input type="range" id="nl-b" min="5" max="100" step="5"></label></div>
+    <div class="nl-row" id="nl-srow"><label>Speed <b id="nl-sv"></b><input type="range" id="nl-s" min="25" max="300" step="25"></label></div>
+    <div class="nl-row" id="nl-crow"><label>Colour</label><input type="color" id="nl-c" style="width:64px;height:40px;border:0;background:none"></div>
+    <h3 style="margin:10px 0 4px">Sleep timer</h3>
+    <div class="nl-chips" id="nl-t">${TIMERS.map(([v, t]) => `<button data-t="${v}">${t}</button>`).join("")}</div>
+    <div class="nl-go"><button id="nl-on" style="background:#c8201a;color:#fff">Light up</button><button id="nl-off">Turn off</button></div>`);
+  const minis = [];
+  const grid = () => {
+    $("#nl-grid").innerHTML = MODES.map((m, i) => m[1] !== group ? "" : `<button class="nl-card" data-m="${m[0]}" aria-pressed="${i === sel.mode}"><canvas width="112" height="80"></canvas><span><b>${m[4]}</b><small>${m[5]}</small></span></button>`).join("");
+    minis.length = 0; document.querySelectorAll(".nl-card").forEach(b => { minis.push([b.querySelector("canvas"), cfgFor(b.dataset.m)]); b.onclick = () => pick(b.dataset.m); });
+  };
+  const controls = () => {
+    document.querySelectorAll("[data-z]").forEach(b => b.setAttribute("aria-pressed", !!(sel.zones & +b.dataset.z)));
+    $("#nl-b").value = sel.bright; $("#nl-bv").textContent = sel.bright + " %"; $("#nl-s").value = sel.speed; $("#nl-sv").textContent = sel.speed + " %";
+    $("#nl-srow").style.display = MODES[sel.mode][1] === 3 ? "none" : ""; $("#nl-crow").style.display = COLOURED.has(sel.name) ? "" : "none"; $("#nl-c").value = "#" + hex(sel.col);
+    document.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === sel.mins));
+    document.querySelectorAll(".nl-card").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === sel.name));
+  };
+  let liveT = 0; const lit = () => !!((NET.hogStatus[LK.dev] || {}).gl);
+  const push = (force) => { clearTimeout(liveT); liveT = setTimeout(() => { if (force || lit()) send(); }, force ? 0 : 450); };
+  const pick = name => { sel = cfgFor(name); LK.glowLast = name; NET.saveLK(); controls(); t0 = performance.now(); if (lit()) push(); };
+  const send = () => {
+    if (!NET.connected) return SP.toast("Not connected: open Hedgehog link first.");
+    const z = (sel.zones & 1 ? "c" : "") + (sel.zones & 2 ? "m" : "") + (sel.zones & 4 ? "b" : "");
+    if (!z) return SP.toast("Pick at least one light.");
+    NET.cmd(LK.dev, `glow ${sel.name} ${z} ${sel.bright} ${sel.speed} ${hex(sel.col)} ${sel.mins}`); saveCfg(sel);
+    NET.hogStatus[LK.dev] = Object.assign({}, NET.hogStatus[LK.dev], {gl: sel.name});
+    SP.toast(`${MODES[sel.mode][4]} on the hedgehog${sel.mins ? `, off after ${TIMERS.find(x => x[0] === sel.mins)[1]}` : ""}`);
+  };
+  document.querySelectorAll("[data-grp]").forEach(b => b.onclick = () => { group = +b.dataset.grp; document.querySelectorAll("[data-grp]").forEach(x => x.setAttribute("aria-pressed", x === b)); grid(); controls(); });
+  document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { sel.zones ^= +b.dataset.z; controls(); saveCfg(sel); push(); });
+  $("#nl-b").oninput = e => { sel.bright = +e.target.value; $("#nl-bv").textContent = sel.bright + " %"; push(); };
+  $("#nl-s").oninput = e => { sel.speed = +e.target.value; $("#nl-sv").textContent = sel.speed + " %"; push(); };
+  $("#nl-c").oninput = e => { sel.col = unhex(e.target.value.slice(1)); push(); };
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sel.mins = +b.dataset.t; controls(); push(); });
+  $("#nl-on").onclick = () => push(true);
+  $("#nl-off").onclick = () => { if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); NET.hogStatus[LK.dev] = Object.assign({}, NET.hogStatus[LK.dev], {gl: ""}); SP.toast("Nightlight off"); };
+  grid(); controls();
+  cancelAnimationFrame(raf); let lastMini = 0;
+  const loop = now => {
+    const big = $("#nl-big"); if (!big || !SP.sheet.classList.contains("on")) return;
+    const T = (now - t0) / 1000; drawStation(big, Object.assign({}, sel, {mins: 0}), T, false);
+    if (now - lastMini > 90) { lastMini = now; for (const [cv, st] of minis) drawStation(cv, Object.assign({}, st, {mins: 0, bright: Math.max(60, st.bright)}), now / 1000, true); }
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+}
+window.SPENCER_GLOW = {MODES, pixel, CLOCK, open: sheet};
+SP.EXT.night = {open: sheet, title: "Nightlight"};
+})();

@@ -9,6 +9,8 @@ const MQTT_URL = "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js";
 
 /* ---------- icons ---------- */
 document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+<symbol id="i-revolver" viewBox="0 0 24 24"><rect x="3" y="7" width="15" height="4" rx="1" fill="#5a5f66"/><circle cx="12" cy="11" r="3.6" fill="#3b3f45"/><path d="M9 12h5l-1.5 9H8.5z" fill="#8a5a33"/><rect x="17" y="6" width="2" height="2" fill="#5a5f66"/></symbol>
+<symbol id="i-lamp" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8" fill="#ffd27a" opacity=".25"/><path d="M5 11Q6 3 12 3t7 8z" fill="#d23a2c"/><circle cx="9" cy="7.5" r="1.2" fill="#fff"/><circle cx="14.5" cy="6.5" r="1" fill="#fff"/><rect x="10.5" y="11" width="3" height="8" rx="1" fill="#f1e8d6"/><ellipse cx="12" cy="20" rx="6" ry="1.8" fill="#6fd0ff"/></symbol>
 <symbol id="i-horse" viewBox="0 0 24 24"><path d="M7 22 7.5 14C5.5 13 4.4 11 5 9L9 3.2 10.3 5C13.6 4.4 17.4 6.6 18.4 10.5L20.6 15.4C21 17 19.2 17.8 18 16.6L14.6 13.4 14 22Z" fill="#8a5a33"/><path d="M9 3.4C7 6.4 6.2 9.6 7.2 13.4" stroke="#3e2a18" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14.2" cy="8.6" r="1" fill="#1d1712"/></symbol>
 <symbol id="i-sword" viewBox="0 0 24 24"><path d="M19.5 2.5 21.5 4.5 10.5 15.5 8.5 13.5Z" fill="#c9d3dc"/><path d="M19.5 2.5 21.5 4.5 15 11" stroke="#fff" stroke-width=".8" fill="none"/><path d="M6.2 12.6 11.4 17.8" stroke="#c99a2e" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 15.4 4.4 19.6" stroke="#6b4a2e" stroke-width="2.8" stroke-linecap="round"/><circle cx="3.8" cy="20.2" r="1.8" fill="#c99a2e"/></symbol>
 <symbol id="i-nut" viewBox="0 0 24 24"><ellipse cx="8.5" cy="13" rx="4.6" ry="6.6" transform="rotate(-24 8.5 13)" fill="#a8682f"/><path d="M5.6 9.4 9.8 16.6M7.4 8 11 14" stroke="#7d4a1f" stroke-width="1" fill="none"/><path d="M14 7.4C19.4 6.2 22.4 11.6 19.6 16.2 18.6 17.8 16.6 17.4 16.8 15.6 17.6 12.2 16 10.4 13.6 10.2 12.2 10 12.4 7.8 14 7.4Z" fill="#efd6a2"/></symbol>
@@ -51,7 +53,7 @@ const live = () => MO.src === "hog" && performance.now() - MO.last < 1500;
 function setEuler(r, p, y) { const e = euler(r, p, y); MO.F = e.F; MO.L = e.L; MO.U = e.U; MO.roll = r; MO.pitch = p; MO.yaw = y; aimFromPose(); }
 function aimFromPose() {
   const d = angDiff(MO.yaw, MO.yaw0);
-  MO.aimX = Math.tanh(-d / 0.5) * 1.15; MO.aimY = Math.tanh(MO.pitch / 0.45) * 1.15;
+  const k = MO.sensNow || 1; MO.aimX = Math.tanh(-d * k / 0.5) * 1.15; MO.aimY = Math.tanh(MO.pitch * k / 0.45) * 1.15;
 }
 function derive() {
   MO.pitch = Math.asin(clamp(MO.F[2], -1, 1));
@@ -147,11 +149,20 @@ MO.fw = v => { const st = ((NET.hogStatus || {})[LK.dev]) || {}; return !!st.v &
 MO.hogSound = () => { const st = ((NET.hogStatus || {})[LK.dev]) || {}; return live() && MO.fw("0.4.0") && MO.levels(MO.profile).s > 0 && !(st.o && st.o[0] === "0"); };
 MO.cue = (name, arg = "") => { if (!live()) return false; const lv = MO.levels(MO.profile); return NET.cmd(LK.dev, `cue ${name} ${lv.s} ${lv.v}${arg ? " " + arg : ""}`); };
 /* quick sliders inside a game: MO.fxPanel(game) returns HTML, MO.wireFx(game) hooks it up (call after inserting) */
-MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer || {})[game] || {});
-  return `<div class="gfx" style="display:flex;gap:10px;align-items:center;font-size:13px;margin:6px 0;color:#f6f1e4">
-    <label style="flex:1">Hedgehog sound<input type="range" id="gfx-${game}-s" min="0" max="100" step="10" value="${own.s}" style="width:100%;height:36px;accent-color:#c8201a"></label>
-    <label style="flex:1">Vibration<input type="range" id="gfx-${game}-v" min="0" max="100" step="10" value="${own.v}" style="width:100%;height:36px;accent-color:#c8201a"></label></div>`; };
-MO.wireFx = game => { for (const k of ["s", "v"]) { const el = document.getElementById(`gfx-${game}-${k}`); if (el) el.onchange = () => { MO.setLevels(game, {[k]: +el.value}); MO.cue(k === "s" ? "ding" : "tick"); }; } };
+/* v0.5.2 tilt sensitivity per game (owner: "a sensitivity slider in every game that uses the accelerometer"): 40–250 %,
+   100 % = as tuned. Games multiply their tilt by MO.sens(game); the pointer games (blade) read MO.sensNow. */
+MO.sens = game => clamp(((LK.sensPer || {})[game] ?? 100) / 100, 0.4, 2.5);
+MO.sensNow = 1;
+MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer || {})[game] || {}), sv = Math.round(MO.sens(game) * 100);
+  return `<div class="gfx" style="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;margin:6px 0;color:#f6f1e4">
+    <label style="flex:1 1 40%">Hedgehog sound<input type="range" id="gfx-${game}-s" min="0" max="100" step="10" value="${own.s}" style="width:100%;height:36px;accent-color:#c8201a"></label>
+    <label style="flex:1 1 40%">Vibration<input type="range" id="gfx-${game}-v" min="0" max="100" step="10" value="${own.v}" style="width:100%;height:36px;accent-color:#c8201a"></label>
+    <label style="flex:1 1 100%">Tilt sensitivity <b id="gfx-${game}-tv">${sv} %</b><input type="range" id="gfx-${game}-t" min="40" max="250" step="10" value="${sv}" style="width:100%;height:36px;accent-color:#c8201a"></label></div>`; };
+MO.wireFx = game => {
+  for (const k of ["s", "v"]) { const el = document.getElementById(`gfx-${game}-${k}`); if (el) el.onchange = () => { MO.setLevels(game, {[k]: +el.value}); MO.cue(k === "s" ? "ding" : "tick"); }; }
+  const t = document.getElementById(`gfx-${game}-t`), tv = document.getElementById(`gfx-${game}-tv`);
+  if (t) { t.oninput = () => { tv.textContent = t.value + " %"; }; t.onchange = () => { LK.sensPer = Object.assign({}, LK.sensPer, {[game]: +t.value}); saveLK(); }; }
+};
 MO.profile = ""; MO.reflex = undefined; MO.ping = () => ping();
 window.SPENCER_DEBUG = {MO, feed, LK, euler, devEvent, EXT};
 feed.now = false;
@@ -686,7 +697,7 @@ function rider() {
     const lead = live() ? Math.min(0.3, 0.12 + queue.length * 0.01) : 0;   // measured: 240 → 130 ms behind the hand
     let roll = steerF.f(rawRoll + clamp(pred.rate * lead, -0.25, 0.25), now / 1000); roll = Math.sign(roll) * Math.max(0, Math.abs(roll) - DEAD);
     RIDE.steer = roll;
-    px += roll * 2.6 * dt * (0.55 + 0.45 * spd / 28) * (W ? 0.6 : 1) - curve(z) * spd * dt * 0.011;   // a gust: weaker steering…
+    px += roll * 2.6 * MO.sens("ride") * dt * (0.55 + 0.45 * spd / 28) * (W ? 0.6 : 1) - curve(z) * spd * dt * 0.011;   // a gust: weaker steering…
     if (W) {
       if (wAge < W.dur) px += W.dir * W.force * Math.sin(Math.min(1, wAge / 0.6) * Math.PI / 2) * dt * (spd / 28);   // …and a side wind
       else { if (!W.hit && lives > 0) { apples += 3; RIDE.survived++; SP.toast("Gust survived! +3 apples"); SP.SND.coin(); } RIDE.wind = null; }
@@ -915,9 +926,9 @@ function blade() {
   }
   SP.G.loop = requestAnimationFrame(frame);
 }
-EXT.blade = {title: "Pirate blade", icon: "i-sword",
+EXT.blade = {title: "Pirate blade", icon: "i-sword", fx: () => live() || MO.src === "hog" ? MO.fxPanel("blade") : "", wireFx: () => MO.wireFx("blade"),
   intro: () => `Barrels and bottles of rum fly at you from the pirate ship. ${how("Hold the hedgehog like a sword: point his nose at an item and swing in the direction of its arrow.", "Swipe through each item in the direction of its arrow.")} A dot means any direction. Never cut the black powder kegs!`,
-  start: blade, stop: stopMotion, reward: s => Math.round(s / 40)};
+  start: () => { MO.sensNow = MO.sens("blade"); blade(); }, stop: () => { MO.sensNow = 1; stopMotion(); }, reward: s => Math.round(s / 40)};
 
 /* ===================== 3. Hoglet roll (tilt maze) ===================== */
 const MAZES = [
@@ -946,7 +957,7 @@ function roll() {
     const dt = Math.min(0.04, (now - last) / 1000); last = now; t += dt; lt += dt;
     if (fall > 0) { fall -= dt; if (fall <= 0) { start(); lt += 4; } }
     else {
-      vx += 15 * Math.sin(clamp(MO.roll, -1.2, 1.2)) * dt; vy += 15 * Math.sin(clamp(MO.pitch, -1.2, 1.2)) * dt;
+      const ks = MO.sens("roll"); vx += 15 * Math.sin(clamp(MO.roll * ks, -1.2, 1.2)) * dt; vy += 15 * Math.sin(clamp(MO.pitch * ks, -1.2, 1.2)) * dt;
       vx *= 1 - 1.1 * dt; vy *= 1 - 1.1 * dt; const sp = Math.hypot(vx, vy); if (sp > 7) { vx *= 7 / sp; vy *= 7 / sp; }
       move(vx * dt, 0); move(0, vy * dt); spin += sp * dt / R;
       const cell = grid[Math.floor(by)][Math.floor(bx)], cx = Math.floor(bx) + .5, cy = Math.floor(by) + .5, d = Math.hypot(bx - cx, by - cy);
@@ -976,7 +987,7 @@ function roll() {
   }
   SP.G.loop = requestAnimationFrame(frame);
 }
-EXT.roll = {title: "Hoglet roll", icon: "i-ball",
+EXT.roll = {title: "Hoglet roll", icon: "i-ball", fx: () => live() || MO.src === "hog" ? MO.fxPanel("roll") : "", wireFx: () => MO.wireFx("roll"),
   intro: () => `Spencer curls into a ball. ${how("Tilt the real hedgehog and the garden tilts with him.", "Drag to tilt the garden (the real hedgehog tilts it for real).")} Eat every blueberry, then roll onto the mushroom. Mind the holes!`,
   start: roll, stop: stopMotion, reward: s => Math.round(s / 4)};
 
@@ -1096,7 +1107,7 @@ function nuts() {
     if (!SP.G.on) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if (live()) {     // tilt = where the paw is (not how fast it moves): ±0.5 rad covers the screen
-      const ax = clamp((MO.roll - roll0) / 0.5, -1, 1), ay = clamp((MO.pitch - pitch0) / 0.45, -1, 1);
+      const ks = MO.sens("nuts"), ax = clamp((MO.roll - roll0) * ks / 0.5, -1, 1), ay = clamp((MO.pitch - pitch0) * ks / 0.45, -1, 1);
       px = w / 2 + fxX.f(ax, now / 1000) * w * 0.46; py = h * 0.55 + fxY.f(ay, now / 1000) * h * 0.42;
     } else if (!touchOn) {
       px = clamp(px + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * w * 0.8 * dt, 10, w - 10);
@@ -1255,7 +1266,7 @@ function bowling() {
     if (!SP.G.on) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt; if (wait > 0 && wait < 50) wait -= dt;
     if (live() && !ball) {
-      const a = fxA.f(clamp((MO.roll - roll0) / 0.45, -1, 1), now / 1000);
+      const a = fxA.f(clamp((MO.roll - roll0) * MO.sens("bowl") / 0.45, -1, 1), now / 1000);
       if (MO.nose) aimA = clamp(a * 0.12, -0.12, 0.12); else aimX = a * 0.85;
     }
     for (let i = 0; i < 4; i++) step(dt / 4);
@@ -1342,7 +1353,7 @@ function golf() {
   function loop(now) {
     if (!SP.G.on) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt;
-    if (live() && !moving() && !sunk) { const t = MO.roll; if (Math.abs(t) > 0.12) aim += Math.sign(t) * Math.min(1, (Math.abs(t) - 0.12) / 0.4) * 1.6 * dt; }   // tilt = turn the arrow (no compass: rate, not angle)
+    if (live() && !moving() && !sunk) { const t = MO.roll * MO.sens("golf"); if (Math.abs(t) > 0.12) aim += Math.sign(t) * Math.min(1, (Math.abs(t) - 0.12) / 0.4) * 1.6 * dt; }   // tilt = turn the arrow (no compass: rate, not angle)
     for (let i = 0; i < 4; i++) step(dt / 4);
     draw(); SP.G.score = score; $("#g-score").textContent = score;
     SP.G.loop = requestAnimationFrame(loop);
@@ -1445,7 +1456,7 @@ function fishing() {
   }
   function step(dt) {
     reelF *= Math.exp(-dt * 3);                     // touch reel winds down
-    const reel = live() ? Math.min(9, gyroRate()) : reelF;   // rad/s of turning the hedgehog
+    const reel = live() ? Math.min(9, gyroRate() * MO.sens("fish")) : reelF;   // rad/s of turning the hedgehog
     if (st === "cast") { castT += dt; if (castT > 0.9) { st = "wait"; nextNib = t + 1 + Math.random() * 2; biteAt = t + 3 + Math.random() * 6; MO.cue("splash"); } }
     else if (st === "wait") {
       if (t > nextNib && t < biteAt - 0.5) { bob.dip = 0.35; MO.cue("tick"); /* a nibble: a light tap */ nextNib = t + 0.8 + Math.random() * 1.6; }
@@ -1518,7 +1529,7 @@ function balance() {
   swipeIn(cv, () => { touchX = null; }, (a, p) => { if (!live()) touchX = (p[0] / w - 0.5) * 2.4; });
   SP.G.key = e => { if (e.key === "ArrowLeft") keyX = -1; if (e.key === "ArrowRight") keyX = 1; };
   SP.G.keyup = () => { keyX = 0; };
-  const input = () => live() ? clamp((MO.roll - roll0) / 0.35, -1, 1) : touchX !== null ? clamp(touchX, -1, 1) : keyX;   // 20° tilt = full
+  const input = () => live() ? clamp((MO.roll - roll0) * MO.sens("balance") / 0.35, -1, 1) : touchX !== null ? clamp(touchX, -1, 1) : keyX;   // 20° tilt = full
   function step(dt) {
     inS += (input() - inS) * Math.min(1, dt * 10);
     if (fall > 0) { fall -= dt; if (fall <= 0) th = 0.03 * (Math.random() < .5 ? -1 : 1); return; }
@@ -1653,7 +1664,7 @@ function nails() {
   SP.G.key = e => { if (e.key === "ArrowLeft") pick = Math.max(0, pick - 1); if (e.key === "ArrowRight") pick = Math.min(6, pick + 1); if (e.key === " " && !keyHeld) { e.preventDefault(); keyHeld = true; if (guest.st === "dry") dry(0.2); else startPaint(); } };
   SP.G.keyup = e => { if (e.key === " ") { keyHeld = false; stopPaint(); } };
   function step(dt) {
-    if (live()) { const v = clamp((MO.roll - roll0) / 0.36, -1, 1); pick = clamp(Math.round(3 + v * 3.4), 0, 6); }
+    if (live()) { const v = clamp((MO.roll - roll0) * MO.sens("nails") / 0.36, -1, 1); pick = clamp(Math.round(3 + v * 3.4), 0, 6); }
     if (pick !== shownPick && t - holdSent > 0.2) { shownPick = pick; holdSent = t; MO.cue("hold", POLISH[pick][2]); }   // the cheeks show the polish
     if (guest.st === "done" && t - guest.doneT > 2.2) next();
     if (painting) {
@@ -1790,7 +1801,7 @@ function airLetters() {
   function openInbox() { const d = inbox(); if (!d) return; view = d; viewT = 0; SP.S.airSeen = Math.max(SP.S.airSeen || 0, d.t); SP.save && SP.save(); MO.cue("letter"); }
   function step(dt) {
     if (live()) {
-      const ax = clamp((MO.roll - roll0) / 0.45, -1, 1), ay = clamp((MO.pitch - pitch0) / 0.4, -1, 1);
+      const ks = MO.sens("air"), ax = clamp((MO.roll - roll0) * ks / 0.45, -1, 1), ay = clamp((MO.pitch - pitch0) * ks / 0.4, -1, 1);
       px = w / 2 + fx.f(ax, t) * w * 0.48; py = clamp(h * 0.42 + fy.f(ay, t) * h * 0.5, 4, h - 4);
     }
     if (cur && py < PH()) { const q = cur.p[cur.p.length - 1]; if (Math.hypot(q[0] - px, q[1] - py) > 2.5) cur.p.push([px, py]); }
@@ -1842,16 +1853,191 @@ EXT.air = {title: "Air letters", icon: "i-quill", fx: () => live() || MO.src ===
   intro: () => `Write a little letter in the air and send it. ${how("Tilt the hedgehog to move the pen and hold his nose down to write (let go between letters). Tap the screen to centre the pen.", "Draw with your finger.")} It pops up in the other one's app, and their hedgehog dings.`,
   start: airLetters, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => s};
 
+/* ===================== 12. Showdown (v0.5.2, firmware 0.5.3 for the hedgehog's bang) =====================
+   A frontier street at golden hour. Bottles and cans on the fence, cardboard bandits popping up in windows and doors – and
+   now and then the sheriff or grandma: don't shoot those. Tilt the hedgehog to aim (the crosshair is smoothed and a little
+   sticky near targets, so it feels calm), the nose is the trigger. Six shots, lift him to reload (or wait a moment).
+   A hit streak fills the focus meter: keep the nose pressed after a shot and time slows down for a few seconds.
+   Cardboard and glass only: the cutouts flip over, nobody gets hurt. */
+function showdown() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "draw";
+  const TIME = 60, SENS = MO.sens("draw"), fxX = MO.oneEuro(0.9, 0.35), fxY = MO.oneEuro(0.9, 0.35);
+  const HZ = h * 0.5, fenceY = h * 0.66, quiet = () => MO.hogSound(), fw53 = () => MO.fw("0.5.3");
+  let t = 0, last = performance.now(), score = 0, combo = 0, shots = 0, hits = 0, ammo = 6, reloadT = 0, cool = 0, focus = 0, slow = 0, noseAt = 0, noseDown = false;
+  let ax = w / 2, ay = h * 0.45, roll0 = MO.roll, pitch0 = MO.pitch, msg = "", msgT = 0, flash = 0, kick = 0, touchAim = null;
+  const T = [], bits = [], holes = [], pops = [];
+  // where things can appear: saloon windows / doors (cutouts) and the fence (bottles, cans)
+  const WIN = [0.16, 0.39, 0.61, 0.84].map(x => ({x: x * w, y: h * 0.3, kind: "win"}));          // y = the window sill
+  const DOOR = [0.28, 0.72].map(x => ({x: x * w, y: h * 0.5, kind: "door"}));                     // y = the doorstep
+  const say = (m, s = 1.2) => { msg = m; msgT = s; };
+  const cue = (n, alt) => MO.cue(fw53() || !alt ? n : alt);
+  function spawn() {
+    const r = Math.random(), busy = s => T.some(o => !o.dead && o.spot === s);
+    if (r < 0.42) { const free = [0, 1, 2, 3, 4, 5, 6].filter(i => !busy("f" + i)); if (!free.length) return; const i = free[Math.floor(Math.random() * free.length)];
+      T.push({k: Math.random() < 0.55 ? "bottle" : "can", x: w * (0.12 + i * 0.127), y: fenceY - 4, spot: "f" + i, r: 15, born: t, life: 9, pts: 10}); return; }
+    if (r < 0.92) { const spots = WIN.concat(DOOR), i = Math.floor(Math.random() * spots.length), s = spots[i]; if (busy("s" + i)) return;
+      const good = Math.random() < (t > 8 ? 0.17 : 0.08);
+      T.push({k: good ? (Math.random() < 0.5 ? "sheriff" : "grandma") : "bandit", x: s.x, y: s.y, spot: "s" + i, r: s.kind === "door" ? 30 : 24, big: s.kind === "door", born: t, life: Math.max(1.3, 2.4 - t * 0.015), up: 0, pts: 25}); return; }
+    const from = Math.random() < 0.5 ? -1 : 1;   // a thrown bottle or a golden horseshoe flying across
+    T.push({k: Math.random() < 0.25 ? "shoe" : "bottle", x: from < 0 ? -20 : w + 20, y: h * 0.42, vx: -from * (150 + Math.random() * 90), vy: -260, fly: true, r: 16, born: t, life: 4, pts: 40});
+  }
+  function fire() {
+    if (!SP.G.on || cool > 0) return;
+    if (reloadT > 0) return;
+    if (ammo <= 0) { cue("reload", "tick"); reloadT = 0.8; return; }
+    ammo--; shots++; cool = 0.22; flash = 0.09; kick = 1;
+    cue("bang", "land"); if (!quiet()) { SP.tone(180, 50, .18, "sawtooth", .22); SP.tone(2400, 300, .05, "square", .08); }
+    // the shot: the closest target under the crosshair (generous radius); flying things first
+    let best = null, bd = 1e9;
+    for (const o of T) if (!o.dead && (o.up === undefined || o.up > 0.6)) { const dd = Math.hypot(o.x - ax, (o.cy || o.y) - ay); if (dd < o.r + 14 && dd < bd) { bd = dd; best = o; } }
+    if (!best) { combo = 0; holes.push({x: ax, y: ay, t}); if (Math.random() < 0.3) cue("ricochet", "tick"); return; }
+    hit(best);
+    if (ammo === 0) setTimeout(() => { if (SP.G.on && ammo === 0 && reloadT <= 0) { reloadT = 0.9; cue("reload", "tick"); } }, 350);
+  }
+  function hit(o) {
+    if (o.k === "sheriff" || o.k === "grandma") {
+      o.dead = true; o.flip = 1; combo = 0; score = Math.max(0, score - 30); say(o.k === "sheriff" ? "Not the sheriff!" : "Not grandma!", 1.4); cue("oops");
+      if (!quiet()) SP.SND.no(); return;
+    }
+    hits++; combo++; const mult = 1 + Math.min(4, Math.floor(combo / 3)), pts = o.pts * mult; score += pts; focus = Math.min(1, focus + 0.13);
+    pops.push({x: o.x, y: (o.cy || o.y) - 20, txt: "+" + pts + (mult > 1 ? ` ×${mult}` : ""), t});
+    if (o.k === "can" && !o.fly) { o.fly = true; o.vx = (Math.random() - 0.5) * 120; o.vy = -330; o.pts = 30; o.life = 3; o.born = t; cue("ricochet", "coin"); if (!quiet()) SP.tone(1800, 2600, .06, "square", .05); return; }   // shoot it again in the air!
+    o.dead = true;
+    if (o.k === "bottle") { for (let i = 0; i < 14; i++) bits.push({x: o.x, y: o.cy || o.y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, life: 0.9, col: ["#8fd0a0", "#6fb58a", "#cdeedc"][i % 3]}); cue("crunch"); if (!quiet()) SP.tone(3000, 1200, .08, "triangle", .05); }
+    else if (o.k === "shoe") { cue("coin"); if (!quiet()) SP.SND.coin(); say("golden horseshoe!", 1); }
+    else if (o.k === "can") { cue("ricochet", "coin"); }
+    else { o.flip = 1; cue("land"); if (!quiet()) SP.tone(220, 110, .1, "triangle", .08); }
+  }
+  MO.h.noseDown = () => { noseDown = true; noseAt = t; fire(); };
+  MO.h.noseUp = () => { noseDown = false; };
+  MO.h.lift = () => { if (ammo < 6 && reloadT <= 0) { reloadT = 0.45; cue("reload", "tick"); } };
+  // touch: tap = shoot there; drag = aim; keys: arrows aim, space fires, r reloads
+  const at = e => { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+  cv.onpointerdown = e => { e.preventDefault(); const [x, y] = at(e); if (live()) { roll0 = MO.roll; pitch0 = MO.pitch; say("centred", 0.7); return; } ax = x; ay = y; touchAim = [x, y]; fire(); };
+  cv.onpointermove = e => { if (!live() && e.buttons) { const [x, y] = at(e); ax = x; ay = y; } };
+  const keys = {};
+  SP.G.key = e => { keys[e.key] = true; if (e.key === " ") { e.preventDefault(); MO.h.noseDown(); } if (e.key === "r") MO.h.lift(); };
+  SP.G.keyup = e => { keys[e.key] = false; if (e.key === " ") MO.h.noseUp(); };
+  let spawnT = 0.6;
+  function step(rdt) {
+    if (slow > 0) slow -= rdt;
+    const dt = rdt * (slow > 0 ? 0.35 : 1);
+    if (noseDown && focus >= 1 && slow <= 0 && t - noseAt > 0.45) { slow = 4; focus = 0; say("focus…", 1); MO.cue("sparkle"); if (!quiet()) SP.tone(300, 120, .6, "sine", .06); }
+    // aim
+    if (live()) {
+      const tx = clamp((MO.roll - roll0) * SENS / 0.42, -1, 1), ty = clamp((MO.pitch - pitch0) * SENS / 0.36, -1, 1);
+      let gx = w / 2 + fxX.f(tx, t) * w * 0.48, gy = h * 0.45 + fxY.f(ty, t) * h * 0.4;
+      // a little stickiness near targets: calm aiming without stealing control
+      let near = null, nd = 1e9; for (const o of T) if (!o.dead) { const d = Math.hypot(o.x - gx, (o.cy || o.y) - gy); if (d < 46 && d < nd) { nd = d; near = o; } }
+      if (near) { gx += (near.x - gx) * 0.3; gy += ((near.cy || near.y) - gy) * 0.3; }
+      ax += (gx - ax) * Math.min(1, rdt * 14); ay += (gy - ay) * Math.min(1, rdt * 14);
+    } else if (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown) {
+      ax = clamp(ax + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * w * 0.7 * rdt, 0, w); ay = clamp(ay + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * h * 0.6 * rdt, 0, h);
+    }
+    cool -= rdt; flash = Math.max(0, flash - rdt); kick = Math.max(0, kick - rdt * 6);
+    if (reloadT > 0) { reloadT -= rdt; if (reloadT <= 0) { ammo = 6; if (!quiet()) SP.tone(1400, 1600, .04, "square", .05); } }
+    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = Math.max(0.45, 1.1 - t * 0.01) * (0.7 + Math.random() * 0.6); }
+    for (const o of T) {
+      if (o.fly && !o.dead) { o.vy += 420 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.cy = o.y; if (o.y > h + 30) o.dead = true; continue; }
+      if (o.k === "bandit" || o.k === "sheriff" || o.k === "grandma") {
+        const age = t - o.born; o.up = o.dead ? Math.max(0, (o.up || 0) - dt * 5) : age < 0.25 ? age / 0.25 : age > o.life ? Math.max(0, 1 - (age - o.life) / 0.25) : 1;
+        o.cy = o.y + (o.big ? 40 : 30) - (o.big ? 84 : 58) * o.up;   // rises from below the sill / behind the half-doors
+        if (!o.dead && age > o.life + 0.25) { o.dead = true; o.gone = true; if (o.k === "bandit") combo = 0; }
+      } else { o.cy = o.y - 12; if (t - o.born > o.life) o.dead = true; }
+      if (o.flip) o.flip = Math.max(0, o.flip - dt * 3);
+    }
+    for (let i = T.length - 1; i >= 0; i--) { const o = T[i]; if (o.dead && !o.flip && (!o.up || o.up <= 0)) T.splice(i, 1); }
+    for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; b.vy += 600 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.life <= 0) bits.splice(i, 1); }
+    for (let i = holes.length - 1; i >= 0; i--) if (t - holes[i].t > 3) holes.splice(i, 1);
+    for (let i = pops.length - 1; i >= 0; i--) if (t - pops[i].t > 0.9) pops.splice(i, 1);
+    t += dt;
+  }
+  function cutout(o) {
+    if (!o.up && !o.flip) return;
+    const s = o.big ? 1.35 : 1, x = o.x, y = o.cy, sq = o.flip ? Math.cos((1 - o.flip) * Math.PI / 2) : 1;
+    c.save(); c.translate(x, y); c.scale(s * sq, s);
+    c.fillStyle = "#c9a26b"; c.fillRect(-15, -4, 30, 34);   // cardboard body
+    c.fillStyle = o.k === "bandit" ? "#3b2a20" : o.k === "sheriff" ? "#6b4a33" : "#8a6aa8"; c.fillRect(-14, -2, 28, 30);
+    c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(0, -14, 11, 0, TAU); c.fill();
+    if (o.k === "bandit") { c.fillStyle = "#c63a2c"; c.fillRect(-11, -12, 22, 8); c.fillStyle = "#1d1712"; c.fillRect(-16, -25, 32, 4); c.fillRect(-9, -33, 18, 9); c.beginPath(); c.arc(-4, -16, 1.6, 0, TAU); c.arc(4, -16, 1.6, 0, TAU); c.fill(); }
+    else if (o.k === "sheriff") { c.fillStyle = "#c8a24a"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.5 : 6; c.lineTo(-6 + Math.cos(a) * r, 10 + Math.sin(a) * r); } c.fill();
+      c.fillStyle = "#e9dcc4"; c.fillRect(-16, -25, 32, 4); c.fillRect(-9, -33, 18, 9); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(-4, -15, 1.6, 0, TAU); c.arc(4, -15, 1.6, 0, TAU); c.fill(); c.fillStyle = "#6b4a33"; c.fillRect(-6, -8, 12, 3); }
+    else { c.fillStyle = "#e8e4dc"; c.beginPath(); c.arc(0, -22, 8, Math.PI, 0); c.fill(); c.strokeStyle = "#1d1712"; c.lineWidth = 1.2; c.beginPath(); c.arc(-4, -14, 2.6, 0, TAU); c.arc(4, -14, 2.6, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, -9, 3, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke(); }
+    c.restore();
+    if (o.k !== "bandit" && !o.dead) { c.fillStyle = "#ffffffcc"; c.font = "600 11px system-ui"; c.textAlign = "center"; c.fillText("don't shoot", x, y - 44 * s); }
+  }
+  function draw() {
+    const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#f2b46a"); g.addColorStop(1, "#fbe2b0"); c.fillStyle = g; c.fillRect(0, 0, w, HZ);
+    c.fillStyle = "#fff1c4"; c.beginPath(); c.arc(w * 0.85, HZ * 0.3, 24, 0, TAU); c.fill();
+    // the saloon front
+    const top = h * 0.12; c.fillStyle = "#9c6b4a"; c.fillRect(w * 0.04, top, w * 0.92, h * 0.5 - top + 20);
+    c.fillStyle = "#7d5238"; for (let x = w * 0.04; x < w * 0.96; x += 14) c.fillRect(x, top, 2, h * 0.5 - top + 20);
+    c.fillStyle = "#f1e2c2"; c.fillRect(w * 0.22, top + 8, w * 0.56, 28); c.fillStyle = "#3b2a20"; c.font = "700 20px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("THE PRICKLY PEAR", w / 2, top + 23);
+    for (const s of WIN) { c.fillStyle = "#2a1c14"; c.fillRect(s.x - 26, s.y - 44, 52, 50); c.fillStyle = "#6b4a33"; c.fillRect(s.x - 30, s.y + 4, 60, 6); }
+    for (const s of DOOR) { c.fillStyle = "#2a1c14"; c.fillRect(s.x - 34, s.y - 70, 68, 78); }
+    c.fillStyle = "#5a3d28"; c.fillRect(w * 0.04, h * 0.355, w * 0.92, 8); c.fillStyle = "#7a5230"; for (let x = w * 0.06; x < w * 0.95; x += 18) c.fillRect(x, h * 0.31, 3, h * 0.045);   // balcony + railing
+    // targets behind the window sills / doors first
+    for (const o of T) if (o.k === "bandit" || o.k === "sheriff" || o.k === "grandma") { c.save(); c.beginPath(); if (o.big) c.rect(o.x - 34, o.y - 70, 68, 78); else c.rect(o.x - 26, o.y - 44, 52, 50); c.clip(); cutout(o); c.restore(); }
+    for (const s of DOOR) { c.fillStyle = "#8a5a33"; c.fillRect(s.x - 34, s.y - 40, 30, 32); c.fillRect(s.x + 4, s.y - 40, 30, 32); }   // swinging half-doors
+    // street + fence with bottles and cans
+    c.fillStyle = "#d8ad6c"; c.fillRect(0, h * 0.5 + 20, w, h); c.fillStyle = "#c99a5b"; for (let i = 0; i < 9; i++) c.fillRect((i * 97) % w, h * 0.6 + (i * 53) % (h * 0.35), 30, 3);
+    c.fillStyle = "#7a5230"; c.fillRect(0, fenceY, w, 8); c.fillRect(0, fenceY + 24, w, 7); for (let x = 10; x < w; x += 46) c.fillRect(x, fenceY - 6, 8, 52);
+    for (const hl of holes) { c.fillStyle = "#1d1712"; c.beginPath(); c.arc(hl.x, hl.y, 3, 0, TAU); c.fill(); }
+    for (const o of T) {
+      if (o.dead && o.k !== "can") continue;
+      const y = o.cy || o.y;
+      if (o.k === "bottle") { c.fillStyle = "#4f9a6a"; c.beginPath(); c.roundRect(o.x - 6, y - 10, 12, 22, 3); c.fill(); c.fillRect(o.x - 2.5, y - 20, 5, 11); c.fillStyle = "#ffffff55"; c.fillRect(o.x - 4, y - 7, 2, 14); }
+      else if (o.k === "can" && !o.dead) { c.save(); c.translate(o.x, y); if (o.fly) c.rotate(t * 12); c.fillStyle = "#b8bcc4"; c.fillRect(-7, -9, 14, 18); c.fillStyle = "#c63a2c"; c.fillRect(-7, -4, 14, 8); c.restore(); }
+      else if (o.k === "shoe") { c.strokeStyle = "#f2c94c"; c.lineWidth = 5; c.beginPath(); c.arc(o.x, y, 10, 0.15 * Math.PI, 0.85 * Math.PI, true); c.stroke(); }
+    }
+    for (const b of bits) { c.fillStyle = b.col; c.fillRect(b.x, b.y, 3, 3); }
+    // the revolver at the bottom, pointing at the crosshair
+    const gx = w / 2, gy = h + 10, ang = Math.atan2(ay - gy, ax - gx);
+    c.save(); c.translate(gx, gy); c.rotate(ang + Math.PI / 2); c.translate(0, kick * 14);
+    c.fillStyle = "#5a5f66"; c.fillRect(-6, -120, 12, 60); c.fillStyle = "#3b3f45"; c.beginPath(); c.arc(0, -56, 15, 0, TAU); c.fill(); c.fillStyle = "#6b4a33"; c.fillRect(-10, -42, 20, 46);
+    if (flash > 0) { c.fillStyle = "#ffd36a"; c.beginPath(); c.arc(0, -128, 18, 0, TAU); c.fill(); c.fillStyle = "#fff6d0"; c.beginPath(); c.arc(0, -128, 9, 0, TAU); c.fill(); }
+    c.restore();
+    // crosshair
+    c.strokeStyle = slow > 0 ? "#ff5d4a" : "#fff"; c.lineWidth = 2.5; c.beginPath(); c.arc(ax, ay, 16, 0, TAU); c.moveTo(ax - 24, ay); c.lineTo(ax - 8, ay); c.moveTo(ax + 8, ay); c.lineTo(ax + 24, ay); c.moveTo(ax, ay - 24); c.lineTo(ax, ay - 8); c.moveTo(ax, ay + 8); c.lineTo(ax, ay + 24); c.stroke();
+    if (slow > 0) { c.fillStyle = "#3a1d1066"; c.fillRect(0, 0, w, h); for (const o of T) if (!o.dead && o.k !== "sheriff" && o.k !== "grandma") { c.strokeStyle = "#ff5d4a"; c.lineWidth = 2; c.beginPath(); c.arc(o.x, o.cy || o.y, o.r, 0, TAU); c.stroke(); } }
+    for (const p of pops) { c.globalAlpha = 1 - (t - p.t) / 0.9; hud(c, p.txt, p.x, p.y - (t - p.t) * 40, "center", 16, "#ffe28a"); } c.globalAlpha = 1;
+    // HUD: time, ammo (bullets), focus meter
+    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s`, 14, 26, "left", 16);
+    for (let i = 0; i < 6; i++) { c.fillStyle = i < ammo ? "#e8b830" : "#00000055"; c.beginPath(); c.roundRect(w - 20 - i * 12, 14, 7, 16, 3); c.fill(); }
+    if (reloadT > 0) hud(c, "reloading…", w - 14, 46, "right", 12);
+    c.fillStyle = "#0005"; c.fillRect(w / 2 - 60, 16, 120, 8); c.fillStyle = focus >= 1 ? "#ff5d4a" : "#ffb03a"; c.fillRect(w / 2 - 60, 16, 120 * focus, 8);
+    if (focus >= 1 && slow <= 0) hud(c, how("focus ready: keep the nose pressed after a shot", "focus ready"), w / 2, 40, "center", 11);
+    if (combo >= 3) hud(c, `combo ×${1 + Math.min(4, Math.floor(combo / 3))}`, 14, 48, "left", 13, "#ffe28a");
+    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.56, "center", 22); c.globalAlpha = 1; }
+    if (t < 5) hud(c, how("Tilt to aim · nose = shoot · lift = reload · tap the screen = centre", "Tap to shoot · don't shoot the sheriff or grandma"), w / 2, h * 0.97, "center", 12);
+  }
+  function loop(now) {
+    if (!SP.G.on) return;
+    const rdt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= rdt;
+    step(rdt); draw(); SP.G.score = score; $("#g-score").textContent = score;
+    if (t >= TIME) { MO.cue("stop"); return SP.endGame(); }
+    SP.G.loop = requestAnimationFrame(loop);
+  }
+  EXT.draw.peek = () => ({score, ammo, shots, hits, focus, slow, T: T.filter(o => !o.dead).map(o => ({k: o.k, x: o.x, y: o.cy || o.y, up: o.up}))});   // for tests
+  EXT.draw.ctl = {aim: (x, y) => { ax = x; ay = y; }, fire, reload: () => MO.h.lift()};
+  SP.G.loop = requestAnimationFrame(loop);
+}
+EXT.draw = {title: "Showdown", icon: "i-revolver", fx: () => live() || MO.src === "hog" ? MO.fxPanel("draw") : "", wireFx: () => MO.wireFx("draw"),
+  intro: () => `High noon in front of the Prickly Pear. ${how("Hold the hedgehog nose forward and tilt it to aim, press the nose to shoot. Six shots: lift him to reload. A hit streak fills the focus meter: keep the nose pressed after a shot and time slows down.", "Tap a target to shoot it.")} Shoot the bottles, cans (twice!) and bandit cutouts, never the sheriff or grandma. 60 seconds.`,
+  summary: s => "", start: showdown, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 8)};
+
 // v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the mushroom,
 // which is exactly where the full light shows happen)
 SP.section({title: "The real hedgehog", sleepOk: true, note: () => live() || MO.src === "hog" ? "Connected." : "Link it once to play shows on it.",
   items: () => [
     {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, Bulgaria…"},
+    {id: "night", name: "Nightlight", icon: "i-lamp", sub: () => { const g = ((NET.hogStatus || {})[LK.dev] || {}).gl; return g ? "on: " + g : "aurora, clock, party…"; }},
     {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
   ]});
 SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
     {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
+    {id: "draw", name: "Showdown", icon: "i-revolver", sub: () => "best " + (SP.S.best.draw || 0)},
     {id: "blade", name: "Pirate blade", icon: "i-sword", sub: () => "best " + (SP.S.best.blade || 0)},
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
     {id: "mirror", name: "Mirror me", icon: "i-mirror", sub: () => "best " + (SP.S.best.mirror || 0)},

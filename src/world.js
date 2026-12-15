@@ -88,11 +88,13 @@ function onStatus() {
   lock = dockNow && b.sleep ? "charging" : "";
   const S = SP.S;
   if (dockNow) SP.moment && SP.moment("dock");   // v0.5.2: a letter may wait for the first time she puts him on the mushroom (also with Bedtime off)
-  if (lock && !S.asleep) { SP.sleep(true); if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); }
+  // v0.5.2 (owner: "docking shouldn't pull me out of the menu I had open"): the scene changes quietly behind open menus and
+  // games; the lullaby / rooster and the toast only when she's looking at the meadow itself
+  const onHome = !(SP.G && SP.G.on) && !SP.sheet.classList.contains("on");
+  if (lock && !S.asleep) { SP.sleep(true, true); if (onHome) { if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); } }
   else if (!lock && was && S.asleep && st.on) {
-    SP.sleep(false);
-    if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
-    else SP.toast(`${S.name} woke up.`);
+    SP.sleep(false, true);
+    if (onHome) { if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); } else SP.toast(`${S.name} woke up.`); }
   }
   paint();
 }

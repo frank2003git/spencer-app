@@ -128,7 +128,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 #cheek{transition:fill .3s,opacity .3s}
 @media(prefers-reduced-motion:reduce){.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612160400";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612160900";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -502,8 +502,8 @@ function shake() {
   SND.giggle(); anim("roll"); setFace("dizzy", 1800); say("wheee… dizzy!"); floaty("i-star", 4);
   S.fun = clamp(S.fun + 8); S.energy = clamp(S.energy - 2); gain(2);
 }
-function sleep(on) {
-  S.asleep = on; setNight(on); setFace(); closeSheet(); save(); render();
+function sleep(on, quiet) {   // v0.5.2: quiet = the real hedgehog docked / undocked: change the scene, but leave open menus and games alone
+  S.asleep = on; setNight(on); setFace(); if (!quiet) closeSheet(); save(); render();
   if (on) { say("goodnight"); } else { SND.pop(); say(S.energy > 90 ? "fully charged!" : "yawn…"); }
 }
 
@@ -687,6 +687,7 @@ function startGame(id) {
   $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", catch: "Apple catch", memory: "Mushroom memory"}[id];
   pad.style.display = id === "snake" ? "grid" : "none";
   gbody.innerHTML = x ? (x.html || `<canvas id="cv"></canvas>`) : id === "memory" ? `<div class="mem" id="mem"></div>` : `<canvas id="cv"></canvas>`;
+  if (x && x.noIntro) return x.start();   // v0.5.2: screens with their own start (the language courses)
   intro();
 }
 function intro() {
@@ -821,7 +822,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: on => sleep(on), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
@@ -1086,6 +1087,8 @@ const MQTT_URL = "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js";
 
 /* ---------- icons ---------- */
 document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+<symbol id="i-revolver" viewBox="0 0 24 24"><rect x="3" y="7" width="15" height="4" rx="1" fill="#5a5f66"/><circle cx="12" cy="11" r="3.6" fill="#3b3f45"/><path d="M9 12h5l-1.5 9H8.5z" fill="#8a5a33"/><rect x="17" y="6" width="2" height="2" fill="#5a5f66"/></symbol>
+<symbol id="i-lamp" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8" fill="#ffd27a" opacity=".25"/><path d="M5 11Q6 3 12 3t7 8z" fill="#d23a2c"/><circle cx="9" cy="7.5" r="1.2" fill="#fff"/><circle cx="14.5" cy="6.5" r="1" fill="#fff"/><rect x="10.5" y="11" width="3" height="8" rx="1" fill="#f1e8d6"/><ellipse cx="12" cy="20" rx="6" ry="1.8" fill="#6fd0ff"/></symbol>
 <symbol id="i-horse" viewBox="0 0 24 24"><path d="M7 22 7.5 14C5.5 13 4.4 11 5 9L9 3.2 10.3 5C13.6 4.4 17.4 6.6 18.4 10.5L20.6 15.4C21 17 19.2 17.8 18 16.6L14.6 13.4 14 22Z" fill="#8a5a33"/><path d="M9 3.4C7 6.4 6.2 9.6 7.2 13.4" stroke="#3e2a18" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14.2" cy="8.6" r="1" fill="#1d1712"/></symbol>
 <symbol id="i-sword" viewBox="0 0 24 24"><path d="M19.5 2.5 21.5 4.5 10.5 15.5 8.5 13.5Z" fill="#c9d3dc"/><path d="M19.5 2.5 21.5 4.5 15 11" stroke="#fff" stroke-width=".8" fill="none"/><path d="M6.2 12.6 11.4 17.8" stroke="#c99a2e" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 15.4 4.4 19.6" stroke="#6b4a2e" stroke-width="2.8" stroke-linecap="round"/><circle cx="3.8" cy="20.2" r="1.8" fill="#c99a2e"/></symbol>
 <symbol id="i-nut" viewBox="0 0 24 24"><ellipse cx="8.5" cy="13" rx="4.6" ry="6.6" transform="rotate(-24 8.5 13)" fill="#a8682f"/><path d="M5.6 9.4 9.8 16.6M7.4 8 11 14" stroke="#7d4a1f" stroke-width="1" fill="none"/><path d="M14 7.4C19.4 6.2 22.4 11.6 19.6 16.2 18.6 17.8 16.6 17.4 16.8 15.6 17.6 12.2 16 10.4 13.6 10.2 12.2 10 12.4 7.8 14 7.4Z" fill="#efd6a2"/></symbol>
@@ -1128,7 +1131,7 @@ const live = () => MO.src === "hog" && performance.now() - MO.last < 1500;
 function setEuler(r, p, y) { const e = euler(r, p, y); MO.F = e.F; MO.L = e.L; MO.U = e.U; MO.roll = r; MO.pitch = p; MO.yaw = y; aimFromPose(); }
 function aimFromPose() {
   const d = angDiff(MO.yaw, MO.yaw0);
-  MO.aimX = Math.tanh(-d / 0.5) * 1.15; MO.aimY = Math.tanh(MO.pitch / 0.45) * 1.15;
+  const k = MO.sensNow || 1; MO.aimX = Math.tanh(-d * k / 0.5) * 1.15; MO.aimY = Math.tanh(MO.pitch * k / 0.45) * 1.15;
 }
 function derive() {
   MO.pitch = Math.asin(clamp(MO.F[2], -1, 1));
@@ -1224,11 +1227,20 @@ MO.fw = v => { const st = ((NET.hogStatus || {})[LK.dev]) || {}; return !!st.v &
 MO.hogSound = () => { const st = ((NET.hogStatus || {})[LK.dev]) || {}; return live() && MO.fw("0.4.0") && MO.levels(MO.profile).s > 0 && !(st.o && st.o[0] === "0"); };
 MO.cue = (name, arg = "") => { if (!live()) return false; const lv = MO.levels(MO.profile); return NET.cmd(LK.dev, `cue ${name} ${lv.s} ${lv.v}${arg ? " " + arg : ""}`); };
 /* quick sliders inside a game: MO.fxPanel(game) returns HTML, MO.wireFx(game) hooks it up (call after inserting) */
-MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer || {})[game] || {});
-  return `<div class="gfx" style="display:flex;gap:10px;align-items:center;font-size:13px;margin:6px 0;color:#f6f1e4">
-    <label style="flex:1">Hedgehog sound<input type="range" id="gfx-${game}-s" min="0" max="100" step="10" value="${own.s}" style="width:100%;height:36px;accent-color:#c8201a"></label>
-    <label style="flex:1">Vibration<input type="range" id="gfx-${game}-v" min="0" max="100" step="10" value="${own.v}" style="width:100%;height:36px;accent-color:#c8201a"></label></div>`; };
-MO.wireFx = game => { for (const k of ["s", "v"]) { const el = document.getElementById(`gfx-${game}-${k}`); if (el) el.onchange = () => { MO.setLevels(game, {[k]: +el.value}); MO.cue(k === "s" ? "ding" : "tick"); }; } };
+/* v0.5.2 tilt sensitivity per game (owner: "a sensitivity slider in every game that uses the accelerometer"): 40–250 %,
+   100 % = as tuned. Games multiply their tilt by MO.sens(game); the pointer games (blade) read MO.sensNow. */
+MO.sens = game => clamp(((LK.sensPer || {})[game] ?? 100) / 100, 0.4, 2.5);
+MO.sensNow = 1;
+MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer || {})[game] || {}), sv = Math.round(MO.sens(game) * 100);
+  return `<div class="gfx" style="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;margin:6px 0;color:#f6f1e4">
+    <label style="flex:1 1 40%">Hedgehog sound<input type="range" id="gfx-${game}-s" min="0" max="100" step="10" value="${own.s}" style="width:100%;height:36px;accent-color:#c8201a"></label>
+    <label style="flex:1 1 40%">Vibration<input type="range" id="gfx-${game}-v" min="0" max="100" step="10" value="${own.v}" style="width:100%;height:36px;accent-color:#c8201a"></label>
+    <label style="flex:1 1 100%">Tilt sensitivity <b id="gfx-${game}-tv">${sv} %</b><input type="range" id="gfx-${game}-t" min="40" max="250" step="10" value="${sv}" style="width:100%;height:36px;accent-color:#c8201a"></label></div>`; };
+MO.wireFx = game => {
+  for (const k of ["s", "v"]) { const el = document.getElementById(`gfx-${game}-${k}`); if (el) el.onchange = () => { MO.setLevels(game, {[k]: +el.value}); MO.cue(k === "s" ? "ding" : "tick"); }; }
+  const t = document.getElementById(`gfx-${game}-t`), tv = document.getElementById(`gfx-${game}-tv`);
+  if (t) { t.oninput = () => { tv.textContent = t.value + " %"; }; t.onchange = () => { LK.sensPer = Object.assign({}, LK.sensPer, {[game]: +t.value}); saveLK(); }; }
+};
 MO.profile = ""; MO.reflex = undefined; MO.ping = () => ping();
 window.SPENCER_DEBUG = {MO, feed, LK, euler, devEvent, EXT};
 feed.now = false;
@@ -1763,7 +1775,7 @@ function rider() {
     const lead = live() ? Math.min(0.3, 0.12 + queue.length * 0.01) : 0;   // measured: 240 → 130 ms behind the hand
     let roll = steerF.f(rawRoll + clamp(pred.rate * lead, -0.25, 0.25), now / 1000); roll = Math.sign(roll) * Math.max(0, Math.abs(roll) - DEAD);
     RIDE.steer = roll;
-    px += roll * 2.6 * dt * (0.55 + 0.45 * spd / 28) * (W ? 0.6 : 1) - curve(z) * spd * dt * 0.011;   // a gust: weaker steering…
+    px += roll * 2.6 * MO.sens("ride") * dt * (0.55 + 0.45 * spd / 28) * (W ? 0.6 : 1) - curve(z) * spd * dt * 0.011;   // a gust: weaker steering…
     if (W) {
       if (wAge < W.dur) px += W.dir * W.force * Math.sin(Math.min(1, wAge / 0.6) * Math.PI / 2) * dt * (spd / 28);   // …and a side wind
       else { if (!W.hit && lives > 0) { apples += 3; RIDE.survived++; SP.toast("Gust survived! +3 apples"); SP.SND.coin(); } RIDE.wind = null; }
@@ -1992,9 +2004,9 @@ function blade() {
   }
   SP.G.loop = requestAnimationFrame(frame);
 }
-EXT.blade = {title: "Pirate blade", icon: "i-sword",
+EXT.blade = {title: "Pirate blade", icon: "i-sword", fx: () => live() || MO.src === "hog" ? MO.fxPanel("blade") : "", wireFx: () => MO.wireFx("blade"),
   intro: () => `Barrels and bottles of rum fly at you from the pirate ship. ${how("Hold the hedgehog like a sword: point his nose at an item and swing in the direction of its arrow.", "Swipe through each item in the direction of its arrow.")} A dot means any direction. Never cut the black powder kegs!`,
-  start: blade, stop: stopMotion, reward: s => Math.round(s / 40)};
+  start: () => { MO.sensNow = MO.sens("blade"); blade(); }, stop: () => { MO.sensNow = 1; stopMotion(); }, reward: s => Math.round(s / 40)};
 
 /* ===================== 3. Hoglet roll (tilt maze) ===================== */
 const MAZES = [
@@ -2023,7 +2035,7 @@ function roll() {
     const dt = Math.min(0.04, (now - last) / 1000); last = now; t += dt; lt += dt;
     if (fall > 0) { fall -= dt; if (fall <= 0) { start(); lt += 4; } }
     else {
-      vx += 15 * Math.sin(clamp(MO.roll, -1.2, 1.2)) * dt; vy += 15 * Math.sin(clamp(MO.pitch, -1.2, 1.2)) * dt;
+      const ks = MO.sens("roll"); vx += 15 * Math.sin(clamp(MO.roll * ks, -1.2, 1.2)) * dt; vy += 15 * Math.sin(clamp(MO.pitch * ks, -1.2, 1.2)) * dt;
       vx *= 1 - 1.1 * dt; vy *= 1 - 1.1 * dt; const sp = Math.hypot(vx, vy); if (sp > 7) { vx *= 7 / sp; vy *= 7 / sp; }
       move(vx * dt, 0); move(0, vy * dt); spin += sp * dt / R;
       const cell = grid[Math.floor(by)][Math.floor(bx)], cx = Math.floor(bx) + .5, cy = Math.floor(by) + .5, d = Math.hypot(bx - cx, by - cy);
@@ -2053,7 +2065,7 @@ function roll() {
   }
   SP.G.loop = requestAnimationFrame(frame);
 }
-EXT.roll = {title: "Hoglet roll", icon: "i-ball",
+EXT.roll = {title: "Hoglet roll", icon: "i-ball", fx: () => live() || MO.src === "hog" ? MO.fxPanel("roll") : "", wireFx: () => MO.wireFx("roll"),
   intro: () => `Spencer curls into a ball. ${how("Tilt the real hedgehog and the garden tilts with him.", "Drag to tilt the garden (the real hedgehog tilts it for real).")} Eat every blueberry, then roll onto the mushroom. Mind the holes!`,
   start: roll, stop: stopMotion, reward: s => Math.round(s / 4)};
 
@@ -2173,7 +2185,7 @@ function nuts() {
     if (!SP.G.on) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if (live()) {     // tilt = where the paw is (not how fast it moves): ±0.5 rad covers the screen
-      const ax = clamp((MO.roll - roll0) / 0.5, -1, 1), ay = clamp((MO.pitch - pitch0) / 0.45, -1, 1);
+      const ks = MO.sens("nuts"), ax = clamp((MO.roll - roll0) * ks / 0.5, -1, 1), ay = clamp((MO.pitch - pitch0) * ks / 0.45, -1, 1);
       px = w / 2 + fxX.f(ax, now / 1000) * w * 0.46; py = h * 0.55 + fxY.f(ay, now / 1000) * h * 0.42;
     } else if (!touchOn) {
       px = clamp(px + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * w * 0.8 * dt, 10, w - 10);
@@ -2332,7 +2344,7 @@ function bowling() {
     if (!SP.G.on) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt; if (wait > 0 && wait < 50) wait -= dt;
     if (live() && !ball) {
-      const a = fxA.f(clamp((MO.roll - roll0) / 0.45, -1, 1), now / 1000);
+      const a = fxA.f(clamp((MO.roll - roll0) * MO.sens("bowl") / 0.45, -1, 1), now / 1000);
       if (MO.nose) aimA = clamp(a * 0.12, -0.12, 0.12); else aimX = a * 0.85;
     }
     for (let i = 0; i < 4; i++) step(dt / 4);
@@ -2419,7 +2431,7 @@ function golf() {
   function loop(now) {
     if (!SP.G.on) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt;
-    if (live() && !moving() && !sunk) { const t = MO.roll; if (Math.abs(t) > 0.12) aim += Math.sign(t) * Math.min(1, (Math.abs(t) - 0.12) / 0.4) * 1.6 * dt; }   // tilt = turn the arrow (no compass: rate, not angle)
+    if (live() && !moving() && !sunk) { const t = MO.roll * MO.sens("golf"); if (Math.abs(t) > 0.12) aim += Math.sign(t) * Math.min(1, (Math.abs(t) - 0.12) / 0.4) * 1.6 * dt; }   // tilt = turn the arrow (no compass: rate, not angle)
     for (let i = 0; i < 4; i++) step(dt / 4);
     draw(); SP.G.score = score; $("#g-score").textContent = score;
     SP.G.loop = requestAnimationFrame(loop);
@@ -2522,7 +2534,7 @@ function fishing() {
   }
   function step(dt) {
     reelF *= Math.exp(-dt * 3);                     // touch reel winds down
-    const reel = live() ? Math.min(9, gyroRate()) : reelF;   // rad/s of turning the hedgehog
+    const reel = live() ? Math.min(9, gyroRate() * MO.sens("fish")) : reelF;   // rad/s of turning the hedgehog
     if (st === "cast") { castT += dt; if (castT > 0.9) { st = "wait"; nextNib = t + 1 + Math.random() * 2; biteAt = t + 3 + Math.random() * 6; MO.cue("splash"); } }
     else if (st === "wait") {
       if (t > nextNib && t < biteAt - 0.5) { bob.dip = 0.35; MO.cue("tick"); /* a nibble: a light tap */ nextNib = t + 0.8 + Math.random() * 1.6; }
@@ -2595,7 +2607,7 @@ function balance() {
   swipeIn(cv, () => { touchX = null; }, (a, p) => { if (!live()) touchX = (p[0] / w - 0.5) * 2.4; });
   SP.G.key = e => { if (e.key === "ArrowLeft") keyX = -1; if (e.key === "ArrowRight") keyX = 1; };
   SP.G.keyup = () => { keyX = 0; };
-  const input = () => live() ? clamp((MO.roll - roll0) / 0.35, -1, 1) : touchX !== null ? clamp(touchX, -1, 1) : keyX;   // 20° tilt = full
+  const input = () => live() ? clamp((MO.roll - roll0) * MO.sens("balance") / 0.35, -1, 1) : touchX !== null ? clamp(touchX, -1, 1) : keyX;   // 20° tilt = full
   function step(dt) {
     inS += (input() - inS) * Math.min(1, dt * 10);
     if (fall > 0) { fall -= dt; if (fall <= 0) th = 0.03 * (Math.random() < .5 ? -1 : 1); return; }
@@ -2730,7 +2742,7 @@ function nails() {
   SP.G.key = e => { if (e.key === "ArrowLeft") pick = Math.max(0, pick - 1); if (e.key === "ArrowRight") pick = Math.min(6, pick + 1); if (e.key === " " && !keyHeld) { e.preventDefault(); keyHeld = true; if (guest.st === "dry") dry(0.2); else startPaint(); } };
   SP.G.keyup = e => { if (e.key === " ") { keyHeld = false; stopPaint(); } };
   function step(dt) {
-    if (live()) { const v = clamp((MO.roll - roll0) / 0.36, -1, 1); pick = clamp(Math.round(3 + v * 3.4), 0, 6); }
+    if (live()) { const v = clamp((MO.roll - roll0) * MO.sens("nails") / 0.36, -1, 1); pick = clamp(Math.round(3 + v * 3.4), 0, 6); }
     if (pick !== shownPick && t - holdSent > 0.2) { shownPick = pick; holdSent = t; MO.cue("hold", POLISH[pick][2]); }   // the cheeks show the polish
     if (guest.st === "done" && t - guest.doneT > 2.2) next();
     if (painting) {
@@ -2867,7 +2879,7 @@ function airLetters() {
   function openInbox() { const d = inbox(); if (!d) return; view = d; viewT = 0; SP.S.airSeen = Math.max(SP.S.airSeen || 0, d.t); SP.save && SP.save(); MO.cue("letter"); }
   function step(dt) {
     if (live()) {
-      const ax = clamp((MO.roll - roll0) / 0.45, -1, 1), ay = clamp((MO.pitch - pitch0) / 0.4, -1, 1);
+      const ks = MO.sens("air"), ax = clamp((MO.roll - roll0) * ks / 0.45, -1, 1), ay = clamp((MO.pitch - pitch0) * ks / 0.4, -1, 1);
       px = w / 2 + fx.f(ax, t) * w * 0.48; py = clamp(h * 0.42 + fy.f(ay, t) * h * 0.5, 4, h - 4);
     }
     if (cur && py < PH()) { const q = cur.p[cur.p.length - 1]; if (Math.hypot(q[0] - px, q[1] - py) > 2.5) cur.p.push([px, py]); }
@@ -2919,16 +2931,191 @@ EXT.air = {title: "Air letters", icon: "i-quill", fx: () => live() || MO.src ===
   intro: () => `Write a little letter in the air and send it. ${how("Tilt the hedgehog to move the pen and hold his nose down to write (let go between letters). Tap the screen to centre the pen.", "Draw with your finger.")} It pops up in the other one's app, and their hedgehog dings.`,
   start: airLetters, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => s};
 
+/* ===================== 12. Showdown (v0.5.2, firmware 0.5.3 for the hedgehog's bang) =====================
+   A frontier street at golden hour. Bottles and cans on the fence, cardboard bandits popping up in windows and doors – and
+   now and then the sheriff or grandma: don't shoot those. Tilt the hedgehog to aim (the crosshair is smoothed and a little
+   sticky near targets, so it feels calm), the nose is the trigger. Six shots, lift him to reload (or wait a moment).
+   A hit streak fills the focus meter: keep the nose pressed after a shot and time slows down for a few seconds.
+   Cardboard and glass only: the cutouts flip over, nobody gets hurt. */
+function showdown() {
+  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "draw";
+  const TIME = 60, SENS = MO.sens("draw"), fxX = MO.oneEuro(0.9, 0.35), fxY = MO.oneEuro(0.9, 0.35);
+  const HZ = h * 0.5, fenceY = h * 0.66, quiet = () => MO.hogSound(), fw53 = () => MO.fw("0.5.3");
+  let t = 0, last = performance.now(), score = 0, combo = 0, shots = 0, hits = 0, ammo = 6, reloadT = 0, cool = 0, focus = 0, slow = 0, noseAt = 0, noseDown = false;
+  let ax = w / 2, ay = h * 0.45, roll0 = MO.roll, pitch0 = MO.pitch, msg = "", msgT = 0, flash = 0, kick = 0, touchAim = null;
+  const T = [], bits = [], holes = [], pops = [];
+  // where things can appear: saloon windows / doors (cutouts) and the fence (bottles, cans)
+  const WIN = [0.16, 0.39, 0.61, 0.84].map(x => ({x: x * w, y: h * 0.3, kind: "win"}));          // y = the window sill
+  const DOOR = [0.28, 0.72].map(x => ({x: x * w, y: h * 0.5, kind: "door"}));                     // y = the doorstep
+  const say = (m, s = 1.2) => { msg = m; msgT = s; };
+  const cue = (n, alt) => MO.cue(fw53() || !alt ? n : alt);
+  function spawn() {
+    const r = Math.random(), busy = s => T.some(o => !o.dead && o.spot === s);
+    if (r < 0.42) { const free = [0, 1, 2, 3, 4, 5, 6].filter(i => !busy("f" + i)); if (!free.length) return; const i = free[Math.floor(Math.random() * free.length)];
+      T.push({k: Math.random() < 0.55 ? "bottle" : "can", x: w * (0.12 + i * 0.127), y: fenceY - 4, spot: "f" + i, r: 15, born: t, life: 9, pts: 10}); return; }
+    if (r < 0.92) { const spots = WIN.concat(DOOR), i = Math.floor(Math.random() * spots.length), s = spots[i]; if (busy("s" + i)) return;
+      const good = Math.random() < (t > 8 ? 0.17 : 0.08);
+      T.push({k: good ? (Math.random() < 0.5 ? "sheriff" : "grandma") : "bandit", x: s.x, y: s.y, spot: "s" + i, r: s.kind === "door" ? 30 : 24, big: s.kind === "door", born: t, life: Math.max(1.3, 2.4 - t * 0.015), up: 0, pts: 25}); return; }
+    const from = Math.random() < 0.5 ? -1 : 1;   // a thrown bottle or a golden horseshoe flying across
+    T.push({k: Math.random() < 0.25 ? "shoe" : "bottle", x: from < 0 ? -20 : w + 20, y: h * 0.42, vx: -from * (150 + Math.random() * 90), vy: -260, fly: true, r: 16, born: t, life: 4, pts: 40});
+  }
+  function fire() {
+    if (!SP.G.on || cool > 0) return;
+    if (reloadT > 0) return;
+    if (ammo <= 0) { cue("reload", "tick"); reloadT = 0.8; return; }
+    ammo--; shots++; cool = 0.22; flash = 0.09; kick = 1;
+    cue("bang", "land"); if (!quiet()) { SP.tone(180, 50, .18, "sawtooth", .22); SP.tone(2400, 300, .05, "square", .08); }
+    // the shot: the closest target under the crosshair (generous radius); flying things first
+    let best = null, bd = 1e9;
+    for (const o of T) if (!o.dead && (o.up === undefined || o.up > 0.6)) { const dd = Math.hypot(o.x - ax, (o.cy || o.y) - ay); if (dd < o.r + 14 && dd < bd) { bd = dd; best = o; } }
+    if (!best) { combo = 0; holes.push({x: ax, y: ay, t}); if (Math.random() < 0.3) cue("ricochet", "tick"); return; }
+    hit(best);
+    if (ammo === 0) setTimeout(() => { if (SP.G.on && ammo === 0 && reloadT <= 0) { reloadT = 0.9; cue("reload", "tick"); } }, 350);
+  }
+  function hit(o) {
+    if (o.k === "sheriff" || o.k === "grandma") {
+      o.dead = true; o.flip = 1; combo = 0; score = Math.max(0, score - 30); say(o.k === "sheriff" ? "Not the sheriff!" : "Not grandma!", 1.4); cue("oops");
+      if (!quiet()) SP.SND.no(); return;
+    }
+    hits++; combo++; const mult = 1 + Math.min(4, Math.floor(combo / 3)), pts = o.pts * mult; score += pts; focus = Math.min(1, focus + 0.13);
+    pops.push({x: o.x, y: (o.cy || o.y) - 20, txt: "+" + pts + (mult > 1 ? ` ×${mult}` : ""), t});
+    if (o.k === "can" && !o.fly) { o.fly = true; o.vx = (Math.random() - 0.5) * 120; o.vy = -330; o.pts = 30; o.life = 3; o.born = t; cue("ricochet", "coin"); if (!quiet()) SP.tone(1800, 2600, .06, "square", .05); return; }   // shoot it again in the air!
+    o.dead = true;
+    if (o.k === "bottle") { for (let i = 0; i < 14; i++) bits.push({x: o.x, y: o.cy || o.y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, life: 0.9, col: ["#8fd0a0", "#6fb58a", "#cdeedc"][i % 3]}); cue("crunch"); if (!quiet()) SP.tone(3000, 1200, .08, "triangle", .05); }
+    else if (o.k === "shoe") { cue("coin"); if (!quiet()) SP.SND.coin(); say("golden horseshoe!", 1); }
+    else if (o.k === "can") { cue("ricochet", "coin"); }
+    else { o.flip = 1; cue("land"); if (!quiet()) SP.tone(220, 110, .1, "triangle", .08); }
+  }
+  MO.h.noseDown = () => { noseDown = true; noseAt = t; fire(); };
+  MO.h.noseUp = () => { noseDown = false; };
+  MO.h.lift = () => { if (ammo < 6 && reloadT <= 0) { reloadT = 0.45; cue("reload", "tick"); } };
+  // touch: tap = shoot there; drag = aim; keys: arrows aim, space fires, r reloads
+  const at = e => { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+  cv.onpointerdown = e => { e.preventDefault(); const [x, y] = at(e); if (live()) { roll0 = MO.roll; pitch0 = MO.pitch; say("centred", 0.7); return; } ax = x; ay = y; touchAim = [x, y]; fire(); };
+  cv.onpointermove = e => { if (!live() && e.buttons) { const [x, y] = at(e); ax = x; ay = y; } };
+  const keys = {};
+  SP.G.key = e => { keys[e.key] = true; if (e.key === " ") { e.preventDefault(); MO.h.noseDown(); } if (e.key === "r") MO.h.lift(); };
+  SP.G.keyup = e => { keys[e.key] = false; if (e.key === " ") MO.h.noseUp(); };
+  let spawnT = 0.6;
+  function step(rdt) {
+    if (slow > 0) slow -= rdt;
+    const dt = rdt * (slow > 0 ? 0.35 : 1);
+    if (noseDown && focus >= 1 && slow <= 0 && t - noseAt > 0.45) { slow = 4; focus = 0; say("focus…", 1); MO.cue("sparkle"); if (!quiet()) SP.tone(300, 120, .6, "sine", .06); }
+    // aim
+    if (live()) {
+      const tx = clamp((MO.roll - roll0) * SENS / 0.42, -1, 1), ty = clamp((MO.pitch - pitch0) * SENS / 0.36, -1, 1);
+      let gx = w / 2 + fxX.f(tx, t) * w * 0.48, gy = h * 0.45 + fxY.f(ty, t) * h * 0.4;
+      // a little stickiness near targets: calm aiming without stealing control
+      let near = null, nd = 1e9; for (const o of T) if (!o.dead) { const d = Math.hypot(o.x - gx, (o.cy || o.y) - gy); if (d < 46 && d < nd) { nd = d; near = o; } }
+      if (near) { gx += (near.x - gx) * 0.3; gy += ((near.cy || near.y) - gy) * 0.3; }
+      ax += (gx - ax) * Math.min(1, rdt * 14); ay += (gy - ay) * Math.min(1, rdt * 14);
+    } else if (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown) {
+      ax = clamp(ax + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * w * 0.7 * rdt, 0, w); ay = clamp(ay + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * h * 0.6 * rdt, 0, h);
+    }
+    cool -= rdt; flash = Math.max(0, flash - rdt); kick = Math.max(0, kick - rdt * 6);
+    if (reloadT > 0) { reloadT -= rdt; if (reloadT <= 0) { ammo = 6; if (!quiet()) SP.tone(1400, 1600, .04, "square", .05); } }
+    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = Math.max(0.45, 1.1 - t * 0.01) * (0.7 + Math.random() * 0.6); }
+    for (const o of T) {
+      if (o.fly && !o.dead) { o.vy += 420 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.cy = o.y; if (o.y > h + 30) o.dead = true; continue; }
+      if (o.k === "bandit" || o.k === "sheriff" || o.k === "grandma") {
+        const age = t - o.born; o.up = o.dead ? Math.max(0, (o.up || 0) - dt * 5) : age < 0.25 ? age / 0.25 : age > o.life ? Math.max(0, 1 - (age - o.life) / 0.25) : 1;
+        o.cy = o.y + (o.big ? 40 : 30) - (o.big ? 84 : 58) * o.up;   // rises from below the sill / behind the half-doors
+        if (!o.dead && age > o.life + 0.25) { o.dead = true; o.gone = true; if (o.k === "bandit") combo = 0; }
+      } else { o.cy = o.y - 12; if (t - o.born > o.life) o.dead = true; }
+      if (o.flip) o.flip = Math.max(0, o.flip - dt * 3);
+    }
+    for (let i = T.length - 1; i >= 0; i--) { const o = T[i]; if (o.dead && !o.flip && (!o.up || o.up <= 0)) T.splice(i, 1); }
+    for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; b.vy += 600 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.life <= 0) bits.splice(i, 1); }
+    for (let i = holes.length - 1; i >= 0; i--) if (t - holes[i].t > 3) holes.splice(i, 1);
+    for (let i = pops.length - 1; i >= 0; i--) if (t - pops[i].t > 0.9) pops.splice(i, 1);
+    t += dt;
+  }
+  function cutout(o) {
+    if (!o.up && !o.flip) return;
+    const s = o.big ? 1.35 : 1, x = o.x, y = o.cy, sq = o.flip ? Math.cos((1 - o.flip) * Math.PI / 2) : 1;
+    c.save(); c.translate(x, y); c.scale(s * sq, s);
+    c.fillStyle = "#c9a26b"; c.fillRect(-15, -4, 30, 34);   // cardboard body
+    c.fillStyle = o.k === "bandit" ? "#3b2a20" : o.k === "sheriff" ? "#6b4a33" : "#8a6aa8"; c.fillRect(-14, -2, 28, 30);
+    c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(0, -14, 11, 0, TAU); c.fill();
+    if (o.k === "bandit") { c.fillStyle = "#c63a2c"; c.fillRect(-11, -12, 22, 8); c.fillStyle = "#1d1712"; c.fillRect(-16, -25, 32, 4); c.fillRect(-9, -33, 18, 9); c.beginPath(); c.arc(-4, -16, 1.6, 0, TAU); c.arc(4, -16, 1.6, 0, TAU); c.fill(); }
+    else if (o.k === "sheriff") { c.fillStyle = "#c8a24a"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.5 : 6; c.lineTo(-6 + Math.cos(a) * r, 10 + Math.sin(a) * r); } c.fill();
+      c.fillStyle = "#e9dcc4"; c.fillRect(-16, -25, 32, 4); c.fillRect(-9, -33, 18, 9); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(-4, -15, 1.6, 0, TAU); c.arc(4, -15, 1.6, 0, TAU); c.fill(); c.fillStyle = "#6b4a33"; c.fillRect(-6, -8, 12, 3); }
+    else { c.fillStyle = "#e8e4dc"; c.beginPath(); c.arc(0, -22, 8, Math.PI, 0); c.fill(); c.strokeStyle = "#1d1712"; c.lineWidth = 1.2; c.beginPath(); c.arc(-4, -14, 2.6, 0, TAU); c.arc(4, -14, 2.6, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, -9, 3, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke(); }
+    c.restore();
+    if (o.k !== "bandit" && !o.dead) { c.fillStyle = "#ffffffcc"; c.font = "600 11px system-ui"; c.textAlign = "center"; c.fillText("don't shoot", x, y - 44 * s); }
+  }
+  function draw() {
+    const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#f2b46a"); g.addColorStop(1, "#fbe2b0"); c.fillStyle = g; c.fillRect(0, 0, w, HZ);
+    c.fillStyle = "#fff1c4"; c.beginPath(); c.arc(w * 0.85, HZ * 0.3, 24, 0, TAU); c.fill();
+    // the saloon front
+    const top = h * 0.12; c.fillStyle = "#9c6b4a"; c.fillRect(w * 0.04, top, w * 0.92, h * 0.5 - top + 20);
+    c.fillStyle = "#7d5238"; for (let x = w * 0.04; x < w * 0.96; x += 14) c.fillRect(x, top, 2, h * 0.5 - top + 20);
+    c.fillStyle = "#f1e2c2"; c.fillRect(w * 0.22, top + 8, w * 0.56, 28); c.fillStyle = "#3b2a20"; c.font = "700 20px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("THE PRICKLY PEAR", w / 2, top + 23);
+    for (const s of WIN) { c.fillStyle = "#2a1c14"; c.fillRect(s.x - 26, s.y - 44, 52, 50); c.fillStyle = "#6b4a33"; c.fillRect(s.x - 30, s.y + 4, 60, 6); }
+    for (const s of DOOR) { c.fillStyle = "#2a1c14"; c.fillRect(s.x - 34, s.y - 70, 68, 78); }
+    c.fillStyle = "#5a3d28"; c.fillRect(w * 0.04, h * 0.355, w * 0.92, 8); c.fillStyle = "#7a5230"; for (let x = w * 0.06; x < w * 0.95; x += 18) c.fillRect(x, h * 0.31, 3, h * 0.045);   // balcony + railing
+    // targets behind the window sills / doors first
+    for (const o of T) if (o.k === "bandit" || o.k === "sheriff" || o.k === "grandma") { c.save(); c.beginPath(); if (o.big) c.rect(o.x - 34, o.y - 70, 68, 78); else c.rect(o.x - 26, o.y - 44, 52, 50); c.clip(); cutout(o); c.restore(); }
+    for (const s of DOOR) { c.fillStyle = "#8a5a33"; c.fillRect(s.x - 34, s.y - 40, 30, 32); c.fillRect(s.x + 4, s.y - 40, 30, 32); }   // swinging half-doors
+    // street + fence with bottles and cans
+    c.fillStyle = "#d8ad6c"; c.fillRect(0, h * 0.5 + 20, w, h); c.fillStyle = "#c99a5b"; for (let i = 0; i < 9; i++) c.fillRect((i * 97) % w, h * 0.6 + (i * 53) % (h * 0.35), 30, 3);
+    c.fillStyle = "#7a5230"; c.fillRect(0, fenceY, w, 8); c.fillRect(0, fenceY + 24, w, 7); for (let x = 10; x < w; x += 46) c.fillRect(x, fenceY - 6, 8, 52);
+    for (const hl of holes) { c.fillStyle = "#1d1712"; c.beginPath(); c.arc(hl.x, hl.y, 3, 0, TAU); c.fill(); }
+    for (const o of T) {
+      if (o.dead && o.k !== "can") continue;
+      const y = o.cy || o.y;
+      if (o.k === "bottle") { c.fillStyle = "#4f9a6a"; c.beginPath(); c.roundRect(o.x - 6, y - 10, 12, 22, 3); c.fill(); c.fillRect(o.x - 2.5, y - 20, 5, 11); c.fillStyle = "#ffffff55"; c.fillRect(o.x - 4, y - 7, 2, 14); }
+      else if (o.k === "can" && !o.dead) { c.save(); c.translate(o.x, y); if (o.fly) c.rotate(t * 12); c.fillStyle = "#b8bcc4"; c.fillRect(-7, -9, 14, 18); c.fillStyle = "#c63a2c"; c.fillRect(-7, -4, 14, 8); c.restore(); }
+      else if (o.k === "shoe") { c.strokeStyle = "#f2c94c"; c.lineWidth = 5; c.beginPath(); c.arc(o.x, y, 10, 0.15 * Math.PI, 0.85 * Math.PI, true); c.stroke(); }
+    }
+    for (const b of bits) { c.fillStyle = b.col; c.fillRect(b.x, b.y, 3, 3); }
+    // the revolver at the bottom, pointing at the crosshair
+    const gx = w / 2, gy = h + 10, ang = Math.atan2(ay - gy, ax - gx);
+    c.save(); c.translate(gx, gy); c.rotate(ang + Math.PI / 2); c.translate(0, kick * 14);
+    c.fillStyle = "#5a5f66"; c.fillRect(-6, -120, 12, 60); c.fillStyle = "#3b3f45"; c.beginPath(); c.arc(0, -56, 15, 0, TAU); c.fill(); c.fillStyle = "#6b4a33"; c.fillRect(-10, -42, 20, 46);
+    if (flash > 0) { c.fillStyle = "#ffd36a"; c.beginPath(); c.arc(0, -128, 18, 0, TAU); c.fill(); c.fillStyle = "#fff6d0"; c.beginPath(); c.arc(0, -128, 9, 0, TAU); c.fill(); }
+    c.restore();
+    // crosshair
+    c.strokeStyle = slow > 0 ? "#ff5d4a" : "#fff"; c.lineWidth = 2.5; c.beginPath(); c.arc(ax, ay, 16, 0, TAU); c.moveTo(ax - 24, ay); c.lineTo(ax - 8, ay); c.moveTo(ax + 8, ay); c.lineTo(ax + 24, ay); c.moveTo(ax, ay - 24); c.lineTo(ax, ay - 8); c.moveTo(ax, ay + 8); c.lineTo(ax, ay + 24); c.stroke();
+    if (slow > 0) { c.fillStyle = "#3a1d1066"; c.fillRect(0, 0, w, h); for (const o of T) if (!o.dead && o.k !== "sheriff" && o.k !== "grandma") { c.strokeStyle = "#ff5d4a"; c.lineWidth = 2; c.beginPath(); c.arc(o.x, o.cy || o.y, o.r, 0, TAU); c.stroke(); } }
+    for (const p of pops) { c.globalAlpha = 1 - (t - p.t) / 0.9; hud(c, p.txt, p.x, p.y - (t - p.t) * 40, "center", 16, "#ffe28a"); } c.globalAlpha = 1;
+    // HUD: time, ammo (bullets), focus meter
+    hud(c, `${Math.max(0, Math.ceil(TIME - t))} s`, 14, 26, "left", 16);
+    for (let i = 0; i < 6; i++) { c.fillStyle = i < ammo ? "#e8b830" : "#00000055"; c.beginPath(); c.roundRect(w - 20 - i * 12, 14, 7, 16, 3); c.fill(); }
+    if (reloadT > 0) hud(c, "reloading…", w - 14, 46, "right", 12);
+    c.fillStyle = "#0005"; c.fillRect(w / 2 - 60, 16, 120, 8); c.fillStyle = focus >= 1 ? "#ff5d4a" : "#ffb03a"; c.fillRect(w / 2 - 60, 16, 120 * focus, 8);
+    if (focus >= 1 && slow <= 0) hud(c, how("focus ready: keep the nose pressed after a shot", "focus ready"), w / 2, 40, "center", 11);
+    if (combo >= 3) hud(c, `combo ×${1 + Math.min(4, Math.floor(combo / 3))}`, 14, 48, "left", 13, "#ffe28a");
+    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.56, "center", 22); c.globalAlpha = 1; }
+    if (t < 5) hud(c, how("Tilt to aim · nose = shoot · lift = reload · tap the screen = centre", "Tap to shoot · don't shoot the sheriff or grandma"), w / 2, h * 0.97, "center", 12);
+  }
+  function loop(now) {
+    if (!SP.G.on) return;
+    const rdt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= rdt;
+    step(rdt); draw(); SP.G.score = score; $("#g-score").textContent = score;
+    if (t >= TIME) { MO.cue("stop"); return SP.endGame(); }
+    SP.G.loop = requestAnimationFrame(loop);
+  }
+  EXT.draw.peek = () => ({score, ammo, shots, hits, focus, slow, T: T.filter(o => !o.dead).map(o => ({k: o.k, x: o.x, y: o.cy || o.y, up: o.up}))});   // for tests
+  EXT.draw.ctl = {aim: (x, y) => { ax = x; ay = y; }, fire, reload: () => MO.h.lift()};
+  SP.G.loop = requestAnimationFrame(loop);
+}
+EXT.draw = {title: "Showdown", icon: "i-revolver", fx: () => live() || MO.src === "hog" ? MO.fxPanel("draw") : "", wireFx: () => MO.wireFx("draw"),
+  intro: () => `High noon in front of the Prickly Pear. ${how("Hold the hedgehog nose forward and tilt it to aim, press the nose to shoot. Six shots: lift him to reload. A hit streak fills the focus meter: keep the nose pressed after a shot and time slows down.", "Tap a target to shoot it.")} Shoot the bottles, cans (twice!) and bandit cutouts, never the sheriff or grandma. 60 seconds.`,
+  summary: s => "", start: showdown, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 8)};
+
 // v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the mushroom,
 // which is exactly where the full light shows happen)
 SP.section({title: "The real hedgehog", sleepOk: true, note: () => live() || MO.src === "hog" ? "Connected." : "Link it once to play shows on it.",
   items: () => [
     {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, Bulgaria…"},
+    {id: "night", name: "Nightlight", icon: "i-lamp", sub: () => { const g = ((NET.hogStatus || {})[LK.dev] || {}).gl; return g ? "on: " + g : "aurora, clock, party…"; }},
     {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
   ]});
 SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
     {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
+    {id: "draw", name: "Showdown", icon: "i-revolver", sub: () => "best " + (SP.S.best.draw || 0)},
     {id: "blade", name: "Pirate blade", icon: "i-sword", sub: () => "best " + (SP.S.best.blade || 0)},
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
     {id: "mirror", name: "Mirror me", icon: "i-mirror", sub: () => "best " + (SP.S.best.mirror || 0)},
@@ -2943,9 +3130,14 @@ SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" 
 })();
 </script>
 <script>
-/* ===================== Spencer's school: Dutch for her, Bulgarian for him =====================
-   Adaptive: a skill number (1-5) per language. Fast correct answers push it up more, mistakes pull it down,
-   and the next question is picked near that level (word -> phrase, recognise -> build -> type). */
+/* ===================== Spencer's school v2 (v0.5.2): a Duolingo-style course, Dutch for her, Bulgarian for him =====================
+   Owner: "build up knowledge in small steps – not learn 'apple' and 'shoe' and then have to translate 'Ik ga een kip kopen'".
+   A path of units and lessons. Every lesson brings 2–7 new words (introduced one by one with a picture), then only practises
+   what is already known: pick the meaning, pick the word, match pairs, fill the gap, build the sentence from tiles, and the
+   other way round. Sentences only contain words taught in that lesson or before (checked by the tests). Mistakes come back
+   at the end of the lesson; every word has a strength that grows when right and drops when wrong, and Practice picks the
+   weakest and oldest ones. Bulgarian starts with the alphabet. Pronunciation practice comes later; "Hear it" uses the
+   phone's own voice when it has one. */
 (() => {
 const SP = window.SP, $ = s => document.querySelector(s), EXT = SP.EXT, esc = SP.esc;
 document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
@@ -2953,72 +3145,167 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-bg" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><rect x="2" y="9.7" width="20" height="4.6" fill="#00966e"/><path d="M2 14.3h20v2.2a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5z" fill="#d62612"/></symbol>
 <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" fill="#2b2418"/><path d="M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4l-6 3z" fill="#3a2e1c"/><path d="M20 9.5v5" stroke="#f2b632" stroke-width="1.6"/><circle cx="20" cy="15" r="1.2" fill="#f2b632"/></symbol>`);
 document.head.insertAdjacentHTML("beforeend", `<style>
-.sch{position:absolute;inset:0 10px;display:flex;flex-direction:column;gap:12px;overflow:auto;padding-bottom:10px}
-.sch-top{display:flex;align-items:center;gap:10px;font-weight:600}.sch-top .hearts{color:#e0475f;letter-spacing:2px}
-.sch-prog{flex:1;height:12px;border-radius:9px;background:var(--line);overflow:hidden}.sch-prog i{display:block;height:100%;background:var(--moss);transition:width .4s}
-.lv5{display:flex;gap:3px;align-items:flex-end}.lv5 b{width:7px;border-radius:3px;background:var(--line)}.lv5 b.on{background:var(--red)}
-.sch-card{background:var(--panel);border-radius:22px;padding:16px;box-shadow:inset 0 0 0 2px var(--line)}
-.sch-q{font-size:15px;color:var(--soft);margin:0 0 6px;display:flex;align-items:center;gap:8px}.sch-q svg{width:30px;height:30px}
-.sch-big{font-size:30px;font-weight:600;line-height:1.15}.sch-tr{color:var(--soft);font-size:15px;margin-top:4px}
-.sch-say{margin-left:auto;min-height:40px;padding:0 12px;font-size:14px}
-.sch-opts{display:grid;gap:8px}.sch-opts button{min-height:54px;text-align:left;padding:8px 14px;font-size:19px;border:2px solid var(--line);background:var(--panel)}
-.sch-opts button small{display:block;color:var(--soft);font-size:13px}
+.crs{position:absolute;inset:0 10px;overflow:auto;padding-bottom:24px}
+.crs-head{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:6px 2px 10px;background:var(--bg)}
+.crs-head .pill{background:var(--btn);border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px}.crs-head svg{width:28px;height:28px}
+.crs-head button{margin-left:auto;min-height:40px;border-radius:20px;font-weight:600;font-size:14px}
+.unit{border-radius:20px;padding:12px 14px;color:#fff;margin:8px 0 6px;display:flex;align-items:center;gap:10px}.unit b{font-size:18px;display:block}.unit small{opacity:.9}
+.unit button{margin-left:auto;background:#ffffff33;color:#fff;min-height:36px;border-radius:18px;font-size:13px;padding:0 12px}
+.path{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0 6px}
+.node{position:relative;width:70px;height:62px;border-radius:50%;padding:0;min-height:0;font-size:24px;font-weight:700;color:#fff;box-shadow:0 6px 0 #0003}
+.node.lock{background:var(--line)!important;color:var(--soft);box-shadow:0 6px 0 #0001}.node.done{background:#e8b830!important}
+.node.cur{animation:crsPulse 1.4s ease-in-out infinite}@keyframes crsPulse{50%{transform:scale(1.07)}}
+.node .st{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font-size:12px;color:#e8b830;white-space:nowrap}
+.node .go{position:absolute;top:50%;left:calc(100% + 10px);transform:translateY(-50%);background:var(--panel);color:var(--ink);font-size:12px;border-radius:10px;padding:3px 8px;box-shadow:0 2px 6px #0002;white-space:nowrap}
+.crs-tipcard{background:var(--panel);border-radius:18px;padding:14px;box-shadow:inset 0 0 0 2px var(--line);margin:6px 0}
+.ls{position:absolute;inset:0 10px;display:flex;flex-direction:column;gap:12px;overflow:auto;padding-bottom:12px}
+.ls-top{display:flex;align-items:center;gap:10px}.ls-top button{min-height:38px;width:38px;padding:0;border-radius:50%}
+.ls-bar{flex:1;height:14px;border-radius:9px;background:var(--line);overflow:hidden}.ls-bar i{display:block;height:100%;background:#5fbf4a;border-radius:9px;transition:width .35s}
+.ls-q{font-size:15px;color:var(--soft);margin:0}.ls-card{background:var(--panel);border-radius:22px;padding:16px;box-shadow:inset 0 0 0 2px var(--line);text-align:center}
+.ls-pic{font-size:54px;line-height:1.1}.ls-big{font-size:34px;font-weight:600;line-height:1.15}.ls-big.letter{font-size:72px}.ls-tr{color:var(--soft);font-size:15px;margin-top:2px}.ls-en{font-size:18px;margin-top:6px}
+.ls-say{min-height:38px;padding:0 12px;font-size:14px;margin-top:8px}
+.ls-opts{display:grid;gap:8px}.ls-opts button{min-height:54px;text-align:left;padding:8px 14px;font-size:19px;border:2px solid var(--line);background:var(--panel);border-radius:16px}
+.ls-opts.two{grid-template-columns:1fr 1fr}.ls-opts button small{display:block;color:var(--soft);font-size:13px}
+.ls-match{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ls-match button{min-height:52px;font-size:17px;border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:4px 8px}
+.ls-match button.sel{border-color:#3d82dc;background:#e3eefc;color:#2b2418}.ls-match button.gone{visibility:hidden}
 .ok{border-color:#5f7a2c!important;background:#e3efcf!important;color:#2b2418!important}.bad{border-color:#d23a2c!important;background:#f8d9d4!important;color:#2b2418!important}
-.tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:54px;align-content:flex-start}.tiles button{min-height:46px;font-size:19px;border:2px solid var(--line);background:var(--panel);padding:0 12px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:54px;align-content:flex-start;justify-content:center}.tiles button{min-height:46px;font-size:18px;border:2px solid var(--line);background:var(--panel);padding:0 12px;border-radius:12px;box-shadow:0 3px 0 var(--line)}
 .slot{border-bottom:2px dashed var(--line);padding-bottom:8px;min-height:62px}
-.sch-fb{border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:center;color:#2b2418}.sch-fb svg{width:42px;height:42px;flex:none}
-.sch-fb.ok{background:#e3efcf}.sch-fb.bad{background:#f8d9d4}.sch-go{background:var(--red)!important;color:#fff!important;font-weight:600;width:100%}
-.chip{display:inline-block;background:#f2b632;color:#2b2418;border-radius:99px;padding:2px 10px;font-size:13px;margin-left:6px}
-.sch-tip{font-size:14px;color:var(--soft)}
+.ls-gap{font-size:24px;font-weight:600}.ls-gap span{display:inline-block;min-width:70px;border-bottom:3px solid var(--red);margin:0 4px}
+.ls-fb{border-radius:18px;padding:12px 14px;color:#2b2418}.ls-fb.ok{background:#e3efcf}.ls-fb.bad{background:#f8d9d4}.ls-fb b{display:block}
+.ls-go{background:var(--red)!important;color:#fff!important;font-weight:600;width:100%;min-height:52px;border-radius:16px}
+.ls-go:disabled{opacity:.4}.ls-done{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;flex:1}
+.ls-done .big{font-size:64px}.ls-stats{display:flex;gap:10px}.ls-stats div{background:var(--panel);border-radius:14px;padding:10px 14px;box-shadow:inset 0 0 0 2px var(--line)}.ls-stats b{display:block;font-size:22px}
 </style>`);
+/* ---------- the courses. Items: [text, English, picture, Latin letters (Bulgarian)]. A lesson lists its new items (by
+   text) and its sentences: [the words in order (each one an item already taught), English, how it's written]. The tests
+   check that every sentence only uses words taught in that lesson or before it. ---------- */
+const NL_COURSE = [
+  {title: "Hello!", col: "#e0475f", tip: "Dutch greetings are short and friendly. 'Doei' is a casual bye; 'dank je' is thank you, 'alsjeblieft' is please (and also 'here you go').",
+    lessons: [
+      {n: [["hallo", "hello", "👋"], ["doei", "bye", "👋"], ["ja", "yes", "👍"], ["nee", "no", "👎"]], s: []},
+      {n: [["dank je", "thank you", "🙏"], ["alsjeblieft", "please", "🙂"]], s: [[["ja", "dank je"], "yes, thank you", "Ja, dank je."], [["nee", "dank je"], "no, thank you", "Nee, dank je."]]},
+      {n: [["goedemorgen", "good morning", "☀️"], ["welterusten", "good night", "🌙"]], s: [[["hallo"], "hello", "Hallo!"], [["welterusten"], "good night", "Welterusten!"]]},
+    ]},
+  {title: "Me and you", col: "#f2913d", tip: "ik = I, je = you. 'To be': ik ben (I am), je bent (you are). 'niet' (not) comes after the verb: ik ben niet moe.",
+    lessons: [
+      {n: [["ik", "I", "🙋"], ["je", "you", "👉"], ["ben", "am", ""], ["bent", "are", ""]], s: []},
+      {n: [["moe", "tired", "😴"], ["blij", "happy", "😊"], ["goed", "good", "👍"]], s: [[["ik", "ben", "moe"], "I am tired", "Ik ben moe."], [["je", "bent", "blij"], "you are happy", "Je bent blij."], [["ik", "ben", "blij"], "I am happy", "Ik ben blij."]]},
+      {n: [["en", "and", "➕"], ["niet", "not", "🚫"]], s: [[["ik", "ben", "niet", "moe"], "I am not tired", "Ik ben niet moe."], [["je", "bent", "niet", "blij"], "you are not happy", "Je bent niet blij."], [["ik", "ben", "moe", "en", "blij"], "I am tired and happy", "Ik ben moe en blij."]]},
+      {n: [["hoe gaat het?", "how are you?", "💬"]], s: [[["hoe gaat het?"], "how are you?", "Hoe gaat het?"], [["goed", "dank je"], "good, thank you", "Goed, dank je."]]},
+    ]},
+  {title: "Animals", col: "#5f9a2c", tip: "Dutch has two words for 'the': de and het. Most words take de (de kat); some take het (het paard). 'een' = a / an.",
+    lessons: [
+      {n: [["egel", "hedgehog", "🦔"], ["kat", "cat", "🐱"], ["hond", "dog", "🐶"], ["een", "a", "1️⃣"]], s: [[["een", "egel"], "a hedgehog", "Een egel."], [["een", "kat", "en", "een", "hond"], "a cat and a dog", "Een kat en een hond."]]},
+      {n: [["de", "the", ""], ["het", "the / it", ""], ["paard", "horse", "🐴"], ["kip", "chicken", "🐔"], ["is", "is", ""]], s: [[["de", "kat", "is", "blij"], "the cat is happy", "De kat is blij."], [["het", "paard", "is", "moe"], "the horse is tired", "Het paard is moe."], [["de", "kip", "is", "niet", "blij"], "the chicken is not happy", "De kip is niet blij."]]},
+      {n: [["klein", "small", "🤏"], ["groot", "big", "🐘"]], s: [[["de", "egel", "is", "klein"], "the hedgehog is small", "De egel is klein."], [["het", "paard", "is", "groot"], "the horse is big", "Het paard is groot."], [["de", "hond", "is", "niet", "klein"], "the dog is not small", "De hond is niet klein."]]},
+      {n: [["egels", "hedgehogs", "🦔🦔"], ["katten", "cats", "🐱🐱"], ["zijn", "are (they)", ""]], s: [[["de", "katten", "zijn", "klein"], "the cats are small", "De katten zijn klein."], [["egels", "zijn", "blij"], "hedgehogs are happy", "Egels zijn blij."]]},
+    ]},
+  {title: "Food and drink", col: "#c9452f", tip: "ik eet = I eat, ik drink = I drink. With 'je' or 'the cat' the verb usually gets a -t: je drinkt, de kat drinkt (but eet already ends in t).",
+    lessons: [
+      {n: [["appel", "apple", "🍎"], ["brood", "bread", "🍞"], ["kaas", "cheese", "🧀"]], s: [[["een", "appel", "en", "kaas"], "an apple and cheese", "Een appel en kaas."]]},
+      {n: [["eet", "eat / eats", "🍽️"], ["drink", "drink", "🥤"]], s: [[["ik", "eet", "een", "appel"], "I eat an apple", "Ik eet een appel."], [["de", "egel", "eet", "kaas"], "the hedgehog eats cheese", "De egel eet kaas."]]},
+      {n: [["water", "water", "💧"], ["koffie", "coffee", "☕"], ["drinkt", "drinks", ""]], s: [[["ik", "drink", "koffie"], "I drink coffee", "Ik drink koffie."], [["je", "drinkt", "water"], "you drink water", "Je drinkt water."], [["de", "kat", "drinkt", "water"], "the cat drinks water", "De kat drinkt water."]]},
+      {n: [["lekker", "tasty", "😋"], ["heel", "very", ""]], s: [[["de", "kaas", "is", "lekker"], "the cheese is tasty", "De kaas is lekker."], [["de", "koffie", "is", "heel", "lekker"], "the coffee is very tasty", "De koffie is heel lekker."], [["het", "brood", "is", "niet", "lekker"], "the bread is not tasty", "Het brood is niet lekker."]]},
+    ]},
+  {title: "Colours and numbers", col: "#3d82dc", tip: "After 'is' a colour stays as it is: de kip is wit. One apple, two appels: most plurals add -s or -en.",
+    lessons: [
+      {n: [["rood", "red", "🔴"], ["groen", "green", "🟢"], ["wit", "white", "⚪"], ["zwart", "black", "⚫"]], s: [[["de", "kip", "is", "wit"], "the chicken is white", "De kip is wit."], [["de", "appel", "is", "rood"], "the apple is red", "De appel is rood."], [["de", "kat", "is", "zwart"], "the cat is black", "De kat is zwart."]]},
+      {n: [["één", "one", "1️⃣"], ["twee", "two", "2️⃣"], ["drie", "three", "3️⃣"], ["appels", "apples", "🍎🍎"]], s: [[["twee", "appels"], "two apples", "Twee appels."], [["drie", "egels"], "three hedgehogs", "Drie egels."], [["ik", "eet", "twee", "appels"], "I eat two apples", "Ik eet twee appels."]]},
+      {n: [["blauw", "blue", "🔵"], ["geel", "yellow", "🟡"], ["vier", "four", "4️⃣"], ["vijf", "five", "5️⃣"]], s: [[["vijf", "katten"], "five cats", "Vijf katten."], [["de", "kaas", "is", "geel"], "the cheese is yellow", "De kaas is geel."], [["vier", "appels", "zijn", "groen"], "four apples are green", "Vier appels zijn groen."]]},
+    ]},
+  {title: "Going shopping", col: "#8a5ad0", tip: "'Ik ga een kip kopen' = I'm going to buy a chicken. The action word (kopen) goes to the very end of the sentence!",
+    lessons: [
+      {n: [["ga", "go", "🚶"], ["naar", "to", "➡️"], ["winkel", "shop", "🏪"]], s: [[["ik", "ga", "naar", "de", "winkel"], "I go to the shop", "Ik ga naar de winkel."]]},
+      {n: [["kopen", "buy", "🛒"], ["wil", "want", "🙏"]], s: [[["ik", "ga", "een", "kip", "kopen"], "I am going to buy a chicken", "Ik ga een kip kopen."], [["ik", "wil", "een", "appel"], "I want an apple", "Ik wil een appel."], [["ik", "ga", "brood", "kopen"], "I am going to buy bread", "Ik ga brood kopen."]]},
+      {n: [["vandaag", "today", "📅"], ["morgen", "tomorrow", "🌅"]], s: [[["morgen", "ga", "ik", "naar", "de", "winkel"], "tomorrow I go to the shop", "Morgen ga ik naar de winkel."], [["vandaag", "wil", "ik", "koffie"], "today I want coffee", "Vandaag wil ik koffie."]]},
+    ]},
+  {title: "Love and home", col: "#d63a6a", tip: "'Ik hou van jou' = I love you. 'jou' is the stressed form of 'je'. 'Ik mis je' = I miss you.",
+    lessons: [
+      {n: [["hou van", "love", "❤️"], ["jou", "you (stressed)", "💞"]], s: [[["ik", "hou van", "jou"], "I love you", "Ik hou van jou."], [["ik", "hou van", "egels"], "I love hedgehogs", "Ik hou van egels."], [["ik", "hou van", "koffie"], "I love coffee", "Ik hou van koffie."]]},
+      {n: [["mis", "miss", "🥺"], ["kus", "kiss", "💋"], ["knuffel", "hug", "🤗"]], s: [[["ik", "mis", "je"], "I miss you", "Ik mis je."], [["een", "kus", "en", "een", "knuffel"], "a kiss and a hug", "Een kus en een knuffel."]]},
+      {n: [["slaap lekker", "sleep well", "😴"], ["tot morgen", "see you tomorrow", "👋"]], s: [[["welterusten", "en", "slaap lekker"], "good night and sleep well", "Welterusten en slaap lekker."], [["tot morgen"], "see you tomorrow", "Tot morgen!"]]},
+    ]},
+  {title: "Questions", col: "#2f8a8f", tip: "In a question the verb comes first: je bent moe → ben je moe? With 'je' after it, the verb loses its -t: je eet → wat eet je?",
+    lessons: [
+      {n: [["wat", "what", "❓"], ["waar", "where", "📍"]], s: [[["waar", "is", "de", "winkel"], "where is the shop?", "Waar is de winkel?"], [["wat", "eet", "je"], "what do you eat?", "Wat eet je?"], [["waar", "is", "de", "egel"], "where is the hedgehog?", "Waar is de egel?"]]},
+      {n: [["hoeveel", "how much", "💶"], ["kost", "costs", ""]], s: [[["ben", "je", "moe"], "are you tired?", "Ben je moe?"], [["hoeveel", "kost", "het"], "how much is it?", "Hoeveel kost het?"], [["hoeveel", "kost", "de", "kaas"], "how much is the cheese?", "Hoeveel kost de kaas?"]]},
+    ]},
+];
+const BG_COURSE = [
+  {title: "The alphabet", col: "#8a5ad0", letters: true, tip: "Bulgarian is written in Cyrillic. Some letters look and sound like ours, some look familiar but sound different (В = v, Н = n, Р = r, С = s, У = u, Х = h), and some are new.",
+    lessons: [
+      {n: [["А а", "a, as in 'car'", "", "a"], ["Е е", "e, as in 'bed'", "", "e"], ["О о", "o, as in 'hot'", "", "o"], ["К к", "k", "", "k"], ["М м", "m", "", "m"], ["Т т", "t", "", "t"], ["мама", "mum", "👩", "mama"]], s: []},
+      {n: [["В в", "v, as in 'van'", "", "v"], ["Н н", "n", "", "n"], ["Р р", "r (rolled)", "", "r"], ["С с", "s", "", "s"], ["У у", "u, as in 'put'", "", "u"], ["Х х", "h, as in 'loch'", "", "h"], ["сок", "juice", "🧃", "sok"], ["нос", "nose", "👃", "nos"]], s: []},
+      {n: [["Б б", "b", "", "b"], ["Г г", "g, as in 'go'", "", "g"], ["Д д", "d", "", "d"], ["З з", "z", "", "z"], ["И и", "i, as in 'see'", "", "i"], ["Л л", "l", "", "l"], ["П п", "p", "", "p"], ["бира", "beer", "🍺", "bira"], ["вода", "water", "💧", "voda"]], s: []},
+      {n: [["Ж ж", "zh, as in 'measure'", "", "zh"], ["Й й", "y, as in 'boy'", "", "y"], ["Ф ф", "f", "", "f"], ["Ц ц", "ts, as in 'cats'", "", "ts"], ["Ч ч", "ch, as in 'chat'", "", "ch"], ["Ш ш", "sh", "", "sh"], ["Щ щ", "sht", "", "sht"], ["кафе", "coffee", "☕", "kafe"], ["чай", "tea", "🍵", "chay"]], s: []},
+      {n: [["Ъ ъ", "ă, like the u in 'but'", "", "ă"], ["Ю ю", "yu, as in 'you'", "", "yu"], ["Я я", "ya, as in 'yard'", "", "ya"], ["Ь ь", "a soft sign (makes the letter before it soft)", "", "'"], ["ябълка", "apple", "🍎", "yabalka"], ["любов", "love", "❤️", "lyubov"]], s: []},
+    ]},
+  {title: "Hello!", col: "#e0475f", tip: "Здравей (zdravey) is a friendly hello; чао (chao) a casual bye. Watch out: in Bulgaria a nod can mean no and a head-shake yes!",
+    lessons: [
+      {n: [["здравей", "hello", "👋", "zdravey"], ["чао", "bye", "👋", "chao"], ["да", "yes", "👍", "da"], ["не", "no / not", "👎", "ne"]], s: []},
+      {n: [["благодаря", "thank you", "🙏", "blagodarya"], ["моля", "please", "🙂", "molya"]], s: [[["да", "благодаря"], "yes, thank you", "Да, благодаря."], [["не", "благодаря"], "no, thank you", "Не, благодаря."]]},
+      {n: [["добро утро", "good morning", "☀️", "dobro utro"], ["лека нощ", "good night", "🌙", "leka nosht"]], s: [[["здравей"], "hello", "Здравей!"], [["лека нощ"], "good night", "Лека нощ!"]]},
+    ]},
+  {title: "Me and you", col: "#f2913d", tip: "аз = I, ти = you. 'To be': аз съм (I am), ти си (you are). Describing words change for a woman: гладен (m) → гладна (f), красив → красива.",
+    lessons: [
+      {n: [["аз", "I", "🙋", "az"], ["ти", "you", "👉", "ti"], ["съм", "am", "", "sam"], ["си", "are", "", "si"]], s: []},
+      {n: [["добре", "fine / well", "👍", "dobre"], ["гладен", "hungry (man)", "🤤", "gladen"], ["уморен", "tired (man)", "😴", "umoren"]], s: [[["аз", "съм", "гладен"], "I am hungry", "Аз съм гладен."], [["аз", "съм", "уморен"], "I am tired", "Аз съм уморен."], [["добре", "съм"], "I'm fine", "Добре съм."]]},
+      {n: [["и", "and", "➕", "i"]], s: [[["аз", "не", "съм", "уморен"], "I am not tired", "Аз не съм уморен."], [["аз", "съм", "гладен", "и", "уморен"], "I am hungry and tired", "Аз съм гладен и уморен."]]},
+      {n: [["как си?", "how are you?", "💬", "kak si?"], ["красива", "beautiful (woman)", "🌸", "krasiva"]], s: [[["как си?"], "how are you?", "Как си?"], [["ти", "си", "красива"], "you are beautiful", "Ти си красива."]]},
+    ]},
+  {title: "Animals", col: "#5f9a2c", tip: "Bulgarian has no separate word for 'the': it is glued to the end of the word! котка → котката (the cat), куче → кучето (the dog), таралеж → таралежът (the hedgehog). Small: малък (m), малка (f), малко (n).",
+    lessons: [
+      {n: [["таралеж", "hedgehog", "🦔", "taralezh"], ["котка", "cat", "🐱", "kotka"], ["куче", "dog", "🐶", "kuche"], ["кон", "horse", "🐴", "kon"]], s: [[["таралеж", "и", "котка"], "a hedgehog and a cat", "Таралеж и котка."], [["куче", "и", "кон"], "a dog and a horse", "Куче и кон."]]},
+      {n: [["е", "is", "", "e"], ["котката", "the cat", "🐱", "kotkata"], ["таралежът", "the hedgehog", "🦔", "taralezhat"], ["малък", "small (m)", "🤏", "malak"], ["малка", "small (f)", "🤏", "malka"]], s: [[["котката", "е", "малка"], "the cat is small", "Котката е малка."], [["таралежът", "е", "малък"], "the hedgehog is small", "Таралежът е малък."]]},
+      {n: [["кучето", "the dog", "🐶", "kucheto"], ["голямо", "big (n)", "🐘", "golyamo"], ["конят", "the horse", "🐴", "konyat"], ["голям", "big (m)", "🐘", "golyam"]], s: [[["кучето", "е", "голямо"], "the dog is big", "Кучето е голямо."], [["конят", "е", "голям"], "the horse is big", "Конят е голям."], [["конят", "не", "е", "малък"], "the horse is not small", "Конят не е малък."]]},
+      {n: [["кокошка", "chicken", "🐔", "kokoshka"], ["котките", "the cats", "🐱🐱", "kotkite"], ["са", "are (they)", "", "sa"], ["малки", "small (plural)", "🤏", "malki"]], s: [[["котките", "са", "малки"], "the cats are small", "Котките са малки."], [["кокошка", "и", "котка"], "a chicken and a cat", "Кокошка и котка."]]},
+    ]},
+  {title: "Food and drink", col: "#c9452f", tip: "ям = I eat, пия = I drink. He / she / it: яде, пие. You (ти): ядеш, пиеш. And 'the cheese' = сиренето (glued again).",
+    lessons: [
+      {n: [["хляб", "bread", "🍞", "hlyab"], ["сирене", "white cheese", "🧀", "sirene"]], s: [[["хляб", "и", "сирене"], "bread and cheese", "Хляб и сирене."], [["ябълка", "и", "вода"], "an apple and water", "Ябълка и вода."]]},
+      {n: [["ям", "I eat", "🍽️", "yam"], ["пия", "I drink", "🥤", "piya"]], s: [[["аз", "ям", "ябълка"], "I eat an apple", "Аз ям ябълка."], [["аз", "пия", "кафе"], "I drink coffee", "Аз пия кафе."], [["аз", "пия", "бира"], "I drink beer", "Аз пия бира."]]},
+      {n: [["яде", "eats", "", "yade"], ["пие", "drinks", "", "pie"]], s: [[["таралежът", "яде", "ябълка"], "the hedgehog eats an apple", "Таралежът яде ябълка."], [["котката", "пие", "вода"], "the cat drinks water", "Котката пие вода."]]},
+      {n: [["сиренето", "the cheese", "🧀", "sireneto"], ["вкусно", "tasty (n)", "😋", "vkusno"], ["много", "very / a lot", "", "mnogo"]], s: [[["сиренето", "е", "вкусно"], "the cheese is tasty", "Сиренето е вкусно."], [["сиренето", "е", "много", "вкусно"], "the cheese is very tasty", "Сиренето е много вкусно."]]},
+    ]},
+  {title: "Colours and numbers", col: "#3d82dc", tip: "Colours change like other describing words: червен (m), червена (f), червено (n). Two apples = две ябълки.",
+    lessons: [
+      {n: [["ябълката", "the apple", "🍎", "yabalkata"], ["червена", "red (f)", "🔴", "chervena"], ["черна", "black (f)", "⚫", "cherna"], ["бяла", "white (f)", "⚪", "byala"]], s: [[["ябълката", "е", "червена"], "the apple is red", "Ябълката е червена."], [["котката", "е", "черна"], "the cat is black", "Котката е черна."], [["котката", "не", "е", "бяла"], "the cat is not white", "Котката не е бяла."]]},
+      {n: [["две", "two", "2️⃣", "dve"], ["три", "three", "3️⃣", "tri"], ["ябълки", "apples", "🍎🍎", "yabalki"], ["котки", "cats", "🐱🐱", "kotki"]], s: [[["две", "ябълки"], "two apples", "Две ябълки."], [["три", "котки"], "three cats", "Три котки."], [["аз", "ям", "две", "ябълки"], "I eat two apples", "Аз ям две ябълки."]]},
+      {n: [["четири", "four", "4️⃣", "chetiri"], ["пет", "five", "5️⃣", "pet"], ["бяло", "white (n)", "⚪", "byalo"]], s: [[["сиренето", "е", "бяло"], "the cheese is white", "Сиренето е бяло."], [["пет", "ябълки"], "five apples", "Пет ябълки."], [["четири", "котки"], "four cats", "Четири котки."]]},
+    ]},
+  {title: "Going shopping", col: "#8a5ad0", tip: "'Отивам да купя кокошка' = I'm going to buy a chicken. Word for word: 'I go that I buy a chicken'. 'в магазина' = to the shop.",
+    lessons: [
+      {n: [["отивам", "I'm going", "🚶", "otivam"], ["в", "to / in", "➡️", "v"], ["магазина", "the shop", "🏪", "magazina"]], s: [[["отивам", "в", "магазина"], "I'm going to the shop", "Отивам в магазина."]]},
+      {n: [["да купя", "to buy (I)", "🛒", "da kupya"], ["искам", "I want", "🙏", "iskam"]], s: [[["отивам", "да купя", "кокошка"], "I'm going to buy a chicken", "Отивам да купя кокошка."], [["искам", "ябълка"], "I want an apple", "Искам ябълка."], [["искам", "да купя", "хляб"], "I want to buy bread", "Искам да купя хляб."]]},
+      {n: [["днес", "today", "📅", "dnes"], ["утре", "tomorrow", "🌅", "utre"]], s: [[["утре", "отивам", "в", "магазина"], "tomorrow I'm going to the shop", "Утре отивам в магазина."], [["днес", "искам", "кафе"], "today I want coffee", "Днес искам кафе."]]},
+    ]},
+  {title: "Love and home", col: "#d63a6a", tip: "'Обичам те' = I love you (те = you, as in 'love you'). 'Липсваш ми' = I miss you; word for word: 'you are missing to me'.",
+    lessons: [
+      {n: [["обичам", "I love", "❤️", "obicham"], ["те", "you (object)", "💞", "te"]], s: [[["обичам", "те"], "I love you", "Обичам те."], [["много", "те", "обичам"], "I love you very much", "Много те обичам."], [["обичам", "кафе"], "I love coffee", "Обичам кафе."]]},
+      {n: [["липсваш ми", "I miss you", "🥺", "lipsvash mi"], ["целувка", "kiss", "💋", "tseluvka"], ["прегръдка", "hug", "🤗", "pregradka"]], s: [[["липсваш ми"], "I miss you", "Липсваш ми."], [["целувка", "и", "прегръдка"], "a kiss and a hug", "Целувка и прегръдка."]]},
+      {n: [["сладки сънища", "sweet dreams", "💤", "sladki sanishta"], ["до утре", "see you tomorrow", "👋", "do utre"]], s: [[["лека нощ", "и", "сладки сънища"], "good night and sweet dreams", "Лека нощ и сладки сънища."], [["до утре"], "see you tomorrow", "До утре!"]]},
+    ]},
+  {title: "Questions", col: "#2f8a8f", tip: "A question can just be said with a rising voice, or with 'ли' after the word you ask about: гладен ли си? = are you hungry? 'The shop' as the subject: магазинът.",
+    lessons: [
+      {n: [["какво", "what", "❓", "kakvo"], ["къде", "where", "📍", "kade"], ["магазинът", "the shop (subject)", "🏪", "magazinat"], ["ядеш", "you eat", "🍽️", "yadesh"]], s: [[["къде", "е", "магазинът"], "where is the shop?", "Къде е магазинът?"], [["какво", "ядеш"], "what do you eat?", "Какво ядеш?"], [["къде", "е", "таралежът"], "where is the hedgehog?", "Къде е таралежът?"]]},
+      {n: [["ли", "(question word)", "❔", "li"], ["колко струва?", "how much is it?", "💶", "kolko struva?"]], s: [[["гладен", "ли", "си"], "are you hungry?", "Гладен ли си?"], [["уморен", "ли", "си"], "are you tired?", "Уморен ли си?"], [["колко струва?"], "how much is it?", "Колко струва?"]]},
+    ]},
+];
 
-/* [difficulty 1-5, English, the language, (Bulgarian: Latin letters)] */
-const NL = [
-  [1, "hello", "hallo"], [1, "yes", "ja"], [1, "no", "nee"], [1, "thank you", "dank je"], [1, "bye", "doei"], [1, "coffee", "koffie"],
-  [1, "cat", "kat"], [1, "dog", "hond"], [1, "apple", "appel"], [1, "one", "één"], [1, "two", "twee"], [1, "three", "drie"],
-  [2, "good morning", "goedemorgen"], [2, "good night (sleep well)", "welterusten"], [2, "please", "alsjeblieft"], [2, "hedgehog", "egel"], [2, "mushroom", "paddenstoel"],
-  [2, "horse", "paard"], [2, "bread", "brood"], [2, "cheese", "kaas"], [2, "beer", "bier"], [2, "wine", "wijn"], [2, "four", "vier"], [2, "five", "vijf"],
-  [2, "six", "zes"], [2, "seven", "zeven"], [2, "red", "rood"], [2, "green", "groen"], [2, "blue", "blauw"], [2, "yellow", "geel"], [2, "white", "wit"],
-  [2, "black", "zwart"], [2, "sun", "zon"], [2, "moon", "maan"], [2, "heart", "hart"], [2, "friend", "vriend"], [2, "kiss", "kus"], [2, "cheers!", "proost!"],
-  [3, "goodbye", "tot ziens"], [3, "thank you very much", "dank je wel"], [3, "how are you?", "hoe gaat het?"], [3, "good, thank you", "goed, dank je"],
-  [3, "eight", "acht"], [3, "nine", "negen"], [3, "ten", "tien"], [3, "today", "vandaag"], [3, "tomorrow", "morgen"], [3, "yesterday", "gisteren"],
-  [3, "star", "ster"], [3, "night", "nacht"], [3, "hug", "knuffel"], [3, "tasty", "lekker"], [3, "beautiful", "mooi"], [3, "cosy", "gezellig"],
-  [3, "fly agaric", "vliegenzwam"], [3, "see you soon", "tot snel"], [3, "sleep well", "slaap lekker"], [3, "happy birthday", "fijne verjaardag"],
-  [4, "I love you", "ik hou van jou"], [4, "I miss you", "ik mis je"], [4, "what's your name?", "hoe heet je?"], [4, "my name is Spencer", "ik heet Spencer"],
-  [4, "where is the station?", "waar is het station?"], [4, "I don't understand", "ik begrijp het niet"], [4, "how much is it?", "hoeveel kost het?"],
-  [4, "I want coffee", "ik wil koffie"], [4, "I am hungry", "ik heb honger"], [4, "I am tired", "ik ben moe"],
-  [5, "the hedgehog is sleeping", "de egel slaapt"], [5, "you are beautiful", "je bent mooi"], [5, "I come from Bulgaria", "ik kom uit Bulgarije"],
-  [5, "do you speak English?", "spreek je Engels?"], [5, "the horse eats an apple", "het paard eet een appel"], [5, "I love hedgehogs", "ik hou van egels"],
-  [5, "sleep well and sweet dreams", "slaap lekker en droom zoet"],
-];
-const BG = [
-  [1, "hello", "здравей", "zdravey"], [1, "yes", "да", "da"], [1, "no", "не", "ne"], [1, "thank you", "благодаря", "blagodarya"], [1, "bye", "чао", "chao"],
-  [1, "coffee", "кафе", "kafe"], [1, "cat", "котка", "kotka"], [1, "dog", "куче", "kuche"], [1, "one", "едно", "edno"], [1, "two", "две", "dve"], [1, "three", "три", "tri"],
-  [2, "good morning", "добро утро", "dobro utro"], [2, "good night", "лека нощ", "leka nosht"], [2, "please", "моля", "molya"], [2, "hedgehog", "таралеж", "taralezh"],
-  [2, "mushroom", "гъба", "gaba"], [2, "horse", "кон", "kon"], [2, "bread", "хляб", "hlyab"], [2, "white cheese", "сирене", "sirene"], [2, "beer", "бира", "bira"],
-  [2, "wine", "вино", "vino"], [2, "water", "вода", "voda"], [2, "apple", "ябълка", "yabalka"], [2, "four", "четири", "chetiri"], [2, "five", "пет", "pet"],
-  [2, "six", "шест", "shest"], [2, "seven", "седем", "sedem"], [2, "red", "червен", "cherven"], [2, "green", "зелен", "zelen"], [2, "blue", "син", "sin"],
-  [2, "yellow", "жълт", "zhalt"], [2, "white", "бял", "byal"], [2, "black", "черен", "cheren"], [2, "sun", "слънце", "slantse"], [2, "moon", "луна", "luna"],
-  [2, "heart", "сърце", "sartse"], [2, "friend", "приятел", "priyatel"], [2, "kiss", "целувка", "tseluvka"], [2, "cheers!", "наздраве!", "nazdrave!"],
-  [3, "goodbye", "довиждане", "dovizhdane"], [3, "thank you very much", "много благодаря", "mnogo blagodarya"], [3, "how are you?", "как си?", "kak si?"],
-  [3, "I'm fine", "добре съм", "dobre sam"], [3, "eight", "осем", "osem"], [3, "nine", "девет", "devet"], [3, "ten", "десет", "deset"], [3, "today", "днес", "dnes"],
-  [3, "tomorrow", "утре", "utre"], [3, "yesterday", "вчера", "vchera"], [3, "star", "звезда", "zvezda"], [3, "night", "нощ", "nosht"], [3, "hug", "прегръдка", "pregradka"],
-  [3, "tasty", "вкусно", "vkusno"], [3, "beautiful (said to a woman)", "красива", "krasiva"], [3, "fly agaric", "мухоморка", "muhomorka"],
-  [3, "see you soon", "до скоро", "do skoro"], [3, "sweet dreams", "сладки сънища", "sladki sanishta"], [3, "good evening", "добър вечер", "dobar vecher"],
-  [4, "I love you", "обичам те", "obicham te"], [4, "I miss you", "липсваш ми", "lipsvash mi"], [4, "what's your name?", "как се казваш?", "kak se kazvash?"],
-  [4, "my name is Spencer", "казвам се Спенсър", "kazvam se Spensar"], [4, "I don't understand", "не разбирам", "ne razbiram"], [4, "how much is it?", "колко струва?", "kolko struva?"],
-  [4, "I want coffee", "искам кафе", "iskam kafe"], [4, "happy birthday", "честит рожден ден", "chestit rozhden den"], [4, "where is the station?", "къде е гарата?", "kade e garata?"],
-  [5, "the hedgehog is sleeping", "таралежът спи", "taralezhat spi"], [5, "you are beautiful", "ти си красива", "ti si krasiva"],
-  [5, "I am from the Netherlands", "аз съм от Холандия", "az sam ot Holandiya"], [5, "do you speak English?", "говориш ли английски?", "govorish li angliyski?"],
-  [5, "the horse eats an apple", "конят яде ябълка", "konyat yade yabalka"], [5, "I love hedgehogs", "обичам таралежи", "obicham taralezhi"], [5, "I miss you a lot", "много ми липсваш", "mnogo mi lipsvash"],
-];
-const LANGS = {
-  nl: {name: "Dutch", items: NL, voice: "nl", letters: "abcdefghijklmnoprstuvwz", cheer: ["Goed zo!", "Top!", "Lekker bezig!", "Super!"],
-    tips: ["'Gezellig' means cosy, friendly and fun at once. There is no exact English word for it.", "'Lekker' is for everything good: food, weather, even sleep: 'slaap lekker'.", "The Dutch 'g' is a raspy sound at the back of the throat, like clearing it gently.", "'ij' sounds a bit like the 'ay' in 'day': wijn, vijf, ijs.", "'Alsjeblieft' means please, and also 'here you go' when you hand something over."]},
-  bg: {name: "Bulgarian", items: BG, voice: "bg", letters: "абвгдежзийклмнопрстуфхцчшщъюя", cheer: ["Браво!", "Супер!", "Много добре!", "Точно така!"],
-    tips: ["In Bulgaria a nod can mean 'no' and shaking your head can mean 'yes'. Watch carefully!", "The Cyrillic alphabet was developed in the First Bulgarian Empire, more than 1000 years ago.", "'ъ' sounds like the 'u' in 'but'. That's why гъба is written 'gaba'.", "On 1 March Bulgarians give each other martenitsi, red and white threads for health and spring.", "'Моля' means please, and also 'you're welcome'."]},
+const COURSES = {
+  nl: {name: "Dutch", flag: "i-nl", units: NL_COURSE, voice: "nl", cheer: ["Goed zo!", "Top!", "Lekker bezig!", "Super!", "Prima!"]},
+  bg: {name: "Bulgarian", flag: "i-bg", units: BG_COURSE, voice: "bg", cheer: ["Браво!", "Супер!", "Много добре!", "Точно така!", "Отлично!"]},
 };
-
+/* flatten: every lesson gets a key, every item knows the lesson that teaches it */
+for (const code in COURSES) {
+  const C = COURSES[code]; C.lessons = []; C.items = {};
+  C.units.forEach((u, ui) => u.lessons.forEach((l, li) => {
+    const key = `${ui}-${li}`, L = {key, ui, li, unit: u, n: l.n.map(a => a[0]), s: l.s.map(([w, en, t]) => ({w, en, t})), idx: C.lessons.length, letters: !!u.letters};
+    l.n.forEach(([t, en, pic, tr]) => { C.items[t] = {t, en, pic: pic || "", tr: tr || "", lesson: L.idx, letter: !!u.letters && /^\S \S$/.test(t)}; });   // letters are written "А а"
+    C.lessons.push(L);
+  }));
+}
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zЀ-ӿ0-9 ]/g, "").replace(/\s+/g, " ").trim();
 function lev(a, b) { const d = Array.from({length: a.length + 1}, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -3026,124 +3313,247 @@ const hasVoice = l => { try { return speechSynthesis.getVoices().some(v => v.lan
 try { speechSynthesis.getVoices(); } catch (e) {}
 function speak(text, l) { try { const u = new SpeechSynthesisUtterance(text); u.lang = l === "bg" ? "bg-BG" : "nl-NL"; const v = speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith(l)); if (v) u.voice = v; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
 
-function prog(code) { const S = SP.S; S.lang = S.lang || {}; return S.lang[code] = S.lang[code] || {skill: 1, st: {}, lessons: 0}; }
-function lesson(code) {
-  const LG = LANGS[code], P = prog(code), items = LG.items, QN = 12;
-  let q = 0, hearts = 3, right = 0, recent = [], wrongs = 0;
-  const body = $("#g-body");
-  const lvBars = () => [1, 2, 3, 4, 5].map(i => `<b class="${P.skill >= i - 0.01 ? "on" : ""}" style="height:${6 + i * 3}px"></b>`).join("");
-  const top = () => `<div class="sch-top"><span class="hearts">${"♥".repeat(hearts)}<span style="opacity:.25">${"♥".repeat(3 - hearts)}</span></span><div class="sch-prog"><i style="width:${q / QN * 100}%"></i></div><span class="lv5" title="difficulty">${lvBars()}</span><small>${P.skill.toFixed(1)}</small></div>`;
-  const showTr = () => code === "bg" && P.skill < 3.6;
-  const tr = it => it[3] && showTr() ? `<div class="sch-tr">${esc(it[3])}</div>` : "";
-  function pick() {
-    const sk = P.skill, all = items.map((it, i) => ({it, i}));
-    let pool = all.filter(o => Math.abs(o.it[0] - sk) <= 0.9 && !recent.includes(o.i));
-    if (pool.length < 4) pool = all.filter(o => o.it[0] <= Math.ceil(sk) + 1 && !recent.includes(o.i));
-    const wt = o => { const s = P.st[o.i]; return 1 + (!s ? 1.5 : s[1] > s[0] ? 2.5 : 0) + (o.it[0] > sk ? 0.4 : 0); };
-    let r = Math.random() * pool.reduce((a, o) => a + wt(o), 0);
-    for (const o of pool) if ((r -= wt(o)) <= 0) return o; return pool[0];
-  }
-  function kind(it) {
-    const sk = P.skill, k = ["see"]; if (sk >= 1.8) k.push("pick"); if (sk >= 2.7) k.push("build"); if (sk >= 3.7) k.push("type");
-    return Math.random() < 0.55 ? k[k.length - 1] : k[Math.floor(Math.random() * k.length)];
-  }
-  const others = (o, n, col) => shuffle(items.map((x, i) => ({x, i})).filter(y => y.i !== o.i && y.x[col] !== o.it[col] && Math.abs(y.x[0] - o.it[0]) <= 1)).slice(0, n);
-  function next() {
-    if (q >= QN || hearts <= 0) return finish();
-    const o = pick(), it = o.it, k = kind(it), t0 = performance.now(); recent.push(o.i); if (recent.length > 6) recent.shift();
-    const say = hasVoice(LG.voice) ? `<button class="sch-say" id="say">Hear it</button>` : "";
-    let html = top() + `<div class="sch-card">`;
-    if (k === "see") html += `<p class="sch-q"><svg viewBox="0 0 24 24"><use href="#i-cap"/></svg>What does this mean?${say}</p><div class="sch-big" lang="${code}">${esc(it[2])}</div>${tr(it)}</div><div class="sch-opts">${shuffle([o, ...others(o, 3, 1)]).map(y => `<button data-ok="${y.i === o.i ? 1 : 0}">${esc((y.it || y.x)[1])}</button>`).join("")}</div>`;
-    else if (k === "pick") html += `<p class="sch-q"><svg viewBox="0 0 24 24"><use href="#i-cap"/></svg>How do you say this in ${LG.name}?</p><div class="sch-big">${esc(it[1])}</div></div><div class="sch-opts">${shuffle([o, ...others(o, 3, 2)]).map(y => { const z = y.it || y.x; return `<button data-ok="${y.i === o.i ? 1 : 0}" lang="${code}">${esc(z[2])}${z[3] && showTr() ? `<small>${esc(z[3])}</small>` : ""}</button>`; }).join("")}</div>`;
-    else if (k === "build") {
-      const words = it[2].split(" "), pieces = words.length > 1 ? words.concat(others(o, 2, 2).map(y => y.x[2].split(" ")[0]).filter(wd => !words.includes(wd))) : it[2].replace(/[?!,.]/g, "").split("").concat(shuffle(LG.letters.split("")).slice(0, 2));
-      html += `<p class="sch-q"><svg viewBox="0 0 24 24"><use href="#i-cap"/></svg>Build it in ${LG.name}</p><div class="sch-big">${esc(it[1])}</div></div><div class="slot tiles" id="slot" lang="${code}"></div><div class="tiles" id="pool" lang="${code}">${shuffle(pieces.map((p, i) => ({p, i}))).map(x => `<button data-p="${esc(x.p)}">${esc(x.p)}</button>`).join("")}</div><button class="sch-go" id="check">Check</button>`;
-    } else html += `<p class="sch-q"><svg viewBox="0 0 24 24"><use href="#i-cap"/></svg>Type it in ${LG.name}</p><div class="sch-big">${esc(it[1])}</div>${code === "bg" ? `<div class="sch-tr">Cyrillic or Latin letters are both fine</div>` : ""}</div><input type="text" id="ans" lang="${code}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="your answer"><button class="sch-go" id="check">Check</button>`;
-    body.innerHTML = `<div class="sch">${html}<div id="fb"></div></div>`;
-    const sb = $("#say"); if (sb) sb.onclick = () => speak(it[2], LG.voice);
-    const done = (ok, shown) => answer(o, it, k, ok, (performance.now() - t0) / 1000, shown);
-    if (k === "see" || k === "pick") body.querySelectorAll(".sch-opts button").forEach(b => b.onclick = () => {
-      body.querySelectorAll(".sch-opts button").forEach(x => { x.disabled = true; if (x.dataset.ok === "1") x.classList.add("ok"); });
-      if (b.dataset.ok !== "1") b.classList.add("bad"); done(b.dataset.ok === "1");
+function prog(code) { const S = SP.S; S.course = S.course || {}; const P = S.course[code] = S.course[code] || {done: {}, str: {}, xp: 0, streak: {d: "", n: 0}}; S.lang = S.lang || {}; S.lang[code] = S.lang[code] || {skill: 1, st: {}, lessons: 0}; return P; }
+const curIdx = code => { const C = COURSES[code], P = prog(code); const i = C.lessons.findIndex(L => !P.done[L.key]); return i < 0 ? C.lessons.length : i; };
+const known = (code, upto) => Object.values(COURSES[code].items).filter(it => it.lesson <= upto);
+const showTr = (code, it) => code === "bg" && it.tr && COURSES.bg.lessons[it.lesson].ui <= 3 && !it.letter;   // Latin letters help in the first units
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+
+/* ---------- the path ---------- */
+let curCode = "nl";
+function path(code) {
+  curCode = code; const C = COURSES[code], P = prog(code), cur = curIdx(code), body = $("#g-body");
+  $("#g-score").textContent = P.xp;
+  let h = `<div class="crs"><div class="crs-head"><svg viewBox="0 0 24 24"><use href="#${C.flag}"/></svg><span class="pill">🔥 ${P.streak.n} day${P.streak.n === 1 ? "" : "s"}</span><span class="pill">⭐ ${P.xp} XP</span>
+    <button id="crs-prac" ${cur < 2 ? "disabled" : ""}>Practice</button></div>`;
+  C.units.forEach((u, ui) => {
+    const ls = C.lessons.filter(L => L.ui === ui), open = ls.some(L => L.idx <= cur);
+    h += `<div class="unit" style="background:${open ? u.col : "#9a9384"}"><div><small>Unit ${ui + 1}</small><b>${esc(u.title)}</b></div><button data-tip="${ui}">Tip</button></div><div class="path">`;
+    ls.forEach((L, k) => {
+      const st = P.done[L.key], isCur = L.idx === cur, off = [0, 40, 60, 40, 0, -40, -60, -40][k % 8];
+      h += `<button class="node ${st ? "done" : isCur ? "cur" : L.idx > cur ? "lock" : ""}" data-l="${L.idx}" style="background:${u.col};transform:translateX(${off}px)" ${L.idx > cur ? "disabled" : ""} aria-label="Lesson ${k + 1}">
+        ${st ? "★" : L.letters ? "Аб" : k + 1}${isCur ? `<span class="go">${P.done[C.lessons[0].key] ? "next" : "start"}</span>` : ""}${st ? `<span class="st">${"★".repeat(st)}</span>` : ""}</button>`;
     });
-    else if (k === "build") {
-      const slot = $("#slot"), pool = $("#pool"), sep = it[2].includes(" ") ? " " : "";
-      const mv = b => { (b.parentNode === pool ? slot : pool).appendChild(b); SP.tone(700, 900, .04, "sine", .08); };
-      body.querySelectorAll("#pool button").forEach(b => b.onclick = () => mv(b));
-      $("#check").onclick = () => { const got = [...slot.children].map(b => b.dataset.p).join(sep), want = sep ? it[2] : it[2].replace(/[?!,.]/g, ""); done(norm(got) === norm(want)); };
-    } else {
-      const inp = $("#ans"); inp.focus();
-      const go = () => {
-        const a = norm(inp.value); if (!a) return;
-        const targets = [norm(it[2])].concat(it[3] ? [norm(it[3])] : []);
-        const exact = targets.includes(a), close = !exact && targets.some(x => x.length > 4 && lev(a, x) <= 1);
-        done(exact || close, close ? "Almost perfect! It's spelled: " : "");
-      };
-      $("#check").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
-    }
+    h += `</div>`;
+  });
+  if (cur >= C.lessons.length) h += `<div class="crs-tipcard"><b>You finished the whole path!</b><br>Practice keeps the words fresh. More units are on the way.</div>`;
+  body.innerHTML = h + `</div>`;
+  body.querySelectorAll("[data-l]").forEach(b => b.onclick = () => lesson(code, C.lessons[+b.dataset.l]));
+  body.querySelectorAll("[data-tip]").forEach(b => b.onclick = () => { const u = C.units[+b.dataset.tip]; SP.openSheet(SP.head(`Unit ${+b.dataset.tip + 1}: ${esc(u.title)}`) + `<div class="crs-tipcard">${esc(u.tip)}</div>`); });
+  $("#crs-prac").onclick = () => practice(code);
+  const c = body.querySelector(".node.cur"); if (c) setTimeout(() => c.scrollIntoView({block: "center", behavior: "smooth"}), 50);
+}
+
+/* ---------- building a lesson ---------- */
+function pickOthers(code, it, n, upto, field) {   // distractors: known items of the same kind, different text / meaning
+  const pool = known(code, upto).filter(x => x.t !== it.t && x.letter === it.letter && x[field] !== it[field]);
+  const close = pool.filter(x => Math.abs(x.lesson - it.lesson) <= 2);
+  return shuffle(close.length >= n ? close : pool).slice(0, n);
+}
+function buildSteps(code, L) {
+  const C = COURSES[code], P = prog(code), steps = [], newIt = L.n.map(t => C.items[t]);
+  for (const it of newIt) { steps.push({k: "intro", it}); if (it.letter || pickOthers(code, it, 3, L.idx, "en").length >= 3) steps.push({k: it.letter ? "sound" : "meaning", it}); }
+  const kn = known(code, L.idx);
+  if (kn.length >= 4) steps.push({k: "match", items: shuffle(newIt.concat(shuffle(kn.filter(x => !L.n.includes(x.t))).slice(0, Math.max(0, 4 - newIt.length)))).slice(0, 5)});
+  for (const it of shuffle(newIt.slice())) if (pickOthers(code, it, 3, L.idx, it.letter ? "en" : "t").length >= 3) steps.push({k: it.letter ? "sound" : "word", it});
+  if (L.letters) for (const it of newIt.filter(x => !x.letter)) { steps.push({k: "read", it}); if (pickOthers(code, it, 3, L.idx, "en").length >= 3) steps.push({k: "meaning", it}); }
+  for (const s of L.s) steps.push({k: "build", s});
+  L.s.forEach((s, i) => steps.push({k: s.w.length >= 3 && i % 2 === 0 ? "gap" : "translate", s}));
+  const old = kn.filter(x => !L.n.includes(x.t)).sort((a, b) => strength(P, a) - strength(P, b)).slice(0, 2);   // a little review: the weakest old ones
+  for (const it of old) steps.push({k: Math.random() < 0.5 ? "meaning" : (it.letter ? "sound" : "word"), it, review: true});
+  return steps;
+}
+const strength = (P, it) => { const s = P.str[it.t]; if (!s) return 0; const days = (Date.now() - s[1]) / 864e5; return s[0] - Math.min(3, days * 0.5); };
+function practice(code) {
+  const C = COURSES[code], P = prog(code), upto = curIdx(code) - 1;
+  const kn = known(code, upto).sort((a, b) => strength(P, a) - strength(P, b)).slice(0, 8);
+  const sents = shuffle(C.lessons.filter(L => L.idx <= upto).flatMap(L => L.s)).slice(0, 3);
+  const steps = [];
+  if (kn.length >= 4) steps.push({k: "match", items: kn.slice(0, 5)});
+  kn.forEach((it, i) => steps.push({k: it.letter ? "sound" : ["meaning", "word", "type"][i % 3], it, review: true}));
+  sents.forEach((s, i) => steps.push({k: i % 2 ? "translate" : "build", s}));
+  run(code, {key: "practice", idx: upto, n: [], s: [], practice: true}, steps);
+}
+function lesson(code, L) { run(code, L, buildSteps(code, L)); }
+
+/* ---------- running a lesson ---------- */
+function run(code, L, steps) {
+  const C = COURSES[code], P = prog(code), body = $("#g-body"), total = steps.length, upto = L.idx, asked = steps.filter(x => x.k !== "intro").length;
+  let i = 0, mistakes = 0, firstTry = 0, retried = new Set();
+  const say = text => hasVoice(C.voice) ? `<button class="ls-say" data-say="${esc(text)}">🔊 Hear it</button>` : "";
+  const trOf = it => showTr(code, it) ? `<div class="ls-tr">${esc(it.tr)}</div>` : "";
+  const textOf = s => s.t || s.w.join(" ");
+  function frame(inner, canCheck) {
+    body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" aria-label="Stop the lesson">✕</button><div class="ls-bar"><i style="width:${i / (total + retried.size) * 100}%"></i></div></div>${inner}
+      <div id="ls-fb"></div><button class="ls-go" id="ls-go" ${canCheck ? "disabled" : ""}>${canCheck ? "Check" : "Continue"}</button></div>`;
+    $("#ls-x").onclick = () => { if (confirmX()) path(code); };
+    body.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say, C.voice));
   }
-  function answer(o, it, k, ok, secs, note) {
-    const fastAt = {see: 3.5, pick: 4.5, build: 9, type: 11}[k], fast = ok && secs < fastAt;
-    const st = P.st[o.i] = P.st[o.i] || [0, 0]; st[ok ? 0 : 1]++;
-    if (ok) { right++; P.skill += (fast ? 0.32 : 0.14) * (it[0] >= P.skill - 0.4 ? 1 : 0.5); SP.SND.pop(); if (LG.voice && hasVoice(LG.voice) && SP.S.sound) speak(it[2], LG.voice); }
-    else { hearts--; wrongs++; P.skill -= 0.3; SP.SND.no(); }
-    P.skill = Math.max(1, Math.min(5.4, P.skill)); q++; SP.save();
-    body.querySelectorAll("#check,#ans,#pool button,#slot button").forEach(x => x.disabled = true);
-    const cheer = LG.cheer[Math.floor(Math.random() * LG.cheer.length)];
-    const tip = q % 4 === 0 ? `<p class="sch-tip">${esc(LG.tips[Math.floor(Math.random() * LG.tips.length)])}</p>` : "";
-    $("#fb").innerHTML = `<div class="sch-fb ${ok ? "ok" : "bad"}"><svg viewBox="0 0 24 24"><use href="#i-hog"/></svg><div>${ok ? `<b lang="${code}">${esc(cheer)}</b>${fast ? `<span class="chip">speed bonus: harder next</span>` : ""}${note ? `<br>${esc(note)}<b lang="${code}">${esc(it[2])}</b>` : ""}` : `<b>Correct answer:</b><br><span lang="${code}">${esc(it[2])}</span>${it[3] ? ` <small>(${esc(it[3])})</small>` : ""} = ${esc(it[1])}`}</div></div>${tip}<button class="sch-go" id="cont" style="margin-top:10px">Continue</button>`;
-    $("#cont").onclick = next; $("#cont").scrollIntoView({block: "nearest"});
+  let sure = 0; const confirmX = () => { if (Date.now() - sure < 2500) return true; sure = Date.now(); SP.toast("Tap ✕ again to stop the lesson."); return false; };
+  function mark(it, ok) { if (!it) return; const s = P.str[it.t] = P.str[it.t] || [0, 0]; s[0] = ok ? Math.min(5, s[0] + 1) : Math.max(0, s[0] - 2); s[1] = Date.now(); }
+  function feedback(ok, correct, st, its) {
+    (its || [st.it]).forEach(x => mark(x, ok));
+    if (ok) { if (!retried.has(st)) firstTry++; SP.SND.pop(); } else { mistakes++; SP.SND.no(); if (!retried.has(st)) { retried.add(st); steps.push(st); } }
+    const cheer = C.cheer[Math.floor(Math.random() * C.cheer.length)];
+    $("#ls-fb").innerHTML = `<div class="ls-fb ${ok ? "ok" : "bad"}">${ok ? `<b lang="${code}">${esc(cheer)}</b>` : `<b>Correct answer:</b><span lang="${code}">${esc(correct)}</span><br><small>It comes back at the end of the lesson.</small>`}</div>`;
+    body.querySelectorAll(".ls-opts button,.tiles button,#ls-in").forEach(x => x.disabled = true);
+    const go = $("#ls-go"); go.disabled = false; go.textContent = "Continue"; go.onclick = () => { i++; next(); }; go.scrollIntoView({block: "nearest"});
+  }
+  function opts(list, correct, st, show) {   // a multiple-choice list; show(x) = the label
+    return `<div class="ls-opts">${list.map(x => `<button data-v="${esc(x === correct ? "1" : "0")}">${show(x)}</button>`).join("")}</div>`;
+  }
+  function wireOpts(st, correctText, its) {
+    body.querySelectorAll(".ls-opts button").forEach(b => b.onclick = () => {
+      body.querySelectorAll(".ls-opts button").forEach(x => { if (x.dataset.v === "1") x.classList.add("ok"); });
+      const ok = b.dataset.v === "1"; if (!ok) b.classList.add("bad"); feedback(ok, correctText, st, its);
+    });
+  }
+  function next() {
+    if (i >= steps.length) return finish();
+    const st = steps[i];
+    if (st.k === "intro") {
+      const it = st.it;
+      frame(`<p class="ls-q">${it.letter ? "A new letter" : "A new word"}</p><div class="ls-card"><div class="ls-pic">${it.pic || ""}</div><div class="ls-big ${it.letter ? "letter" : ""}" lang="${code}">${esc(it.t)}</div>${trOf(it)}<div class="ls-en">${esc(it.en)}</div>${say(it.t)}</div>`, false);
+      if (hasVoice(C.voice) && SP.S.sound) speak(it.t, C.voice);
+      $("#ls-go").onclick = () => { i++; next(); }; return;
+    }
+    if (st.k === "read") {   // the alphabet: how do you read this word? (wrong readings swap in letters she knows)
+      const it = st.it, lettersKnown = known(code, upto).filter(x => x.letter), fake = new Set();
+      for (let g = 0; g < 40 && fake.size < 3; g++) { const chars = [...it.t]; const j = Math.floor(Math.random() * chars.length), o = lettersKnown[Math.floor(Math.random() * lettersKnown.length)];
+        const tr = chars.map((ch, k) => { const L2 = lettersKnown.find(x => x.t.endsWith(k === j ? o.t.slice(-1) : ch)); return L2 ? L2.tr : ch; }).join("").replace("'", ""); if (tr !== it.tr) fake.add(tr); }
+      const list = shuffle([it.tr, ...fake]);
+      frame(`<p class="ls-q">Read it: how does it sound?</p><div class="ls-card"><div class="ls-big" lang="${code}">${esc(it.t)}</div><div class="ls-en">${it.pic || ""} ${esc(it.en)}</div></div>` +
+        `<div class="ls-opts">${list.map(x => `<button data-v="${x === it.tr ? "1" : "0"}">${esc(x)}</button>`).join("")}</div>`, true);
+      wireOpts(st, it.tr); return;
+    }
+    if (st.k === "meaning") {
+      const it = st.it, list = shuffle([it, ...pickOthers(code, it, 3, upto, "en")]);
+      frame(`<p class="ls-q">What does it mean?${st.review ? " · review" : ""}</p><div class="ls-card"><div class="ls-big ${it.letter ? "letter" : ""}" lang="${code}">${esc(it.t)}</div>${trOf(it)}${say(it.t)}</div>` + opts(list, it, st, x => esc(x.en)), true);
+      wireOpts(st, it.en); return;
+    }
+    if (st.k === "sound") {
+      const it = st.it, list = shuffle([it, ...pickOthers(code, it, 3, upto, "en")]);
+      frame(`<p class="ls-q">How does this letter sound?</p><div class="ls-card"><div class="ls-big letter" lang="${code}">${esc(it.t)}</div></div>` + opts(list, it, st, x => esc(x.en)), true);
+      wireOpts(st, it.en); return;
+    }
+    if (st.k === "word") {
+      const it = st.it, list = shuffle([it, ...pickOthers(code, it, 3, upto, "t")]);
+      frame(`<p class="ls-q">How do you say this in ${C.name}?${st.review ? " · review" : ""}</p><div class="ls-card"><div class="ls-pic">${it.pic || ""}</div><div class="ls-big" style="font-size:26px">${esc(it.en)}</div></div>` +
+        opts(list, it, st, x => `<span lang="${code}">${esc(x.t)}</span>${showTr(code, x) ? `<small>${esc(x.tr)}</small>` : ""}`), true);
+      wireOpts(st, it.t); return;
+    }
+    if (st.k === "type") {
+      const it = st.it;
+      frame(`<p class="ls-q">Type it in ${C.name}</p><div class="ls-card"><div class="ls-pic">${it.pic || ""}</div><div class="ls-big" style="font-size:26px">${esc(it.en)}</div>${code === "bg" ? `<div class="ls-tr">Cyrillic or Latin letters are both fine</div>` : ""}</div>
+        <input id="ls-in" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" style="font-size:20px" lang="${code}">`, true);
+      const inp = $("#ls-in"), go = $("#ls-go"); inp.oninput = () => { go.disabled = !inp.value.trim(); }; setTimeout(() => inp.focus(), 50);
+      const check = () => { const a = norm(inp.value); if (!a) return; const tg = [norm(it.t)].concat(it.tr ? [norm(it.tr)] : []); const ok = tg.includes(a) || tg.some(x => x.length > 4 && lev(a, x) <= 1); feedback(ok, it.t + (it.tr && code === "bg" ? ` (${it.tr})` : ""), st); };
+      go.onclick = check; inp.onkeydown = e => { if (e.key === "Enter" && !go.disabled && go.textContent === "Check") check(); }; return;
+    }
+    if (st.k === "match") {
+      const its = st.items, L1 = shuffle(its.slice()), L2 = shuffle(its.slice());
+      frame(`<p class="ls-q">Tap the pairs</p><div class="ls-match">${L1.map((x, k) => `<button data-a="${esc(x.t)}" lang="${code}">${esc(x.t)}</button><button data-b="${esc(L2[k].t)}">${esc(L2[k].en)}</button>`).join("")}</div>`, false);
+      const go = $("#ls-go"); go.disabled = true; let a = null, b = null, left = its.length, miss = false;
+      const tryPair = () => { if (!a || !b) return; if (a.dataset.a === b.dataset.b) { a.classList.add("gone"); b.classList.add("gone"); SP.tone(880, 1320, .06, "sine", .06); mark(COURSES[code].items[a.dataset.a], true); left--; if (!left) { if (!miss) firstTry++; go.disabled = false; } }
+        else { a.classList.add("bad"); b.classList.add("bad"); miss = true; mistakes++; SP.SND.no(); const x = a, y = b; setTimeout(() => { x.classList.remove("bad", "sel"); y.classList.remove("bad", "sel"); }, 450); }
+        a.classList.remove("sel"); b.classList.remove("sel"); a = b = null; };
+      body.querySelectorAll("[data-a]").forEach(x => x.onclick = () => { if (a) a.classList.remove("sel"); a = x; x.classList.add("sel"); tryPair(); });
+      body.querySelectorAll("[data-b]").forEach(x => x.onclick = () => { if (b) b.classList.remove("sel"); b = x; x.classList.add("sel"); tryPair(); });
+      go.onclick = () => { i++; next(); }; return;
+    }
+    if (st.k === "build" || st.k === "translate") {
+      const s = st.s, toTarget = st.k === "build";
+      const want = toTarget ? s.w : s.en.replace(/[?!,.]/g, "").split(" ");
+      const extra = toTarget ? shuffle(known(code, upto).filter(x => !x.letter && !s.w.includes(x.t) && !x.t.includes(" ") && x.t.length > 1)).slice(0, 3).map(x => x.t)
+                             : shuffle([...new Set(known(code, upto).filter(x => !x.letter).flatMap(x => x.en.replace(/[()?!,.\/]/g, " ").split(" ")).filter(w => w && !want.includes(w)))]).slice(0, 3);
+      const pieces = shuffle(want.concat(extra));
+      frame(`<p class="ls-q">${toTarget ? `Say it in ${C.name}` : "What does it mean in English?"}</p><div class="ls-card"><div class="ls-big" style="font-size:24px" ${toTarget ? "" : `lang="${code}"`}>${esc(toTarget ? s.en : textOf(s))}</div>${!toTarget ? say(textOf(s)) : ""}</div>
+        <div class="slot tiles" id="slot" ${toTarget ? `lang="${code}"` : ""}></div><div class="tiles" id="pool" ${toTarget ? `lang="${code}"` : ""}>${pieces.map(p => `<button data-p="${esc(p)}">${esc(p)}</button>`).join("")}</div>`, true);
+      const slot = $("#slot"), pool = $("#pool"), go = $("#ls-go");
+      body.querySelectorAll("#pool button").forEach(b => b.onclick = () => { (b.parentNode === pool ? slot : pool).appendChild(b); SP.tone(700, 900, .04, "sine", .06); go.disabled = !slot.children.length; });
+      go.onclick = () => { const got = [...slot.children].map(b => b.dataset.p); const ok = norm(got.join(" ")) === norm(want.join(" ")); feedback(ok, toTarget ? textOf(s) : s.en, st, toTarget ? s.w.map(t => COURSES[code].items[t]) : []); };
+      return;
+    }
+    if (st.k === "gap") {
+      const s = st.s, k = s.w.map((w, j) => j).filter(j => s.w[j].length > 2)[0] ?? 0, it = COURSES[code].items[s.w[k]];
+      const list = shuffle([it, ...pickOthers(code, it, 3, upto, "t").filter(x => !x.letter)]).slice(0, 4);
+      frame(`<p class="ls-q">Fill the gap</p><div class="ls-card"><div class="ls-gap" lang="${code}">${s.w.map((w, j) => j === k ? "<span>&nbsp;</span>" : esc(w)).join(" ")}</div><div class="ls-en">${esc(s.en)}</div></div>` +
+        opts(list, it, st, x => `<span lang="${code}">${esc(x.t)}</span>`).replace('class="ls-opts"', 'class="ls-opts two"'), true);
+      wireOpts(st, textOf(s)); return;
+    }
+    i++; next();
   }
   function finish() {
-    P.lessons++; SP.save();
-    const perfect = wrongs === 0 && q >= QN;
-    SP.G.score = right + (perfect ? 3 : 0);
-    if (perfect) SP.toast("A perfect lesson! +6 bonus acorns");
-    SP.endGame();
+    const acc = Math.round(firstTry / Math.max(1, asked) * 100), stars = mistakes === 0 ? 3 : acc >= 75 ? 2 : 1, xp = 10 + (L.practice ? 0 : L.n.length) + (stars === 3 ? 5 : 0);
+    const acorns = (L.practice ? 3 : 4 + L.n.length) + (stars === 3 ? 3 : 0);
+    P.xp += xp; if (!L.practice) P.done[L.key] = Math.max(P.done[L.key] || 0, stars);
+    const d = today(); if (P.streak.d !== d) { const y = new Date(Date.now() - 864e5); P.streak.n = P.streak.d === `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}` ? P.streak.n + 1 : 1; P.streak.d = d; }
+    SP.S.lang[code].lessons++; SP.gain(Math.round(xp / 2), acorns); SP.save(); if (window.NET) NET.flushSave();
+    SP.SND.level();
+    body.innerHTML = `<div class="ls"><div class="ls-done"><div class="big">${stars === 3 ? "🏆" : "🎉"}</div><h3 style="margin:0;font-size:26px">${L.practice ? "Practice done!" : "Lesson complete!"}</h3>
+      <div style="font-size:28px;color:#e8b830">${"★".repeat(stars)}<span style="opacity:.25">${"★".repeat(3 - stars)}</span></div>
+      <div class="ls-stats"><div>XP<b>+${xp}</b></div><div>acorns<b>+${acorns}</b></div><div>first try<b>${acc}%</b></div></div>
+      ${!L.practice && L.n.length ? `<p class="ls-q">New: <span lang="${code}">${L.n.map(esc).join(", ")}</span></p>` : ""}</div>
+      <button class="ls-go" id="ls-back">Continue</button></div>`;
+    $("#ls-back").onclick = () => path(code);
+    $("#g-score").textContent = P.xp;
   }
   next();
 }
 for (const code of ["nl", "bg"]) {
-  const LG = LANGS[code];
-  EXT[code] = {title: `Learn ${LG.name}`, html: `<div id="sch-intro"></div>`,
-    intro: () => `${code === "nl" ? `Dutch, the language of ${(window.SPENCER_PACK || {}).him || "the Netherlands"}${(window.SPENCER_PACK || {}).him ? " and Enschede" : ""}.` : `Bulgarian, the language of ${(window.SPENCER_PACK || {}).her || "Bulgaria"}${(window.SPENCER_PACK || {}).her ? " and Sofia" : ""}.`} Lessons of 12 questions and 3 hearts. Answer fast and the next questions get harder; make a mistake and they get easier. Your level now: ${prog(code).skill.toFixed(1)} of 5.`,
-    start: () => lesson(code), reward: s => s * 2, summary: () => `${LG.name} level ${prog(code).skill.toFixed(1)} of 5.`};
+  const C = COURSES[code];
+  EXT[code] = {title: `Learn ${C.name}`, noIntro: true, start: () => path(code), reward: () => 0};
 }
-SP.section({title: "School", note: () => "Learn a little of each other's language.", items: () => [
-  {id: "nl", name: "Learn Dutch", icon: "i-nl", sub: () => "level " + prog("nl").skill.toFixed(1)},
-  {id: "bg", name: "Learn Bulgarian", icon: "i-bg", sub: () => "level " + prog("bg").skill.toFixed(1)},
+window.SPENCER_COURSE = {COURSES, prog, buildSteps, known, curIdx};
+SP.section({title: "School", note: () => "Learn a little of each other's language, step by step.", items: () => [
+  {id: "nl", name: "Learn Dutch", icon: "i-nl", sub: () => { const c = curIdx("nl"), n = COURSES.nl.lessons.length; return c >= n ? "path complete!" : `lesson ${c + 1} of ${n}`; }},
+  {id: "bg", name: "Learn Bulgarian", icon: "i-bg", sub: () => { const c = curIdx("bg"), n = COURSES.bg.lessons.length; return c >= n ? "path complete!" : `lesson ${c + 1} of ${n}`; }},
 ]});
 })();
 </script>
 <script>
 /* ============================================================================================================
-   empire.js – Acorn Empire: a forest tycoon with its own currency (nuts).
-   Buy buildings that gather nuts, double them with upgrades, keep earning while the app is closed (12 h, half speed),
-   plant a new forest for permanent Oak Seeds (+4 % each), catch golden acorns, and trade nuts back to acorns on the
-   Nut Market. The market price follows the clock (UTC hour), so it is the same for both of you: sell at the right time.
-   State lives in S.emp and travels with the cloud save; the partner sees your Empire's worth.
+   empire.js – Acorn Empire v2 (v0.5.2): a forest tycoon in the spirit of the idle-business games.
+   A clearing of plots. Each kind of building can be placed once (like the businesses in those games); the free plots take
+   decorations (flowerbeds, fountains, a Spencer statue) that boost their neighbours, so where things go matters. Place a building, tap it to run a production cycle (a progress bar fills, nuts come out),
+   level it up (more nuts per cycle; at levels 10, 25, 50, 100, 200 … the cycle gets twice as fast), hire a manager animal
+   so it runs by itself – also while the app is closed (up to 12 h, half speed). Neighbours matter: every building likes
+   the one before it in the list (+20 % for each liked neighbour, left / right / up / down). Buy more land as you grow.
+   Kept from v1: golden acorns, the Nut Market (sell nuts for acorns at a clock-driven price, the same for both of you),
+   planting a new forest for permanent Oak Seeds, the partner's "trade route" bonus, and S.emp in the cloud save.
    ============================================================================================================ */
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
-const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = 0.5, SEED_BONUS = 0.04;
-
-const B = [   // id, name, base cost, base nuts/s, blurb
-  ["stash", "Squirrel stash", 15, 0.1, "A squirrel who hides nuts and sometimes remembers where."],
-  ["burrow", "Hedgehog burrow", 100, 1, "Little hoglets on a night shift."],
-  ["grove", "Oak grove", 1100, 8, "Trees that grow acorns. The classic."],
-  ["shroom", "Mushroom farm", 12000, 47, "Glowing caps that trade spores for nuts."],
-  ["owl", "Owl bank", 130000, 260, "Wise owls lend nuts at night and take interest."],
-  ["dam", "Beaver dam", 1.4e6, 1400, "Water power, nut power."],
-  ["firefly", "Firefly factory", 2e7, 7800, "Works all night, lights included."],
-  ["moon", "Moon orchard", 3.3e8, 44000, "Nuts that only ripen in moonlight."],
-  ["comet", "Comet mill", 5.1e9, 260000, "Grinds stardust into hazelnuts."],
-  ["portal", "Mushroom portal", 7.5e10, 1.6e6, "Nuts from forests in other worlds."],
+const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = 0.5, SEED_BONUS = 0.04, LIKE = 0.2, COLS = 4;
+const B = [   // id, name, place cost, cost growth per level, nuts per cycle (level 1), cycle seconds, manager (animal), blurb
+  ["stash", "Squirrel stash", 4, 1.07, 1, 1, "Squirrel", "A squirrel who hides nuts and sometimes remembers where."],
+  ["burrow", "Hedgehog burrow", 60, 1.15, 60, 3, "Hoglet", "Little hoglets on a night shift."],
+  ["grove", "Oak grove", 720, 1.14, 540, 6, "Badger", "Trees that grow acorns. The classic."],
+  ["shroom", "Mushroom farm", 8640, 1.13, 4320, 12, "Toad", "Glowing caps that trade spores for nuts."],
+  ["owl", "Owl bank", 103680, 1.12, 51840, 24, "Owl", "Wise owls lend nuts at night and take interest."],
+  ["dam", "Beaver dam", 1.24e6, 1.11, 622080, 48, "Beaver", "Water power, nut power."],
+  ["firefly", "Firefly factory", 1.49e7, 1.10, 7.46e6, 96, "Firefly", "Works all night, lights included."],
+  ["moon", "Moon orchard", 1.79e8, 1.09, 8.96e7, 192, "Moth", "Nuts that only ripen in moonlight."],
+  ["comet", "Comet mill", 2.15e9, 1.08, 1.07e9, 384, "Fox", "Grinds stardust into hazelnuts."],
+  ["portal", "Mushroom portal", 2.58e10, 1.07, 2.97e10, 768, "Stag", "Nuts from forests in other worlds."],
 ];
-const MILESTONES = [10, 25, 50, 100, 150, 200, 300];
-const TAPUPS = [[500, "Sharper claws", 0.01], [5e4, "Golden gloves", 0.02], [5e6, "Nut radar", 0.03], [5e8, "Forest whisper", 0.05]];
+const SPEEDUPS = [10, 25, 50, 100, 200, 300, 400, 500];     // each one halves the cycle
+const LAND = [[8, 0], [12, 2.5e4], [16, 5e7], [20, 1e11]];   // plots, price of that expansion
+const GLOBAL = [[1e6, "Golden sacks", 2], [1e9, "Moonlit ledger", 2], [1e12, "Forest guild", 3], [1e15, "World tree", 3]];
+const DECO = [   // id, name, base price, boost for every neighbouring building, art
+  ["flowers", "Flowerbed", 2500, 0.15, `<ellipse cx="24" cy="36" rx="18" ry="7" fill="#6b4a2e"/><g fill="#ff9fb0"><circle cx="14" cy="30" r="4"/><circle cx="34" cy="31" r="4"/></g><g fill="#f2c94c"><circle cx="24" cy="27" r="4.5"/><circle cx="19" cy="34" r="3"/><circle cx="30" cy="35" r="3"/></g><g fill="#fffaf0"><circle cx="14" cy="30" r="1.4"/><circle cx="34" cy="31" r="1.4"/></g>`],
+  ["fountain", "Fountain", 2.5e6, 0.3, `<ellipse cx="24" cy="38" rx="18" ry="6" fill="#b8b0a2"/><ellipse cx="24" cy="36" rx="14" ry="4" fill="#6fc0e8"/><rect x="21" y="20" width="6" height="16" fill="#cfc7b8"/><path d="M24 20q-8-10-14 4M24 20q8-10 14 4" stroke="#9fdcff" stroke-width="2.5" fill="none"/>`],
+  ["statue", "Spencer statue", 5e9, 0.6, `<rect x="14" y="34" width="20" height="9" fill="#b8b0a2"/><path d="M13 34q1-14 11-14t11 14z" fill="#d8cfc0"/><ellipse cx="32" cy="27" rx="5" ry="4" fill="#e6ded0"/><circle cx="35" cy="26" r="1" fill="#6b6255"/><path d="M15 26l2-4 2 3 2-5 2 5 2-3 2 4" stroke="#a89f90" fill="none" stroke-width="1.5"/>`],
+];
 
-function blank() { return {v: 1, nuts: 50, total: 0, all: 0, b: {}, up: [], seeds: 0, forests: 0, t: Date.now(), taps: 0, inv: 0, day: "", sold: 0, gold: 0, best: 0}; }
-function E() { const S = SP.S; if (!S.emp || S.emp.v !== 1) S.emp = blank(); return S.emp; }
+const blankPlot = () => ({k: -1, lv: 0, mgr: false, p: 0, run: false, d: -1});   // k = building, d = decoration
+function blank() { return {v: 2, nuts: 10, total: 0, all: 0, land: 8, plots: Array.from({length: 20}, blankPlot), up: [], seeds: 0, forests: 0, t: Date.now(), inv: 0, day: "", sold: 0, gold: 0, best: 0, taps: 0}; }
+function migrate(o) {   // v1 (counts of each building) → v2: one building per owned type, its level = how many she had
+  const e = blank(); Object.assign(e, {nuts: Math.max(10, o.nuts || 0), all: o.all || 0, total: o.total || 0, seeds: o.seeds || 0, forests: o.forests || 0, inv: o.inv || 0, gold: o.gold || 0, best: o.best || 0, day: o.day || "", sold: o.sold || 0});
+  let n = 0; B.forEach(([id], i) => { const c = (o.b || {})[id] || 0; if (c > 0 && n < 10) { const p = e.plots[n++]; p.k = i; p.lv = Math.min(400, c); p.mgr = c >= 25; p.run = p.mgr; } });
+  e.land = n > 8 ? 12 : 8; e.migrated = true; return e;
+}
+function E() { const S = SP.S; if (!S.emp || S.emp.v !== 2) S.emp = S.emp && S.emp.v === 1 ? migrate(S.emp) : blank(); return S.emp; }
 
 /* ---------- numbers ---------- */
 const U = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
@@ -3153,54 +3563,72 @@ function fmt(n) {
   const k = Math.min(U.length - 1, Math.floor(Math.log10(n) / 3)); if (k >= U.length - 1 && n >= 1e36) return n.toExponential(2).replace("+", "");
   const v = n / Math.pow(1000, k); return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + U[k];
 }
+const fmtT = s => s < 1 ? s.toFixed(2) + " s" : s < 60 ? (s < 10 ? s.toFixed(1) : Math.round(s)) + " s" : s < 3600 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h";
 
 /* ---------- economy ---------- */
-const cost = (i, owned, n = 1) => { const b = B[i][2], r = 1.15; return b * Math.pow(r, owned) * (Math.pow(r, n) - 1) / (r - 1); };
-function maxBuy(i) { const e = E(), o = e.b[B[i][0]] || 0; let n = 0; while (n < 500 && cost(i, o, n + 1) <= e.nuts) n++; return n; }
-function upgradesFor(i) {   // one x2 per milestone
-  return MILESTONES.map((m, k) => ({id: `${B[i][0]}${m}`, i, m, name: `${B[i][1]} ×2`, cost: B[i][2] * 10 * Math.pow(6, k) * (k ? 2 : 1), need: m}));
-}
-function mult(i) { const e = E(); return Math.pow(2, MILESTONES.filter(m => e.up.includes(`${B[i][0]}${m}`)).length); }
-function partnerBonus() {   // "trade route": +10 % while your partner's empire was played in the last 24 h
-  const p = NET && NET.partnerSave && NET.partnerSave.emp; return p && Date.now() - (p.t || 0) < 864e5 ? 0.10 : 0;
-}
+const count = k => E().plots.filter((p, i) => i < E().land && p.k === k).length;
+const placeCost = k => B[k][2];                                                  // each kind once
+const decoCount = d => E().plots.filter((p, i) => i < E().land && p.d === d).length;
+const decoCost = d => DECO[d][2] * Math.pow(5, decoCount(d));
+const lvCost = (k, lv, n = 1) => { const c = B[k][2], r = B[k][3]; return c * Math.pow(r, lv) * (Math.pow(r, n) - 1) / (r - 1); };
+const maxLv = (k, lv, cash) => { let n = 0; while (n < 1000 && lvCost(k, lv, n + 1) <= cash) n++; return n; };
+const mgrCost = k => B[k][2] * 1000;
+const speedups = lv => SPEEDUPS.filter(m => lv >= m).length;
+const nextSpeed = lv => SPEEDUPS.find(m => m > lv);
+const cycle = p => B[p.k][5] / Math.pow(2, speedups(p.lv));
+const typeMult = k => Math.pow(3, E().up.filter(u => u.startsWith(`x3:${k}:`)).length);
+const globalMult = () => GLOBAL.reduce((m, [c, , x]) => E().up.includes("g" + c) ? m * x : m, 1);
+function partnerBonus() { const p = NET && NET.partnerSave && NET.partnerSave.emp; return p && Date.now() - (p.t || 0) < 864e5 ? 0.10 : 0; }
+const nb = i => { const r = Math.floor(i / COLS), c = i % COLS, out = []; if (c > 0) out.push(i - 1); if (c < COLS - 1) out.push(i + 1); if (r > 0) out.push(i - COLS); out.push(i + COLS); return out.filter(j => j < E().land); };
+const likes = k => k === 0 ? 2 : k - 1;                                          // the stash likes the oak grove; every other one the building before it
+const likeBonus = i => { const e = E(), p = e.plots[i]; if (p.k < 0) return 0; return nb(i).reduce((s, j) => { const q = e.plots[j]; return s + (q.k === likes(p.k) ? LIKE : 0) + (q.d >= 0 ? DECO[q.d][3] : 0); }, 0); };
 let golden = {until: 0, x: 1};
-function nps(noGold) {
-  const e = E(); let s = 0;
-  B.forEach((b, i) => { s += (e.b[b[0]] || 0) * b[3] * mult(i); });
-  s *= 1 + e.seeds * SEED_BONUS + partnerBonus();
-  if (!noGold && Date.now() < golden.until) s *= golden.x;
-  return s;
-}
-function tapPower() { const e = E(); let f = 0; TAPUPS.forEach(([c, n, p]) => { if (e.up.includes("tap" + c)) f += p; }); return Math.max(1, 1 + nps() * f) * (1 + e.seeds * SEED_BONUS); }
-const seedsFor = all => Math.floor(Math.sqrt(all / 1e7));
-function worth(e) { e = e || E(); return e.nuts + e.seeds * 1e7; }
+const gold = () => Date.now() < golden.until ? golden.x : 1;
+function perCycle(i) { const e = E(), p = e.plots[i]; return B[p.k][4] * p.lv * typeMult(p.k) * globalMult() * (1 + likeBonus(i)) * (1 + e.seeds * SEED_BONUS + partnerBonus()); }
+const perSec = i => perCycle(i) / cycle(E().plots[i]);
+function nps(noGold) { const e = E(); let s = 0; e.plots.forEach((p, i) => { if (i < e.land && p.k >= 0 && p.mgr) s += perSec(i); }); return s * (noGold ? 1 : gold()); }   // automatic nuts / s
+const seedsFor = all => Math.floor(Math.sqrt(all / 1e9));   // v2: the economy runs bigger numbers (tuned with a simulated player: first seed after ~12 min of active play)
+function worth(e) { e = e || E(); return (e.nuts || 0) + (e.seeds || 0) * 1e7; }
 
-/* ---------- the market: price per 1 000 nuts, the same for both players (UTC hour) ---------- */
+/* ---------- the market (unchanged): price per 1 000 nuts, the same for both players (UTC hour) ---------- */
 function hash(n) { n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15); return (n >>> 0) / 4294967295; }
-function price(h) {   // smooth random walk between hours: 0.4 .. 1.8 acorns per 1K nuts, sometimes a spike
+function price(h) {
   h = h === undefined ? Date.now() / 3.6e6 : h;
   const a = Math.floor(h), f = h - a, s = f * f * (3 - 2 * f);
   const p = k => 0.4 + 1.2 * hash(k * 7919 + 13) + (hash(k * 104729 + 7) > 0.94 ? 0.9 : 0);
   return p(a) * (1 - s) + p(a + 1) * s;
 }
-const dailyCap = () => Math.round(150 * Math.pow(2, Math.min(E().forests, 12)));    // doubles with every forest you plant
+const dailyCap = () => Math.round(150 * Math.pow(2, Math.min(E().forests, 12)));
 function today() { return new Date().toISOString().slice(0, 10); }
 function soldToday() { const e = E(); if (e.day !== today()) { e.day = today(); e.sold = 0; } return e.sold; }
+const investRate = () => 20 * (1 + E().seeds * SEED_BONUS) * Math.max(1, Math.sqrt(nps(true) / 5));
 
-/* ---------- ticking (always, also when the sheet is closed) ---------- */
+/* ---------- ticking: cycles fill, managers restart them, nuts pay out ---------- */
 function gain(n) { const e = E(); e.nuts += n; e.total += n; e.all += n; if (e.nuts > e.best) e.best = e.nuts; }
+const pops = [];   // payouts to show over the plots
+function tick(dt) {
+  const e = E(), g = gold();
+  e.plots.forEach((p, i) => {
+    if (i >= e.land || p.k < 0 || !(p.run || p.mgr)) return;
+    const cy = cycle(p); p.p += dt / cy;
+    if (p.p >= 1) {
+      const n = p.mgr ? Math.floor(p.p) : 1, pay = perCycle(i) * n * g;
+      gain(pay); if (open && (cy > 0.6 || Math.random() < 0.15)) pops.push([i, pay, Date.now()]);
+      if (p.mgr) p.p -= n; else { p.p = 0; p.run = false; }
+    }
+  });
+}
 function offline() {
   const e = E(), dt = Math.min(OFFLINE_CAP, Math.max(0, (Date.now() - (e.t || Date.now())) / 1000));
-  if (dt > 60) { const n = nps(true) * dt * OFFLINE_RATE; if (n >= 1) { gain(n); setTimeout(() => SP.toast(`While you were away, your Acorn Empire gathered ${fmt(n)} nuts.`), 1800); } }
+  if (dt > 60) { const n = nps(true) * dt * OFFLINE_RATE; if (n >= 1) { gain(n); setTimeout(() => SP.toast(`While you were away, your managers gathered ${fmt(n)} nuts.`), 1800); } }
   e.t = Date.now();
 }
 let last = Date.now();
 setInterval(() => {
   const e = E(), now = Date.now(), dt = Math.min(5, (now - last) / 1000); last = now;
-  if (!document.hidden) { gain(nps() * dt); e.t = now; }
+  if (!document.hidden) { tick(dt); e.t = now; }
   if (open) paint();
-}, 250);
+}, 100);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { offline(); last = Date.now(); } else { E().t = Date.now(); SP.save(); } });
 offline();
 if (NET) NET.on("cloud", () => offline());
@@ -3212,95 +3640,136 @@ function maybeGold() {
   goldT = Date.now() + 90000 + Math.random() * 150000;
   const box = $("#em-field"); if (!box) return;
   goldEl = document.createElement("button"); goldEl.className = "em-gold"; goldEl.setAttribute("aria-label", "Golden acorn");
-  goldEl.innerHTML = SP.ico("i-acorn"); goldEl.style.left = (10 + Math.random() * 70) + "%"; goldEl.style.top = (10 + Math.random() * 60) + "%";
-  goldEl.onclick = () => {
-    const e = E(); e.gold++;
+  goldEl.innerHTML = SP.ico("i-acorn"); goldEl.style.left = (8 + Math.random() * 74) + "%"; goldEl.style.top = (8 + Math.random() * 70) + "%";
+  goldEl.onclick = ev => {
+    ev.stopPropagation(); const e = E(); e.gold++;
     if (Math.random() < 0.5) { golden = {until: Date.now() + 30000, x: 7}; SP.toast("Golden acorn! ×7 nuts for 30 seconds."); }
-    else { const n = Math.max(nps(true) * 900, 25 * tapPower()); gain(n); SP.toast(`Golden acorn! +${fmt(n)} nuts.`); }
-    SP.SND.level(); goldEl.remove(); goldEl = null; SP.save(); paint(true);
+    else { const n = Math.max(nps(true) * 900, 50 + e.plots.reduce((s, p, i) => s + (p.k >= 0 ? perCycle(i) : 0), 0) * 3); gain(n); SP.toast(`Golden acorn! +${fmt(n)} nuts.`); }
+    SP.SND.level(); goldEl.remove(); goldEl = null; SP.save();
   };
   box.appendChild(goldEl); setTimeout(() => { if (goldEl) { goldEl.remove(); goldEl = null; } }, 11000);
 }
 
+/* ---------- building art (48×48) ---------- */
+const ART = [
+  `<path d="M14 44V22q0-10 10-10t10 10v22z" fill="#8a5a33"/><ellipse cx="24" cy="27" rx="5" ry="6" fill="#3b2a1c"/><path d="M33 40q10-4 8-16-6 4-6 10" fill="#d9822b"/><circle cx="24" cy="12" r="11" fill="#5c8a3a"/><circle cx="16" cy="16" r="7" fill="#6f9b45"/><circle cx="32" cy="15" r="7" fill="#6f9b45"/>`,
+  `<ellipse cx="24" cy="38" rx="20" ry="9" fill="#8a6a45"/><ellipse cx="24" cy="36" rx="16" ry="11" fill="#a7835c"/><ellipse cx="24" cy="38" rx="7" ry="6" fill="#2a1c12"/><path d="M15 27l3-5 3 4 3-6 3 6 3-4 3 5" fill="none" stroke="#5a3d24" stroke-width="2"/>`,
+  `<rect x="21" y="26" width="6" height="18" rx="2" fill="#6b4a2e"/><circle cx="24" cy="18" r="13" fill="#4f7a2c"/><circle cx="14" cy="22" r="8" fill="#5f8a34"/><circle cx="34" cy="22" r="8" fill="#5f8a34"/><circle cx="19" cy="15" r="2.4" fill="#c98a3c"/><circle cx="29" cy="20" r="2.4" fill="#c98a3c"/>`,
+  `<rect x="13" y="30" width="5" height="12" fill="#f3ead8"/><path d="M6 31q2-11 9-11t9 11z" fill="#d23a2c"/><circle cx="11" cy="26" r="1.6" fill="#fff"/><rect x="29" y="25" width="6" height="17" fill="#f3ead8"/><path d="M21 26q3-14 11-14t11 14z" fill="#e0533a"/><circle cx="28" cy="19" r="2" fill="#fff"/><circle cx="35" cy="21" r="1.6" fill="#fff"/>`,
+  `<rect x="10" y="34" width="28" height="10" rx="2" fill="#8a5a33"/><ellipse cx="24" cy="24" rx="10" ry="12" fill="#a7835c"/><circle cx="20" cy="21" r="3.6" fill="#fff"/><circle cx="28" cy="21" r="3.6" fill="#fff"/><circle cx="20" cy="21" r="1.7" fill="#1d1712"/><circle cx="28" cy="21" r="1.7" fill="#1d1712"/><path d="M22 26l2 3 2-3z" fill="#e8b830"/><circle cx="38" cy="30" r="4" fill="#f2c94c"/>`,
+  `<rect x="2" y="36" width="44" height="8" fill="#5aa0d8"/><rect x="6" y="20" width="36" height="5" rx="2.5" fill="#8a5a33"/><rect x="4" y="26" width="40" height="5" rx="2.5" fill="#7a4e2c"/><rect x="7" y="32" width="34" height="5" rx="2.5" fill="#8a5a33"/><path d="M8 40q4-2 8 0t8 0 8 0 8 0" stroke="#cde9ff" fill="none" stroke-width="1.5"/>`,
+  `<rect x="14" y="14" width="20" height="28" rx="5" fill="#cfe8f0" opacity=".55" stroke="#8fb4c0" stroke-width="2"/><rect x="16" y="10" width="16" height="5" rx="1.5" fill="#8a5a33"/><circle cx="21" cy="24" r="2.6" fill="#ffe36a"/><circle cx="28" cy="31" r="2.4" fill="#ffe36a"/><circle cx="23" cy="36" r="2" fill="#fff3a8"/><circle cx="24" cy="28" r="9" fill="#ffe36a" opacity=".18"/>`,
+  `<circle cx="32" cy="12" r="7" fill="#f6f0d2"/><circle cx="35" cy="10" r="6" fill="#2a3560"/><rect x="21" y="28" width="5" height="16" fill="#6b4a2e"/><circle cx="23" cy="24" r="11" fill="#5b6fb0"/><circle cx="18" cy="22" r="2.2" fill="#e8e3ff"/><circle cx="27" cy="27" r="2.2" fill="#e8e3ff"/>`,
+  `<rect x="20" y="20" width="8" height="24" fill="#d8cfc0"/><path d="M18 20h12l-6-8z" fill="#8a5a33"/><g transform="translate(24 20)"><rect x="-1" y="-16" width="2" height="16" fill="#f1ecdd"/><rect x="-16" y="-1" width="16" height="2" fill="#f1ecdd"/><rect x="-1" y="0" width="2" height="16" fill="#f1ecdd"/><rect x="0" y="-1" width="16" height="2" fill="#f1ecdd"/></g><path d="M38 6l1.5 3 3 .5-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.5z" fill="#ffe36a"/>`,
+  `<ellipse cx="24" cy="26" rx="15" ry="18" fill="none" stroke="#b46cff" stroke-width="5"/><ellipse cx="24" cy="26" rx="10" ry="13" fill="#2a1840"/><ellipse cx="24" cy="26" rx="6" ry="8" fill="#6fd0ff" opacity=".6"/><circle cx="20" cy="22" r="1.5" fill="#fff"/><circle cx="27" cy="30" r="1.2" fill="#fff"/>`,
+];
+const art = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${ART[k]}</svg>`;
+
 /* ---------- UI ---------- */
 const css = document.createElement("style");
 css.textContent = `
-.em-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:4px 0 10px}
+.em-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:4px 0 8px}
 .em-top b{font:600 30px Fredoka,Nunito,sans-serif;line-height:1}.em-top small{color:var(--soft)}
-#em-field{position:relative;height:150px;border-radius:22px;background:radial-gradient(circle at 50% 120%,#7fa33a,#5f7a2c 60%,#40531e);overflow:hidden;margin-bottom:12px}
-#em-oak{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:118px;height:118px;border-radius:50%;background:#e6c9a0;box-shadow:0 6px 0 #6b4a2e;display:grid;place-items:center;touch-action:manipulation}
-#em-oak svg{width:70px;height:70px}#em-oak:active{transform:translate(-50%,-46%) scale(.96);box-shadow:0 2px 0 #6b4a2e}
-.em-pop{position:absolute;pointer-events:none;font:600 16px Fredoka,sans-serif;color:#fffbe8;text-shadow:0 2px 2px #0006;animation:emPop .9s ease-out forwards}
-@keyframes emPop{to{transform:translateY(-46px);opacity:0}}
-.em-gold{position:absolute;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:#f2c63288;animation:emGold 1.2s ease-in-out infinite alternate}
+#em-field{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:9px;border-radius:22px;background:radial-gradient(circle at 50% 0%,#8bb04a,#5f7a2c 70%,#4a6223);margin-bottom:10px}
+.em-plot{position:relative;aspect-ratio:1;border-radius:16px;padding:0;min-height:0;background:#6f9b45;box-shadow:inset 0 -4px 0 #0002;overflow:hidden;display:grid;place-items:center;touch-action:manipulation}
+.em-plot svg{width:72%;height:72%;margin-bottom:10%}.em-plot.empty{background:#7da84a;border:2px dashed #ffffff55}.em-plot.empty::after{content:"+";font:600 26px Fredoka,sans-serif;color:#ffffffaa}
+.em-plot.deco{background:#86b052}.em-plot.locked{background:#4a6223;opacity:.75;font-size:11px;color:#f1ecdd;line-height:1.15;text-align:center}.em-plot.sel{box-shadow:inset 0 0 0 3px #fff3b0,0 0 0 2px #e8b830}
+.em-plot .lv{position:absolute;left:5px;top:4px;font:600 11px Fredoka,sans-serif;color:#fff;text-shadow:0 1px 2px #0008}
+.em-plot .bar{position:absolute;left:6px;right:6px;bottom:6px;height:7px;border-radius:4px;background:#0005;overflow:hidden}.em-plot .bar i{display:block;height:100%;background:#ffd84a;border-radius:4px}
+.em-plot .bar.auto i{background:repeating-linear-gradient(90deg,#ffd84a 0 6px,#ffb03a 6px 12px);animation:emRun .5s linear infinite;background-size:24px 100%}@keyframes emRun{to{background-position:24px 0}}
+.em-plot .mg{position:absolute;right:4px;top:3px;font-size:13px}.em-plot .lk{position:absolute;right:4px;bottom:15px;font:600 10px Fredoka,sans-serif;color:#fff3b0;text-shadow:0 1px 2px #000a}
+.em-plot.idle:not(.empty) svg{animation:emNudge 1.6s ease-in-out infinite}@keyframes emNudge{50%{transform:scale(1.06)}}
+.em-pop{position:absolute;pointer-events:none;font:600 14px Fredoka,sans-serif;color:#fffbe8;text-shadow:0 2px 2px #0008;animation:emPop .9s ease-out forwards;z-index:2}
+@keyframes emPop{to{transform:translateY(-40px);opacity:0}}
+.em-gold{position:absolute;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:#f2c63288;animation:emGold 1.2s ease-in-out infinite alternate;z-index:3}
 .em-gold svg{width:40px;height:40px;filter:drop-shadow(0 0 6px #ffd84a)}@keyframes emGold{to{transform:scale(1.18) rotate(12deg)}}
 .em-tabs{display:flex;gap:6px;margin:0 0 10px}.em-tabs button{flex:1;padding:0 6px;font-weight:600}.em-tabs button.on{background:var(--red);color:#fff}
-.em-b{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--btn);margin-bottom:8px}
-.em-b b{font-weight:600}.em-b small{color:var(--soft);grid-column:1}.em-b .buy{grid-row:1/3;grid-column:2;display:flex;gap:6px}
-.em-b .buy button{background:var(--red);color:#fff;font-weight:600;min-width:64px}.em-b .buy button:disabled{opacity:.35}
-.em-b.dim{opacity:.55}.em-q{display:flex;gap:6px;margin-bottom:8px}.em-q button.on{outline:2px solid var(--red)}
+.em-panel{border-radius:18px;background:var(--btn);padding:12px;margin-bottom:10px}.em-panel h4{margin:0;font-size:17px;font-weight:600;display:flex;gap:8px;align-items:center}.em-panel h4 svg{width:34px;height:34px}
+.em-panel small{color:var(--soft)}.em-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;font-size:13px}.em-stats div{background:var(--panel);border-radius:10px;padding:6px 8px}.em-stats b{display:block;font-size:15px}
+.em-act{display:flex;gap:6px;flex-wrap:wrap}.em-act button{flex:1 1 30%;font-weight:600;font-size:14px;padding:6px 8px}.em-act button.go{background:var(--red);color:#fff}.em-act button:disabled{opacity:.35}
+.em-b{display:grid;grid-template-columns:44px 1fr auto;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--panel);margin-top:6px}
+.em-b svg{width:42px;height:42px;grid-row:1/3}.em-b b{font-weight:600}.em-b small{color:var(--soft);grid-column:2}.em-b button{grid-row:1/3;grid-column:3;background:var(--red);color:#fff;font-weight:600;min-width:70px}.em-b button:disabled{opacity:.35}
+.em-b.dim{opacity:.5}.em-q{display:flex;gap:6px;margin:6px 0}.em-q button{flex:1;min-height:36px;font-size:13px}.em-q button.on{outline:2px solid var(--red)}
 .em-chart{width:100%;height:90px;border-radius:14px;background:var(--btn)}
 `;
 document.head.appendChild(css);
 
-let open = false, tab = "build", qty = 1, painted = 0;
+let open = false, tab = "clearing", qty = 1, sel = -1, painted = 0;
 function sheet() {
   open = true; const e = E(); offline();
-  SP.openSheet(SP.head("Acorn Empire", "Your own forest business. Nuts keep coming while you're away (up to 12 h).") + `
+  if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Acorn Empire moved to a new clearing: your buildings are placed, managers hired where you had 25+."), 600); }
+  SP.openSheet(SP.head("Acorn Empire", "Place buildings, tap them to gather, level them up, hire managers. Neighbours help each other.") + `
   <div class="em-top"><div><small>nuts</small><br><b id="em-nuts">0</b></div><div style="text-align:right"><small id="em-nps"></small><br><small id="em-seeds"></small></div></div>
-  <div id="em-field"><button id="em-oak" aria-label="Shake the oak">${SP.ico("i-acorn")}</button></div>
-  <div class="em-tabs">${["build", "upgrades", "market", "forest"].map(t => `<button data-t="${t}" class="${t === tab ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
+  <div class="em-tabs">${["clearing", "upgrades", "market", "forest"].map(t => `<button data-t="${t}" class="${t === tab ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
   <div id="em-body"></div>`);
-  const oak = $("#em-oak");
-  oak.onclick = ev => {
-    const n = tapPower(); gain(n); e.taps++; SP.tone(500 + Math.random() * 300, 900, .05, "triangle", .05);
-    const p = document.createElement("div"); p.className = "em-pop"; p.textContent = "+" + fmt(n);
-    const r = $("#em-field").getBoundingClientRect(); p.style.left = ((ev.clientX || r.left + r.width / 2) - r.left - 14) + "px"; p.style.top = ((ev.clientY || r.top + 60) - r.top - 20) + "px";
-    $("#em-field").appendChild(p); setTimeout(() => p.remove(), 900); paint();
-  };
   SP.sheet.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; SP.sheet.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); paint(true); });
   goldT = Math.min(goldT, Date.now() + 20000 + Math.random() * 40000);
   paint(true);
   const watch = setInterval(() => { if (!SP.sheet.classList.contains("on") || !$("#em-nuts")) { open = false; clearInterval(watch); SP.save(); } }, 500);
 }
-
+function plotHtml(i) {
+  const e = E(), p = e.plots[i];
+  if (i >= e.land) { const nx = LAND.find(([n]) => n > e.land); const first = nx && i === e.land; return first ? `<button class="em-plot locked" data-land="1">buy land<br>${fmt(nx[1])}</button>` : `<div class="em-plot locked"></div>`; }
+  if (p.d >= 0) return `<button class="em-plot deco ${sel === i ? "sel" : ""}" data-p="${i}" aria-label="${DECO[p.d][1]}"><svg viewBox="0 0 48 48">${DECO[p.d][4]}</svg><span class="lk">+${Math.round(DECO[p.d][3] * 100)}% around</span></button>`;
+  if (p.k < 0) return `<button class="em-plot empty ${sel === i ? "sel" : ""}" data-p="${i}" aria-label="Empty plot"></button>`;
+  const lb = likeBonus(i), auto = p.mgr && cycle(p) < 0.5;
+  return `<button class="em-plot ${sel === i ? "sel" : ""} ${!p.mgr && !p.run ? "idle" : ""}" data-p="${i}" aria-label="${B[p.k][1]} level ${p.lv}">${art(p.k)}<span class="lv">${p.lv}</span>${p.mgr ? `<span class="mg">★</span>` : ""}${lb ? `<span class="lk">+${Math.round(lb * 100)}%</span>` : ""}
+    <span class="bar ${auto ? "auto" : ""}"><i style="width:${auto ? 100 : Math.min(100, p.p * 100)}%"></i></span></button>`;
+}
+function panelHtml() {
+  const e = E();
+  if (sel < 0 || sel >= e.land) return `<div class="em-panel"><small>Tap an empty plot (+) to build. Tap a building to gather; select it to level up or hire a manager.</small></div>`;
+  const p = e.plots[sel];
+  if (p.d >= 0) return `<div class="em-panel"><h4><svg viewBox="0 0 48 48">${DECO[p.d][4]}</svg>${DECO[p.d][1]}</h4><small>Every building next to it (left, right, up, down) makes +${Math.round(DECO[p.d][3] * 100)} % nuts.</small>
+    <div class="em-act" style="margin-top:8px"><button data-sell="1">Clear plot</button></div></div>`;
+  if (p.k < 0) {   // the build list: each kind once, the next kind opens when the one before it stands; decorations for free plots
+    const placed = k => e.plots.some((q, j) => j < e.land && q.k === k);
+    let h = `<div class="em-panel"><h4>Build on this plot</h4>`;
+    B.forEach((b, k) => { if (placed(k) || (k > 0 && !placed(k - 1))) return; const c = placeCost(k);
+      h += `<div class="em-b ${c > e.nuts ? "dim" : ""}">${art(k)}<b>${b[1]}</b><small>${fmt(b[4])} nuts every ${fmtT(b[5])} · likes ${B[likes(k)][1].toLowerCase()} next to it</small><button data-build="${k}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div>`; });
+    DECO.forEach((d, j) => { if (e.all < d[2] * 0.2) return; const c = decoCost(j);
+      h += `<div class="em-b ${c > e.nuts ? "dim" : ""}"><svg viewBox="0 0 48 48">${d[4]}</svg><b>${d[1]}</b><small>decoration: +${Math.round(d[3] * 100)} % for every building next to it</small><button data-deco="${j}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div>`; });
+    return h + `</div>`;
+  }
+  const b = B[p.k], n = qty === "max" ? Math.max(1, maxLv(p.k, p.lv, e.nuts)) : qty, c = lvCost(p.k, p.lv, n), ns = nextSpeed(p.lv), lb = likeBonus(sel);
+  return `<div class="em-panel"><h4>${art(p.k)}${b[1]} <small>· level ${p.lv}</small></h4>
+    <div class="em-stats"><div>per cycle<b>${fmt(perCycle(sel))}</b></div><div>cycle<b>${fmtT(cycle(p))}</b></div><div>per second<b>${fmt(perSec(sel))}</b></div></div>
+    <small>${ns ? `At level ${ns} it gets twice as fast. ` : ""}Likes ${B[likes(p.k)][1].toLowerCase()} next to it (+20 % each)${lb ? `: now +${Math.round(lb * 100)} %` : ""}.</small>
+    <div class="em-q">${[1, 10, 25, "max"].map(q => `<button data-q="${q}" class="${q === qty ? "on" : ""}">×${q}</button>`).join("")}</div>
+    <div class="em-act"><button class="go" data-lv="${n}" ${c > e.nuts ? "disabled" : ""}>Level +${n} · ${fmt(c)}</button>
+    ${p.mgr ? `<button disabled>★ ${b[6]} manages it</button>` : `<button data-mgr="1" ${mgrCost(p.k) > e.nuts ? "disabled" : ""}>Hire a ${b[6].toLowerCase()} · ${fmt(mgrCost(p.k))}</button>`}
+    <button data-sell="1">Clear plot</button></div></div>`;
+}
 function paint(full) {
   const e = E(), el = $("#em-nuts"); if (!el) return;
   el.textContent = fmt(e.nuts);
-  const gold = Date.now() < golden.until ? ` · ×${golden.x}!` : "";
-  $("#em-nps").textContent = `${fmt(nps())} nuts/s${gold}`;
+  const gx = Date.now() < golden.until ? ` · ×${golden.x}!` : "";
+  $("#em-nps").textContent = `${fmt(nps())} nuts/s by managers${gx}`;
   $("#em-seeds").textContent = (e.seeds ? `${e.seeds} oak seeds (+${Math.round(e.seeds * SEED_BONUS * 100)} %)` : "") + (partnerBonus() ? ` · trade route +10 %` : "");
   maybeGold();
-  if (!full && Date.now() - painted < 400) return; painted = Date.now();
   const body = $("#em-body"); if (!body) return;
+  if (tab === "clearing" && !full && $("#em-field")) {   // light update: bars, levels, idle state; payouts pop
+    e.plots.forEach((p, i) => { const t = SP.sheet.querySelector(`[data-p="${i}"] .bar i`); if (t && !(p.mgr && cycle(p) < 0.5)) t.style.width = Math.min(100, p.p * 100) + "%"; const pb = SP.sheet.querySelector(`[data-p="${i}"]`); if (pb && p.k >= 0) pb.classList.toggle("idle", !p.mgr && !p.run); });
+    while (pops.length) { const [i, pay, at] = pops.shift(); if (Date.now() - at > 600) continue; const pb = SP.sheet.querySelector(`[data-p="${i}"]`), f = $("#em-field"); if (!pb || !f) continue;
+      const r = pb.getBoundingClientRect(), R = f.getBoundingClientRect(), d = document.createElement("div"); d.className = "em-pop"; d.textContent = "+" + fmt(pay); d.style.left = (r.left - R.left + 6) + "px"; d.style.top = (r.top - R.top + 4) + "px"; f.appendChild(d); setTimeout(() => d.remove(), 900); }
+    if (Date.now() - painted > 700) { painted = Date.now(); const pn = $("#em-panel-wrap"); if (pn) { pn.innerHTML = panelHtml(); wire(); } }
+    return;
+  }
+  if (!full && Date.now() - painted < 700) return; painted = Date.now();
   const keep = body.scrollTop;
-  if (tab === "build") body.innerHTML = buildTab();
+  if (tab === "clearing") body.innerHTML = `<div id="em-field">${Array.from({length: Math.min(20, e.land + (e.land < 20 ? COLS : 0))}, (_, i) => plotHtml(i)).join("")}</div><div id="em-panel-wrap">${panelHtml()}</div>`;
   else if (tab === "upgrades") body.innerHTML = upTab();
   else if (tab === "market") body.innerHTML = marketTab();
   else body.innerHTML = forestTab();
   body.scrollTop = keep; wire();
 }
-function buildTab() {
-  const e = E();
-  let h = `<div class="em-q">${[1, 10, "max"].map(q => `<button data-q="${q}" class="${q === qty ? "on" : ""}">×${q}</button>`).join("")}</div>`;
-  B.forEach((b, i) => {
-    const o = e.b[b[0]] || 0, prev = i === 0 || (e.b[B[i - 1][0]] || 0) > 0 || o > 0;
-    if (!prev && i > 1 && !(e.b[B[i - 2][0]] || 0)) return;   // reveal one step ahead
-    const n = qty === "max" ? Math.max(1, maxBuy(i)) : qty, c = cost(i, o, n), each = b[3] * mult(i) * (1 + e.seeds * SEED_BONUS);
-    h += `<div class="em-b${prev ? "" : " dim"}"><b>${b[1]} <small>· ${o}</small></b><small>${fmt(each)}/s each · ${b[4]}</small>
-      <div class="buy"><button data-buy="${i}" data-n="${n}" ${c > e.nuts ? "disabled" : ""}>${n > 1 ? `×${n} ` : ""}${fmt(c)}</button></div></div>`;
-  });
-  return h;
-}
 function upTab() {
-  const e = E(); let h = "", any = false;
-  B.forEach((b, i) => upgradesFor(i).forEach(u => {
-    if (e.up.includes(u.id) || (e.b[b[0]] || 0) < u.need) return; any = true;
-    h += `<div class="em-b"><b>${u.name}</b><small>needs ${u.need} ${b[1].toLowerCase()} · doubles their nuts</small><div class="buy"><button data-up="${u.id}" data-c="${u.cost}" ${u.cost > e.nuts ? "disabled" : ""}>${fmt(u.cost)}</button></div></div>`;
-  }));
-  TAPUPS.forEach(([c, n, p]) => { if (e.up.includes("tap" + c) || e.all < c / 10) return; any = true;
-    h += `<div class="em-b"><b>${n}</b><small>shaking the oak also gives ${Math.round(p * 100)} % of your nuts/s</small><div class="buy"><button data-up="tap${c}" data-c="${c}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div></div>`; });
-  return any ? h : `<p>Upgrades appear when you own 10 of a building.</p>`;
+  const e = E(); let h = "<p>Upgrades multiply a kind of building everywhere on your clearing.</p>", any = false;
+  B.forEach((b, k) => { if (!count(k)) return; for (let j = 0; j < 3; j++) { const id = `x3:${k}:${j}`; if (e.up.includes(id)) continue; const c = b[4] * Math.pow(100, j + 2); any = true;
+    h += `<div class="em-b">${art(k)}<b>${b[1]} ×3</b><small>every ${b[1].toLowerCase()} makes 3× the nuts</small><button data-up="${id}" data-c="${c}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div>`; break; } });
+  GLOBAL.forEach(([c, n, x]) => { if (e.up.includes("g" + c) || e.all < c / 20) return; any = true;
+    h += `<div class="em-b"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#e8b830"/><text x="24" y="30" text-anchor="middle" font-size="16" fill="#5a3d24" font-weight="700">×${x}</text></svg><b>${n}</b><small>all buildings ×${x}</small><button data-up="g${c}" data-c="${c}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div>`; });
+  return any ? h : h + "<p><small>Build something first.</small></p>";
 }
 function marketTab() {
   const e = E(), p = price(), cap = dailyCap(), left = Math.max(0, cap - soldToday());
@@ -3315,23 +3784,30 @@ function marketTab() {
   <h3>Invest acorns</h3><p>Turn acorns into nuts: 1 acorn = ${fmt(investRate())} nuts. You have ${SP.S.acorns} acorns.</p>
   <div class="row"><button data-inv="10" ${SP.S.acorns < 10 ? "disabled" : ""}>10</button><button data-inv="50" ${SP.S.acorns < 50 ? "disabled" : ""}>50</button><button data-inv="all" ${SP.S.acorns < 1 ? "disabled" : ""}>all</button></div>`;
 }
-const investRate = () => 20 * (1 + E().seeds * SEED_BONUS) * Math.max(1, Math.sqrt(nps(true) / 5));
 function forestTab() {
   const e = E(), get = seedsFor(e.all) - e.seeds, p = NET && NET.partnerSave && NET.partnerSave.emp;
-  return `<p>Plant a new forest: your buildings, upgrades and nuts go, but you keep <b>Oak Seeds</b>. Every seed gives +${SEED_BONUS * 100} % nuts forever,
+  return `<p>Plant a new forest: your clearing, upgrades and nuts go, but you keep <b>Oak Seeds</b>. Every seed gives +${SEED_BONUS * 100} % nuts forever,
   and every new forest doubles your daily market limit.</p>
   <p>All-time nuts: ${fmt(e.all)} · seeds now: ${e.seeds} · forests planted: ${e.forests}</p>
-  <div class="row"><button id="em-plant" style="background:var(--red);color:#fff" ${get < 1 ? "disabled" : ""}>${get < 1 ? `Next seed at ${fmt(Math.pow(e.seeds + 1, 2) * 1e7)} all-time nuts` : `Plant a new forest: +${get} seeds`}</button></div>
+  <div class="row"><button id="em-plant" style="background:var(--red);color:#fff" ${get < 1 ? "disabled" : ""}>${get < 1 ? `Next seed at ${fmt(Math.pow(e.seeds + 1, 2) * 1e9)} all-time nuts` : `Plant a new forest: +${get} seeds`}</button></div>
   <h3>Empires</h3>
-  <p>You: worth ${fmt(worth(e))} · ${fmt(nps(true))}/s · ${e.forests} forests${p ? `<br>${SP.esc(NET.name(NET.partner))}: worth ${fmt(worth(p))} · ${e.forests !== undefined ? p.forests || 0 : 0} forests · ${Date.now() - (p.t || 0) < 864e5 ? "trade route open (+10 % for both)" : "not played today"}` : ""}</p>`;
+  <p>You: worth ${fmt(worth(e))} · ${fmt(nps(true))}/s · ${e.forests} forests${p ? `<br>${SP.esc(NET.name(NET.partner))}: worth ${fmt(worth(p))} · ${p.forests || 0} forests · ${Date.now() - (p.t || 0) < 864e5 ? "trade route open (+10 % for both)" : "not played today"}` : ""}</p>`;
 }
 function wire() {
   const e = E(), S = SP.S, q = s => SP.sheet.querySelectorAll(s);
-  q("[data-q]").forEach(b => b.onclick = () => { qty = b.dataset.q === "max" ? "max" : +b.dataset.q; paint(true); });
-  q("[data-buy]").forEach(b => b.onclick = () => {
-    const i = +b.dataset.buy, n = +b.dataset.n, id = B[i][0], c = cost(i, e.b[id] || 0, n);
-    if (c > e.nuts) return; e.nuts -= c; e.b[id] = (e.b[id] || 0) + n; SP.SND.coin(); SP.save(); paint(true);
+  q("[data-p]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.p, p = e.plots[i];
+    if (p.k >= 0 && !p.mgr && !p.run) { p.run = true; p.p = 0; e.taps++; SP.tone(520 + p.k * 40, 780, .05, "triangle", .05); }   // tap an idle building: gather
+    sel = i; paint(true);
   });
+  q("[data-land]").forEach(b => b.onclick = () => { const nx = LAND.find(([n]) => n > e.land); if (!nx || nx[1] > e.nuts) return SP.toast(`More land costs ${fmt(nx ? nx[1] : 0)} nuts.`); e.nuts -= nx[1]; e.land = nx[0]; SP.SND.level(); SP.toast("New land! Four more plots."); SP.save(); paint(true); });
+  q("[data-build]").forEach(b => b.onclick = () => { const k = +b.dataset.build, c = placeCost(k); if (c > e.nuts || sel < 0) return; e.nuts -= c; Object.assign(e.plots[sel], {k, lv: 1, mgr: false, p: 0, run: false}); SP.SND.coin(); SP.save(); paint(true); });
+  q("[data-deco]").forEach(b => b.onclick = () => { const j = +b.dataset.deco, c = decoCost(j); if (c > e.nuts || sel < 0) return; e.nuts -= c; Object.assign(e.plots[sel], blankPlot(), {d: j}); SP.SND.coin(); SP.save(); paint(true); });
+  q("[data-q]").forEach(b => b.onclick = () => { qty = b.dataset.q === "max" ? "max" : +b.dataset.q; paint(true); });
+  q("[data-lv]").forEach(b => b.onclick = () => { const p = e.plots[sel], n = +b.dataset.lv, c = lvCost(p.k, p.lv, n); if (c > e.nuts) return; const before = speedups(p.lv); e.nuts -= c; p.lv += n;
+    if (speedups(p.lv) > before) { SP.SND.level(); SP.toast(`${B[p.k][1]} is twice as fast now!`); } else SP.SND.coin(); SP.save(); paint(true); });
+  q("[data-mgr]").forEach(b => b.onclick = () => { const p = e.plots[sel], c = mgrCost(p.k); if (c > e.nuts) return; e.nuts -= c; p.mgr = true; p.run = true; SP.SND.level(); SP.toast(`A ${B[p.k][6].toLowerCase()} now runs your ${B[p.k][1].toLowerCase()}.`); SP.save(); paint(true); });
+  q("[data-sell]").forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again (no refund)"; return; } e.plots[sel] = blankPlot(); SP.save(); paint(true); });
   q("[data-up]").forEach(b => b.onclick = () => { const c = +b.dataset.c; if (c > e.nuts) return; e.nuts -= c; e.up.push(b.dataset.up); SP.SND.level(); SP.save(); paint(true); });
   q("[data-inv]").forEach(b => b.onclick = () => {
     const a = b.dataset.inv === "all" ? S.acorns : Math.min(S.acorns, +b.dataset.inv); if (a < 1) return;
@@ -3346,7 +3822,7 @@ function wire() {
     if (!pl.dataset.sure) { pl.dataset.sure = 1; pl.textContent = "Tap again: plant a new forest"; return; }
     const get = seedsFor(e.all) - e.seeds; if (get < 1) return;
     const keep = {seeds: e.seeds + get, forests: e.forests + 1, all: e.all, inv: e.inv, gold: e.gold, day: e.day, sold: e.sold, taps: e.taps, best: e.best};
-    S.emp = Object.assign(blank(), keep, {nuts: 50 * (1 + keep.seeds)}); SP.SND.level(); SP.toast(`A new forest! ${keep.seeds} oak seeds now.`); SP.save(); paint(true);
+    S.emp = Object.assign(blank(), keep, {nuts: 10 * (1 + keep.seeds)}); sel = -1; SP.SND.level(); SP.toast(`A new forest! ${keep.seeds} oak seeds now.`); SP.save(); paint(true);
   };
   const cv = $("#em-chart"); if (cv) chart(cv);
 }
@@ -3360,9 +3836,9 @@ function chart(cv) {
   c.fillStyle = "#6b4a2e"; c.font = "11px Nunito,sans-serif"; c.fillText("24 h ago", 8, 12); c.textAlign = "right"; c.fillText("forecast", w - 8, 12);
 }
 
-window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, cost, B};
+window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, B, perCycle, cycle, lvCost, placeCost, mgrCost, likeBonus, tick, migrate};
 SP.EXT.empire = {open: sheet, title: "Acorn Empire"};
-SP.section({title: "Acorn Empire", sleepOk: true, note: () => "Grow nuts, trade them for acorns, and out-grow each other.",
+SP.section({title: "Acorn Empire", sleepOk: true, note: () => "Build a forest business, trade nuts for acorns, out-grow each other.",
   items: () => [{id: "empire", name: "Acorn Empire", icon: "i-acorn", sub: () => `${fmt(nps())} nuts/s`}]});
 })();
 </script>
@@ -3894,11 +4370,13 @@ function onStatus() {
   lock = dockNow && b.sleep ? "charging" : "";
   const S = SP.S;
   if (dockNow) SP.moment && SP.moment("dock");   // v0.5.2: a letter may wait for the first time she puts him on the mushroom (also with Bedtime off)
-  if (lock && !S.asleep) { SP.sleep(true); if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); }
+  // v0.5.2 (owner: "docking shouldn't pull me out of the menu I had open"): the scene changes quietly behind open menus and
+  // games; the lullaby / rooster and the toast only when she's looking at the meadow itself
+  const onHome = !(SP.G && SP.G.on) && !SP.sheet.classList.contains("on");
+  if (lock && !S.asleep) { SP.sleep(true, true); if (onHome) { if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); } }
   else if (!lock && was && S.asleep && st.on) {
-    SP.sleep(false);
-    if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); }
-    else SP.toast(`${S.name} woke up.`);
+    SP.sleep(false, true);
+    if (onHome) { if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); } else SP.toast(`${S.name} woke up.`); }
   }
   paint();
 }
@@ -4107,6 +4585,171 @@ function bindCritters() {
 
 window.SPENCER_NATURE = {bind, B, shed};
 bind();
+})();
+</script>
+<script>
+/* ============================================================================================================
+   nightlight.js (v0.5.2, firmware 0.5.3) – the hedgehog as a nightlight / party light: continuous modes without sound.
+   GLOW below is a line-by-line twin of firmware glow.cpp, so the previews here are what the LEDs do (checked against the
+   firmware's own samples in the tests). Per mode: which lights join (cheeks · mushroom ring · base ring), brightness,
+   speed, colour where it matters, and a sleep timer that fades out in its last minute. Command: glow <mode> <cmb> <%> <%> <rgb> <min>.
+   ============================================================================================================ */
+(() => {
+const SP = window.SP, NET = window.NET, LK = NET.LK, $ = s => document.querySelector(s);
+const MODES = [   // name, group, default zones (1 cheeks, 2 mushroom, 4 base), default colour, label, blurb
+  ["aurora", 0, 7, [60, 255, 160], "Aurora", "green and violet curtains"], ["ocean", 0, 7, [0, 120, 255], "Ocean", "swells running round"],
+  ["sunset", 0, 7, [255, 90, 40], "Sunset", "gold, orange, pink, violet"], ["lava", 0, 6, [255, 60, 0], "Lava lamp", "two hot blobs wander"],
+  ["fireflies", 0, 6, [190, 255, 40], "Fireflies", "moss with little lights"], ["candle", 0, 7, [255, 120, 30], "Candle", "a warm flicker"],
+  ["galaxy", 0, 7, [140, 60, 255], "Galaxy", "deep violet, twinkling stars"], ["sakura", 0, 7, [255, 150, 190], "Sakura", "pink and white petals"],
+  ["breathe", 0, 7, [255, 80, 140], "Breathe", "one colour, slow breaths"], ["rainbow", 0, 7, [255, 0, 0], "Slow rainbow", "colours turning slowly"],
+  ["orbit", 1, 4, [0, 200, 255], "Orbit", "a comet circles the base"], ["tide", 1, 4, [0, 90, 255], "Tide", "fills and drains, 20 s"],
+  ["clock", 1, 4, [255, 140, 40], "Clock", "hour warm, minute cool"], ["moon", 1, 4, [200, 210, 255], "Moon phase", "lit like tonight's moon"],
+  ["chase", 2, 7, [255, 0, 0], "Chase", "a rainbow races"], ["strobe", 2, 6, [255, 255, 255], "Soft strobe", "4 flashes a second"],
+  ["bounce", 2, 7, [255, 0, 120], "Bounce", "jumps between the lights"], ["confetti", 2, 7, [255, 0, 0], "Confetti", "coloured pops"],
+  ["warm", 3, 6, [255, 147, 41], "Warm lamp", "cosy reading corner"], ["reading", 3, 6, [255, 225, 190], "Reading", "bright neutral white"],
+  ["color", 3, 6, [255, 60, 140], "One colour", "pick any colour"], ["path", 3, 4, [255, 90, 10], "Path light", "a dim amber floor glow"],
+];
+const GROUPS = ["Calm", "Ring", "Party", "Lamp"], COLOURED = new Set(["breathe", "orbit", "tide", "clock", "moon", "color", "candle", "fireflies"]);
+const TIMERS = [[0, "all night"], [15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"]];
+
+/* ---------- the firmware's maths, in JS ---------- */
+const fr = x => x - Math.floor(x), c01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const hsv = (h, s, v) => { h = fr(h) * 6; const k = Math.floor(h), f = h - k, p = v * (1 - s), q = v * (1 - s * f), u = v * (1 - s * (1 - f));
+  const [r, g, b] = [[v, u, p], [q, v, p], [p, v, u], [p, q, v], [u, p, v], [v, p, q]][k > 5 ? 5 : k]; return [r * 255, g * 255, b * 255]; };
+const mix = (a, b, k) => { k = c01(k); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
+const sc = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const hash = a => { a >>>= 0; a ^= a >>> 16; a = Math.imul(a, 0x7feb352d) >>> 0; a ^= a >>> 15; a = Math.imul(a, 0x846ca68b) >>> 0; a ^= a >>> 16; return (a & 0xffff) / 65535; };
+const u32 = x => (Math.floor(x) >>> 0);
+const noise = (x, seed) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(Math.imul(i, 7919) + seed) * (1 - u) + hash(Math.imul(i + 1, 7919) + seed) * u; };
+const ringDist = (a, b) => { const d = Math.abs(fr(a - b)); return d > 0.5 ? 1 - d : d; };
+const CLOCK = {h: 0, m: 0, lit: 0.5, wax: true};
+function moonNow() { const days = Math.floor(Date.now() / 86400000), age = ((days - 10962 + 0.5) % 29.530589 + 29.530589) % 29.530589; return {lit: 0.5 - 0.5 * Math.cos(2 * Math.PI * age / 29.530589), wax: age < 14.77}; }
+function pixel(st, zone, i, n, T) {   // st: {mode index, zones, bright, speed, col, mins}; T: seconds since start
+  if (!(st.zones & (1 << zone))) return null;
+  const t = T * st.speed / 100, pos = i / n, id = zone * 64 + i, C = st.col;
+  let c = [0, 0, 0];
+  switch (st.mode) {
+    case 0: { const s = noise(t * 0.18 + pos * 2.3 + zone * 1.7, 11), v = noise(t * 0.27 + pos * 3.1, 23); c = sc(hsv(0.36 + 0.42 * s, 0.85, 1), 0.18 + 0.82 * v * v); break; }
+    case 1: { const w = 0.5 + 0.5 * Math.sin(2 * Math.PI * (pos - t * 0.11) + zone * 1.3), crest = Math.pow(w, 6); c = mix(mix([0, 18, 90], [0, 160, 200], w), [170, 240, 255], crest * 0.6); break; }
+    case 2: { const d = 0.5 + 0.5 * Math.sin(t * 0.25 + pos * 6.283);
+      const a = zone === 2 ? [255, 70, 10] : zone === 1 ? [230, 40, 120] : [255, 150, 30], b = zone === 2 ? [220, 30, 60] : zone === 1 ? [110, 30, 180] : [255, 90, 40]; c = mix(a, b, d); break; }
+    case 3: { const b1 = fr(t * 0.045), b2 = fr(0.5 - t * 0.031 + 0.2 * Math.sin(t * 0.13));
+      let h = Math.exp(-Math.pow(ringDist(pos, b1) * 7, 2)) + Math.exp(-Math.pow(ringDist(pos, b2) * 6, 2)); if (zone === 0) h = 0.5 + 0.5 * Math.sin(t * 0.6 + i * 2);
+      c = mix([60, 4, 0], mix([255, 60, 0], [255, 170, 30], c01(h - 0.6)), c01(h)); break; }
+    case 4: { const per = 2.6 + 2 * hash(id), ph = fr(t / per + hash(id * 3)), on = hash(Math.imul(u32(t / per), 131) + id) < 0.28; const e = on ? Math.pow(Math.sin(Math.PI * c01(ph * 2.5)), 2) : 0; c = mix([0, 14, 4], C, e); break; }
+    case 5: { const f = 0.62 + 0.25 * noise(t * 6 + id * 1.3, 5) + 0.13 * noise(t * 17 + id, 9); c = sc(mix([255, 90, 10], C, 0.6), f); break; }
+    case 6: { const bg = mix([20, 0, 60], [0, 20, 80], noise(t * 0.1 + pos * 2, 3)), tw = Math.pow(c01(Math.sin(t * (0.6 + hash(id)) + hash(id * 7) * 6.283)), 18); c = mix(bg, hash(id * 5) < 0.3 ? [255, 150, 220] : [255, 255, 255], tw); break; }
+    case 7: { const v = noise(t * 0.2 + pos * 3 + zone, 17); c = mix([255, 80, 140], [255, 220, 230], v); break; }
+    case 8: { const b = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / 6); c = sc(C, 0.12 + 0.88 * b * b); break; }
+    case 9: c = hsv(t * 0.02 + pos * 0.35 + zone * 0.12, 1, 1); break;
+    case 10: { const head = fr(t / 6), back = fr(head - pos), e = back < 0.02 ? 1 : Math.pow(1 - c01(back / 0.45), 2.5); c = sc(C, 0.03 + 0.97 * e); break; }
+    case 11: { const lvl = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / 20), k = c01((lvl * 1.15 - pos) * 6 + 0.5); c = mix([0, 6, 20], mix(C, [170, 230, 255], c01((lvl * 1.15 - pos) * 3) * 0.3), k); break; }
+    case 12: { const hp = fr(((CLOCK.h % 12) + CLOCK.m / 60) / 12), mp = CLOCK.m / 60, eh = c01(1 - ringDist(pos, hp) * n), em = c01(1 - ringDist(pos, mp) * n);
+      c = [Math.min(255, 6 + C[0] * eh + 40 * em), Math.min(255, 4 + C[1] * eh + 120 * em), Math.min(255, 6 + C[2] * eh + 255 * em)]; break; }
+    case 13: { const lit = CLOCK.lit * n, k = CLOCK.wax ? i : n - 1 - i; c = sc(C, k < lit - 1 ? 1 : k < lit ? 0.15 + 0.85 * (lit - k) : 0.02); break; }
+    case 14: { const u = fr(pos + zone * 0.33 - t * 2); c = sc(hsv(t * 0.3 + pos, 1, 1), Math.pow(1 - u, 3)); break; }
+    case 15: { const k = fr(t * 4); c = sc(hsv(Math.floor(t) * 0.17, 0.6, 1), k < 0.25 ? 1 - k * 4 : 0); break; }
+    case 16: { const beat = t * 2, b = Math.floor(beat), k = beat - b, e = Math.pow(1 - k, 2); c = b % 3 === zone ? sc(hsv(b * 0.13, 1, 1), e) : [0, 0, 0]; break; }
+    case 17: { const slot = u32(t * 6), k = fr(t * 6), p = hash(Math.imul(slot, 977) + id) < 0.22 ? 1 - k : 0; c = sc(hsv(hash(Math.imul(slot, 31) + id), 0.9, 1), p); break; }
+    case 18: case 19: case 20: c = C; break;
+    case 21: c = sc(C, 0.22); break;
+  }
+  let fade = 1; if (st.mins) fade = c01((st.mins * 60 - T) / 60);
+  return sc(c, st.bright / 100 * fade);
+}
+
+/* ---------- drawing the station: hedgehog cheeks, mushroom ring, base ring ---------- */
+function drawStation(cv, st, T, small) {
+  const c = cv.getContext("2d"), w = cv.width, h = cv.height; c.clearRect(0, 0, w, h);
+  const dot = (x, y, r, col) => { if (!col) { c.fillStyle = "#ffffff14"; c.beginPath(); c.arc(x, y, r * 0.7, 0, 7); c.fill(); return; }
+    const L = Math.max(col[0], col[1], col[2]) / 255, g = c.createRadialGradient(x, y, 0, x, y, r * (small ? 2.2 : 3));
+    g.addColorStop(0, `rgba(${col.map(Math.round).join(",")},${0.35 + 0.65 * L})`); g.addColorStop(1, `rgba(${col.map(Math.round).join(",")},0)`);
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * (small ? 2.2 : 3), 0, 7); c.fill();
+    c.fillStyle = `rgb(${col.map(v => Math.round(Math.min(255, v * 1.2 + 25))).join(",")})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const cx = w * 0.62, by = h * 0.82, R = w * 0.27;
+  if (!small) { c.fillStyle = "#2a2230"; c.beginPath(); c.ellipse(cx, by, R * 1.15, R * 0.34, 0, 0, 7); c.fill(); c.fillStyle = "#3a3040"; c.beginPath(); c.moveTo(cx - R * 0.95, h * 0.42); c.quadraticCurveTo(cx, h * 0.08, cx + R * 0.95, h * 0.42); c.closePath(); c.fill(); c.fillRect(cx - R * 0.16, h * 0.42, R * 0.32, by - h * 0.42); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; dot(cx + Math.sin(a) * R, by + Math.cos(a) * R * 0.3, small ? 3 : 6, pixel(st, 2, i, 8, T)); }   // base ring
+  for (let i = 0; i < 8; i++) { const a = -Math.PI * 0.9 + i / 7 * Math.PI * 0.8; dot(cx + Math.cos(a) * R * 0.85, h * 0.42 + Math.sin(a) * h * 0.26, small ? 3 : 6, pixel(st, 1, i, 8, T)); }   // mushroom ring
+  const hx = w * 0.18, hy = h * 0.72;
+  if (!small) { c.fillStyle = "#3a2a20"; c.beginPath(); c.ellipse(hx, hy, w * 0.13, h * 0.13, 0, Math.PI, 0); c.fill(); c.fillStyle = "#c9ad86"; c.beginPath(); c.ellipse(hx + w * 0.09, hy - 4, w * 0.06, h * 0.07, 0, 0, 7); c.fill(); }
+  for (let i = 0; i < 2; i++) dot(small ? w * 0.12 + i * 12 : hx + w * 0.06 + i * w * 0.05, small ? h * 0.18 : hy, small ? 3 : 5, pixel(st, 0, i, 2, T));
+}
+
+/* ---------- the sheet ---------- */
+const hex = c => c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+const unhex = s => [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
+let raf = 0, t0 = performance.now();
+function cfgFor(name) { const i = MODES.findIndex(m => m[0] === name), m = MODES[i], own = (LK.glowCfg || {})[name] || {};
+  return {mode: i, name, zones: own.z ?? m[2], bright: own.b ?? (m[1] === 3 ? 80 : 55), speed: own.s ?? 100, col: own.c ? unhex(own.c) : m[3].slice(), mins: own.m ?? (LK.glowMins ?? 0)}; }
+function saveCfg(st) { LK.glowCfg = Object.assign({}, LK.glowCfg, {[st.name]: {z: st.zones, b: st.bright, s: st.speed, c: hex(st.col), m: st.mins}}); LK.glowMins = st.mins; NET.saveLK(); }
+function sheet() {
+  const hogSt = (NET.hogStatus || {})[LK.dev] || {}, ok = (hogSt.v || "").localeCompare("0.5.3", undefined, {numeric: true}) >= 0;
+  let sel = cfgFor(LK.glowLast || (hogSt.gl) || "aurora"), group = MODES[sel.mode][1];
+  const m = moonNow(); CLOCK.lit = m.lit; CLOCK.wax = m.wax; const d = new Date(); CLOCK.h = d.getHours(); CLOCK.m = d.getMinutes();
+  SP.openSheet(SP.head("Nightlight", "Light without sound, for the room at night or a party. The mushroom rings only light while the hedgehog sits on the mushroom.") + `
+    <style>.nl-big{width:100%;height:170px;border-radius:18px;background:radial-gradient(circle at 60% 40%,#2a2440,#120f1c);display:block}
+    .nl-groups{display:flex;gap:6px;margin:10px 0 8px}.nl-groups button{flex:1;min-height:40px;border-radius:20px;font-size:14px}.nl-groups button[aria-pressed=true]{background:#c8201a;color:#fff}
+    .nl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.nl-card{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px;border-radius:14px;min-height:56px}
+    .nl-card canvas{width:56px;height:40px;border-radius:9px;background:#15111f;flex:none}.nl-card b{display:block;font-size:14px}.nl-card small{font-size:11px;opacity:.7;line-height:1.2;display:block}
+    .nl-card[aria-pressed=true]{box-shadow:inset 0 0 0 2px #c8201a}.nl-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.nl-chips button{min-height:40px;border-radius:20px;padding:0 14px;font-size:14px}
+    .nl-chips button[aria-pressed=true]{background:#c8201a;color:#fff}.nl-row{display:flex;gap:10px;align-items:center;margin:4px 0}.nl-row label{flex:1;font-size:14px}.nl-row input[type=range]{width:100%;height:40px;accent-color:#c8201a}
+    .nl-go{display:flex;gap:8px;margin-top:12px}.nl-go button{flex:1;min-height:50px;font-weight:600}</style>
+    ${!NET.connected ? `<p style="color:#c8201a">Not connected: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The nightlight needs firmware 0.5.3 (the hedgehog runs ${SP.esc(hogSt.v || "?")}).</p>` : ""}
+    ${hogSt.gl ? `<p style="font-size:14px">Now on the hedgehog: <b>${SP.esc((MODES.find(x => x[0] === hogSt.gl) || [, , , , hogSt.gl])[4])}</b></p>` : ""}
+    <canvas class="nl-big" id="nl-big" width="640" height="300"></canvas>
+    <div class="nl-groups">${GROUPS.map((g, i) => `<button data-grp="${i}" aria-pressed="${i === group}">${g}</button>`).join("")}</div>
+    <div class="nl-grid" id="nl-grid"></div>
+    <h3 style="margin:14px 0 4px">Which lights</h3>
+    <div class="nl-chips" id="nl-zones">${[[1, "Cheeks"], [2, "Mushroom"], [4, "Base ring"]].map(([b, t]) => `<button data-z="${b}">${t}</button>`).join("")}</div>
+    <div class="nl-row"><label>Brightness <b id="nl-bv"></b><input type="range" id="nl-b" min="5" max="100" step="5"></label></div>
+    <div class="nl-row" id="nl-srow"><label>Speed <b id="nl-sv"></b><input type="range" id="nl-s" min="25" max="300" step="25"></label></div>
+    <div class="nl-row" id="nl-crow"><label>Colour</label><input type="color" id="nl-c" style="width:64px;height:40px;border:0;background:none"></div>
+    <h3 style="margin:10px 0 4px">Sleep timer</h3>
+    <div class="nl-chips" id="nl-t">${TIMERS.map(([v, t]) => `<button data-t="${v}">${t}</button>`).join("")}</div>
+    <div class="nl-go"><button id="nl-on" style="background:#c8201a;color:#fff">Light up</button><button id="nl-off">Turn off</button></div>`);
+  const minis = [];
+  const grid = () => {
+    $("#nl-grid").innerHTML = MODES.map((m, i) => m[1] !== group ? "" : `<button class="nl-card" data-m="${m[0]}" aria-pressed="${i === sel.mode}"><canvas width="112" height="80"></canvas><span><b>${m[4]}</b><small>${m[5]}</small></span></button>`).join("");
+    minis.length = 0; document.querySelectorAll(".nl-card").forEach(b => { minis.push([b.querySelector("canvas"), cfgFor(b.dataset.m)]); b.onclick = () => pick(b.dataset.m); });
+  };
+  const controls = () => {
+    document.querySelectorAll("[data-z]").forEach(b => b.setAttribute("aria-pressed", !!(sel.zones & +b.dataset.z)));
+    $("#nl-b").value = sel.bright; $("#nl-bv").textContent = sel.bright + " %"; $("#nl-s").value = sel.speed; $("#nl-sv").textContent = sel.speed + " %";
+    $("#nl-srow").style.display = MODES[sel.mode][1] === 3 ? "none" : ""; $("#nl-crow").style.display = COLOURED.has(sel.name) ? "" : "none"; $("#nl-c").value = "#" + hex(sel.col);
+    document.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === sel.mins));
+    document.querySelectorAll(".nl-card").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === sel.name));
+  };
+  let liveT = 0; const lit = () => !!((NET.hogStatus[LK.dev] || {}).gl);
+  const push = (force) => { clearTimeout(liveT); liveT = setTimeout(() => { if (force || lit()) send(); }, force ? 0 : 450); };
+  const pick = name => { sel = cfgFor(name); LK.glowLast = name; NET.saveLK(); controls(); t0 = performance.now(); if (lit()) push(); };
+  const send = () => {
+    if (!NET.connected) return SP.toast("Not connected: open Hedgehog link first.");
+    const z = (sel.zones & 1 ? "c" : "") + (sel.zones & 2 ? "m" : "") + (sel.zones & 4 ? "b" : "");
+    if (!z) return SP.toast("Pick at least one light.");
+    NET.cmd(LK.dev, `glow ${sel.name} ${z} ${sel.bright} ${sel.speed} ${hex(sel.col)} ${sel.mins}`); saveCfg(sel);
+    NET.hogStatus[LK.dev] = Object.assign({}, NET.hogStatus[LK.dev], {gl: sel.name});
+    SP.toast(`${MODES[sel.mode][4]} on the hedgehog${sel.mins ? `, off after ${TIMERS.find(x => x[0] === sel.mins)[1]}` : ""}`);
+  };
+  document.querySelectorAll("[data-grp]").forEach(b => b.onclick = () => { group = +b.dataset.grp; document.querySelectorAll("[data-grp]").forEach(x => x.setAttribute("aria-pressed", x === b)); grid(); controls(); });
+  document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { sel.zones ^= +b.dataset.z; controls(); saveCfg(sel); push(); });
+  $("#nl-b").oninput = e => { sel.bright = +e.target.value; $("#nl-bv").textContent = sel.bright + " %"; push(); };
+  $("#nl-s").oninput = e => { sel.speed = +e.target.value; $("#nl-sv").textContent = sel.speed + " %"; push(); };
+  $("#nl-c").oninput = e => { sel.col = unhex(e.target.value.slice(1)); push(); };
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sel.mins = +b.dataset.t; controls(); push(); });
+  $("#nl-on").onclick = () => push(true);
+  $("#nl-off").onclick = () => { if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); NET.hogStatus[LK.dev] = Object.assign({}, NET.hogStatus[LK.dev], {gl: ""}); SP.toast("Nightlight off"); };
+  grid(); controls();
+  cancelAnimationFrame(raf); let lastMini = 0;
+  const loop = now => {
+    const big = $("#nl-big"); if (!big || !SP.sheet.classList.contains("on")) return;
+    const T = (now - t0) / 1000; drawStation(big, Object.assign({}, sel, {mins: 0}), T, false);
+    if (now - lastMini > 90) { lastMini = now; for (const [cv, st] of minis) drawStation(cv, Object.assign({}, st, {mins: 0, bright: Math.max(60, st.bright)}), now / 1000, true); }
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+}
+window.SPENCER_GLOW = {MODES, pixel, CLOCK, open: sheet};
+SP.EXT.night = {open: sheet, title: "Nightlight"};
 })();
 </script>
 <script>
