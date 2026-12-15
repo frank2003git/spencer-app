@@ -636,7 +636,7 @@ function playSheet() {
   const g = [["snake", "Hoglet snake", "i-worm"], ["catch", "Apple catch", "i-apple"], ["memory", "Mushroom memory", "i-toad"]];
   const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
   let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, "best " + (S.best[id] || 0))).join("")}</div>`;
-  for (const sec of SECTIONS) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
+  for (const sec of [...SECTIONS].sort((a, b) => (a.order || 0) - (b.order || 0))) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
   openSheet(html);
   sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) return x.open(); closeSheet(); startGame(b.dataset.g); });
 }

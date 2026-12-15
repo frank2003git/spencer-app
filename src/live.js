@@ -17,19 +17,19 @@ const push = (...a) => window.SPENCER_PUSH && window.SPENCER_PUSH.notify(...a);
 /* ---------------- rider side ---------------- */
 let sendT = 0;
 RIDE.onStart.push(() => {
-  if (!NET.connected || !NET.me) return;
+  if (!NET.connected || !NET.me || RIDE.duel) return;   // v0.5.4: a race has its own invite and live channel (duel.js)
   NET.presence_(true, "rider");
   NET.pub(`app/${NET.me}/playing`, {g: "rider", t: Date.now()}, {retain: true});
   NET.cmd(NET.partnerHog, "alert ride");
   push(NET.partner, "ride", `${NET.name(NET.me)} is riding to Sofia`, "Tap to watch and send a gust (shake your hedgehog).");
 });
 RIDE.onFrame.push(s => {
-  const now = performance.now(); if (now - sendT < 200 || !NET.connected || !NET.me) return; sendT = now;
+  const now = performance.now(); if (now - sendT < 200 || !NET.connected || !NET.me || RIDE.duel) return; sendT = now;
   NET.pub(`app/${NET.me}/live`, {k: "ride", km: +s.km.toFixed(3), z: +s.z.toFixed(1), px: +s.px.toFixed(3), spd: +s.spd.toFixed(1), l: s.lives, a: s.apples,
     jy: +s.jy.toFixed(2), r: +s.roll.toFixed(2), p: +s.pitch.toFixed(2), w: s.wind, g: s.gusts, sv: s.survived, at: Date.now()});
 });
 RIDE.onEnd.push(s => {
-  if (!NET.connected || !NET.me) return;
+  if (!NET.connected || !NET.me || RIDE.duel) return;
   s = s || {};
   NET.pub(`app/${NET.me}/live`, {k: "end", km: s.km || 0, a: s.apples || 0, l: s.lives || 0, g: s.gusts || 0, sv: s.survived || 0, at: Date.now()});
   NET.pub(`app/${NET.me}/playing`, {g: "", t: Date.now()}, {retain: true});

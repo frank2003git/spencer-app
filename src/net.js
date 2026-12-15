@@ -109,6 +109,7 @@ setInterval(() => { if (NET.connected && Date.now() - presT > 60000 && !document
 document.addEventListener("visibilitychange", () => { if (!NET.connected) return; if (document.hidden) { presence(false); sync.flush(); } else presence(true); });
 
 function parse(m) { try { return JSON.parse(m.toString()); } catch (e) { return null; } }
+NET._route = (t, m) => route(t, m);   // v0.5.4: lets the two-phone tests hand messages from one page to the other
 function route(topic, msg) {
   const b = NET.base(); if (!topic.startsWith(b)) return;
   const s = topic.slice(b.length), parts = s.split("/");

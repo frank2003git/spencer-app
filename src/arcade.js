@@ -704,6 +704,7 @@ function rider() {
   const HZ = Math.round(h * 0.33), RW = w * 0.62, sc = Math.min(w / 360, h / 620);
   let z = 0, px = 0, spd = 18, gait = 0, vj = 0, jy = 0, lives = 3, apples = 0, inv = 0, t = 0, km = 0, bend = 0, nextO = 70, nextS = 0, last = performance.now(), flash = 0;
   const objs = [];
+  const DU = RIDE.duel, rnd = DU ? DU.rnd : Math.random;   // v0.5.4 race for two: the same obstacles for both (seeded)
   const pal = westPal(), night = pal === "night", st = {}, TOWN = ["#c9a26b", "#b5654a", "#8a9a6a", "#d8b98a", "#9c6b4a", "#7f8fa6"];
   let nextE = 30, nextP = 6, hint = 0;
   const curve = q => Math.sin(q / 260) * 1.0 + Math.sin(q / 97 + 2) * 0.45;
@@ -716,14 +717,15 @@ function rider() {
   const bits = [];                                                                                   // splinters, straw, dust
   RIDE.dbg = {objs, st, get z() { return z; }, get px() { return px; }, set px(v) { px = v; }, jump: () => MO.h.lift(), get jy() { return jy; }, get lives() { return lives; }};
   const burst = (x, y, col, n, up = 1) => { for (let i = 0; i < n; i++) bits.push({x, y, vx: (Math.random() - 0.5) * 260, vy: -(80 + Math.random() * 220) * up, life: 0.7 + Math.random() * 0.4, col, r: 2 + Math.random() * 3}); };
-  const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); MO.cue(lives <= 0 ? "lose" : "oops"); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) setTimeout(() => SP.endGame(), 250); };
+  const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); MO.cue(lives <= 0 ? "lose" : "oops"); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) { if (DU && !DU.done) { DU.done = true; DU.out(z, t); } setTimeout(() => SP.endGame(), 250); } };
   RIDE.on = true; RIDE.gusts = 0; RIDE.survived = 0; RIDE.wind = null; RIDE.onStart.forEach(f => { try { f(); } catch (e) {} });
   function spawn() {
-    const r = Math.random(), lane = [-0.55, 0, 0.55][Math.floor(Math.random() * 3)], at = z + 300;
-    if (r < 0.18 && t > 4) objs.push({z: at, k: "fence", x: 0});
+    const r = rnd(), lane = [-0.55, 0, 0.55][Math.floor(rnd() * 3)], at = (DU ? nextO : z) + 300;   // a race: on the exact same spot for both
+    const T = DU ? at / 60 : t;   // a race goes by distance, not by each phone's clock
+    if (r < 0.18 && T > 4) objs.push({z: at, k: "fence", x: 0});
     else if (r < 0.40) objs.push({z: at, k: "hay", x: lane});
     else if (r < 0.50) objs.push({z: at, k: "mud", x: lane});
-    else if (r < 0.58 && t > 6) { const sd = Math.random() < .5 ? -1 : 1; objs.push({z: at + 40, k: "tumble", x: sd * 1.5, vx: -sd * (0.3 + Math.random() * 0.25)}); }   // rolls across the trail
+    else if (r < 0.58 && T > 6) { const sd = rnd() < .5 ? -1 : 1; objs.push({z: at + 40, k: "tumble", x: sd * 1.5, vx: -sd * (0.3 + rnd() * 0.25)}); }   // rolls across the trail
     else if (r < 0.62) objs.push({z: at, k: "shoe", x: lane});
     else for (let i = 0; i < 4; i++) objs.push({z: at + i * 9, k: "apple", x: lane});
   }
@@ -753,7 +755,7 @@ function rider() {
     if (jy > 0 || vj > 0) { jy += vj * dt; vj -= 22 * dt; if (jy <= 0) { jy = 0; vj = 0; burst(w / 2, h - 16 * sc, "#c6a36a", 10, 0.4); if (fx.nosed) MO.cue("land"); } }
     fxGallop(now);
     inv = Math.max(0, inv - dt); flash = Math.max(0, flash - dt);
-    if (z > nextO) { spawn(); nextO = z + Math.max(26, 60 - t * 0.5) + Math.random() * 30; }
+    if (z > nextO) { spawn(); nextO = DU ? nextO + Math.max(26, 60 - nextO / 60) + rnd() * 30 : z + Math.max(26, 60 - t * 0.5) + Math.random() * 30; }   // a race: by distance, so both get the same road
     const jj = journey(), toCity = jj.next[0] - jj.km;
     while (z + 300 > nextS) {
       const side = Math.random() < 0.5 ? -1 : 1, r = Math.random();
@@ -795,9 +797,14 @@ function rider() {
       const d = (o.z - z) / 6, p = 1 / d, sx = w / 2 + (XatD(Math.max(1, d)) + o.x - px) * RW * p, sy = HZ + (h - HZ) * p;
       if (o.k === "pole") { const top = [sx, sy - 1.375 * RW * p, RW * p]; if (lastPole) { c.strokeStyle = night ? "#00000088" : "#3b2a2088"; c.lineWidth = 1; for (const off of [-0.145, 0.145]) { c.beginPath(); c.moveTo(lastPole[0] + off * lastPole[2], lastPole[1]); c.quadraticCurveTo((lastPole[0] + sx) / 2, Math.max(lastPole[1], top[1]) + 6, sx + off * top[2], top[1]); c.stroke(); } } lastPole = top; }
       if (sx < -RW * 1.5 || sx > w + RW * 1.5) return;
+      if (o.k === "ghost") { c.save(); c.globalAlpha = 0.5; drawRider(c, sx, sy, sc * 1.05 * HORSE_D * p, 0, t * 6, 0, o.jy); c.restore(); return; }
       if (WK[o.k]) westSprite(c, o.k, sx, sy, RW * p, t, o); else sprite(c, o.k, sx, sy, RW * p, t);
       if (o.egg && d < 3 && (o.k !== "skull" || o.wink)) egg(o.egg);
     };
+    if (DU) {   // the other rider as a see-through ghost on the same road
+      for (let i = objs.length - 1; i >= 0; i--) if (objs[i].k === "ghost") objs.splice(i, 1);
+      const g = DU.ghost; if (g && !g.gone) { objs.push({z: g.z, x: g.px, k: "ghost", sc: 1, jy: g.jy || 0}); objs.sort((a, b) => b.z - a.z); }
+    }
     for (const o of objs) { const d = (o.z - z) / 6; if (d >= HORSE_D && d <= 52 && !o.gone) drawObj(o); }
     // collisions where the horse is (its hooves are at HORSE_D)
     for (const o of objs) if (!o.sc && !o.done && (o.z - z) / 6 <= HORSE_D) {
@@ -826,14 +833,24 @@ function rider() {
     if (flash) { c.fillStyle = `rgba(210,58,44,${flash})`; c.fillRect(0, 0, w, h); }
     if (RIDE.wind) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = HZ + ((i * 53 + t * 90) % (h - HZ)), xx = ((i * 97 + t * 420 * RIDE.wind.dir) % (w + 80) + w + 80) % (w + 80) - 40; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 38 * RIDE.wind.dir, yy - 2); c.stroke(); } }
     RIDE.s = {km: SP.S.rideKm || 0, z, px, spd, lives, apples, jy, roll: MO.roll, pitch: MO.pitch, t, wind: RIDE.wind ? RIDE.wind.dir : 0, gusts: RIDE.gusts, survived: RIDE.survived};
+    if (DU) { DU.frame(z, px, jy, lives, t); if (!DU.done && z >= DU.finishZ) { DU.done = true; DU.finished(t, z); SP.tone(660, 990, .3, "triangle", .1); MO.cue("win"); setTimeout(() => SP.G.on && SP.endGame(), 1600); } }
     for (const f of RIDE.onFrame) try { f(RIDE.s); } catch (e) {}
     // HUD + the long road to Sofia
     hud(c, "♥".repeat(lives), 14, 26, "left", 18, "#ff9fb0");
     hud(c, `${apples} apples`, w - 14, 26, "right");
     hud(c, `${Math.round(spd * 1.6)} km/h`, w / 2, 26, "center", 14);
-    const bx = 14, bw = w - 28, by = 40; c.fillStyle = "#0004"; c.fillRect(bx, by, bw, 6); c.fillStyle = "#f2b632"; c.fillRect(bx, by, bw * j.km / TRIP, 6);
+    const bx = 14, bw = w - 28, by = 40;
+    if (DU) {   // race bar: me (gold) and the other rider (white) on the way to the flag
+      c.fillStyle = "#0004"; c.fillRect(bx, by, bw, 6); c.fillStyle = "#f2b632"; c.fillRect(bx, by, bw * clamp(z / DU.finishZ, 0, 1), 6);
+      const g = DU.ghost; if (g) { c.fillStyle = "#fffdf6"; c.beginPath(); c.arc(bx + bw * clamp(g.z / DU.finishZ, 0, 1), by + 3, 5, 0, TAU); c.fill(); }
+      c.fillStyle = "#c8201a"; c.fillRect(bx + bw - 2, by - 6, 3, 18);
+      const dz = g ? (g.z - z) * 0.011 : 0;
+      hud(c, g ? (g.fin ? `${DU.name} is at the finish!` : g.gone ? `${DU.name} is out` : Math.abs(dz) < 0.05 ? `neck and neck with ${DU.name}` : `${DU.name} ${Math.abs(dz).toFixed(1)} km ${dz > 0 ? "ahead" : "behind"}`) : `waiting for ${DU.name}…`, w / 2, by + 24, "center", 13);
+    } else {
+    c.fillStyle = "#0004"; c.fillRect(bx, by, bw, 6); c.fillStyle = "#f2b632"; c.fillRect(bx, by, bw * j.km / TRIP, 6);
     for (const [k] of CITIES) { c.fillStyle = "#fffdf6"; c.fillRect(bx + bw * k / TRIP - 1, by - 2, 2, 10); }
     hud(c, `${Math.round(TRIP - j.km)} km to Sofia · next: ${j.next[1]}`, w / 2, by + 24, "center", 13);
+    }
     SP.G.score = apples + Math.floor(km); $("#g-score").textContent = SP.G.score;
     SP.G.loop = requestAnimationFrame(frame);
   }
@@ -1230,18 +1247,20 @@ function bowling() {
   const PINS = [[0, 15.5], [-0.29, 15.95], [0.29, 15.95], [-0.58, 16.4], [0, 16.4], [0.58, 16.4], [-0.87, 16.85], [-0.29, 16.85], [0.29, 16.85], [0.87, 16.85]];
   let pins, ball = null, frame = 0, roll = 0, first = 0, score = 0, rolls = [], msg = "", msgT = 0, aimX = 0, aimA = 0, last = performance.now(), roll0 = MO.roll, wait = 0;
   let phase = "pos", meterT0 = 0;   // with the hedgehog: pos (tilt = step) → nose → angle (tilt = turn) → nose → power (bar) → nose = throw
+  // v0.5.4 duel: frames take turns; while it's the other one's turn their lane is shown live (BD.remote) and nothing here throws
+  const BD = window.SPENCER_DUEL && window.SPENCER_DUEL.bowl, watching = () => BD && !BD.myTurn; let snapT = 0;
   const fxA = MO.oneEuro(1.2, 0.6), quiet = () => MO.hogSound();
   const rack = () => { pins = PINS.map(([x, z]) => ({x, z, vx: 0, vz: 0, down: false, x0: x, z0: z, fall: 0})); };
   rack();
   const standing = () => pins.filter(p => !p.down).length;
   function throwBall(power, angle) {
-    if (ball || wait > 0 || !SP.G.on) return;
+    if (ball || wait > 0 || !SP.G.on || watching()) return;
     const v = 7 + power * 9;
     ball = {x: aimX, z: 0.6, vx: Math.sin(angle) * v, vz: Math.cos(angle) * v, gut: false, hit: false, t: 0};
     if (!quiet()) SP.tone(160, 120, .5, "triangle", .1);
   }
   MO.h.noseDown = () => {
-    if (ball || wait > 0) return;
+    if (ball || wait > 0 || watching()) return;
     if (phase === "pos") { phase = "angle"; roll0 = MO.roll; if (!quiet()) SP.tone(660, 660, .05, "sine", .06); }
     else if (phase === "angle") { phase = "power"; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }
     else { throwBall(Math.max(0.08, meterP((performance.now() - meterT0) / 1000)), aimA); phase = "pos"; roll0 = MO.roll; }
@@ -1263,7 +1282,9 @@ function bowling() {
     else if (!down) MO.cue("oops");
     score += pts; rolls.push(txt); msg = txt; msgT = 1.6; ball = null;
     if (roll === 0 && down < 10) { first = down; roll = 1; pins.forEach(p => { if (p.down) p.gone = true; }); }
-    else { roll = 0; first = 0; frame++; if (frame >= FRAMES) { wait = 99; setTimeout(() => SP.G.on && SP.endGame(), 1400); return; } wait = 1.2; setTimeout(rack, 900); }
+    else { roll = 0; first = 0; frame++;
+      if (BD) BD.turnDone(frame, score, rolls, frame >= FRAMES);   // the duel decides when the game ends (after both have bowled)
+      if (frame >= FRAMES) { wait = 99; if (!BD) setTimeout(() => SP.G.on && SP.endGame(), 1400); return; } wait = 1.2; setTimeout(rack, 900); }
     wait = Math.max(wait, 0.9);
   }
   function step(dt) {
@@ -1306,23 +1327,26 @@ function bowling() {
     for (let i = -2; i <= 2; i++) { const [x, y, s] = P(i * 0.3, 4.5); c.fillStyle = "#8a4b1e"; c.beginPath(); c.moveTo(x, y - 7 * s); c.lineTo(x + 5 * s, y + 4 * s); c.lineTo(x - 5 * s, y + 4 * s); c.fill(); }   // aiming arrows
     const [fx0, fy] = P(-1, 0.6), [fx1] = P(1, 0.6); c.strokeStyle = "#b03020"; c.lineWidth = 2; c.beginPath(); c.moveTo(fx0, fy); c.lineTo(fx1, fy); c.stroke();
     // pins (far first), the ball in between by depth
-    const objs = pins.filter(p => !p.gone).map(p => ({z: p.z, d: () => {
+    const R = watching() && BD.remote, showPins = R ? R.pins.map(([x, z, fall, sg]) => ({x, z, fall, vx: sg})) : pins.filter(p => !p.gone);
+    const objs = showPins.map(p => ({z: p.z, d: () => {
       const [x, y, s] = P(p.x, p.z), ph = 64 * s, pw = 15 * s;
       c.save(); c.translate(x, y); c.rotate(p.fall * 1.35 * (p.vx >= 0 ? 1 : -1)); c.globalAlpha = 1 - p.fall * 0.35;
       c.fillStyle = "#fffdf6"; c.beginPath(); c.moveTo(0, -ph); c.bezierCurveTo(pw * 0.9, -ph, pw * 0.5, -ph * 0.62, pw * 0.42, -ph * 0.55); c.bezierCurveTo(pw * 1.2, -ph * 0.35, pw * 1.1, 0, 0, 0); c.bezierCurveTo(-pw * 1.1, 0, -pw * 1.2, -ph * 0.35, -pw * 0.42, -ph * 0.55); c.bezierCurveTo(-pw * 0.5, -ph * 0.62, -pw * 0.9, -ph, 0, -ph); c.fill();
       c.fillStyle = "#c8201a"; c.fillRect(-pw * 0.45, -ph * 0.72, pw * 0.9, ph * 0.06); c.fillRect(-pw * 0.42, -ph * 0.64, pw * 0.84, ph * 0.04); c.restore(); }}));
-    const bz = ball ? ball.z : 0.6, bx = ball ? ball.x : aimX;
+    const rb = R ? R.ball : null, bz = R ? (rb ? rb[1] : 0.6) : ball ? ball.z : 0.6, bx = R ? (rb ? rb[0] : 0) : ball ? ball.x : aimX;
     objs.push({z: bz, d: () => { const [x, y, s] = P(bx, bz), r = 30 * s; c.fillStyle = "#0004"; c.beginPath(); c.ellipse(x, y, r, r * 0.3, 0, 0, TAU); c.fill();
       const bg = c.createRadialGradient(x - r * 0.35, y - r * 1.35, r * 0.1, x, y - r, r); bg.addColorStop(0, "#7a66b8"); bg.addColorStop(1, "#2c1f55"); c.fillStyle = bg; c.beginPath(); c.arc(x, y - r, r, 0, TAU); c.fill();
       c.fillStyle = "#140c2a"; for (const [ox, oy] of [[-0.25, -1.35], [0.12, -1.42], [-0.05, -1.05]]) { c.beginPath(); c.arc(x + ox * r, y + oy * r, r * 0.1, 0, TAU); c.fill(); } }});
     objs.sort((a, b) => b.z - a.z).forEach(o => o.d());
-    if (!ball && wait <= 0) {     // where it will go
+    if (!ball && wait <= 0 && !watching()) {     // where it will go
       const [x0, y0] = P(aimX, 1.2), [x1, y1] = P(aimX + Math.sin(aimA) * 8, 1.2 + Math.cos(aimA) * 8);
       c.setLineDash([6, 8]); c.strokeStyle = "#fff8"; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
     }
-    chip(c, `frame ${Math.min(frame + 1, FRAMES)}/${FRAMES} · ball ${roll + 1}`, 14, 28);
+    chip(c, BD ? `frame ${Math.min(frame + 1, FRAMES)}/${FRAMES} · you ${score} · ${BD.name} ${BD.oppScore}` : `frame ${Math.min(frame + 1, FRAMES)}/${FRAMES} · ball ${roll + 1}`, 14, 28);
+    if (R && R.msg) hud(c, R.msg, w / 2, h * 0.42, "center", R.msg === "STRIKE!" ? 40 : 28);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.42, "center", msg === "STRIKE!" ? 40 : 28); c.globalAlpha = 1; }
-    if (live() && !ball && wait <= 0) {
+    if (watching()) hint(c, BD.doneMe && BD.doneThem ? "" : `${BD.name} is bowling…`, w, h * 0.965);
+    else if (live() && !ball && wait <= 0) {
       hint(c, phase === "pos" ? "1 · tilt to step left / right, nose = here" : phase === "angle" ? "2 · tilt to angle the throw, nose = this way" : "3 · nose when the bar is right!", w, h * 0.965);
       if (phase === "power") drawMeter(c, w - 30, h * 0.35, h * 0.3, meterP((performance.now() - meterT0) / 1000), "power");
     } else if (frame === 0 && roll === 0 && !ball) hint(c, how("", "Touch where to stand, then flick up to bowl."), w, h * 0.965);
@@ -1335,9 +1359,12 @@ function bowling() {
       if (phase === "pos") aimX = clamp(a * 0.85, -0.85, 0.85); else if (phase === "angle") aimA = clamp(a * 0.12, -0.12, 0.12);   // power: nothing moves any more
     }
     for (let i = 0; i < 4; i++) step(dt / 4);
+    if (BD && BD.myTurn && now - snapT > 90) { snapT = now;   // my lane, live for the other phone
+      BD.snap({pins: pins.filter(p => !p.gone).map(p => [+p.x.toFixed(3), +p.z.toFixed(3), +p.fall.toFixed(2), p.vx >= 0 ? 1 : -1]), ball: ball ? [+ball.x.toFixed(3), +ball.z.toFixed(2)] : null, msg: msgT > 0 ? msg : ""}); }
     draw(); SP.G.score = score; $("#g-score").textContent = score;
     SP.G.loop = requestAnimationFrame(loop);
   }
+  if (BD) BD.attach({rack, get frame() { return frame; }, get score() { return score; }});
   EXT.bowl.peek = () => ({frame, roll, score, standing: standing(), ball: !!ball, wait, rolls});   // for tests
   EXT.bowl.throwFor = (p, a, x) => { aimX = x; throwBall(p, a); };
   SP.G.loop = requestAnimationFrame(loop);
