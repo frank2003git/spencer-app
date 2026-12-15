@@ -1,5 +1,6 @@
 /* ============================================================================================================
-   empire.js – Acorn Empire v2 (v0.5.2): a forest tycoon in the spirit of the idle-business games.
+   empire.js – Hazelnut Empire v2 (v0.5.2; v0.5.4 renamed from Acorn Empire, owner: nuts vs acorns was confusing – the
+   Empire makes hazelnuts, the rest of the app pays in acorns, and only the Nut Market turns one into the other): a forest tycoon in the spirit of the idle-business games.
    A clearing of plots. Each kind of building can be placed once (like the businesses in those games); the free plots take
    decorations (flowerbeds, fountains, a Spencer statue) that boost their neighbours, so where things go matters.
    v0.5.4 (owner: "the flowerbed adds %, but the rest only makes nuts when you tap – and why a stash AND a burrow if you can
@@ -8,7 +9,7 @@
    worth most on the big, slow buildings. Managers are gone. Level a building up (more nuts per cycle; at levels 10, 25,
    50, 100, 200 … the cycle gets twice as fast). Neighbours matter: every building likes
    the one before it in the list (+20 % for each liked neighbour, left / right / up / down). Buy more land as you grow.
-   Kept from v1: golden acorns, the Nut Market (sell nuts for acorns at a clock-driven price, the same for both of you),
+   Kept from v1: golden hazelnuts, the Nut Market (sell nuts for acorns at a clock-driven price, the same for both of you),
    planting a new forest for permanent Oak Seeds, the partner's "trade route" bonus, and S.emp in the cloud save.
    ============================================================================================================ */
 (() => {
@@ -86,7 +87,7 @@ function price(h) {
   const p = k => 0.4 + 1.2 * hash(k * 7919 + 13) + (hash(k * 104729 + 7) > 0.94 ? 0.9 : 0);
   return p(a) * (1 - s) + p(a + 1) * s;
 }
-const dailyCap = () => Math.round(150 * Math.pow(2, Math.min(E().forests, 12)));
+const dailyCap = () => 60 + 20 * Math.min(E().forests, 10);   // v0.5.4 (owner: acorns came too easily): was 150 × 2^forests a day
 function today() { return new Date().toISOString().slice(0, 10); }
 function soldToday() { const e = E(); if (e.day !== today()) { e.day = today(); e.sold = 0; } return e.sold; }
 const investRate = () => 20 * (1 + E().seeds * SEED_BONUS) * Math.max(1, Math.sqrt(nps(true) / 5));
@@ -121,18 +122,18 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { of
 offline();
 if (NET) NET.on("cloud", () => offline());
 
-/* ---------- golden acorns (only while the Empire is open) ---------- */
+/* ---------- golden hazelnuts (only while the Empire is open) ---------- */
 let goldT = 0, goldEl = null;
 function maybeGold() {
   if (!open || goldEl || Date.now() < goldT) return;
   goldT = Date.now() + 90000 + Math.random() * 150000;
   const box = $("#em-field"); if (!box) return;
-  goldEl = document.createElement("button"); goldEl.className = "em-gold"; goldEl.setAttribute("aria-label", "Golden acorn");
-  goldEl.innerHTML = SP.ico("i-acorn"); goldEl.style.left = (8 + Math.random() * 74) + "%"; goldEl.style.top = (8 + Math.random() * 70) + "%";
+  goldEl = document.createElement("button"); goldEl.className = "em-gold"; goldEl.setAttribute("aria-label", "Golden hazelnut");
+  goldEl.innerHTML = SP.ico("i-hazel"); goldEl.style.left = (8 + Math.random() * 74) + "%"; goldEl.style.top = (8 + Math.random() * 70) + "%";
   goldEl.onclick = ev => {
     ev.stopPropagation(); const e = E(); e.gold++;
-    if (Math.random() < 0.5) { golden = {until: Date.now() + 30000, x: 7}; SP.toast("Golden acorn! ×7 nuts for 30 seconds."); }
-    else { const n = Math.max(nps(true) * 900, 50 + e.plots.reduce((s, p, i) => s + (p.k >= 0 ? perCycle(i) : 0), 0) * 3); gain(n); SP.toast(`Golden acorn! +${fmt(n)} nuts.`); }
+    if (Math.random() < 0.5) { golden = {until: Date.now() + 30000, x: 7}; SP.toast("Golden hazelnut! ×7 nuts for 30 seconds."); }
+    else { const n = Math.max(nps(true) * 900, 50 + e.plots.reduce((s, p, i) => s + (p.k >= 0 ? perCycle(i) : 0), 0) * 3); gain(n); SP.toast(`Golden hazelnut! +${fmt(n)} nuts.`); }
     SP.SND.level(); goldEl.remove(); goldEl = null; SP.save();
   };
   box.appendChild(goldEl); setTimeout(() => { if (goldEl) { goldEl.remove(); goldEl = null; } }, 11000);
@@ -185,9 +186,9 @@ document.head.appendChild(css);
 let open = false, tab = "clearing", qty = 1, sel = -1, painted = 0;
 function sheet() {
   open = true; const e = E(); offline();
-  if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Acorn Empire moved to a new clearing: your buildings are placed and all of them work by themselves."), 600); }
-  SP.openSheet(SP.head("Acorn Empire", "Every building works by itself. Tap one to lend a paw, level them up, and place them so neighbours help each other.") + `
-  <div class="em-top"><div><small>nuts</small><br><b id="em-nuts">0</b></div><div style="text-align:right"><small id="em-nps"></small><br><small id="em-seeds"></small></div></div>
+  if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Hazelnut Empire moved to a new clearing: your buildings are placed and all of them work by themselves."), 600); }
+  SP.openSheet(SP.head("Hazelnut Empire", "Every building works by itself. Tap one to lend a paw, level them up, and place them so neighbours help each other.") + `
+  <div class="em-top"><div><small>hazelnuts</small><br><b id="em-nuts" style="display:inline-flex;align-items:center;gap:4px">0</b></div><div style="text-align:right"><small id="em-nps"></small><br><small id="em-seeds"></small></div></div>
   <div class="em-tabs">${["clearing", "upgrades", "market", "forest"].map(t => `<button data-t="${t}" class="${t === tab ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
   <div id="em-body"></div>`);
   SP.sheet.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; SP.sheet.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); paint(true); });
@@ -229,7 +230,7 @@ function panelHtml() {
 }
 function paint(full) {
   const e = E(), el = $("#em-nuts"); if (!el) return;
-  el.textContent = fmt(e.nuts);
+  el.innerHTML = `<svg width="18" height="18" aria-hidden="true"><use href="#i-hazel"/></svg>${fmt(e.nuts)}`;
   const gx = Date.now() < golden.until ? ` · ×${golden.x}!` : "";
   $("#em-nps").textContent = `${fmt(nps())} nuts/s${gx}`;
   $("#em-seeds").textContent = (e.seeds ? `${e.seeds} oak seeds (+${Math.round(e.seeds * SEED_BONUS * 100)} %)` : "") + (partnerBonus() ? ` · trade route +10 %` : "");
@@ -263,7 +264,7 @@ function marketTab() {
   const next = [1, 2, 3, 4, 5, 6].map(k => price(Date.now() / 3.6e6 + k));
   const trend = next[2] > p * 1.08 ? "rising" : next[2] < p * 0.92 ? "falling" : "steady";
   const canNuts = Math.min(e.nuts, left / p * 1000), canAcorns = Math.floor(canNuts / 1000 * p);
-  return `<p>The Nut Market buys nuts for acorns. The price changes every hour and is <b>the same for both of you</b>: sell when it's high.</p>
+  return `<p>The Nut Market buys your hazelnuts for <b>acorns</b>, the money for snacks and the wardrobe. The price changes every hour and is <b>the same for both of you</b>: sell when it's high.</p>
   <canvas class="em-chart" id="em-chart"></canvas>
   <p style="margin:8px 0">Now: <b>${p.toFixed(2)} acorns</b> per 1K nuts (${trend}). You can sell ${fmt(left)} more acorns' worth today (limit ${fmt(cap)}, doubles with every new forest).</p>
   <div class="row"><button id="em-sell" style="background:var(--red);color:#fff" ${canAcorns < 1 ? "disabled" : ""}>Sell for ${fmt(canAcorns)} acorns</button>
@@ -323,7 +324,7 @@ function chart(cv) {
 }
 
 window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, B, perCycle, cycle, lvCost, placeCost, likeBonus, tick, migrate};
-SP.EXT.empire = {open: sheet, title: "Acorn Empire"};
-SP.section({title: "Acorn Empire", sleepOk: true, note: () => "Build a forest business, trade nuts for acorns, out-grow each other.",
-  items: () => [{id: "empire", name: "Acorn Empire", icon: "i-acorn", sub: () => `${fmt(nps())} nuts/s`}]});
+SP.EXT.empire = {open: sheet, title: "Hazelnut Empire"};
+SP.section({title: "Hazelnut Empire", sleepOk: true, note: () => "Build a forest business, trade nuts for acorns, out-grow each other.",
+  items: () => [{id: "empire", name: "Hazelnut Empire", icon: "i-hazel", sub: () => `${fmt(nps())} nuts/s`}]});
 })();

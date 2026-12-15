@@ -138,7 +138,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612161900";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612162100";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -185,6 +185,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
   <symbol id="i-hat" viewBox="0 0 24 24"><path d="M3 15c0-6 4-10 9-10s9 4 9 10z" fill="#d23a2c"/><rect x="2" y="15" width="20" height="4" rx="2" fill="#f1ecdd"/><circle cx="9" cy="10" r="1.6" fill="#fff"/><circle cx="15" cy="9" r="1.3" fill="#fff"/><circle cx="12" cy="13" r="1.1" fill="#fff"/></symbol>
   <symbol id="i-letter" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="#f6e0a8"/><path d="m2.5 6.5 9.5 7 9.5-7" stroke="#c9a35c" stroke-width="1.6" fill="none"/><path d="M12 15.6s-2.6-1.5-3-3c-.3-1 .4-2 1.4-2 .7 0 1.2.4 1.6 1 .4-.6.9-1 1.6-1 1 0 1.7 1 1.4 2-.4 1.5-3 3-3 3z" fill="#e0475f"/></symbol>
   <symbol id="i-acorn" viewBox="0 0 24 24"><path d="M6 11h12c0 6-3 10-6 11-3-1-6-5-6-11z" fill="#d9a45b"/><path d="M4 11c0-4 3.6-6 8-6s8 2 8 6z" fill="#7b5536"/><path d="M12 5V2" stroke="#7b5536" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-hazel" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8" fill="#b9793e"/><path d="M6.5 9.5c2-3.5 9-3.5 11 0" stroke="#e7c48d" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="9.5" cy="15" rx="2" ry="3" fill="#cf9457" opacity=".8"/><path d="M12 6V3" stroke="#6f8a3a" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm9 4.6v-2.2l-2.3-.5a7 7 0 0 0-.7-1.7l1.3-2-1.6-1.6-2 1.3a7 7 0 0 0-1.7-.7L13.5 3h-2.2l-.5 2.3a7 7 0 0 0-1.7.7l-2-1.3-1.6 1.6 1.3 2a7 7 0 0 0-.7 1.7L3 10.9v2.2l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.6 1.6 2-1.3c.5.3 1.1.5 1.7.7l.5 2.3h2.2l.5-2.3c.6-.2 1.2-.4 1.7-.7l2 1.3 1.6-1.6-1.3-2c.3-.5.5-1.1.7-1.7z" fill="currentColor"/></symbol>
   <symbol id="i-worm" viewBox="0 0 24 24"><path d="M4 15c2-4 5-4 7-1s5 3 7-1" stroke="#e8c98a" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="18.5" cy="12.5" r=".9" fill="#2b2418"/></symbol>
   <symbol id="i-berry" viewBox="0 0 24 24"><circle cx="9" cy="14" r="5" fill="#3d4f9e"/><circle cx="15.5" cy="12" r="4.5" fill="#4b5fb5"/><circle cx="15.5" cy="10.5" r="1" fill="#9fb0f0"/><path d="M12 8c0-2 1-3 3-4" stroke="#5f7a2c" stroke-width="1.6" fill="none"/></symbol>
@@ -266,44 +267,44 @@ const FOOD = [
   {id: "toad", name: "Fly agaric", cost: 0, tummy: 0, love: 0, icon: "i-toad", say: "that's a lamp, not a snack!"},
 ];
 const WEAR = [
-  {id: "toadstool", slot: "hat", name: "Toadstool hat", cost: 40, lvl: 1},
-  {id: "beanie", slot: "hat", name: "Beanie", cost: 30, lvl: 1},
-  {id: "party", slot: "hat", name: "Party hat", cost: 25, lvl: 2},
-  {id: "flowers", slot: "hat", name: "Flower crown", cost: 50, lvl: 4},
-  {id: "crown", slot: "hat", name: "Crown", cost: 120, lvl: 8},
-  {id: "scarf", slot: "neck", name: "Red scarf", cost: 30, lvl: 1},
-  {id: "bowtie", slot: "neck", name: "Bow tie", cost: 25, lvl: 2},
-  {id: "locket", slot: "neck", name: "Heart locket", cost: 60, lvl: 6},
-  {id: "glasses", slot: "face", name: "Round glasses", cost: 35, lvl: 3},
-  {id: "autumn", slot: "bg", name: "Autumn", cost: 60, lvl: 3},
-  {id: "snow", slot: "bg", name: "Birthday snow", cost: 80, lvl: 5},
-  {id: "starry", slot: "bg", name: "Starry night", cost: 90, lvl: 6},
-  // v0.5.4 wardrobe 2: more to unlock with levels, lots of purple, and pets (one at a time stands next to Spencer)
-  {id: "beret", slot: "hat", name: "Lavender beret", cost: 45, lvl: 3},
-  {id: "witch", slot: "hat", name: "Starry witch hat", cost: 90, lvl: 5},
-  {id: "phones", slot: "hat", name: "Headphones", cost: 70, lvl: 6},
-  {id: "tiara", slot: "hat", name: "Amethyst tiara", cost: 140, lvl: 10},
-  {id: "gradcap", slot: "hat", name: "Graduation cap", cost: 160, lvl: 12},
-  {id: "bandana", slot: "neck", name: "Purple bandana", cost: 35, lvl: 2},
-  {id: "bigbow", slot: "neck", name: "Purple bow", cost: 50, lvl: 4},
-  {id: "lei", slot: "neck", name: "Flower lei", cost: 70, lvl: 7},
-  {id: "pearls", slot: "neck", name: "Pearls", cost: 110, lvl: 9},
-  {id: "pendant", slot: "neck", name: "Amethyst pendant", cost: 150, lvl: 13},
-  {id: "shades", slot: "face", name: "Sunglasses", cost: 40, lvl: 2},
-  {id: "hearts", slot: "face", name: "Heart glasses", cost: 60, lvl: 4},
-  {id: "tash", slot: "face", name: "Moustache", cost: 55, lvl: 5, vb: "54 -50 44 44"},
-  {id: "monocle", slot: "face", name: "Monocle", cost: 100, lvl: 8},
-  {id: "lavender", slot: "bg", name: "Lavender field", cost: 90, lvl: 4},
-  {id: "beach", slot: "bg", name: "Beach", cost: 110, lvl: 7},
-  {id: "tulips", slot: "bg", name: "Tulip field", cost: 130, lvl: 9},
-  {id: "peaks", slot: "bg", name: "Mountains", cost: 150, lvl: 11},
-  {id: "ladybird", slot: "pet", name: "Ladybird", cost: 40, lvl: 2, say: "a little friend!"},
-  {id: "butterfly", slot: "pet", name: "Purple butterfly", cost: 60, lvl: 3, say: "so pretty!"},
-  {id: "mouse", slot: "pet", name: "Field mouse", cost: 80, lvl: 5, say: "squeak squeak"},
-  {id: "bunny", slot: "pet", name: "Bunny", cost: 100, lvl: 7, say: "boing!"},
-  {id: "owlet", slot: "pet", name: "Owlet", cost: 130, lvl: 9, say: "hoo hoo"},
-  {id: "fox", slot: "pet", name: "Fox kit", cost: 160, lvl: 11, say: "yip!"},
-  {id: "dragon", slot: "pet", name: "Little purple dragon", cost: 220, lvl: 14, say: "rawr (tiny)"},
+  {id: "toadstool", slot: "hat", name: "Toadstool hat", cost: 160, lvl: 1},
+  {id: "beanie", slot: "hat", name: "Beanie", cost: 120, lvl: 1},
+  {id: "party", slot: "hat", name: "Party hat", cost: 100, lvl: 2},
+  {id: "flowers", slot: "hat", name: "Flower crown", cost: 200, lvl: 4},
+  {id: "crown", slot: "hat", name: "Crown", cost: 480, lvl: 8},
+  {id: "scarf", slot: "neck", name: "Red scarf", cost: 120, lvl: 1},
+  {id: "bowtie", slot: "neck", name: "Bow tie", cost: 100, lvl: 2},
+  {id: "locket", slot: "neck", name: "Heart locket", cost: 240, lvl: 6},
+  {id: "glasses", slot: "face", name: "Round glasses", cost: 140, lvl: 3},
+  {id: "autumn", slot: "bg", name: "Autumn", cost: 240, lvl: 3},
+  {id: "snow", slot: "bg", name: "Birthday snow", cost: 320, lvl: 5},
+  {id: "starry", slot: "bg", name: "Starry night", cost: 360, lvl: 6},
+  // v0.5.4 (owner: too easy to buy everything): all wardrobe prices ×4. wardrobe 2: more to unlock with levels, lots of purple, and pets (one at a time stands next to Spencer)
+  {id: "beret", slot: "hat", name: "Lavender beret", cost: 180, lvl: 3},
+  {id: "witch", slot: "hat", name: "Starry witch hat", cost: 360, lvl: 5},
+  {id: "phones", slot: "hat", name: "Headphones", cost: 280, lvl: 6},
+  {id: "tiara", slot: "hat", name: "Amethyst tiara", cost: 560, lvl: 10},
+  {id: "gradcap", slot: "hat", name: "Graduation cap", cost: 640, lvl: 12},
+  {id: "bandana", slot: "neck", name: "Purple bandana", cost: 140, lvl: 2},
+  {id: "bigbow", slot: "neck", name: "Purple bow", cost: 200, lvl: 4},
+  {id: "lei", slot: "neck", name: "Flower lei", cost: 280, lvl: 7},
+  {id: "pearls", slot: "neck", name: "Pearls", cost: 440, lvl: 9},
+  {id: "pendant", slot: "neck", name: "Amethyst pendant", cost: 600, lvl: 13},
+  {id: "shades", slot: "face", name: "Sunglasses", cost: 160, lvl: 2},
+  {id: "hearts", slot: "face", name: "Heart glasses", cost: 240, lvl: 4},
+  {id: "tash", slot: "face", name: "Moustache", cost: 220, lvl: 5, vb: "54 -50 44 44"},
+  {id: "monocle", slot: "face", name: "Monocle", cost: 400, lvl: 8},
+  {id: "lavender", slot: "bg", name: "Lavender field", cost: 360, lvl: 4},
+  {id: "beach", slot: "bg", name: "Beach", cost: 440, lvl: 7},
+  {id: "tulips", slot: "bg", name: "Tulip field", cost: 520, lvl: 9},
+  {id: "peaks", slot: "bg", name: "Mountains", cost: 600, lvl: 11},
+  {id: "ladybird", slot: "pet", name: "Ladybird", cost: 160, lvl: 2, say: "a little friend!"},
+  {id: "butterfly", slot: "pet", name: "Purple butterfly", cost: 240, lvl: 3, say: "so pretty!"},
+  {id: "mouse", slot: "pet", name: "Field mouse", cost: 320, lvl: 5, say: "squeak squeak"},
+  {id: "bunny", slot: "pet", name: "Bunny", cost: 400, lvl: 7, say: "boing!"},
+  {id: "owlet", slot: "pet", name: "Owlet", cost: 520, lvl: 9, say: "hoo hoo"},
+  {id: "fox", slot: "pet", name: "Fox kit", cost: 640, lvl: 11, say: "yip!"},
+  {id: "dragon", slot: "pet", name: "Little purple dragon", cost: 880, lvl: 14, say: "rawr (tiny)"},
 ];
 
 /* ---------------- state ---------------- */
@@ -405,14 +406,17 @@ function drawWorld() {
     <circle cx="88" cy="105" r="5" fill="#d23a2c"/><use id="c-bug" class="critter" href="#i-bug" x="94" y="97" width="13" height="13"/>
     <g id="c-baby" class="critter" transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
   </g>
+  <g id="nl-cap" style="pointer-events:none"></g>
   <use id="c-snail" class="critter" href="#i-snail" x="300" y="228" width="30" height="30"/>
   <use id="c-acorn" class="critter" href="#i-acorn" x="128" y="250" width="16" height="16"/>
   <!-- dock stone + halo -->
   <ellipse id="halo" cx="222" cy="244" rx="110" ry="28" fill="url(#g-halo)" opacity="0"/>
   <ellipse cx="222" cy="240" rx="84" ry="17" fill="#8e8f91"/><ellipse cx="222" cy="236" rx="72" ry="12" fill="#a7a8aa"/>
   <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
+  <g id="nl-base" style="pointer-events:none"></g>
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
   <g id="pet" transform="translate(324 290) scale(1.3)"></g>
+  <g id="nl-pill"></g>
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
   bindHog(); $("#pet").onclick = petTap; setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint(); if (window.SPENCER_NATURE) window.SPENCER_NATURE.bind();
 }
@@ -3604,7 +3608,8 @@ SP.section({title: "School", note: () => "Learn a little of each other's languag
 </script>
 <script>
 /* ============================================================================================================
-   empire.js – Acorn Empire v2 (v0.5.2): a forest tycoon in the spirit of the idle-business games.
+   empire.js – Hazelnut Empire v2 (v0.5.2; v0.5.4 renamed from Acorn Empire, owner: nuts vs acorns was confusing – the
+   Empire makes hazelnuts, the rest of the app pays in acorns, and only the Nut Market turns one into the other): a forest tycoon in the spirit of the idle-business games.
    A clearing of plots. Each kind of building can be placed once (like the businesses in those games); the free plots take
    decorations (flowerbeds, fountains, a Spencer statue) that boost their neighbours, so where things go matters.
    v0.5.4 (owner: "the flowerbed adds %, but the rest only makes nuts when you tap – and why a stash AND a burrow if you can
@@ -3613,7 +3618,7 @@ SP.section({title: "School", note: () => "Learn a little of each other's languag
    worth most on the big, slow buildings. Managers are gone. Level a building up (more nuts per cycle; at levels 10, 25,
    50, 100, 200 … the cycle gets twice as fast). Neighbours matter: every building likes
    the one before it in the list (+20 % for each liked neighbour, left / right / up / down). Buy more land as you grow.
-   Kept from v1: golden acorns, the Nut Market (sell nuts for acorns at a clock-driven price, the same for both of you),
+   Kept from v1: golden hazelnuts, the Nut Market (sell nuts for acorns at a clock-driven price, the same for both of you),
    planting a new forest for permanent Oak Seeds, the partner's "trade route" bonus, and S.emp in the cloud save.
    ============================================================================================================ */
 (() => {
@@ -3691,7 +3696,7 @@ function price(h) {
   const p = k => 0.4 + 1.2 * hash(k * 7919 + 13) + (hash(k * 104729 + 7) > 0.94 ? 0.9 : 0);
   return p(a) * (1 - s) + p(a + 1) * s;
 }
-const dailyCap = () => Math.round(150 * Math.pow(2, Math.min(E().forests, 12)));
+const dailyCap = () => 60 + 20 * Math.min(E().forests, 10);   // v0.5.4 (owner: acorns came too easily): was 150 × 2^forests a day
 function today() { return new Date().toISOString().slice(0, 10); }
 function soldToday() { const e = E(); if (e.day !== today()) { e.day = today(); e.sold = 0; } return e.sold; }
 const investRate = () => 20 * (1 + E().seeds * SEED_BONUS) * Math.max(1, Math.sqrt(nps(true) / 5));
@@ -3726,18 +3731,18 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { of
 offline();
 if (NET) NET.on("cloud", () => offline());
 
-/* ---------- golden acorns (only while the Empire is open) ---------- */
+/* ---------- golden hazelnuts (only while the Empire is open) ---------- */
 let goldT = 0, goldEl = null;
 function maybeGold() {
   if (!open || goldEl || Date.now() < goldT) return;
   goldT = Date.now() + 90000 + Math.random() * 150000;
   const box = $("#em-field"); if (!box) return;
-  goldEl = document.createElement("button"); goldEl.className = "em-gold"; goldEl.setAttribute("aria-label", "Golden acorn");
-  goldEl.innerHTML = SP.ico("i-acorn"); goldEl.style.left = (8 + Math.random() * 74) + "%"; goldEl.style.top = (8 + Math.random() * 70) + "%";
+  goldEl = document.createElement("button"); goldEl.className = "em-gold"; goldEl.setAttribute("aria-label", "Golden hazelnut");
+  goldEl.innerHTML = SP.ico("i-hazel"); goldEl.style.left = (8 + Math.random() * 74) + "%"; goldEl.style.top = (8 + Math.random() * 70) + "%";
   goldEl.onclick = ev => {
     ev.stopPropagation(); const e = E(); e.gold++;
-    if (Math.random() < 0.5) { golden = {until: Date.now() + 30000, x: 7}; SP.toast("Golden acorn! ×7 nuts for 30 seconds."); }
-    else { const n = Math.max(nps(true) * 900, 50 + e.plots.reduce((s, p, i) => s + (p.k >= 0 ? perCycle(i) : 0), 0) * 3); gain(n); SP.toast(`Golden acorn! +${fmt(n)} nuts.`); }
+    if (Math.random() < 0.5) { golden = {until: Date.now() + 30000, x: 7}; SP.toast("Golden hazelnut! ×7 nuts for 30 seconds."); }
+    else { const n = Math.max(nps(true) * 900, 50 + e.plots.reduce((s, p, i) => s + (p.k >= 0 ? perCycle(i) : 0), 0) * 3); gain(n); SP.toast(`Golden hazelnut! +${fmt(n)} nuts.`); }
     SP.SND.level(); goldEl.remove(); goldEl = null; SP.save();
   };
   box.appendChild(goldEl); setTimeout(() => { if (goldEl) { goldEl.remove(); goldEl = null; } }, 11000);
@@ -3790,9 +3795,9 @@ document.head.appendChild(css);
 let open = false, tab = "clearing", qty = 1, sel = -1, painted = 0;
 function sheet() {
   open = true; const e = E(); offline();
-  if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Acorn Empire moved to a new clearing: your buildings are placed and all of them work by themselves."), 600); }
-  SP.openSheet(SP.head("Acorn Empire", "Every building works by itself. Tap one to lend a paw, level them up, and place them so neighbours help each other.") + `
-  <div class="em-top"><div><small>nuts</small><br><b id="em-nuts">0</b></div><div style="text-align:right"><small id="em-nps"></small><br><small id="em-seeds"></small></div></div>
+  if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Hazelnut Empire moved to a new clearing: your buildings are placed and all of them work by themselves."), 600); }
+  SP.openSheet(SP.head("Hazelnut Empire", "Every building works by itself. Tap one to lend a paw, level them up, and place them so neighbours help each other.") + `
+  <div class="em-top"><div><small>hazelnuts</small><br><b id="em-nuts" style="display:inline-flex;align-items:center;gap:4px">0</b></div><div style="text-align:right"><small id="em-nps"></small><br><small id="em-seeds"></small></div></div>
   <div class="em-tabs">${["clearing", "upgrades", "market", "forest"].map(t => `<button data-t="${t}" class="${t === tab ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
   <div id="em-body"></div>`);
   SP.sheet.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; SP.sheet.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); paint(true); });
@@ -3834,7 +3839,7 @@ function panelHtml() {
 }
 function paint(full) {
   const e = E(), el = $("#em-nuts"); if (!el) return;
-  el.textContent = fmt(e.nuts);
+  el.innerHTML = `<svg width="18" height="18" aria-hidden="true"><use href="#i-hazel"/></svg>${fmt(e.nuts)}`;
   const gx = Date.now() < golden.until ? ` · ×${golden.x}!` : "";
   $("#em-nps").textContent = `${fmt(nps())} nuts/s${gx}`;
   $("#em-seeds").textContent = (e.seeds ? `${e.seeds} oak seeds (+${Math.round(e.seeds * SEED_BONUS * 100)} %)` : "") + (partnerBonus() ? ` · trade route +10 %` : "");
@@ -3868,7 +3873,7 @@ function marketTab() {
   const next = [1, 2, 3, 4, 5, 6].map(k => price(Date.now() / 3.6e6 + k));
   const trend = next[2] > p * 1.08 ? "rising" : next[2] < p * 0.92 ? "falling" : "steady";
   const canNuts = Math.min(e.nuts, left / p * 1000), canAcorns = Math.floor(canNuts / 1000 * p);
-  return `<p>The Nut Market buys nuts for acorns. The price changes every hour and is <b>the same for both of you</b>: sell when it's high.</p>
+  return `<p>The Nut Market buys your hazelnuts for <b>acorns</b>, the money for snacks and the wardrobe. The price changes every hour and is <b>the same for both of you</b>: sell when it's high.</p>
   <canvas class="em-chart" id="em-chart"></canvas>
   <p style="margin:8px 0">Now: <b>${p.toFixed(2)} acorns</b> per 1K nuts (${trend}). You can sell ${fmt(left)} more acorns' worth today (limit ${fmt(cap)}, doubles with every new forest).</p>
   <div class="row"><button id="em-sell" style="background:var(--red);color:#fff" ${canAcorns < 1 ? "disabled" : ""}>Sell for ${fmt(canAcorns)} acorns</button>
@@ -3928,9 +3933,9 @@ function chart(cv) {
 }
 
 window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, B, perCycle, cycle, lvCost, placeCost, likeBonus, tick, migrate};
-SP.EXT.empire = {open: sheet, title: "Acorn Empire"};
-SP.section({title: "Acorn Empire", sleepOk: true, note: () => "Build a forest business, trade nuts for acorns, out-grow each other.",
-  items: () => [{id: "empire", name: "Acorn Empire", icon: "i-acorn", sub: () => `${fmt(nps())} nuts/s`}]});
+SP.EXT.empire = {open: sheet, title: "Hazelnut Empire"};
+SP.section({title: "Hazelnut Empire", sleepOk: true, note: () => "Build a forest business, trade nuts for acorns, out-grow each other.",
+  items: () => [{id: "empire", name: "Hazelnut Empire", icon: "i-hazel", sub: () => `${fmt(nps())} nuts/s`}]});
 })();
 </script>
 <script>
@@ -4868,6 +4873,43 @@ function sheet() {
   };
   raf = requestAnimationFrame(loop);
 }
+/* ---------- v0.5.4 home screen: while a nightlight runs, the mushroom glows there like the real one (rings only while
+   Spencer sits on it, as in the room), and a small "Nightlight on · Turn off" button near the mushroom reminds you – also
+   when the hedgehog is off the station and nothing is lit. Colours from the same twin of the firmware, with the mode's
+   saved settings and the zones the hedgehog reports. ---------- */
+const CAP = Array.from({length: 8}, (_, i) => { const t = (i + 0.5) / 8, x = 14 + t * 120; return [x, 158 + 11 * Math.sin(Math.PI * t)]; });
+const BASE = Array.from({length: 8}, (_, i) => { const a = i / 8 * Math.PI * 2; return [222 + Math.sin(a) * 80, 240 + Math.cos(a) * 15]; });
+let homeOff = 0, homeT0 = performance.now();
+function homeTick() {
+  const cap = document.getElementById("nl-cap"), base = document.getElementById("nl-base"), pill = document.getElementById("nl-pill");
+  if (!cap || !base || !pill || document.hidden) return;
+  const st = (NET.hogStatus || {})[LK.dev] || {}, gl = st.on !== 0 && MODES.some(m => m[0] === st.gl) ? st.gl : "";
+  if (!gl) { if (cap.firstChild || pill.firstChild) { cap.innerHTML = base.innerHTML = pill.innerHTML = ""; } homeOff = 0; return; }
+  if (!pill.firstChild || pill.dataset.gl !== gl + homeOff) {
+    const name = (MODES.find(m => m[0] === gl) || [, , , , gl])[4]; pill.dataset.gl = gl + homeOff;
+    pill.innerHTML = `<g transform="translate(8 50)" style="cursor:pointer"><rect width="132" height="30" rx="15" fill="#1d1712" opacity=".78"/>
+      <g id="nl-pill-open"><rect width="76" height="30" rx="15" fill="transparent"/><circle cx="15" cy="15" r="5.5" fill="#ffe7a8"/><circle cx="17.5" cy="13" r="4.6" fill="#1d1712" opacity=".78"/>
+      <text x="25" y="12.5" font-size="7.5" fill="#d9cfbf" font-family="Nunito,system-ui">Nightlight on</text><text x="25" y="22.5" font-size="9" font-weight="700" fill="#fff" font-family="Nunito,system-ui">${SP.esc(name.length > 10 ? name.slice(0, 9) + "…" : name)}</text></g>
+      <g id="nl-pill-off"><rect x="78" y="3" width="51" height="24" rx="12" fill="${homeOff ? "#6b625b" : "#c8201a"}"/><text x="103.5" y="18" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Nunito,system-ui">${homeOff ? "…" : "Turn off"}</text></g></g>`;
+    pill.querySelector("#nl-pill-open").onclick = e => { e.stopPropagation(); sheet(); };
+    pill.querySelector("#nl-pill-off").onclick = e => { e.stopPropagation(); if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); homeOff = performance.now(); SP.toast("Nightlight off"); };
+  }
+  if (homeOff && performance.now() - homeOff > 6000) { homeOff = 0; SP.toast("The hedgehog didn't answer. Is it awake and online?"); }
+  const cfg = Object.assign(cfgFor(gl), {mins: 0}); if (st.gz) cfg.zones = st.gz;
+  if (!st.dock) { if (cap.firstChild) cap.innerHTML = base.innerHTML = ""; return; }   // off the station the rings are dark, like the real ones
+  const T = (performance.now() - homeT0) / 1000, m = moonNow(); CLOCK.lit = m.lit; CLOCK.wax = m.wax; const d = new Date(); CLOCK.h = d.getHours(); CLOCK.m = d.getMinutes();
+  const draw = (g, pts, zone, halo) => {
+    const cols = pts.map((_, i) => pixel(cfg, zone, i, 8, T));
+    if (!cols.some(Boolean)) { g.innerHTML = ""; return; }
+    const avg = [0, 1, 2].map(k => cols.reduce((s, c) => s + (c ? c[k] : 0), 0) / 8), L = Math.min(1, Math.max(...avg) / 160);
+    const rgb = c => `rgb(${c.map(v => Math.round(Math.min(255, v * 1.15 + 30))).join(",")})`;
+    g.innerHTML = halo(rgb(avg), 0.25 + 0.55 * L) + pts.map(([x, y], i) => cols[i] ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${rgb(cols[i])}" opacity=".35"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${rgb(cols[i])}"/>` : "").join("");
+  };
+  draw(cap, CAP, 1, (c, o) => `<ellipse cx="74" cy="182" rx="74" ry="26" fill="${c}" opacity="${(o * 0.55).toFixed(2)}" style="filter:blur(8px)"/>`);
+  draw(base, BASE, 2, (c, o) => `<ellipse cx="222" cy="242" rx="104" ry="26" fill="${c}" opacity="${(o * 0.6).toFixed(2)}" style="filter:blur(9px)"/>`);
+}
+setInterval(homeTick, 100);
+
 window.SPENCER_GLOW = {MODES, pixel, CLOCK, open: sheet};
 SP.EXT.night = {open: sheet, title: "Nightlight"};
 })();

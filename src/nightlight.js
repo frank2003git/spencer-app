@@ -187,6 +187,43 @@ function sheet() {
   };
   raf = requestAnimationFrame(loop);
 }
+/* ---------- v0.5.4 home screen: while a nightlight runs, the mushroom glows there like the real one (rings only while
+   Spencer sits on it, as in the room), and a small "Nightlight on · Turn off" button near the mushroom reminds you – also
+   when the hedgehog is off the station and nothing is lit. Colours from the same twin of the firmware, with the mode's
+   saved settings and the zones the hedgehog reports. ---------- */
+const CAP = Array.from({length: 8}, (_, i) => { const t = (i + 0.5) / 8, x = 14 + t * 120; return [x, 158 + 11 * Math.sin(Math.PI * t)]; });
+const BASE = Array.from({length: 8}, (_, i) => { const a = i / 8 * Math.PI * 2; return [222 + Math.sin(a) * 80, 240 + Math.cos(a) * 15]; });
+let homeOff = 0, homeT0 = performance.now();
+function homeTick() {
+  const cap = document.getElementById("nl-cap"), base = document.getElementById("nl-base"), pill = document.getElementById("nl-pill");
+  if (!cap || !base || !pill || document.hidden) return;
+  const st = (NET.hogStatus || {})[LK.dev] || {}, gl = st.on !== 0 && MODES.some(m => m[0] === st.gl) ? st.gl : "";
+  if (!gl) { if (cap.firstChild || pill.firstChild) { cap.innerHTML = base.innerHTML = pill.innerHTML = ""; } homeOff = 0; return; }
+  if (!pill.firstChild || pill.dataset.gl !== gl + homeOff) {
+    const name = (MODES.find(m => m[0] === gl) || [, , , , gl])[4]; pill.dataset.gl = gl + homeOff;
+    pill.innerHTML = `<g transform="translate(8 50)" style="cursor:pointer"><rect width="132" height="30" rx="15" fill="#1d1712" opacity=".78"/>
+      <g id="nl-pill-open"><rect width="76" height="30" rx="15" fill="transparent"/><circle cx="15" cy="15" r="5.5" fill="#ffe7a8"/><circle cx="17.5" cy="13" r="4.6" fill="#1d1712" opacity=".78"/>
+      <text x="25" y="12.5" font-size="7.5" fill="#d9cfbf" font-family="Nunito,system-ui">Nightlight on</text><text x="25" y="22.5" font-size="9" font-weight="700" fill="#fff" font-family="Nunito,system-ui">${SP.esc(name.length > 10 ? name.slice(0, 9) + "…" : name)}</text></g>
+      <g id="nl-pill-off"><rect x="78" y="3" width="51" height="24" rx="12" fill="${homeOff ? "#6b625b" : "#c8201a"}"/><text x="103.5" y="18" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Nunito,system-ui">${homeOff ? "…" : "Turn off"}</text></g></g>`;
+    pill.querySelector("#nl-pill-open").onclick = e => { e.stopPropagation(); sheet(); };
+    pill.querySelector("#nl-pill-off").onclick = e => { e.stopPropagation(); if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); homeOff = performance.now(); SP.toast("Nightlight off"); };
+  }
+  if (homeOff && performance.now() - homeOff > 6000) { homeOff = 0; SP.toast("The hedgehog didn't answer. Is it awake and online?"); }
+  const cfg = Object.assign(cfgFor(gl), {mins: 0}); if (st.gz) cfg.zones = st.gz;
+  if (!st.dock) { if (cap.firstChild) cap.innerHTML = base.innerHTML = ""; return; }   // off the station the rings are dark, like the real ones
+  const T = (performance.now() - homeT0) / 1000, m = moonNow(); CLOCK.lit = m.lit; CLOCK.wax = m.wax; const d = new Date(); CLOCK.h = d.getHours(); CLOCK.m = d.getMinutes();
+  const draw = (g, pts, zone, halo) => {
+    const cols = pts.map((_, i) => pixel(cfg, zone, i, 8, T));
+    if (!cols.some(Boolean)) { g.innerHTML = ""; return; }
+    const avg = [0, 1, 2].map(k => cols.reduce((s, c) => s + (c ? c[k] : 0), 0) / 8), L = Math.min(1, Math.max(...avg) / 160);
+    const rgb = c => `rgb(${c.map(v => Math.round(Math.min(255, v * 1.15 + 30))).join(",")})`;
+    g.innerHTML = halo(rgb(avg), 0.25 + 0.55 * L) + pts.map(([x, y], i) => cols[i] ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${rgb(cols[i])}" opacity=".35"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${rgb(cols[i])}"/>` : "").join("");
+  };
+  draw(cap, CAP, 1, (c, o) => `<ellipse cx="74" cy="182" rx="74" ry="26" fill="${c}" opacity="${(o * 0.55).toFixed(2)}" style="filter:blur(8px)"/>`);
+  draw(base, BASE, 2, (c, o) => `<ellipse cx="222" cy="242" rx="104" ry="26" fill="${c}" opacity="${(o * 0.6).toFixed(2)}" style="filter:blur(9px)"/>`);
+}
+setInterval(homeTick, 100);
+
 window.SPENCER_GLOW = {MODES, pixel, CLOCK, open: sheet};
 SP.EXT.night = {open: sheet, title: "Nightlight"};
 })();

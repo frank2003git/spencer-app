@@ -185,6 +185,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
   <symbol id="i-hat" viewBox="0 0 24 24"><path d="M3 15c0-6 4-10 9-10s9 4 9 10z" fill="#d23a2c"/><rect x="2" y="15" width="20" height="4" rx="2" fill="#f1ecdd"/><circle cx="9" cy="10" r="1.6" fill="#fff"/><circle cx="15" cy="9" r="1.3" fill="#fff"/><circle cx="12" cy="13" r="1.1" fill="#fff"/></symbol>
   <symbol id="i-letter" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="#f6e0a8"/><path d="m2.5 6.5 9.5 7 9.5-7" stroke="#c9a35c" stroke-width="1.6" fill="none"/><path d="M12 15.6s-2.6-1.5-3-3c-.3-1 .4-2 1.4-2 .7 0 1.2.4 1.6 1 .4-.6.9-1 1.6-1 1 0 1.7 1 1.4 2-.4 1.5-3 3-3 3z" fill="#e0475f"/></symbol>
   <symbol id="i-acorn" viewBox="0 0 24 24"><path d="M6 11h12c0 6-3 10-6 11-3-1-6-5-6-11z" fill="#d9a45b"/><path d="M4 11c0-4 3.6-6 8-6s8 2 8 6z" fill="#7b5536"/><path d="M12 5V2" stroke="#7b5536" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-hazel" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8" fill="#b9793e"/><path d="M6.5 9.5c2-3.5 9-3.5 11 0" stroke="#e7c48d" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="9.5" cy="15" rx="2" ry="3" fill="#cf9457" opacity=".8"/><path d="M12 6V3" stroke="#6f8a3a" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm9 4.6v-2.2l-2.3-.5a7 7 0 0 0-.7-1.7l1.3-2-1.6-1.6-2 1.3a7 7 0 0 0-1.7-.7L13.5 3h-2.2l-.5 2.3a7 7 0 0 0-1.7.7l-2-1.3-1.6 1.6 1.3 2a7 7 0 0 0-.7 1.7L3 10.9v2.2l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.6 1.6 2-1.3c.5.3 1.1.5 1.7.7l.5 2.3h2.2l.5-2.3c.6-.2 1.2-.4 1.7-.7l2 1.3 1.6-1.6-1.3-2c.3-.5.5-1.1.7-1.7z" fill="currentColor"/></symbol>
   <symbol id="i-worm" viewBox="0 0 24 24"><path d="M4 15c2-4 5-4 7-1s5 3 7-1" stroke="#e8c98a" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="18.5" cy="12.5" r=".9" fill="#2b2418"/></symbol>
   <symbol id="i-berry" viewBox="0 0 24 24"><circle cx="9" cy="14" r="5" fill="#3d4f9e"/><circle cx="15.5" cy="12" r="4.5" fill="#4b5fb5"/><circle cx="15.5" cy="10.5" r="1" fill="#9fb0f0"/><path d="M12 8c0-2 1-3 3-4" stroke="#5f7a2c" stroke-width="1.6" fill="none"/></symbol>
@@ -266,44 +267,44 @@ const FOOD = [
   {id: "toad", name: "Fly agaric", cost: 0, tummy: 0, love: 0, icon: "i-toad", say: "that's a lamp, not a snack!"},
 ];
 const WEAR = [
-  {id: "toadstool", slot: "hat", name: "Toadstool hat", cost: 40, lvl: 1},
-  {id: "beanie", slot: "hat", name: "Beanie", cost: 30, lvl: 1},
-  {id: "party", slot: "hat", name: "Party hat", cost: 25, lvl: 2},
-  {id: "flowers", slot: "hat", name: "Flower crown", cost: 50, lvl: 4},
-  {id: "crown", slot: "hat", name: "Crown", cost: 120, lvl: 8},
-  {id: "scarf", slot: "neck", name: "Red scarf", cost: 30, lvl: 1},
-  {id: "bowtie", slot: "neck", name: "Bow tie", cost: 25, lvl: 2},
-  {id: "locket", slot: "neck", name: "Heart locket", cost: 60, lvl: 6},
-  {id: "glasses", slot: "face", name: "Round glasses", cost: 35, lvl: 3},
-  {id: "autumn", slot: "bg", name: "Autumn", cost: 60, lvl: 3},
-  {id: "snow", slot: "bg", name: "Birthday snow", cost: 80, lvl: 5},
-  {id: "starry", slot: "bg", name: "Starry night", cost: 90, lvl: 6},
-  // v0.5.4 wardrobe 2: more to unlock with levels, lots of purple, and pets (one at a time stands next to Spencer)
-  {id: "beret", slot: "hat", name: "Lavender beret", cost: 45, lvl: 3},
-  {id: "witch", slot: "hat", name: "Starry witch hat", cost: 90, lvl: 5},
-  {id: "phones", slot: "hat", name: "Headphones", cost: 70, lvl: 6},
-  {id: "tiara", slot: "hat", name: "Amethyst tiara", cost: 140, lvl: 10},
-  {id: "gradcap", slot: "hat", name: "Graduation cap", cost: 160, lvl: 12},
-  {id: "bandana", slot: "neck", name: "Purple bandana", cost: 35, lvl: 2},
-  {id: "bigbow", slot: "neck", name: "Purple bow", cost: 50, lvl: 4},
-  {id: "lei", slot: "neck", name: "Flower lei", cost: 70, lvl: 7},
-  {id: "pearls", slot: "neck", name: "Pearls", cost: 110, lvl: 9},
-  {id: "pendant", slot: "neck", name: "Amethyst pendant", cost: 150, lvl: 13},
-  {id: "shades", slot: "face", name: "Sunglasses", cost: 40, lvl: 2},
-  {id: "hearts", slot: "face", name: "Heart glasses", cost: 60, lvl: 4},
-  {id: "tash", slot: "face", name: "Moustache", cost: 55, lvl: 5, vb: "54 -50 44 44"},
-  {id: "monocle", slot: "face", name: "Monocle", cost: 100, lvl: 8},
-  {id: "lavender", slot: "bg", name: "Lavender field", cost: 90, lvl: 4},
-  {id: "beach", slot: "bg", name: "Beach", cost: 110, lvl: 7},
-  {id: "tulips", slot: "bg", name: "Tulip field", cost: 130, lvl: 9},
-  {id: "peaks", slot: "bg", name: "Mountains", cost: 150, lvl: 11},
-  {id: "ladybird", slot: "pet", name: "Ladybird", cost: 40, lvl: 2, say: "a little friend!"},
-  {id: "butterfly", slot: "pet", name: "Purple butterfly", cost: 60, lvl: 3, say: "so pretty!"},
-  {id: "mouse", slot: "pet", name: "Field mouse", cost: 80, lvl: 5, say: "squeak squeak"},
-  {id: "bunny", slot: "pet", name: "Bunny", cost: 100, lvl: 7, say: "boing!"},
-  {id: "owlet", slot: "pet", name: "Owlet", cost: 130, lvl: 9, say: "hoo hoo"},
-  {id: "fox", slot: "pet", name: "Fox kit", cost: 160, lvl: 11, say: "yip!"},
-  {id: "dragon", slot: "pet", name: "Little purple dragon", cost: 220, lvl: 14, say: "rawr (tiny)"},
+  {id: "toadstool", slot: "hat", name: "Toadstool hat", cost: 160, lvl: 1},
+  {id: "beanie", slot: "hat", name: "Beanie", cost: 120, lvl: 1},
+  {id: "party", slot: "hat", name: "Party hat", cost: 100, lvl: 2},
+  {id: "flowers", slot: "hat", name: "Flower crown", cost: 200, lvl: 4},
+  {id: "crown", slot: "hat", name: "Crown", cost: 480, lvl: 8},
+  {id: "scarf", slot: "neck", name: "Red scarf", cost: 120, lvl: 1},
+  {id: "bowtie", slot: "neck", name: "Bow tie", cost: 100, lvl: 2},
+  {id: "locket", slot: "neck", name: "Heart locket", cost: 240, lvl: 6},
+  {id: "glasses", slot: "face", name: "Round glasses", cost: 140, lvl: 3},
+  {id: "autumn", slot: "bg", name: "Autumn", cost: 240, lvl: 3},
+  {id: "snow", slot: "bg", name: "Birthday snow", cost: 320, lvl: 5},
+  {id: "starry", slot: "bg", name: "Starry night", cost: 360, lvl: 6},
+  // v0.5.4 (owner: too easy to buy everything): all wardrobe prices ×4. wardrobe 2: more to unlock with levels, lots of purple, and pets (one at a time stands next to Spencer)
+  {id: "beret", slot: "hat", name: "Lavender beret", cost: 180, lvl: 3},
+  {id: "witch", slot: "hat", name: "Starry witch hat", cost: 360, lvl: 5},
+  {id: "phones", slot: "hat", name: "Headphones", cost: 280, lvl: 6},
+  {id: "tiara", slot: "hat", name: "Amethyst tiara", cost: 560, lvl: 10},
+  {id: "gradcap", slot: "hat", name: "Graduation cap", cost: 640, lvl: 12},
+  {id: "bandana", slot: "neck", name: "Purple bandana", cost: 140, lvl: 2},
+  {id: "bigbow", slot: "neck", name: "Purple bow", cost: 200, lvl: 4},
+  {id: "lei", slot: "neck", name: "Flower lei", cost: 280, lvl: 7},
+  {id: "pearls", slot: "neck", name: "Pearls", cost: 440, lvl: 9},
+  {id: "pendant", slot: "neck", name: "Amethyst pendant", cost: 600, lvl: 13},
+  {id: "shades", slot: "face", name: "Sunglasses", cost: 160, lvl: 2},
+  {id: "hearts", slot: "face", name: "Heart glasses", cost: 240, lvl: 4},
+  {id: "tash", slot: "face", name: "Moustache", cost: 220, lvl: 5, vb: "54 -50 44 44"},
+  {id: "monocle", slot: "face", name: "Monocle", cost: 400, lvl: 8},
+  {id: "lavender", slot: "bg", name: "Lavender field", cost: 360, lvl: 4},
+  {id: "beach", slot: "bg", name: "Beach", cost: 440, lvl: 7},
+  {id: "tulips", slot: "bg", name: "Tulip field", cost: 520, lvl: 9},
+  {id: "peaks", slot: "bg", name: "Mountains", cost: 600, lvl: 11},
+  {id: "ladybird", slot: "pet", name: "Ladybird", cost: 160, lvl: 2, say: "a little friend!"},
+  {id: "butterfly", slot: "pet", name: "Purple butterfly", cost: 240, lvl: 3, say: "so pretty!"},
+  {id: "mouse", slot: "pet", name: "Field mouse", cost: 320, lvl: 5, say: "squeak squeak"},
+  {id: "bunny", slot: "pet", name: "Bunny", cost: 400, lvl: 7, say: "boing!"},
+  {id: "owlet", slot: "pet", name: "Owlet", cost: 520, lvl: 9, say: "hoo hoo"},
+  {id: "fox", slot: "pet", name: "Fox kit", cost: 640, lvl: 11, say: "yip!"},
+  {id: "dragon", slot: "pet", name: "Little purple dragon", cost: 880, lvl: 14, say: "rawr (tiny)"},
 ];
 
 /* ---------------- state ---------------- */
@@ -405,14 +406,17 @@ function drawWorld() {
     <circle cx="88" cy="105" r="5" fill="#d23a2c"/><use id="c-bug" class="critter" href="#i-bug" x="94" y="97" width="13" height="13"/>
     <g id="c-baby" class="critter" transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
   </g>
+  <g id="nl-cap" style="pointer-events:none"></g>
   <use id="c-snail" class="critter" href="#i-snail" x="300" y="228" width="30" height="30"/>
   <use id="c-acorn" class="critter" href="#i-acorn" x="128" y="250" width="16" height="16"/>
   <!-- dock stone + halo -->
   <ellipse id="halo" cx="222" cy="244" rx="110" ry="28" fill="url(#g-halo)" opacity="0"/>
   <ellipse cx="222" cy="240" rx="84" ry="17" fill="#8e8f91"/><ellipse cx="222" cy="236" rx="72" ry="12" fill="#a7a8aa"/>
   <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
+  <g id="nl-base" style="pointer-events:none"></g>
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
   <g id="pet" transform="translate(324 290) scale(1.3)"></g>
+  <g id="nl-pill"></g>
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
   bindHog(); $("#pet").onclick = petTap; setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint(); if (window.SPENCER_NATURE) window.SPENCER_NATURE.bind();
 }
