@@ -138,7 +138,7 @@ function sheet() {
     <div class="nl-row" id="nl-crow"><label>Colour</label><input type="color" id="nl-c" style="width:64px;height:40px;border:0;background:none"></div>
     <h3 style="margin:10px 0 4px">Sleep timer</h3>
     <div class="nl-chips" id="nl-t">${TIMERS.map(([v, t]) => `<button data-t="${v}">${t}</button>`).join("")}</div>
-    <div class="nl-go"><button id="nl-on" style="background:#c8201a;color:#fff">Light up</button><button id="nl-off">Turn off</button></div>`);
+    <div class="nl-go"><button id="nl-on">Light up</button><button id="nl-off">Turn off</button></div>`);
   const minis = [];
   const grid = () => {
     $("#nl-grid").innerHTML = MODES.map((m, i) => m[1] !== group ? "" : `<button class="nl-card" data-m="${m[0]}" aria-pressed="${i === sel.mode}"><canvas width="112" height="80"></canvas><span><b>${m[4]}</b><small>${m[5]}</small></span></button>`).join("");
@@ -158,6 +158,11 @@ function sheet() {
     if (wait && performance.now() - wait.t > 6000) { wait = null; SP.toast("The hedgehog didn't answer. Is it awake and online? If it is, reload the app."); }
     const name = g ? (MODES.find(x => x[0] === g) || [, , , , g])[4] : "";
     el.innerHTML = wait ? (wait.gl ? "Switching on the hedgehog …" : "Turning off …") : name ? `Now on the hedgehog: <b>${SP.esc(name)}</b>` : "";
+    // v0.5.4 (owner: the buttons looked stuck – "Light up" always red, "Turn off" always grey): they show the state now
+    const on = $("#nl-on"), off = $("#nl-off"), lt = wait ? !!wait.gl : !!g, same = lt && (wait ? wait.gl : g) === sel.name;
+    const look = (b, main) => { b.style.background = main ? "#c8201a" : ""; b.style.color = main ? "#fff" : ""; };
+    on.textContent = !lt ? "Light up" : same ? "On ✓" : `Switch to ${MODES[sel.mode][4]}`; look(on, !lt || !same); on.disabled = lt && same;
+    off.textContent = lt ? "Turn off" : "Off"; look(off, lt && same); off.disabled = !lt;
   };
   const push = (force) => { clearTimeout(liveT); liveT = setTimeout(() => { if (force || lit()) send(); }, force ? 0 : 450); };
   const pick = name => { sel = cfgFor(name); LK.glowLast = name; NET.saveLK(); controls(); t0 = performance.now(); if (lit()) push(); };
@@ -177,7 +182,7 @@ function sheet() {
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sel.mins = +b.dataset.t; controls(); push(); });
   $("#nl-on").onclick = () => push(true);
   $("#nl-off").onclick = () => { if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); wait = {gl: "", t: performance.now()}; SP.toast("Nightlight off"); };
-  grid(); controls();
+  grid(); controls(); nowLine();
   cancelAnimationFrame(raf); let lastMini = 0;
   const loop = now => {
     const big = $("#nl-big"); if (!big || !SP.sheet.classList.contains("on")) return;
