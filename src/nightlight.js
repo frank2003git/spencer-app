@@ -196,14 +196,28 @@ function sheet() {
    Spencer sits on it, as in the room), and a small "Nightlight on · Turn off" button near the mushroom reminds you – also
    when the hedgehog is off the station and nothing is lit. Colours from the same twin of the firmware, with the mode's
    saved settings and the zones the hedgehog reports. ---------- */
-const CAP = Array.from({length: 8}, (_, i) => { const t = (i + 0.5) / 8, x = 14 + t * 120; return [x, 158 + 11 * Math.sin(Math.PI * t)]; });
-const BASE = Array.from({length: 8}, (_, i) => { const a = i / 8 * Math.PI * 2; return [222 + Math.sin(a) * 80, 240 + Math.cos(a) * 15]; });
+// v0.5.5: the cap LEDs sit in the middle of the cream gill band (between its two curves, y = 160 + 24·t·(1−t)), evenly along
+// the arc; the base LEDs around the stone's rim. Lit LEDs = a soft glow + a small bright core that whitens as it gets
+// brighter; LEDs that are (nearly) dark show nothing, as under the real diffusers.
+const CAP = Array.from({length: 8}, (_, i) => { const t = 0.07 + 0.86 * i / 7; return [12 + 124 * t, 160 + 24 * t * (1 - t)]; });
+const BASE = Array.from({length: 8}, (_, i) => { const a = i / 8 * Math.PI * 2; return [222 + Math.sin(a) * 78, 238 + Math.cos(a) * 14]; });
 let homeOff = 0, homeT0 = performance.now();
+const lum = c => c ? Math.max(c[0], c[1], c[2]) / 255 : 0;
+const tint = (c, w) => `rgb(${c.map(v => Math.round(v + (255 - v) * w)).join(",")})`;
+const full = c => { const m = Math.max(1, ...c); return c.map(v => Math.min(255, v * 255 / m)); };   // the hue at full strength
+function led(x, y, c, r) {   // one LED as it looks through a diffuser
+  const L = lum(c); if (L < 0.035) return "";
+  const k = Math.min(1, Math.pow(L, 0.6)), h = full(c), X = x.toFixed(1), Y = y.toFixed(1);
+  return `<circle cx="${X}" cy="${Y}" r="${(r * (1.6 + 1.4 * k)).toFixed(1)}" fill="${tint(h, 0.1)}" opacity="${(0.55 * k).toFixed(2)}" filter="url(#f-nl)"/>` +
+    `<circle cx="${X}" cy="${Y}" r="${(r * (0.55 + 0.35 * k)).toFixed(1)}" fill="${tint(h, 0.25 + 0.6 * k)}" opacity="${(0.35 + 0.65 * k).toFixed(2)}"/>`;
+}
 function homeTick() {
-  const cap = document.getElementById("nl-cap"), base = document.getElementById("nl-base"), pill = document.getElementById("nl-pill");
+  const cap = document.getElementById("nl-cap"), base = document.getElementById("nl-base"), pill = document.getElementById("nl-pill"), chk = document.getElementById("nl-cheek");
   if (!cap || !base || !pill || document.hidden) return;
+  const clear = () => { cap.innerHTML = base.innerHTML = ""; if (chk) chk.innerHTML = ""; };
+  if (!document.getElementById("f-nl")) { const svg = cap.ownerSVGElement, d = svg && svg.querySelector("defs"); if (d) d.insertAdjacentHTML("beforeend", '<filter id="f-nl" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.6"/></filter>'); }
   const st = (NET.hogStatus || {})[LK.dev] || {}, gl = st.on !== 0 && MODES.some(m => m[0] === st.gl) ? st.gl : "";
-  if (!gl) { if (cap.firstChild || pill.firstChild) { cap.innerHTML = base.innerHTML = pill.innerHTML = ""; } homeOff = 0; return; }
+  if (!gl) { if (cap.firstChild || pill.firstChild || (chk && chk.firstChild)) { clear(); pill.innerHTML = ""; } homeOff = 0; return; }
   if (!pill.firstChild || pill.dataset.gl !== gl + homeOff) {
     const name = (MODES.find(m => m[0] === gl) || [, , , , gl])[4]; pill.dataset.gl = gl + homeOff;
     pill.innerHTML = `<g transform="translate(8 50)" style="cursor:pointer"><rect width="132" height="30" rx="15" fill="#1d1712" opacity=".78"/>
@@ -214,18 +228,21 @@ function homeTick() {
     pill.querySelector("#nl-pill-off").onclick = e => { e.stopPropagation(); if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); homeOff = performance.now(); SP.toast("Nightlight off"); };
   }
   if (homeOff && performance.now() - homeOff > 6000) { homeOff = 0; SP.toast("The hedgehog didn't answer. Is it awake and online?"); }
-  const cfg = Object.assign(cfgFor(gl), {mins: 0}); if (st.gz) cfg.zones = st.gz;
-  if (!st.dock) { if (cap.firstChild) cap.innerHTML = base.innerHTML = ""; return; }   // off the station the rings are dark, like the real ones
+  const cfg = Object.assign(cfgFor(gl), {mins: 0}); if (st.gz != null) cfg.zones = +st.gz;   // the zones the hedgehog really uses
   const T = (performance.now() - homeT0) / 1000, m = moonNow(); CLOCK.lit = m.lit; CLOCK.wax = m.wax; const d = new Date(); CLOCK.h = d.getHours(); CLOCK.m = d.getMinutes();
-  const draw = (g, pts, zone, halo) => {
-    const cols = pts.map((_, i) => pixel(cfg, zone, i, 8, T));
-    if (!cols.some(Boolean)) { g.innerHTML = ""; return; }
-    const avg = [0, 1, 2].map(k => cols.reduce((s, c) => s + (c ? c[k] : 0), 0) / 8), L = Math.min(1, Math.max(...avg) / 160);
-    const rgb = c => `rgb(${c.map(v => Math.round(Math.min(255, v * 1.15 + 30))).join(",")})`;
-    g.innerHTML = halo(rgb(avg), 0.25 + 0.55 * L) + pts.map(([x, y], i) => cols[i] ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${rgb(cols[i])}" opacity=".35"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${rgb(cols[i])}"/>` : "").join("");
+  // cheeks: they're in the hedgehog, so they glow on or off the station. Spencer shows his right side = the 2nd cheek LED.
+  if (chk) { const c = pixel(cfg, 0, 1, 2, T); chk.innerHTML = c && lum(c) >= 0.035 ? (() => { const k = Math.min(1, Math.pow(lum(c), 0.6)), h = full(c);
+    return `<ellipse cx="52" cy="-33" rx="${(13 + 5 * k).toFixed(1)}" ry="${(9 + 3 * k).toFixed(1)}" fill="${tint(h, 0.1)}" opacity="${(0.6 * k).toFixed(2)}" filter="url(#f-nl)"/>` +
+      `<ellipse cx="52" cy="-33" rx="7.5" ry="5" fill="${tint(h, 0.2 + 0.55 * k)}" opacity="${(0.3 + 0.6 * k).toFixed(2)}" filter="url(#f-blush)"/>`; })() : ""; }
+  if (!st.dock) { if (cap.firstChild || base.firstChild) cap.innerHTML = base.innerHTML = ""; return; }   // off the station the rings are dark, like the real ones
+  const draw = (g, pts, zone, r, halo) => {
+    const cols = pts.map((_, i) => pixel(cfg, zone, i, pts.length, T));
+    if (!cols.some(c => lum(c) >= 0.035)) { g.innerHTML = ""; return; }
+    const sum = [0, 1, 2].map(k => cols.reduce((s, c) => s + (c ? c[k] : 0), 0)), L = Math.min(1, Math.max(...sum) / 255 / 3);
+    g.innerHTML = (L > 0.02 ? halo(tint(full(sum), 0.15), Math.pow(L, 0.7)) : "") + pts.map(([x, y], i) => led(x, y, cols[i], r)).join("");
   };
-  draw(cap, CAP, 1, (c, o) => `<ellipse cx="74" cy="182" rx="74" ry="26" fill="${c}" opacity="${(o * 0.55).toFixed(2)}" style="filter:blur(8px)"/>`);
-  draw(base, BASE, 2, (c, o) => `<ellipse cx="222" cy="242" rx="104" ry="26" fill="${c}" opacity="${(o * 0.6).toFixed(2)}" style="filter:blur(9px)"/>`);
+  draw(cap, CAP, 1, 2.6, (c, o) => `<ellipse cx="74" cy="182" rx="68" ry="22" fill="${c}" opacity="${(o * 0.45).toFixed(2)}" style="filter:blur(10px)"/>`);
+  draw(base, BASE, 2, 2.8, (c, o) => `<ellipse cx="222" cy="242" rx="100" ry="24" fill="${c}" opacity="${(o * 0.5).toFixed(2)}" style="filter:blur(10px)"/>`);
 }
 setInterval(homeTick, 100);
 
