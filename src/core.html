@@ -386,13 +386,13 @@ function drawWorld() {
   </defs>
   <rect y="-390" width="360" height="780" fill="url(#g-sky)"/>
   ${bg === "starry" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
-<g id="branch"><path id="branch-wood" d="M360 -245 Q300 -195 240 -207 Q200 -213 170 -185" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-207],[262,-215],[220,-203],[186,-191],[330,-225]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -245 Q300 -195 240 -207 Q200 -213 170 -185" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
+<g id="branch"><path id="branch-wood" d="M360 -210 Q300 -160 240 -172 Q200 -178 170 -150" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-172],[262,-180],[220,-168],[186,-156],[330,-190]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -210 Q300 -160 240 -172 Q200 -178 170 -150" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
   <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>
   ${far}
   <path d="M0 212 Q90 196 180 206 T360 204 V390 H0z" fill="url(#g-gr)"/>
   ${deco}
-  <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-390" width="360" height="780" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-390" width="360" height="780" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-210" r="15" fill="#fff6d2"/><circle cx="84" cy="-215" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
-  <g id="night" opacity="0" style="pointer-events:none"><rect y="-390" width="360" height="780" fill="#0b1430" opacity=".72"/><circle cx="290" cy="-200" r="20" fill="#fff3c4"/><circle cx="298" cy="-206" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
+  <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-390" width="360" height="780" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-390" width="360" height="780" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-150" r="15" fill="#fff6d2"/><circle cx="84" cy="-155" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
+  <g id="night" opacity="0" style="pointer-events:none"><rect y="-390" width="360" height="780" fill="#0b1430" opacity=".72"/><circle cx="78" cy="-150" r="20" fill="#fff3c4"/><circle cx="86" cy="-156" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
   <!-- the fly agaric station -->
   <g id="shroom">
     <circle id="glow" cx="72" cy="150" r="95" fill="url(#g-glow)" opacity="0"/>
@@ -511,6 +511,7 @@ function setNight(on) {
   $("#scene").classList.toggle("night", on);
   const n = $("#night"); if (!n) return;
   n.setAttribute("opacity", on ? 1 : 0); $("#glow").setAttribute("opacity", on ? 1 : 0); $("#halo").setAttribute("opacity", on ? 1 : 0); $("#zz").setAttribute("opacity", on ? 1 : 0);
+  const sun = $("#sun"); if (sun) sun.style.opacity = on ? 0 : "";   // v0.5.4: no grey sun under the night sky
 }
 
 /* ---------------- feedback ---------------- */
