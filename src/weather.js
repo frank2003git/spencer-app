@@ -1,7 +1,7 @@
 /* ============================================================================================================
    weather.js (v0.5.5) – Live weather in Enschede and Sofia, side by side.
    Open-Meteo (free, no key, no account; one request for both cities), refreshed every 15 minutes while the app is open
-   and kept on the phone for when it's offline. A small chip on the home screen under the header; tap it for both
+   and kept on the phone for when it's offline. A small pill hanging under the needs bar (HTML, so the gap matches the bars on every screen size); tap it for both
    cities in detail (now, today's low/high, the local time there, sunrise/sunset).
    ============================================================================================================ */
 (() => {
@@ -39,7 +39,7 @@ const WORD = {clear: ["clear sky", "clear night"], partly: ["some clouds", "some
   drizzle: ["drizzle", "drizzle"], rain: ["rain", "rain"], snow: ["snow", "snow"], storm: ["thunderstorm", "thunderstorm"]};
 function icon(c, day, s = 22) {
   const k = kind(c), sun = day ? `<circle cx="9" cy="9" r="5" fill="#ffd23f"/>` : `<path d="M12 3a6 6 0 1 0 5 9a5 5 0 1 1-5-9z" fill="#fff3c4"/>`;
-  const cloud = (f = "#e9edf2") => `<path d="M7 20h11a4 4 0 0 0 0-8a6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 20z" fill="${f}"/>`;
+  const cloud = (f = "#e9edf2") => `<path d="M7 20h11a4 4 0 0 0 0-8a6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 20z" fill="${f}" stroke="#0004" stroke-width=".6"/>`;
   const g = {clear: day ? `<circle cx="12" cy="12" r="6" fill="#ffd23f"/><g stroke="#ffd23f" stroke-width="2" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="12" y1="2.5" x2="12" y2="4.5" transform="rotate(${a} 12 12)"/>`).join("")}</g>` : `<path d="M14 3a8 8 0 1 0 7 11a7 7 0 1 1-7-11z" fill="#fff3c4"/>`,
     partly: sun + cloud(), cloudy: cloud("#c9d1da"), fog: `<g stroke="#c9d1da" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="2" y1="14" x2="18" y2="14"/><line x1="6" y1="19" x2="22" y2="19"/></g>`,
     drizzle: cloud("#c9d1da") + `<g fill="#5aa9e6"><circle cx="9" cy="22" r="1"/><circle cx="14" cy="23" r="1"/></g>`,
@@ -54,19 +54,14 @@ const order = () => (NET && NET.me === "kalina") ? ["kalina", "frank"] : ["frank
 
 /* ---------- the home chip ---------- */
 let painted = "";
-function paint(force) {
-  const g = document.getElementById("wx-chip"); if (!g) return;
-  if (!W || !W.c || Date.now() - W.t > 6 * 3600e3) { if (g.firstChild) g.innerHTML = ""; return; }   // too old: hide
+function paint(force) {   // an HTML pill hanging under the needs bar (same 8 px gap as between the two bars)
+  const el = document.getElementById("wx"); if (!el) return;
+  if (!el.onclick) el.onclick = e => { e.stopPropagation(); sheet(); };
+  if (!W || !W.c || Date.now() - W.t > 6 * 3600e3) { if (el.firstChild) el.innerHTML = ""; return; }   // too old: hide
   const key = W.t + "|" + order().join();
-  if (!force && key === painted && g.firstChild) return;
+  if (!force && key === painted && el.firstChild) return;
   painted = key;
-  const [a, b] = order().map(k => [CITIES[k][0], W.c[k]]);
-  const part = (x, [n, c]) => `<g transform="translate(${x} 0)">${icon(c.code, c.day, 18).replace("<svg ", `<svg x="0" y="4" `)}
-    <text x="21" y="12" font-size="8" fill="#d9cfbf" font-family="Nunito,system-ui">${n}</text>
-    <text x="21" y="23" font-size="10.5" font-weight="700" fill="#fff" font-family="Nunito,system-ui">${deg(c.T)}</text></g>`;
-  g.innerHTML = `<g transform="translate(110 -232)" style="cursor:pointer"><rect width="140" height="28" rx="14" fill="#1d1712" opacity=".55"/>
-    ${part(9, a)}<line x1="70" y1="7" x2="70" y2="21" stroke="#fff" opacity=".25"/>${part(76, b)}</g>`;
-  g.firstChild.onclick = e => { e.stopPropagation(); sheet(); };
+  el.innerHTML = order().map(k => { const c = W.c[k]; return `<span class="c">${icon(c.code, c.day, 22)}<span><small>${CITIES[k][0]}</small><b>${deg(c.T)}</b></span></span>`; }).join('<span class="sep"></span>');
 }
 setInterval(() => { if (!document.hidden) { paint(false); load(false); } }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(false); });
