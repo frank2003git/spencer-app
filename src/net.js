@@ -180,8 +180,20 @@ if (!LK.dev && NET.myHog) { LK.dev = NET.myHog; saveLK(); }
 
 /* ---------------- hedgehog events -> the pet reacts ---------------- */
 let firstEvents = true; setTimeout(() => firstEvents = false, 6000);   // retained events on connect are old news
+// v0.5.5: the relay keeps the last event (retained), so after a slow connect or a reconnect the 6 s window wasn't enough
+// and an old hug popped up again (even one from a test long ago). Now an event counts only once (its counter n, kept per
+// hedgehog on this phone) and only while fresh (its own clock t, when it has one: < 2 minutes old).
+const EVN_KEY = "spencer-evn-v1"; let evN = {}; try { evN = JSON.parse(localStorage.getItem(EVN_KEY) || "{}") || {}; } catch (e) {}
+function freshEvent(hog, e) {
+  const n = +e.n || 0, seen = evN[hog];
+  if (n) { evN[hog] = Math.max(seen || 0, n); try { localStorage.setItem(EVN_KEY, JSON.stringify(evN)); } catch (x) {} }
+  if (n && seen !== undefined && n <= seen) return false;        // already shown (or older)
+  if (n && seen === undefined && firstEvents) return false;      // first look at this hedgehog: the kept one is old news
+  if (e.t && Math.abs(Date.now() / 1000 - e.t) > 120) return false;
+  return true;
+}
 NET.on("hogEvent", ({hog, e}) => {
-  if (firstEvents || !NET.me || !e || !e.k) return;
+  if (!NET.me || !e || !e.k || !freshEvent(hog, e) || firstEvents) return;
   const who = hog === NET.partnerHog ? NET.partner : hog === NET.myHog ? NET.me : "";
   if (who === NET.partner) {
     const S = SP.S;
