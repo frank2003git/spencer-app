@@ -1468,7 +1468,8 @@ EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => live() || MO.src === "
 /* ===================== Tricks & shows (v0.5, firmware 0.5.0) =====================
    Buttons that start a show on the linked hedgehog ("show <name> <sound> <vib>") or try one of its reactions
    ("trick <name>"). Anyone linked may do this (the hedgehog allows one every 2.5 s; at night: lights + buzz, no sound). */
-const SHOWS = [["police", "Police", "siren, red / blue", "#2b4bd8"], ["bulgaria", "Bulgaria", "white, green, red", "#2f9a4a"], ["dutch", "Netherlands", "Wilhelmus · orange", "#e0641a", "0.5.3"], ["purple", "Purple dream", "lavender + violet", "#7b3fd0", "0.5.3"], ["disco", "Disco", "colour on the beat", "#b03ad0"],
+// 15 Dec: the Bulgaria and Netherlands shows are hidden for now (owner); the firmware still has them: ["bulgaria", "Bulgaria", "white, green, red", "#2f9a4a"], ["dutch", "Netherlands", "Wilhelmus · orange", "#e0641a", "0.5.3"]
+const SHOWS = [["police", "Police", "siren, red / blue", "#2b4bd8"], ["purple", "Purple dream", "lavender + violet", "#7b3fd0", "0.5.3"], ["disco", "Disco", "colour on the beat", "#b03ad0"],
   ["heartbeat", "Heartbeat", "lub-dub", "#d23a5c"], ["campfire", "Campfire", "crackling glow", "#e07a1a"], ["storm", "Thunderstorm", "rain + lightning", "#4a5a78"],
   ["ocean", "Ocean", "waves", "#1a9ac8"], ["aurora", "Aurora", "green + purple", "#3ab88a"], ["fireworks", "Fireworks", "rockets + bursts", "#e0a21a"],
   ["birthday", "Birthday", "Happy Birthday", "#e05a9a"], ["xmas", "Jingle Bells", "red + green", "#c8201a"], ["lullaby", "Lullaby", "sleepy hum", "#7a6ad8"], ["lightshow", "Light show", "the station's showcase", "#555"]];
@@ -2223,7 +2224,7 @@ EXT.draw = {title: "Showdown", icon: "i-revolver", fx: () => live() || MO.src ==
 // which is exactly where the full light shows happen)
 SP.section({title: "The real hedgehog", sleepOk: true, note: () => live() || MO.src === "hog" ? "Connected." : "Link it once to play shows on it.",
   items: () => [
-    {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, Bulgaria…"},
+    {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, purple…"},
     {id: "night", name: "Nightlight", icon: "i-lamp", sub: () => { const g = ((NET.hogStatus || {})[LK.dev] || {}).gl; return g ? "on: " + g : "aurora, clock, party…"; }},
     {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
   ]});
