@@ -83,9 +83,28 @@ function drawStation(cv, st, T, small) {
   if (!small) { c.fillStyle = "#2a2230"; c.beginPath(); c.ellipse(cx, by, R * 1.15, R * 0.34, 0, 0, 7); c.fill(); c.fillStyle = "#3a3040"; c.beginPath(); c.moveTo(cx - R * 0.95, h * 0.42); c.quadraticCurveTo(cx, h * 0.08, cx + R * 0.95, h * 0.42); c.closePath(); c.fill(); c.fillRect(cx - R * 0.16, h * 0.42, R * 0.32, by - h * 0.42); }
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; dot(cx + Math.sin(a) * R, by + Math.cos(a) * R * 0.3, small ? 3 : 6, pixel(st, 2, i, 8, T)); }   // base ring
   for (let i = 0; i < 8; i++) { const a = -Math.PI * 0.9 + i / 7 * Math.PI * 0.8; dot(cx + Math.cos(a) * R * 0.85, h * 0.42 + Math.sin(a) * h * 0.26, small ? 3 : 6, pixel(st, 1, i, 8, T)); }   // mushroom ring
-  const hx = w * 0.18, hy = h * 0.72;
-  if (!small) { c.fillStyle = "#3a2a20"; c.beginPath(); c.ellipse(hx, hy, w * 0.13, h * 0.13, 0, Math.PI, 0); c.fill(); c.fillStyle = "#c9ad86"; c.beginPath(); c.ellipse(hx + w * 0.09, hy - 4, w * 0.06, h * 0.07, 0, 0, 7); c.fill(); }
-  for (let i = 0; i < 2; i++) dot(small ? w * 0.12 + i * 12 : hx + w * 0.06 + i * w * 0.05, small ? h * 0.18 : hy, small ? 3 : 5, pixel(st, 0, i, 2, T));
+  if (small) { for (let i = 0; i < 2; i++) dot(w * 0.12 + i * 12, h * 0.18, 3, pixel(st, 0, i, 2, T)); return; }
+  // v0.5.4 a simple side-view Spencer (owner: the old blob was ugly): quill dome, face, nose, eye; the near cheek on the
+  // face, the far cheek just peeking over the snout. Sized from the canvas height so it stays in proportion.
+  const k = h / 200, hx = w * 0.15, hy = h * 0.88;
+  dot(hx + 50 * k, hy - 22 * k, 4, pixel(st, 0, 1, 2, T));   // far cheek: behind the snout, its glow shows around it
+  c.save(); c.translate(hx, hy); c.scale(k, k);
+  c.fillStyle = "#00000055"; c.beginPath(); c.ellipse(4, 2, 58, 7, 0, 0, 7); c.fill();                       // shadow
+  c.fillStyle = "#2c1f16"; for (const x of [-26, 18]) { c.beginPath(); c.ellipse(x, -2, 9, 5, 0, 0, 7); c.fill(); }   // feet
+  c.beginPath();                                                                                           // quills: a spiky dome
+  for (let i = 0; i <= 22; i++) { const a = Math.PI * (1.02 + i / 22 * 0.86), r = i % 2 ? 50 : 41; c.lineTo(-6 + Math.cos(a) * r * 1.12, -6 + Math.sin(a) * r); }
+  c.lineTo(30, -6); c.closePath();
+  const q = c.createLinearGradient(0, -56, 0, 0); q.addColorStop(0, "#6b4c34"); q.addColorStop(1, "#3e2b1e"); c.fillStyle = q; c.fill();
+  c.strokeStyle = "#8a6a4a55"; c.lineWidth = 1.4; for (let i = 1; i < 22; i += 2) { const a = Math.PI * (1.02 + i / 22 * 0.86); c.beginPath(); c.moveTo(-6 + Math.cos(a) * 18, -6 + Math.sin(a) * 16); c.lineTo(-6 + Math.cos(a) * 44, -6 + Math.sin(a) * 40); c.stroke(); }
+  c.fillStyle = "#c9ad86"; c.beginPath(); c.ellipse(-2, -9, 40, 9, 0, 0, 7); c.fill();                      // belly
+  c.beginPath(); c.moveTo(14, -40); c.quadraticCurveTo(40, -46, 52, -26); c.quadraticCurveTo(60, -21, 68, -17);   // face + snout
+  c.quadraticCurveTo(72, -12, 66, -9); c.quadraticCurveTo(44, -4, 22, -8); c.quadraticCurveTo(8, -22, 14, -40); c.closePath();
+  const f = c.createLinearGradient(14, -44, 60, -6); f.addColorStop(0, "#d9bf98"); f.addColorStop(1, "#b89a72"); c.fillStyle = f; c.fill();
+  c.fillStyle = "#c9ad86"; c.beginPath(); c.arc(22, -40, 6.5, 0, 7); c.fill(); c.fillStyle = "#9a7a5a"; c.beginPath(); c.arc(22, -40, 3.2, 0, 7); c.fill();   // ear
+  c.fillStyle = "#1d1712"; c.beginPath(); c.ellipse(40, -29, 3, 3.6, 0, 0, 7); c.fill(); c.beginPath(); c.arc(68, -13, 4.2, 0, 7); c.fill();   // eye, nose
+  c.fillStyle = "#ffffff99"; c.beginPath(); c.arc(41, -30.5, 1, 0, 7); c.fill(); c.beginPath(); c.arc(66.8, -14.5, 1.3, 0, 7); c.fill();
+  c.restore();
+  dot(hx + 44 * k, hy - 17 * k, 5, pixel(st, 0, 0, 2, T));     // near cheek
 }
 
 /* ---------- the sheet ---------- */

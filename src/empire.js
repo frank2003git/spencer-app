@@ -1,9 +1,12 @@
 /* ============================================================================================================
    empire.js – Acorn Empire v2 (v0.5.2): a forest tycoon in the spirit of the idle-business games.
    A clearing of plots. Each kind of building can be placed once (like the businesses in those games); the free plots take
-   decorations (flowerbeds, fountains, a Spencer statue) that boost their neighbours, so where things go matters. Place a building, tap it to run a production cycle (a progress bar fills, nuts come out),
-   level it up (more nuts per cycle; at levels 10, 25, 50, 100, 200 … the cycle gets twice as fast), hire a manager animal
-   so it runs by itself – also while the app is closed (up to 12 h, half speed). Neighbours matter: every building likes
+   decorations (flowerbeds, fountains, a Spencer statue) that boost their neighbours, so where things go matters.
+   v0.5.4 (owner: "the flowerbed adds %, but the rest only makes nuts when you tap – and why a stash AND a burrow if you can
+   only tap one?"): every building works by itself from the moment it stands, all at once, also while the app is closed
+   (up to 12 h, half speed). Tapping is a bonus: Spencer lends a paw and pushes that building's cycle a quarter forward –
+   worth most on the big, slow buildings. Managers are gone. Level a building up (more nuts per cycle; at levels 10, 25,
+   50, 100, 200 … the cycle gets twice as fast). Neighbours matter: every building likes
    the one before it in the list (+20 % for each liked neighbour, left / right / up / down). Buy more land as you grow.
    Kept from v1: golden acorns, the Nut Market (sell nuts for acorns at a clock-driven price, the same for both of you),
    planting a new forest for permanent Oak Seeds, the partner's "trade route" bonus, and S.emp in the cloud save.
@@ -11,7 +14,7 @@
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
 const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = 0.5, SEED_BONUS = 0.04, LIKE = 0.2, COLS = 4;
-const B = [   // id, name, place cost, cost growth per level, nuts per cycle (level 1), cycle seconds, manager (animal), blurb
+const B = [   // id, name, place cost, cost growth per level, nuts per cycle (level 1), cycle seconds, the animal working there, blurb
   ["stash", "Squirrel stash", 4, 1.07, 1, 1, "Squirrel", "A squirrel who hides nuts and sometimes remembers where."],
   ["burrow", "Hedgehog burrow", 60, 1.15, 60, 3, "Hoglet", "Little hoglets on a night shift."],
   ["grove", "Oak grove", 720, 1.14, 540, 6, "Badger", "Trees that grow acorns. The classic."],
@@ -32,11 +35,11 @@ const DECO = [   // id, name, base price, boost for every neighbouring building,
   ["statue", "Spencer statue", 5e9, 0.6, `<rect x="14" y="34" width="20" height="9" fill="#b8b0a2"/><path d="M13 34q1-14 11-14t11 14z" fill="#d8cfc0"/><ellipse cx="32" cy="27" rx="5" ry="4" fill="#e6ded0"/><circle cx="35" cy="26" r="1" fill="#6b6255"/><path d="M15 26l2-4 2 3 2-5 2 5 2-3 2 4" stroke="#a89f90" fill="none" stroke-width="1.5"/>`],
 ];
 
-const blankPlot = () => ({k: -1, lv: 0, mgr: false, p: 0, run: false, d: -1});   // k = building, d = decoration
+const blankPlot = () => ({k: -1, lv: 0, p: 0, d: -1});   // k = building, d = decoration
 function blank() { return {v: 2, nuts: 10, total: 0, all: 0, land: 8, plots: Array.from({length: 20}, blankPlot), up: [], seeds: 0, forests: 0, t: Date.now(), inv: 0, day: "", sold: 0, gold: 0, best: 0, taps: 0}; }
 function migrate(o) {   // v1 (counts of each building) → v2: one building per owned type, its level = how many she had
   const e = blank(); Object.assign(e, {nuts: Math.max(10, o.nuts || 0), all: o.all || 0, total: o.total || 0, seeds: o.seeds || 0, forests: o.forests || 0, inv: o.inv || 0, gold: o.gold || 0, best: o.best || 0, day: o.day || "", sold: o.sold || 0});
-  let n = 0; B.forEach(([id], i) => { const c = (o.b || {})[id] || 0; if (c > 0 && n < 10) { const p = e.plots[n++]; p.k = i; p.lv = Math.min(400, c); p.mgr = c >= 25; p.run = p.mgr; } });
+  let n = 0; B.forEach(([id], i) => { const c = (o.b || {})[id] || 0; if (c > 0 && n < 10) { const p = e.plots[n++]; p.k = i; p.lv = Math.min(400, c); } });
   e.land = n > 8 ? 12 : 8; e.migrated = true; return e;
 }
 function E() { const S = SP.S; if (!S.emp || S.emp.v !== 2) S.emp = S.emp && S.emp.v === 1 ? migrate(S.emp) : blank(); return S.emp; }
@@ -58,7 +61,6 @@ const decoCount = d => E().plots.filter((p, i) => i < E().land && p.d === d).len
 const decoCost = d => DECO[d][2] * Math.pow(5, decoCount(d));
 const lvCost = (k, lv, n = 1) => { const c = B[k][2], r = B[k][3]; return c * Math.pow(r, lv) * (Math.pow(r, n) - 1) / (r - 1); };
 const maxLv = (k, lv, cash) => { let n = 0; while (n < 1000 && lvCost(k, lv, n + 1) <= cash) n++; return n; };
-const mgrCost = k => B[k][2] * 1000;
 const speedups = lv => SPEEDUPS.filter(m => lv >= m).length;
 const nextSpeed = lv => SPEEDUPS.find(m => m > lv);
 const cycle = p => B[p.k][5] / Math.pow(2, speedups(p.lv));
@@ -72,7 +74,7 @@ let golden = {until: 0, x: 1};
 const gold = () => Date.now() < golden.until ? golden.x : 1;
 function perCycle(i) { const e = E(), p = e.plots[i]; return B[p.k][4] * p.lv * typeMult(p.k) * globalMult() * (1 + likeBonus(i)) * (1 + e.seeds * SEED_BONUS + partnerBonus()); }
 const perSec = i => perCycle(i) / cycle(E().plots[i]);
-function nps(noGold) { const e = E(); let s = 0; e.plots.forEach((p, i) => { if (i < e.land && p.k >= 0 && p.mgr) s += perSec(i); }); return s * (noGold ? 1 : gold()); }   // automatic nuts / s
+function nps(noGold) { const e = E(); let s = 0; e.plots.forEach((p, i) => { if (i < e.land && p.k >= 0) s += perSec(i); }); return s * (noGold ? 1 : gold()); }   // nuts / s, every building
 const seedsFor = all => Math.floor(Math.sqrt(all / 1e9));   // v2: the economy runs bigger numbers (tuned with a simulated player: first seed after ~12 min of active play)
 function worth(e) { e = e || E(); return (e.nuts || 0) + (e.seeds || 0) * 1e7; }
 
@@ -89,24 +91,24 @@ function today() { return new Date().toISOString().slice(0, 10); }
 function soldToday() { const e = E(); if (e.day !== today()) { e.day = today(); e.sold = 0; } return e.sold; }
 const investRate = () => 20 * (1 + E().seeds * SEED_BONUS) * Math.max(1, Math.sqrt(nps(true) / 5));
 
-/* ---------- ticking: cycles fill, managers restart them, nuts pay out ---------- */
+/* ---------- ticking: every building's cycle fills by itself and pays out ---------- */
 function gain(n) { const e = E(); e.nuts += n; e.total += n; e.all += n; if (e.nuts > e.best) e.best = e.nuts; }
 const pops = [];   // payouts to show over the plots
 function tick(dt) {
   const e = E(), g = gold();
   e.plots.forEach((p, i) => {
-    if (i >= e.land || p.k < 0 || !(p.run || p.mgr)) return;
+    if (i >= e.land || p.k < 0) return;
     const cy = cycle(p); p.p += dt / cy;
     if (p.p >= 1) {
-      const n = p.mgr ? Math.floor(p.p) : 1, pay = perCycle(i) * n * g;
+      const n = Math.floor(p.p), pay = perCycle(i) * n * g;
       gain(pay); if (open && (cy > 0.6 || Math.random() < 0.15)) pops.push([i, pay, Date.now()]);
-      if (p.mgr) p.p -= n; else { p.p = 0; p.run = false; }
+      p.p -= n;
     }
   });
 }
 function offline() {
   const e = E(), dt = Math.min(OFFLINE_CAP, Math.max(0, (Date.now() - (e.t || Date.now())) / 1000));
-  if (dt > 60) { const n = nps(true) * dt * OFFLINE_RATE; if (n >= 1) { gain(n); setTimeout(() => SP.toast(`While you were away, your managers gathered ${fmt(n)} nuts.`), 1800); } }
+  if (dt > 60) { const n = nps(true) * dt * OFFLINE_RATE; if (n >= 1) { gain(n); setTimeout(() => SP.toast(`While you were away, your clearing gathered ${fmt(n)} nuts.`), 1800); } }
   e.t = Date.now();
 }
 let last = Date.now();
@@ -164,7 +166,7 @@ css.textContent = `
 .em-plot .bar{position:absolute;left:6px;right:6px;bottom:6px;height:7px;border-radius:4px;background:#0005;overflow:hidden}.em-plot .bar i{display:block;height:100%;background:#ffd84a;border-radius:4px}
 .em-plot .bar.auto i{background:repeating-linear-gradient(90deg,#ffd84a 0 6px,#ffb03a 6px 12px);animation:emRun .5s linear infinite;background-size:24px 100%}@keyframes emRun{to{background-position:24px 0}}
 .em-plot .mg{position:absolute;right:4px;top:3px;font-size:13px}.em-plot .lk{position:absolute;right:4px;bottom:15px;font:600 10px Fredoka,sans-serif;color:#fff3b0;text-shadow:0 1px 2px #000a}
-.em-plot.idle:not(.empty) svg{animation:emNudge 1.6s ease-in-out infinite}@keyframes emNudge{50%{transform:scale(1.06)}}
+.em-plot:not(.empty):not(.locked):active svg{transform:scale(.92)}
 .em-pop{position:absolute;pointer-events:none;font:600 14px Fredoka,sans-serif;color:#fffbe8;text-shadow:0 2px 2px #0008;animation:emPop .9s ease-out forwards;z-index:2}
 @keyframes emPop{to{transform:translateY(-40px);opacity:0}}
 .em-gold{position:absolute;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:#f2c63288;animation:emGold 1.2s ease-in-out infinite alternate;z-index:3}
@@ -183,8 +185,8 @@ document.head.appendChild(css);
 let open = false, tab = "clearing", qty = 1, sel = -1, painted = 0;
 function sheet() {
   open = true; const e = E(); offline();
-  if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Acorn Empire moved to a new clearing: your buildings are placed, managers hired where you had 25+."), 600); }
-  SP.openSheet(SP.head("Acorn Empire", "Place buildings, tap them to gather, level them up, hire managers. Neighbours help each other.") + `
+  if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Acorn Empire moved to a new clearing: your buildings are placed and all of them work by themselves."), 600); }
+  SP.openSheet(SP.head("Acorn Empire", "Every building works by itself. Tap one to lend a paw, level them up, and place them so neighbours help each other.") + `
   <div class="em-top"><div><small>nuts</small><br><b id="em-nuts">0</b></div><div style="text-align:right"><small id="em-nps"></small><br><small id="em-seeds"></small></div></div>
   <div class="em-tabs">${["clearing", "upgrades", "market", "forest"].map(t => `<button data-t="${t}" class="${t === tab ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
   <div id="em-body"></div>`);
@@ -198,13 +200,13 @@ function plotHtml(i) {
   if (i >= e.land) { const nx = LAND.find(([n]) => n > e.land); const first = nx && i === e.land; return first ? `<button class="em-plot locked" data-land="1">buy land<br>${fmt(nx[1])}</button>` : `<div class="em-plot locked"></div>`; }
   if (p.d >= 0) return `<button class="em-plot deco ${sel === i ? "sel" : ""}" data-p="${i}" aria-label="${DECO[p.d][1]}"><svg viewBox="0 0 48 48">${DECO[p.d][4]}</svg><span class="lk">+${Math.round(DECO[p.d][3] * 100)}% around</span></button>`;
   if (p.k < 0) return `<button class="em-plot empty ${sel === i ? "sel" : ""}" data-p="${i}" aria-label="Empty plot"></button>`;
-  const lb = likeBonus(i), auto = p.mgr && cycle(p) < 0.5;
-  return `<button class="em-plot ${sel === i ? "sel" : ""} ${!p.mgr && !p.run ? "idle" : ""}" data-p="${i}" aria-label="${B[p.k][1]} level ${p.lv}">${art(p.k)}<span class="lv">${p.lv}</span>${p.mgr ? `<span class="mg">★</span>` : ""}${lb ? `<span class="lk">+${Math.round(lb * 100)}%</span>` : ""}
+  const lb = likeBonus(i), auto = cycle(p) < 0.5;
+  return `<button class="em-plot ${sel === i ? "sel" : ""}" data-p="${i}" aria-label="${B[p.k][1]} level ${p.lv}">${art(p.k)}<span class="lv">${p.lv}</span>${lb ? `<span class="lk">+${Math.round(lb * 100)}%</span>` : ""}
     <span class="bar ${auto ? "auto" : ""}"><i style="width:${auto ? 100 : Math.min(100, p.p * 100)}%"></i></span></button>`;
 }
 function panelHtml() {
   const e = E();
-  if (sel < 0 || sel >= e.land) return `<div class="em-panel"><small>Tap an empty plot (+) to build. Tap a building to gather; select it to level up or hire a manager.</small></div>`;
+  if (sel < 0 || sel >= e.land) return `<div class="em-panel"><small>Tap an empty plot (+) to build. Buildings work by themselves; tap one to lend a paw (its cycle jumps ahead) and to level it up here.</small></div>`;
   const p = e.plots[sel];
   if (p.d >= 0) return `<div class="em-panel"><h4><svg viewBox="0 0 48 48">${DECO[p.d][4]}</svg>${DECO[p.d][1]}</h4><small>Every building next to it (left, right, up, down) makes +${Math.round(DECO[p.d][3] * 100)} % nuts.</small>
     <div class="em-act" style="margin-top:8px"><button data-sell="1">Clear plot</button></div></div>`;
@@ -220,22 +222,21 @@ function panelHtml() {
   const b = B[p.k], n = qty === "max" ? Math.max(1, maxLv(p.k, p.lv, e.nuts)) : qty, c = lvCost(p.k, p.lv, n), ns = nextSpeed(p.lv), lb = likeBonus(sel);
   return `<div class="em-panel"><h4>${art(p.k)}${b[1]} <small>· level ${p.lv}</small></h4>
     <div class="em-stats"><div>per cycle<b>${fmt(perCycle(sel))}</b></div><div>cycle<b>${fmtT(cycle(p))}</b></div><div>per second<b>${fmt(perSec(sel))}</b></div></div>
-    <small>${ns ? `At level ${ns} it gets twice as fast. ` : ""}Likes ${B[likes(p.k)][1].toLowerCase()} next to it (+20 % each)${lb ? `: now +${Math.round(lb * 100)} %` : ""}.</small>
+    <small>${b[6]}s work here by themselves. ${ns ? `At level ${ns} it gets twice as fast. ` : ""}Likes ${B[likes(p.k)][1].toLowerCase()} next to it (+20 % each)${lb ? `: now +${Math.round(lb * 100)} %` : ""}.</small>
     <div class="em-q">${[1, 10, 25, "max"].map(q => `<button data-q="${q}" class="${q === qty ? "on" : ""}">×${q}</button>`).join("")}</div>
     <div class="em-act"><button class="go" data-lv="${n}" ${c > e.nuts ? "disabled" : ""}>Level +${n} · ${fmt(c)}</button>
-    ${p.mgr ? `<button disabled>★ ${b[6]} manages it</button>` : `<button data-mgr="1" ${mgrCost(p.k) > e.nuts ? "disabled" : ""}>Hire a ${b[6].toLowerCase()} · ${fmt(mgrCost(p.k))}</button>`}
     <button data-sell="1">Clear plot</button></div></div>`;
 }
 function paint(full) {
   const e = E(), el = $("#em-nuts"); if (!el) return;
   el.textContent = fmt(e.nuts);
   const gx = Date.now() < golden.until ? ` · ×${golden.x}!` : "";
-  $("#em-nps").textContent = `${fmt(nps())} nuts/s by managers${gx}`;
+  $("#em-nps").textContent = `${fmt(nps())} nuts/s${gx}`;
   $("#em-seeds").textContent = (e.seeds ? `${e.seeds} oak seeds (+${Math.round(e.seeds * SEED_BONUS * 100)} %)` : "") + (partnerBonus() ? ` · trade route +10 %` : "");
   maybeGold();
   const body = $("#em-body"); if (!body) return;
   if (tab === "clearing" && !full && $("#em-field")) {   // light update: bars, levels, idle state; payouts pop
-    e.plots.forEach((p, i) => { const t = SP.sheet.querySelector(`[data-p="${i}"] .bar i`); if (t && !(p.mgr && cycle(p) < 0.5)) t.style.width = Math.min(100, p.p * 100) + "%"; const pb = SP.sheet.querySelector(`[data-p="${i}"]`); if (pb && p.k >= 0) pb.classList.toggle("idle", !p.mgr && !p.run); });
+    e.plots.forEach((p, i) => { const t = SP.sheet.querySelector(`[data-p="${i}"] .bar i`); if (t && cycle(p) >= 0.5) t.style.width = Math.min(100, p.p * 100) + "%"; });
     while (pops.length) { const [i, pay, at] = pops.shift(); if (Date.now() - at > 600) continue; const pb = SP.sheet.querySelector(`[data-p="${i}"]`), f = $("#em-field"); if (!pb || !f) continue;
       const r = pb.getBoundingClientRect(), R = f.getBoundingClientRect(), d = document.createElement("div"); d.className = "em-pop"; d.textContent = "+" + fmt(pay); d.style.left = (r.left - R.left + 6) + "px"; d.style.top = (r.top - R.top + 4) + "px"; f.appendChild(d); setTimeout(() => d.remove(), 900); }
     if (Date.now() - painted > 700) { painted = Date.now(); const pn = $("#em-panel-wrap"); if (pn) { pn.innerHTML = panelHtml(); wire(); } }
@@ -283,16 +284,15 @@ function wire() {
   const e = E(), S = SP.S, q = s => SP.sheet.querySelectorAll(s);
   q("[data-p]").forEach(b => b.onclick = () => {
     const i = +b.dataset.p, p = e.plots[i];
-    if (p.k >= 0 && !p.mgr && !p.run) { p.run = true; p.p = 0; e.taps++; SP.tone(520 + p.k * 40, 780, .05, "triangle", .05); }   // tap an idle building: gather
-    sel = i; paint(true);
+    if (p.k >= 0 && cycle(p) >= 0.5) { p.p += 0.25; e.taps++; SP.tone(520 + p.k * 40, 780, .05, "triangle", .05); tick(0); }   // lend a paw: a quarter cycle ahead
+    if (sel !== i) { sel = i; paint(true); } else paint();
   });
   q("[data-land]").forEach(b => b.onclick = () => { const nx = LAND.find(([n]) => n > e.land); if (!nx || nx[1] > e.nuts) return SP.toast(`More land costs ${fmt(nx ? nx[1] : 0)} nuts.`); e.nuts -= nx[1]; e.land = nx[0]; SP.SND.level(); SP.toast("New land! Four more plots."); SP.save(); paint(true); });
-  q("[data-build]").forEach(b => b.onclick = () => { const k = +b.dataset.build, c = placeCost(k); if (c > e.nuts || sel < 0) return; e.nuts -= c; Object.assign(e.plots[sel], {k, lv: 1, mgr: false, p: 0, run: false}); SP.SND.coin(); SP.save(); paint(true); });
+  q("[data-build]").forEach(b => b.onclick = () => { const k = +b.dataset.build, c = placeCost(k); if (c > e.nuts || sel < 0) return; e.nuts -= c; Object.assign(e.plots[sel], {k, lv: 1, p: 0}); SP.SND.coin(); SP.save(); paint(true); });
   q("[data-deco]").forEach(b => b.onclick = () => { const j = +b.dataset.deco, c = decoCost(j); if (c > e.nuts || sel < 0) return; e.nuts -= c; Object.assign(e.plots[sel], blankPlot(), {d: j}); SP.SND.coin(); SP.save(); paint(true); });
   q("[data-q]").forEach(b => b.onclick = () => { qty = b.dataset.q === "max" ? "max" : +b.dataset.q; paint(true); });
   q("[data-lv]").forEach(b => b.onclick = () => { const p = e.plots[sel], n = +b.dataset.lv, c = lvCost(p.k, p.lv, n); if (c > e.nuts) return; const before = speedups(p.lv); e.nuts -= c; p.lv += n;
     if (speedups(p.lv) > before) { SP.SND.level(); SP.toast(`${B[p.k][1]} is twice as fast now!`); } else SP.SND.coin(); SP.save(); paint(true); });
-  q("[data-mgr]").forEach(b => b.onclick = () => { const p = e.plots[sel], c = mgrCost(p.k); if (c > e.nuts) return; e.nuts -= c; p.mgr = true; p.run = true; SP.SND.level(); SP.toast(`A ${B[p.k][6].toLowerCase()} now runs your ${B[p.k][1].toLowerCase()}.`); SP.save(); paint(true); });
   q("[data-sell]").forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again (no refund)"; return; } e.plots[sel] = blankPlot(); SP.save(); paint(true); });
   q("[data-up]").forEach(b => b.onclick = () => { const c = +b.dataset.c; if (c > e.nuts) return; e.nuts -= c; e.up.push(b.dataset.up); SP.SND.level(); SP.save(); paint(true); });
   q("[data-inv]").forEach(b => b.onclick = () => {
@@ -322,7 +322,7 @@ function chart(cv) {
   c.fillStyle = "#6b4a2e"; c.font = "11px Nunito,sans-serif"; c.fillText("24 h ago", 8, 12); c.textAlign = "right"; c.fillText("forecast", w - 8, 12);
 }
 
-window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, B, perCycle, cycle, lvCost, placeCost, mgrCost, likeBonus, tick, migrate};
+window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, B, perCycle, cycle, lvCost, placeCost, likeBonus, tick, migrate};
 SP.EXT.empire = {open: sheet, title: "Acorn Empire"};
 SP.section({title: "Acorn Empire", sleepOk: true, note: () => "Build a forest business, trade nuts for acorns, out-grow each other.",
   items: () => [{id: "empire", name: "Acorn Empire", icon: "i-acorn", sub: () => `${fmt(nps())} nuts/s`}]});
