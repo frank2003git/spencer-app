@@ -136,6 +136,7 @@ function warnPartner(hog) {
 /* ---------- entry points ---------- */
 document.addEventListener("click", e => {
   if (e.target.closest("#hl-open")) { e.preventDefault(); sheet(); }
+  if (e.target.closest("#vs-open") && window.SPENCER_VISIT) { e.preventDefault(); window.SPENCER_VISIT.sheet(); }
 });
 window.SPENCER_HEALTH = {checks, level, sheet, H, onStatus, latest};
 })();
