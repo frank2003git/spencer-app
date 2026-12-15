@@ -139,7 +139,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612180300";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612180400";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -716,8 +716,20 @@ function setSheet() {
   $("#s-me").onchange = e => { S.me = e.target.value.trim(); save(); };
   $("#s-snd").onclick = e => { S.sound = !S.sound; e.target.textContent = "Sound: " + (S.sound ? "on" : "off"); save(); };
   $("#s-reset").onclick = e => {
-    if (e.target.dataset.sure) { S = JSON.parse(JSON.stringify(DEF)); save(); drawWorld(); render(); closeSheet(); toast("A fresh start."); }
-    else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to erase"; }
+    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "Tap again to erase"; return; }
+    // v0.5.5: a last, clear question before anything is erased
+    const o = document.createElement("div"); o.id = "reset-ask";
+    o.style.cssText = "position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#0009;padding:20px";
+    o.innerHTML = `<div role="alertdialog" aria-modal="true" aria-labelledby="ra-t" style="background:var(--panel);color:var(--ink);border-radius:22px;padding:20px;max-width:340px;box-shadow:0 10px 40px #0006">
+      <h3 id="ra-t" style="margin:0 0 8px">Are you sure?</h3>
+      <p style="margin:0 0 16px;font-size:15px">This erases Spencer's level, acorns, wardrobe, letters and game scores${window.NET && NET.me ? ", also the copy on the relay" : ""}. It can't be undone.</p>
+      <div class="row"><button id="ra-no" style="flex:1">No, keep</button><button id="ra-yes" style="flex:1;background:#c8201a;color:#fff">Yes, erase</button></div></div>`;
+    document.body.appendChild(o);
+    const close = () => { o.remove(); e.target.dataset.sure = ""; e.target.textContent = "Start over…"; };
+    o.onclick = ev => { if (ev.target === o) close(); };
+    o.querySelector("#ra-no").onclick = close;
+    o.querySelector("#ra-yes").onclick = () => { o.remove(); S = JSON.parse(JSON.stringify(DEF)); save(); drawWorld(); render(); closeSheet(); toast("A fresh start."); };
+    o.querySelector("#ra-no").focus();
   };
 }
 
