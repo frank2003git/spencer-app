@@ -7,7 +7,7 @@
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
 const EMP = () => window.SPENCER_EMPIRE;
-const GAMES = [["word", "Wordhog streak"], ["myst", "History cases closed"], ["rider", "Ride to Sofia"], ["roll", "Hoglet roll"], ["mirror", "Mirror me"], ["snake", "Hoglet snake"], ["catch", "Apple catch"], ["memory", "Mushroom memory"]];
+const GAMES = [["word", "Wordhog streak"], ["myst", "History cases closed"], ["rider", "Ride to Sofia"], ["roll", "Hoglet roll"], ["mirror", "Mirror me"], ["snake", "Hoglet snake"], ["homes", "Hoglet Homes gardens"], ["memory", "Mushroom memory"]];
 
 function ago(t) { if (!t) return "a while ago"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; }
 function online(who) { const p = NET.presence[who]; return !!(p && p.on && Date.now() - (p.t || p.rx || 0) < 150000); }
@@ -131,7 +131,7 @@ NET.sub(/^app\/\w+\/tap$/, (m, s, parts) => {       // their phone's tap pad
   playRhythm(d.p, NET.partner);
 });
 window.SPENCER_TAPTALK = {playRhythm};
-const gameName = id => (SP.EXT[id] && SP.EXT[id].title) || ({snake: "Hoglet snake", catch: "Apple catch", memory: "Mushroom memory", school: "School"})[id] || id;
+const gameName = id => (SP.EXT[id] && SP.EXT[id].title) || ({snake: "Hoglet snake", memory: "Mushroom memory", school: "School"})[id] || id;
 
 /* live updates of the open sheet + a small badge when the partner comes online / starts riding */
 let lastG = "";

@@ -311,7 +311,7 @@ const WEAR = [
 
 /* ---------------- state ---------------- */
 const DEF = {v: 1, name: "Spencer", me: "", love: 80, energy: 80, tummy: 75, fun: 70, xp: 0, lvl: 1, acorns: 50, owned: [],
-  wear: {hat: "", neck: "", face: "", bg: "", pet: ""}, asleep: false, t: Date.now(), day: "", read: [], best: {snake: 0, catch: 0, memory: 0}, sound: true, boops: 0, seen: 0};
+  wear: {hat: "", neck: "", face: "", bg: "", pet: ""}, asleep: false, t: Date.now(), day: "", read: [], best: {snake: 0, homes: 0, memory: 0}, sound: true, boops: 0, seen: 0};
 let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 S.wear = Object.assign({hat: "", neck: "", face: "", bg: "", pet: ""}, S.wear || {});
@@ -637,9 +637,9 @@ function playSheet() {
     sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) x.open(); });
     return;
   }
-  const g = [["snake", "Hoglet snake", "i-worm"], ["catch", "Apple catch", "i-apple"], ["memory", "Mushroom memory", "i-toad"]];
+  const g = [["snake", "Hoglet snake", "i-worm"], ["homes", "Hoglet Homes", "i-homes"], ["memory", "Mushroom memory", "i-toad"]];   // v0.5.6: Hoglet Homes replaced Apple catch
   const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
-  let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, "best " + (S.best[id] || 0))).join("")}</div>`;
+  let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, EXT[id] && EXT[id].sub ? EXT[id].sub() : "best " + (S.best[id] || 0))).join("")}</div>`;
   for (const sec of [...SECTIONS].sort((a, b) => (a.order || 0) - (b.order || 0))) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
   openSheet(html);
   sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) return x.open(); closeSheet(); startGame(b.dataset.g); });
@@ -786,7 +786,7 @@ function startGame(id) {
   G.on = true; G.id = id; G.score = 0; $("#game").classList.add("on"); $("#g-score").textContent = 0;
   for (const f of window.SP.gameStartHooks) try { f(id); } catch (e) {}
   const x = EXT[id];
-  $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", catch: "Apple catch", memory: "Mushroom memory"}[id];
+  $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", memory: "Mushroom memory"}[id];
   pad.style.display = id === "snake" ? "grid" : "none";
   gbody.innerHTML = x ? (x.html || `<canvas id="cv"></canvas>`) : id === "memory" ? `<div class="mem" id="mem"></div>` : `<canvas id="cv"></canvas>`;
   if (x && x.noIntro) return x.start();   // v0.5.2: screens with their own start (the language courses)
@@ -795,16 +795,16 @@ function startGame(id) {
 function intro() {
   const x = EXT[G.id];
   const txt = x ? (typeof x.intro === "function" ? x.intro() : x.intro) : {snake: "Swipe or use the arrows. Eat mealworms; every one adds a hoglet to the train. Don't bump into the edge or your own train.",
-    catch: "Drag to move. Catch apples, berries and golden acorns. Three pinecones and it's over.", memory: "Turn over two cards at a time and find all 8 pairs in as few moves as you can."}[G.id];
+    memory: "Turn over two cards at a time and find all 8 pairs in as few moves as you can."}[G.id];
   const o = document.createElement("div"); o.className = "over";
   o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p>${x && x.fx ? x.fx() : ""}<button id="g-go">Start</button>`;
-  gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, catch: apples, memory: memory})[G.id](); };
+  gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, memory: memory})[G.id](); };
 }
 /* the score so far counts: best, acorns, xp (v0.5.4: also when you quit with the ×, owner: "I beat two holes, quit,
    and my best still said 0") */
 function bank(id, sc, x) {
   if (sc > (S.best[id] || 0)) S.best[id] = sc;
-  const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {snake: sc * 2, catch: sc, memory: sc}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
+  const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {snake: sc * 2, memory: sc}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
   S.fun = clamp(S.fun + 18); S.energy = clamp(S.energy - 6); S.tummy = clamp(S.tummy - 2);
   G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
   return acorns;
@@ -872,44 +872,6 @@ function snake() {
     draw(); G.loop = setTimeout(step, speed);
   }
   draw(); G.loop = setTimeout(step, 400);
-}
-function apples() {
-  const cv = $("#cv"); let [c, w, h] = fitCanvas(cv);
-  let px = w / 2, tx = w / 2, items = [], lives = 3, t0 = performance.now(), last = t0, spawn = 0;
-  cv.onpointerdown = cv.onpointermove = e => { const r = cv.getBoundingClientRect(); tx = e.clientX - r.left; };
-  G.key = e => { if (e.key === "ArrowLeft") tx = Math.max(20, px - 50); if (e.key === "ArrowRight") tx = Math.min(w - 20, px + 50); };
-  const KINDS = [["apple", 1, .55], ["berry", 2, .2], ["gold", 4, .07], ["cone", -1, .18]];
-  function pick() { let r = Math.random(); for (const k of KINDS) { if ((r -= k[2]) < 0) return k; } return KINDS[0]; }
-  function drawItem(it) {
-    c.save(); c.translate(it.x, it.y); c.rotate(it.r);
-    if (it.k[0] === "apple") { c.fillStyle = "#d23a2c"; c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill(); c.fillStyle = "#5f7a2c"; c.fillRect(-1, -19, 3, 7); }
-    else if (it.k[0] === "berry") { c.fillStyle = "#3d4f9e"; c.beginPath(); c.arc(-5, 2, 8, 0, 7); c.arc(6, 0, 7, 0, 7); c.fill(); }
-    else if (it.k[0] === "gold") { c.fillStyle = "#f2c94c"; c.beginPath(); c.ellipse(0, 3, 9, 11, 0, 0, 7); c.fill(); c.fillStyle = "#c99a2e"; c.beginPath(); c.ellipse(0, -6, 12, 6, 0, 0, 7); c.fill(); }
-    else { c.fillStyle = "#7b5536"; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(0, -10 + i * 5, 11 - i * 1.6, 4, 0, 0, 7); c.fill(); } }
-    c.restore();
-  }
-  function frame(now) {
-    if (!G.on) return;
-    const dt = Math.min(.05, (now - last) / 1000); last = now; const el = (now - t0) / 1000;
-    spawn -= dt; if (spawn <= 0) { spawn = Math.max(.32, .95 - el * .012); items.push({x: 20 + Math.random() * (w - 40), y: -20, v: 110 + Math.random() * 60 + el * 3, r: 0, k: pick()}); }
-    px += (tx - px) * Math.min(1, dt * 12);
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#cfe8d2"); g.addColorStop(1, "#eef2d6"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#4f6b27"; c.beginPath(); c.ellipse(w / 2, -40, w * .7, 90, 0, 0, 7); c.fill();
-    c.fillStyle = "#6f8b33"; c.fillRect(0, h - 40, w, 40);
-    for (const it of items) { it.y += it.v * dt; it.r += dt * 2; drawItem(it); }
-    const by = h - 52;
-    items = items.filter(it => {
-      if (it.y > by - 18 && it.y < by + 14 && Math.abs(it.x - px) < 36) {
-        if (it.k[1] < 0) { lives--; SND.no(); } else { G.score += it.k[1]; SND.pop(); }
-        $("#g-score").textContent = G.score + " · " + "♥".repeat(Math.max(0, lives)); return false;
-      }
-      return it.y < h + 30;
-    });
-    hogHead(c, px, by, 26, -Math.PI / 2);
-    if (lives <= 0) return endGame();
-    G.loop = requestAnimationFrame(frame);
-  }
-  $("#g-score").textContent = "0 · ♥♥♥"; G.loop = requestAnimationFrame(frame);
 }
 function memory() {
   const icons = ["i-hog", "i-toad", "i-bug", "i-snail", "i-acorn", "i-leaf", "i-heart", "i-moon"];

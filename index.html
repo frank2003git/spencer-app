@@ -139,7 +139,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612190300";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612190400";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -311,7 +311,7 @@ const WEAR = [
 
 /* ---------------- state ---------------- */
 const DEF = {v: 1, name: "Spencer", me: "", love: 80, energy: 80, tummy: 75, fun: 70, xp: 0, lvl: 1, acorns: 50, owned: [],
-  wear: {hat: "", neck: "", face: "", bg: "", pet: ""}, asleep: false, t: Date.now(), day: "", read: [], best: {snake: 0, catch: 0, memory: 0}, sound: true, boops: 0, seen: 0};
+  wear: {hat: "", neck: "", face: "", bg: "", pet: ""}, asleep: false, t: Date.now(), day: "", read: [], best: {snake: 0, homes: 0, memory: 0}, sound: true, boops: 0, seen: 0};
 let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
 S.wear = Object.assign({hat: "", neck: "", face: "", bg: "", pet: ""}, S.wear || {});
@@ -637,9 +637,9 @@ function playSheet() {
     sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) x.open(); });
     return;
   }
-  const g = [["snake", "Hoglet snake", "i-worm"], ["catch", "Apple catch", "i-apple"], ["memory", "Mushroom memory", "i-toad"]];
+  const g = [["snake", "Hoglet snake", "i-worm"], ["homes", "Hoglet Homes", "i-homes"], ["memory", "Mushroom memory", "i-toad"]];   // v0.5.6: Hoglet Homes replaced Apple catch
   const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
-  let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, "best " + (S.best[id] || 0))).join("")}</div>`;
+  let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, EXT[id] && EXT[id].sub ? EXT[id].sub() : "best " + (S.best[id] || 0))).join("")}</div>`;
   for (const sec of [...SECTIONS].sort((a, b) => (a.order || 0) - (b.order || 0))) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
   openSheet(html);
   sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) return x.open(); closeSheet(); startGame(b.dataset.g); });
@@ -786,7 +786,7 @@ function startGame(id) {
   G.on = true; G.id = id; G.score = 0; $("#game").classList.add("on"); $("#g-score").textContent = 0;
   for (const f of window.SP.gameStartHooks) try { f(id); } catch (e) {}
   const x = EXT[id];
-  $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", catch: "Apple catch", memory: "Mushroom memory"}[id];
+  $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", memory: "Mushroom memory"}[id];
   pad.style.display = id === "snake" ? "grid" : "none";
   gbody.innerHTML = x ? (x.html || `<canvas id="cv"></canvas>`) : id === "memory" ? `<div class="mem" id="mem"></div>` : `<canvas id="cv"></canvas>`;
   if (x && x.noIntro) return x.start();   // v0.5.2: screens with their own start (the language courses)
@@ -795,16 +795,16 @@ function startGame(id) {
 function intro() {
   const x = EXT[G.id];
   const txt = x ? (typeof x.intro === "function" ? x.intro() : x.intro) : {snake: "Swipe or use the arrows. Eat mealworms; every one adds a hoglet to the train. Don't bump into the edge or your own train.",
-    catch: "Drag to move. Catch apples, berries and golden acorns. Three pinecones and it's over.", memory: "Turn over two cards at a time and find all 8 pairs in as few moves as you can."}[G.id];
+    memory: "Turn over two cards at a time and find all 8 pairs in as few moves as you can."}[G.id];
   const o = document.createElement("div"); o.className = "over";
   o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p>${x && x.fx ? x.fx() : ""}<button id="g-go">Start</button>`;
-  gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, catch: apples, memory: memory})[G.id](); };
+  gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, memory: memory})[G.id](); };
 }
 /* the score so far counts: best, acorns, xp (v0.5.4: also when you quit with the ×, owner: "I beat two holes, quit,
    and my best still said 0") */
 function bank(id, sc, x) {
   if (sc > (S.best[id] || 0)) S.best[id] = sc;
-  const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {snake: sc * 2, catch: sc, memory: sc}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
+  const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {snake: sc * 2, memory: sc}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
   S.fun = clamp(S.fun + 18); S.energy = clamp(S.energy - 6); S.tummy = clamp(S.tummy - 2);
   G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
   return acorns;
@@ -872,44 +872,6 @@ function snake() {
     draw(); G.loop = setTimeout(step, speed);
   }
   draw(); G.loop = setTimeout(step, 400);
-}
-function apples() {
-  const cv = $("#cv"); let [c, w, h] = fitCanvas(cv);
-  let px = w / 2, tx = w / 2, items = [], lives = 3, t0 = performance.now(), last = t0, spawn = 0;
-  cv.onpointerdown = cv.onpointermove = e => { const r = cv.getBoundingClientRect(); tx = e.clientX - r.left; };
-  G.key = e => { if (e.key === "ArrowLeft") tx = Math.max(20, px - 50); if (e.key === "ArrowRight") tx = Math.min(w - 20, px + 50); };
-  const KINDS = [["apple", 1, .55], ["berry", 2, .2], ["gold", 4, .07], ["cone", -1, .18]];
-  function pick() { let r = Math.random(); for (const k of KINDS) { if ((r -= k[2]) < 0) return k; } return KINDS[0]; }
-  function drawItem(it) {
-    c.save(); c.translate(it.x, it.y); c.rotate(it.r);
-    if (it.k[0] === "apple") { c.fillStyle = "#d23a2c"; c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill(); c.fillStyle = "#5f7a2c"; c.fillRect(-1, -19, 3, 7); }
-    else if (it.k[0] === "berry") { c.fillStyle = "#3d4f9e"; c.beginPath(); c.arc(-5, 2, 8, 0, 7); c.arc(6, 0, 7, 0, 7); c.fill(); }
-    else if (it.k[0] === "gold") { c.fillStyle = "#f2c94c"; c.beginPath(); c.ellipse(0, 3, 9, 11, 0, 0, 7); c.fill(); c.fillStyle = "#c99a2e"; c.beginPath(); c.ellipse(0, -6, 12, 6, 0, 0, 7); c.fill(); }
-    else { c.fillStyle = "#7b5536"; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(0, -10 + i * 5, 11 - i * 1.6, 4, 0, 0, 7); c.fill(); } }
-    c.restore();
-  }
-  function frame(now) {
-    if (!G.on) return;
-    const dt = Math.min(.05, (now - last) / 1000); last = now; const el = (now - t0) / 1000;
-    spawn -= dt; if (spawn <= 0) { spawn = Math.max(.32, .95 - el * .012); items.push({x: 20 + Math.random() * (w - 40), y: -20, v: 110 + Math.random() * 60 + el * 3, r: 0, k: pick()}); }
-    px += (tx - px) * Math.min(1, dt * 12);
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#cfe8d2"); g.addColorStop(1, "#eef2d6"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#4f6b27"; c.beginPath(); c.ellipse(w / 2, -40, w * .7, 90, 0, 0, 7); c.fill();
-    c.fillStyle = "#6f8b33"; c.fillRect(0, h - 40, w, 40);
-    for (const it of items) { it.y += it.v * dt; it.r += dt * 2; drawItem(it); }
-    const by = h - 52;
-    items = items.filter(it => {
-      if (it.y > by - 18 && it.y < by + 14 && Math.abs(it.x - px) < 36) {
-        if (it.k[1] < 0) { lives--; SND.no(); } else { G.score += it.k[1]; SND.pop(); }
-        $("#g-score").textContent = G.score + " · " + "♥".repeat(Math.max(0, lives)); return false;
-      }
-      return it.y < h + 30;
-    });
-    hogHead(c, px, by, 26, -Math.PI / 2);
-    if (lives <= 0) return endGame();
-    G.loop = requestAnimationFrame(frame);
-  }
-  $("#g-score").textContent = "0 · ♥♥♥"; G.loop = requestAnimationFrame(frame);
 }
 function memory() {
   const icons = ["i-hog", "i-toad", "i-bug", "i-snail", "i-acorn", "i-leaf", "i-heart", "i-moon"];
@@ -3321,6 +3283,234 @@ SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" 
 })();
 </script>
 <script>
+/* ===================== hogio.js: the real hedgehog as a hand (v0.5.6) =====================
+   Owner: "real-life hedgehog functionality: open a lock by twisting a key (press the nose, hold, turn him around his nose
+   like a key), open a drawer, select things with a hedgehog cursor… and it must still play with taps without him".
+   Reusable widgets, each driven by the real hedgehog AND by touch at the same time (whichever she uses):
+     HOGIO.twist(box, opts) -> Promise   a lock and key: hold the nose, turn him a quarter turn around his nose
+     HOGIO.pull(box, opts)  -> Promise   a drawer: hold the nose and tilt his nose up (or drag the handle)
+     HOGIO.dial(box, opts)  -> Promise   a safe: hold the nose and twist to dial; he buzzes at the right number
+     HOGIO.cursor.on(root) / off()       a gyro mouse: turn him to move a magnifier, press the nose to click
+   The twist is measured from his orientation quaternion around his own nose axis, so it works however he is held.
+   Motion comes from arcade.js (window.SPENCER_ARC: MO, live, want). */
+(() => {
+const ARC = window.SPENCER_ARC, SP = window.SP, NET = window.NET;
+if (!ARC) return;
+const MO = ARC.MO, live = () => ARC.live(), TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const conj = q => [q[0], -q[1], -q[2], -q[3]];
+const qmul = (a, b) => [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3], a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1], a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]];
+const noseAxis = () => ((NET.LK.mount || {}).f) || [1, 0, 0];
+function twistSince(q0) {   // rotation (rad) around his own nose axis since q0, from the gyro-fused quaternion
+  const r = qmul(conj(q0), MO.q), f = noseAxis(), p = r[1] * f[0] + r[2] * f[1] + r[3] * f[2];
+  let a = 2 * Math.atan2(p, r[0]); return angDiff(a, 0);
+}
+/* When to stream his motion. Streaming puts him in game mode: his nose clicks instead of booping and he stays awake. So a
+   screen that wants him (begin) only streams while he could be in a hand: not while he's on the mushroom, not after
+   2 minutes without him moving, not while the app is in the background. Lifting him off the mushroom, a lock / drawer /
+   safe on screen (hold) or the "use the hedgehog" button (wake) turn it back on. */
+let users = 0, holds = 0, streaming = false, lastAct = 0, ly = 0, lp = 0, wasN = false;
+const IDLE_MS = 120000;
+function manage() {
+  if (streaming) { const moved = Math.abs(angDiff(MO.yaw, ly)) + Math.abs(MO.pitch - lp) > 0.03 || MO.nose !== wasN; if (moved) lastAct = Date.now(); }
+  ly = MO.yaw; lp = MO.pitch; wasN = MO.nose;
+  const want = users > 0 && !document.hidden && (holds > 0 || (!H.docked() && Date.now() - lastAct < IDLE_MS));
+  if (want !== streaming) { streaming = want; ARC.want(want); }
+}
+setInterval(manage, 500);
+document.addEventListener("visibilitychange", manage);
+NET.on("hogStatus", ({hog, e}) => { if (hog === NET.LK.dev && e && !e.dock && users) { lastAct = Date.now(); manage(); } });   // picked up
+const H = window.SPENCER_HOGIO = {
+  live, MO,
+  get streaming() { return streaming; },
+  begin(profile) { if (!users++) { MO.profile = profile || "hand"; MO.reflex = "-"; lastAct = Date.now(); manage(); } },
+  end() { if (users > 0 && !--users) { manage(); MO.profile = ""; MO.reflex = undefined; } },
+  hold(on) { holds = Math.max(0, holds + (on ? 1 : -1)); if (on) lastAct = Date.now(); manage(); },
+  wake() { lastAct = Date.now(); manage(); },
+  cue(name) { if (live()) { const lv = MO.levels(MO.profile); NET.cmd(NET.LK.dev, `cue ${name} ${lv.s} ${lv.v}`); } },
+  docked() { const s = (NET.hogStatus || {})[NET.LK.dev]; return !!(s && s.dock); },
+  _twistSince: twistSince,
+};
+const click = (f = 1800) => SP.tone(f, f * .8, .03, "square", .05);
+const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+
+const css = document.createElement("style");
+css.textContent = `
+.hio{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none}
+.hio-how{font-size:14.5px;color:var(--soft);min-height:40px;max-width:32ch}.hio-how b{color:var(--ink)}
+.hio-chip{font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--btn);color:var(--soft)}.hio-chip.on{background:#5b8f2d;color:#fff}
+.hio svg{display:block;touch-action:none;cursor:grab}
+.hio-meter{width:200px;height:12px;border-radius:9px;background:var(--line);overflow:hidden}.hio-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d4a021,#5b8f2d);transition:width .08s}
+.hio-code{font:600 26px/1 Fredoka,sans-serif;letter-spacing:.08em;font-variant-numeric:tabular-nums}.hio-code span{display:inline-block;min-width:44px;padding:6px 4px;margin:0 3px;border-radius:10px;background:var(--btn)}.hio-code span.ok{background:#5b8f2d;color:#fff}
+.hio-cur{position:absolute;z-index:40;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;font-size:26px;line-height:34px;text-align:center;filter:drop-shadow(0 2px 3px #0006);transition:transform .08s}
+.hio-cur.down{transform:scale(.8)}.hog-hover{outline:3px solid #d4a021!important;outline-offset:1px}
+`;
+document.head.appendChild(css);
+const status = () => live() ? `<span class="hio-chip on">🦔 hedgehog connected</span>` : `<span class="hio-chip">${NET.connected ? "touch (pick up the hedgehog to use him)" : "touch"}</span>`;
+
+/* every widget polls the same way: nose edges + motion each frame, touch through pointer events */
+function loop(step) { let on = true, raf = 0; const f = () => { if (!on) return; step(); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => { on = false; cancelAnimationFrame(raf); }; }
+
+/* ---------- the key ---------- */
+H.twist = (box, opts = {}) => new Promise(res0 => {
+  H.hold(true); let held = true; const res = v => { if (held) { held = false; H.hold(false); } res0(v); };
+  const goal = opts.deg || 85;
+  box.innerHTML = `<div class="hio">${status()}<svg viewBox="0 0 200 200" width="210" height="210" aria-label="A lock with a key">
+      <defs><radialGradient id="hioBr" cx="40%" cy="35%"><stop offset="0" stop-color="#f3d98b"/><stop offset="1" stop-color="#a77a26"/></radialGradient></defs>
+      <path id="hio-sh" d="M62 92V64a38 38 0 0 1 76 0v28" fill="none" stroke="#8b8f96" stroke-width="14" stroke-linecap="round"/>
+      <rect x="38" y="86" width="124" height="98" rx="18" fill="url(#hioBr)" stroke="#6b4a2e" stroke-width="3"/>
+      <circle cx="100" cy="128" r="9" fill="#2b2418"/><path d="M95 133h10l3 22H92z" fill="#2b2418"/>
+      <g id="hio-key"><rect x="96" y="116" width="8" height="40" rx="3" fill="#c9d3dc" stroke="#6f7680"/><circle cx="100" cy="106" r="17" fill="#c9d3dc" stroke="#6f7680" stroke-width="2"/><circle cx="100" cy="106" r="6" fill="url(#hioBr)"/></g>
+      <g id="hio-ticks">${[30, 60].map(a => `<circle cx="${100 + 46 * Math.sin(a * Math.PI / 180)}" cy="${128 - 46 * Math.cos(a * Math.PI / 180)}" r="3" fill="#6b4a2e" opacity=".35"/>`).join("")}<path d="M100 82a46 46 0 0 1 46 46" fill="none" stroke="#6b4a2e" stroke-width="2" stroke-dasharray="3 5" opacity=".35"/></g>
+    </svg><div class="hio-how" id="hio-how"></div></div>`;
+  const svg = box.querySelector("svg"), key = box.querySelector("#hio-key"), how = box.querySelector("#hio-how");
+  const say = () => { how.innerHTML = live() ? "<b>Press and hold his nose</b> to grip the key, then <b>turn him like a key</b>: a quarter turn around his nose." : "<b>Hold the key</b> and drag it round a quarter turn."; };
+  say();
+  let ang = 0, grip = "", q0 = null, wasNose = MO.nose, tA = 0, tAcc = 0, done = false, ticks = 0;
+  const show = () => { key.setAttribute("transform", `rotate(${ang} 100 128)`); };
+  const notch = () => { const t = Math.floor(ang / 30); if (t > ticks) { ticks = t; click(); H.cue("hover"); buzz(8); } else if (t < ticks) ticks = t; };
+  const open = () => { if (done) return; done = true; stop(); click(2400); setTimeout(() => click(1200), 70); H.cue("grab"); SP.SND.coin(); buzz([20, 40, 30]);
+    const sh = box.querySelector("#hio-sh"); if (!reduced()) sh.animate([{transform: "translateY(0)"}, {transform: "translateY(-16px)"}], {duration: 260, fill: "forwards", easing: "ease-out"}); else sh.setAttribute("transform", "translate(0 -16)");
+    how.innerHTML = "<b>Click!</b> It's open."; setTimeout(res, 650); };
+  const spring = () => { const a0 = ang; if (!reduced()) { const t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / 220); ang = a0 * (1 - k); show(); if (k < 1 && !grip && !done) requestAnimationFrame(f); }; f(); } else { ang = 0; show(); } ticks = 0; };
+  const stop = loop(() => {
+    if (done) return;
+    if (live()) {
+      if (MO.nose && !wasNose && !grip) { grip = "hog"; q0 = MO.q.slice(); H.cue("tick"); }
+      if (grip === "hog" && MO.nose) { ang = clamp(Math.abs(twistSince(q0)) * 180 / Math.PI, 0, 100); show(); notch(); if (ang >= goal) open(); }
+      if (grip === "hog" && !MO.nose) { grip = ""; spring(); }
+    }
+    wasNose = MO.nose;
+    if (!grip) say();
+  });
+  const center = () => { const r = svg.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 128 / 200]; };
+  svg.onpointerdown = e => { if (done) return; e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (x) {} grip = "touch"; const [cx, cy] = center(); tA = Math.atan2(e.clientY - cy, e.clientX - cx); tAcc = 0; };
+  svg.onpointermove = e => { if (grip !== "touch" || done) return; const [cx, cy] = center(), a = Math.atan2(e.clientY - cy, e.clientX - cx); tAcc += angDiff(a, tA); tA = a; ang = clamp(Math.abs(tAcc) * 180 / Math.PI, 0, 100); show(); notch(); if (ang >= goal) open(); };
+  svg.onpointerup = svg.onpointercancel = () => { if (grip !== "touch" || done) return; grip = ""; spring(); };
+  H._last = {kind: "twist", open, get ang() { return ang; }};
+  box._hioStop = () => { done = true; stop(); if (held) { held = false; H.hold(false); } };
+});
+
+/* ---------- the drawer ---------- */
+H.pull = (box, opts = {}) => new Promise(res0 => {
+  H.hold(true); let held = true; const res = v => { if (held) { held = false; H.hold(false); } res0(v); };
+  const label = opts.label || "Case file";
+  box.innerHTML = `<div class="hio">${status()}<svg viewBox="0 0 220 210" width="230" height="220" aria-label="A filing cabinet drawer">
+      <rect x="20" y="8" width="180" height="196" rx="12" fill="#6b4a2e"/><rect x="30" y="18" width="160" height="80" rx="6" fill="#7d5a39"/>
+      <rect x="84" y="48" width="52" height="12" rx="6" fill="#c9a24a"/>
+      <g id="hio-dr"><rect x="30" y="108" width="160" height="86" rx="6" fill="#8a6542" stroke="#5a3d24" stroke-width="2"/>
+        <rect x="70" y="132" width="80" height="22" rx="4" fill="#f1ecdd" stroke="#5a3d24"/><text x="110" y="147" text-anchor="middle" font-size="11" font-family="Fredoka,sans-serif" fill="#2b2418"${label.length > 12 ? ' textLength="72" lengthAdjust="spacingAndGlyphs"' : ""}>${SP.esc(label)}</text>
+        <rect id="hio-hd" x="80" y="164" width="60" height="16" rx="8" fill="#c9a24a" stroke="#8a6a1c"/></g>
+    </svg><div class="hio-how" id="hio-how"></div></div>`;
+  const svg = box.querySelector("svg"), dr = box.querySelector("#hio-dr"), how = box.querySelector("#hio-how");
+  const say = () => { how.innerHTML = live() ? "<b>Hold his nose</b> like a drawer handle and <b>tilt his nose up</b> towards you." : "<b>Pull the handle</b> down (or tap it)."; };
+  say();
+  let k = 0, grip = "", p0 = 0, y0 = 0, wasNose = MO.nose, done = false;
+  const show = () => { const s = 1 + k * .12; dr.setAttribute("transform", `translate(${110 - 110 * s} ${k * 26 + (150 - 150 * s)}) scale(${s})`); };
+  const open = () => { if (done) return; done = true; stop(); k = 1; show(); H.cue("drop"); SP.tone(220, 110, .18, "triangle", .12); buzz(25); how.innerHTML = "<b>Open!</b>"; setTimeout(res, 450); };
+  const stop = loop(() => {
+    if (done) return;
+    if (live()) {
+      if (MO.nose && !wasNose && !grip) { grip = "hog"; p0 = MO.pitch; H.cue("tick"); }
+      if (grip === "hog" && MO.nose) { k = clamp(Math.abs(MO.pitch - p0) / 0.42, 0, 1); show(); if (k >= 1) open(); }
+      if (grip === "hog" && !MO.nose) { grip = ""; k = 0; show(); }
+    }
+    wasNose = MO.nose; if (!grip) say();
+  });
+  let moved = false;
+  svg.onpointerdown = e => { if (done) return; e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (x) {} grip = "touch"; y0 = e.clientY; moved = false; };
+  svg.onpointermove = e => { if (grip !== "touch" || done) return; const d = e.clientY - y0; if (Math.abs(d) > 6) moved = true; k = clamp(d / 90, 0, 1); show(); if (k >= 1) open(); };
+  svg.onpointerup = svg.onpointercancel = () => { if (grip !== "touch" || done) return; grip = ""; if (!moved || k > .55) return open(); k = 0; show(); };
+  H._last = {kind: "pull", open};
+  box._hioStop = () => { done = true; stop(); if (held) { held = false; H.hold(false); } };
+});
+
+/* ---------- the safe: three numbers on a 0–39 dial, found by feel ---------- */
+H.dial = (box, opts = {}) => new Promise(res0 => {
+  H.hold(true); let held = true; const res = v => { if (held) { held = false; H.hold(false); } res0(v); };
+  const code = opts.code || [0, 0, 0].map(() => 3 + Math.floor(Math.random() * 34)), got = [];
+  box.innerHTML = `<div class="hio">${status()}<div class="hio-code" id="hio-code"></div>
+    <svg viewBox="0 0 220 220" width="230" height="230" aria-label="A safe dial"><circle cx="110" cy="110" r="104" fill="#3b3f45"/><circle cx="110" cy="110" r="96" fill="#5a5f66"/>
+      <path d="M110 4l-7 12h14z" fill="#d23a2c"/>
+      <g id="hio-dl"><circle cx="110" cy="110" r="84" fill="#c9d3dc" stroke="#6f7680" stroke-width="3"/>
+        ${[...Array(40).keys()].map(n => { const a = n * 9 * Math.PI / 180, r1 = n % 5 ? 76 : 70; return `<line x1="${110 + 84 * Math.sin(a)}" y1="${110 - 84 * Math.cos(a)}" x2="${110 + r1 * Math.sin(a)}" y2="${110 - r1 * Math.cos(a)}" stroke="#2b2418" stroke-width="${n % 5 ? 1.5 : 3}"/>${n % 5 ? "" : `<text x="${110 + 60 * Math.sin(a)}" y="${110 - 60 * Math.cos(a) + 5}" text-anchor="middle" font-size="13" font-family="Fredoka,sans-serif" font-weight="600" fill="#2b2418">${n}</text>`}`; }).join("")}
+        <circle cx="110" cy="110" r="26" fill="#8b8f96" stroke="#6f7680" stroke-width="3"/><rect x="104" y="88" width="12" height="44" rx="5" fill="#6f7680"/></g></svg>
+    <div class="hio-meter" aria-label="How close you are"><i id="hio-m"></i></div><div class="hio-how" id="hio-how"></div></div>`;
+  const svg = box.querySelector("svg"), dl = box.querySelector("#hio-dl"), how = box.querySelector("#hio-how"), meter = box.querySelector("#hio-m"), codeEl = box.querySelector("#hio-code");
+  const say = () => { how.innerHTML = live() ? "<b>Hold his nose and twist him</b> to turn the dial. When he <b>clicks and buzzes</b>, let go of the nose." : "<b>Turn the dial</b> with your finger. When the bar fills up and it clicks, let go."; };
+  const showCode = () => { codeEl.innerHTML = [0, 1, 2].map(i => i < got.length ? `<span class="ok">${got[i]}</span>` : `<span>${i === got.length ? "?" : "–"}</span>`).join(""); };
+  say(); showCode();
+  let pos = 0, base = 0, grip = "", q0 = null, wasNose = MO.nose, tA = 0, tAcc = 0, done = false, lastN = 0, zone = 0, msgUntil = 0;
+  const num = () => ((Math.round(pos) % 40) + 40) % 40;
+  const show = () => {
+    dl.setAttribute("transform", `rotate(${-pos * 9} 110 110)`);
+    const n = num(); if (n !== lastN) { lastN = n; click(1400 + (got.length * 120)); }
+    const d = Math.min(Math.abs(n - code[got.length]), 40 - Math.abs(n - code[got.length])), z = d === 0 ? 2 : d <= 2 ? 1 : 0;
+    meter.style.width = Math.max(0, 100 - d * 9) + "%";
+    if (z !== zone) { zone = z; if (z === 2) { H.cue("grab"); buzz([15, 30, 15]); SP.tone(2400, 2000, .05, "square", .08); } else if (z === 1) { H.cue("hover"); buzz(10); } }
+  };
+  const lockIn = () => {
+    const n = num();
+    if (n === code[got.length]) { got.push(n); showCode(); SP.tone(880, 1320, .1, "triangle", .12); zone = 0;
+      if (got.length === 3) { done = true; stop(); H.cue("win"); SP.SND.level(); buzz([30, 50, 30, 50, 60]); how.innerHTML = "<b>Clunk.</b> The safe swings open!"; setTimeout(res, 900); return; }
+      how.innerHTML = `<b>${n}!</b> Now the next number.`; msgUntil = performance.now() + 2500; }
+    else { SP.tone(160, 120, .15, "sawtooth", .07); how.innerHTML = `${n} isn't it. Listen for the click and try again.`; msgUntil = performance.now() + 2500; }
+  };
+  const stop = loop(() => {
+    if (done) return;
+    if (live()) {
+      if (MO.nose && !wasNose && !grip) { grip = "hog"; q0 = MO.q.slice(); base = pos; }
+      if (grip === "hog" && MO.nose) { pos = base + twistSince(q0) * 180 / Math.PI / 9; show(); }
+      if (grip === "hog" && !MO.nose) { grip = ""; lockIn(); }
+    }
+    wasNose = MO.nose; if (!grip && !done && performance.now() > msgUntil) say();
+  });
+  const center = () => { const r = svg.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  svg.onpointerdown = e => { if (done) return; e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (x) {} grip = "touch"; const [cx, cy] = center(); tA = Math.atan2(e.clientY - cy, e.clientX - cx); tAcc = 0; base = pos; };
+  svg.onpointermove = e => { if (grip !== "touch" || done) return; const [cx, cy] = center(), a = Math.atan2(e.clientY - cy, e.clientX - cx); tAcc += angDiff(a, tA); tA = a; pos = base - tAcc * 180 / Math.PI / 9; show(); };
+  svg.onpointerup = svg.onpointercancel = () => { if (grip !== "touch" || done) return; grip = ""; lockIn(); };
+  H._last = {kind: "dial", code, set: n => { pos = n; show(); }, lockIn};
+  box._hioStop = () => { done = true; stop(); if (held) { held = false; H.hold(false); } };
+});
+
+/* ---------- the hedgehog cursor: a gyro mouse inside one screen ---------- */
+H.cursor = (() => {
+  let root = null, el = null, stop = null, x = 0, y = 0, ly = 0, lp = 0, seen = 0, hover = null, wasNose = false, paused = 0, fx = null, fy = null;
+  const C = {
+    get active() { return !!(el && el.style.display !== "none"); }, get pos() { return [x, y]; },
+    pause(on) { paused += on ? 1 : -1; if (paused < 0) paused = 0; if (el && paused) el.style.display = "none"; },
+    on(r) {
+      C.off(); root = r; el = document.createElement("div"); el.className = "hio-cur"; el.textContent = "🔍"; el.style.display = "none"; root.appendChild(el);
+      x = root.clientWidth / 2; y = root.clientHeight / 2; ly = MO.yaw; lp = MO.pitch; wasNose = MO.nose; fx = MO.oneEuro(1.2, 0.02); fy = MO.oneEuro(1.2, 0.02);
+      stop = loop(() => {
+        if (!root || !root.isConnected) return C.off();
+        if (!el.isConnected) root.appendChild(el);   // the screen was redrawn underneath
+        if (!live() || paused) { if (el) el.style.display = "none"; ly = MO.yaw; lp = MO.pitch; wasNose = MO.nose; setHover(null); return; }
+        const dy = angDiff(MO.yaw, ly), dp = MO.pitch - lp; ly = MO.yaw; lp = MO.pitch;
+        const W = root.clientWidth, Hh = root.clientHeight, g = W / 0.75;
+        if (Math.abs(dy) + Math.abs(dp) > 0.004) { x = clamp(x - dy * g, 4, W - 4); y = clamp(y - dp * g, 4, Hh - 4); seen = performance.now(); }
+        if (MO.nose && !wasNose) seen = performance.now();
+        const showIt = performance.now() - seen < 9000 && !H.docked();
+        el.style.display = showIt ? "" : "none";
+        const t = performance.now() / 1000, sx = fx.f(x, t), sy = fy.f(y, t);
+        el.style.left = sx + "px"; el.style.top = sy + "px";
+        if (showIt) { const r = root.getBoundingClientRect(), hit = document.elementFromPoint(r.left + sx, r.top + sy); setHover(hit && root.contains(hit) ? hit.closest("button:not([disabled]),[data-k],[data-c],a") : null); }
+        if (MO.nose && !wasNose && showIt) { el.classList.add("down"); if (hover) { H.cue("tick"); hover.click(); } }
+        if (!MO.nose && wasNose) el.classList.remove("down");
+        wasNose = MO.nose;
+      });
+    },
+    off() { if (stop) stop(); stop = null; setHover(null); if (el) el.remove(); el = null; root = null; },
+  };
+  function setHover(h) { if (h === hover) return; if (hover) hover.classList.remove("hog-hover"); hover = h; if (hover) hover.classList.add("hog-hover"); }
+  return C;
+})();
+})();
+</script>
+<script>
 /* ===================== Spencer's school v2 (v0.5.2): a Duolingo-style course, Dutch for her, Bulgarian for him =====================
    Owner: "build up knowledge in small steps – not learn 'apple' and 'shoe' and then have to translate 'Ik ga een kip kopen'".
    A path of units and lessons. Every lesson brings 2–7 new words (introduced one by one with a picture), then only practises
@@ -4054,7 +4244,7 @@ SP.section({title: "Hazelnut Empire", sleepOk: true, note: () => "Build a forest
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
 const EMP = () => window.SPENCER_EMPIRE;
-const GAMES = [["word", "Wordhog streak"], ["myst", "History cases closed"], ["rider", "Ride to Sofia"], ["roll", "Hoglet roll"], ["mirror", "Mirror me"], ["snake", "Hoglet snake"], ["catch", "Apple catch"], ["memory", "Mushroom memory"]];
+const GAMES = [["word", "Wordhog streak"], ["myst", "History cases closed"], ["rider", "Ride to Sofia"], ["roll", "Hoglet roll"], ["mirror", "Mirror me"], ["snake", "Hoglet snake"], ["homes", "Hoglet Homes gardens"], ["memory", "Mushroom memory"]];
 
 function ago(t) { if (!t) return "a while ago"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; }
 function online(who) { const p = NET.presence[who]; return !!(p && p.on && Date.now() - (p.t || p.rx || 0) < 150000); }
@@ -4178,7 +4368,7 @@ NET.sub(/^app\/\w+\/tap$/, (m, s, parts) => {       // their phone's tap pad
   playRhythm(d.p, NET.partner);
 });
 window.SPENCER_TAPTALK = {playRhythm};
-const gameName = id => (SP.EXT[id] && SP.EXT[id].title) || ({snake: "Hoglet snake", catch: "Apple catch", memory: "Mushroom memory", school: "School"})[id] || id;
+const gameName = id => (SP.EXT[id] && SP.EXT[id].title) || ({snake: "Hoglet snake", memory: "Mushroom memory", school: "School"})[id] || id;
 
 /* live updates of the open sheet + a small badge when the partner comes online / starts riding */
 let lastG = "";
@@ -5523,7 +5713,7 @@ if (typeof module !== "undefined" && require.main === module) {
    State: SP.S.myst (travels with the cloud save). Own name and look; the genre's grid is generic. */
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s), esc = SP.esc;
-const CASES = window.SPENCER_CASES || [], SOLVE = window.SPENCER_MYST_SOLVE;
+const CASES = window.SPENCER_CASES || [], SOLVE = window.SPENCER_MYST_SOLVE, HIO = window.SPENCER_HOGIO;   // HIO: the real hedgehog as a hand (hogio.js)
 const REG = {rome: ["Rome", "🏛️"], world: ["World", "🌍"], nl: ["Netherlands", "🌷"], bg: ["Bulgaria", "🌹"]};
 const LVL = ["", "Easy", "Medium", "Hard"], LANG = {bg: "In Bulgarian", nl: "In Dutch"};
 const NOPE = ["Spencer's nose twitches. That doesn't add up.", "Spencer checks his notes again. Not quite.", "Hmm. A good theory, but the clues disagree.", "Spencer shakes his head slowly. Try again."];
@@ -5591,6 +5781,10 @@ css.textContent = `
 .qd-lang{background:var(--btn);border-radius:14px;padding:10px 12px;margin:12px 0;font-size:15px}.qd-lang b{font-size:18px}
 .qd-go{background:var(--red);color:#fff;font-weight:600;padding:0 18px}
 .qd-fall{position:absolute;top:-30px;z-index:7;pointer-events:none;font-size:22px}
+.qd-cab button.gold{box-shadow:inset 0 0 0 2px #d4a021,0 0 10px #d4a02166}
+.qd-clue.qd-sealed{background:repeating-linear-gradient(135deg,var(--qd-paper) 0 12px,var(--btn) 12px 24px);font-weight:600}
+.qd-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.qd-stage h3{margin:0;font-size:19px}
+.qd-art .crack{margin-top:8px;min-height:38px;font-size:14px;background:#3b3f45;color:#fff;font-weight:600}
 `;
 document.head.appendChild(css);
 
@@ -5602,8 +5796,8 @@ function casebook() {
   cur = null; closeModal(); pill();
   const st = ST(), list = CASES.map((C, i) => ({C, i})).filter(x => filter === "all" || x.C.region === filter);
   box().innerHTML = `<div class="qd-scroll">
-    <h3>Spencer's casebook</h3><p class="qd-lead">Real mysteries from history. Fill the grid, accuse, then find out what really happened.</p>
-    <div class="qd-cab" aria-label="Your cabinet of curiosities">${CASES.map(C => (st.c[C.id] || {}).done ? `<button data-art="${C.id}" aria-label="${esc(C.art.name)}">${C.art.icon}</button>` : `<button class="no" disabled aria-label="Not found yet">?</button>`).join("")}</div>
+    <h3>Spencer's casebook</h3><p class="qd-lead">Real mysteries from history. Fill the grid, accuse, then find out what really happened.${HIO && HIO.live() ? " 🦔 Your hedgehog is connected: turn him to move the magnifier, press his nose to click." : ""}</p>
+    <div class="qd-cab" aria-label="Your cabinet of curiosities">${CASES.map(C => (st.c[C.id] || {}).done ? `<button data-art="${C.id}" class="${(st.c[C.id] || {}).safe ? "gold" : ""}" aria-label="${esc(C.art.name)}">${C.art.icon}</button>` : `<button class="no" disabled aria-label="Not found yet">?</button>`).join("")}</div>
     <div class="qd-chips">${[["all", "All"], ...Object.entries(REG).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button data-f="${k}" class="${filter === k ? "on" : ""}">${k === "all" ? "" : REG[k][1] + " "}${n}</button>`).join("")}</div>
     ${list.map(({C, i}) => { const r = st.c[C.id] || {}, open = unlocked(i), cover = C.L.find(l => l.id === C.crime.at).icon;
       return `<button class="qd-case ${open ? "" : "lock"}" data-c="${i}" ${open ? "" : 'aria-disabled="true"'}><span class="ic">${open ? cover : "🔒"}</span>
@@ -5617,6 +5811,7 @@ function casebook() {
 function openCase(i, t) {
   cur = i; const C = CASES[i], r = rec(C.id);
   if (r.done && !t) return reveal(true);
+  if (!r.drawer && !t && HIO) return drawer(i);
   tab = t || (Object.keys(r.m).length ? "grid" : "file");
   render();
   const st = ST();
@@ -5626,15 +5821,18 @@ function openCase(i, t) {
 function render() {
   const C = CASES[cur]; if (!C) return casebook();
   pill();
-  box().innerHTML = `<div class="qd-top"><button id="qd-back" aria-label="Back to the casebook">‹ Cases</button><span class="t">${esc(C.title)}</span></div>
+  box().innerHTML = `<div class="qd-top"><button id="qd-back" aria-label="Back to the casebook">‹ Cases</button><span class="t">${esc(C.title)}</span>${wakeBtn()}</div>
     <div class="qd-tabs" role="tablist">${[["file", "Case file"], ["clues", "Clues"], ["grid", "Grid"]].map(([k, n]) => `<button role="tab" data-t="${k}" class="${tab === k ? "on" : ""}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>
     <div class="qd-scroll" id="qd-body"></div>
     <div class="qd-bar"><button id="qd-hint">💡 Hint</button><button class="go" id="qd-accuse">☝️ Accuse</button></div>`;
-  $("#qd-back").onclick = casebook;
+  $("#qd-back").onclick = casebook; wireWake();
   box().querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   $("#qd-hint").onclick = hintModal; $("#qd-accuse").onclick = accuseModal;
   ({file: fileTab, clues: cluesTab, grid: gridTab})[tab](C);
 }
+// the hedgehog rests after 2 idle minutes (so he boops and sleeps normally again); this brings him back as the cursor
+const wakeBtn = () => HIO && NET && NET.connected && !HIO.streaming ? `<button id="qd-wake" title="Use the real hedgehog as the cursor">🦔 Use him</button>` : "";
+function wireWake() { const b = $("#qd-wake"); if (b) b.onclick = () => { HIO.wake(); b.remove(); SP.toast("Pick him up and turn him: the magnifier follows."); }; }
 const card = c => `<div class="qd-card"><div class="e">${c.icon}</div><b>${esc(c.name)}</b>${esc(c.note)}${(c.tags || []).length ? `<div class="tg">${c.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div>`;
 function fileTab(C) {
   $("#qd-body").innerHTML = `<div class="qd-meta">${REG[C.region][1]} ${esc(C.place)} · ${esc(C.date)} · ${LVL[C.level]}</div>
@@ -5642,16 +5840,18 @@ function fileTab(C) {
     <h3>Suspects</h3><div class="qd-cards">${C.S.map(card).join("")}</div>
     <h3>${esc(C.labels.w)}s</h3><div class="qd-cards">${C.W.map(card).join("")}</div>
     <h3>Places</h3><div class="qd-cards">${C.L.map(card).join("")}</div>
-    <p class="qd-lead" style="margin-top:12px">Each suspect had exactly one ${esc(C.labels.w.toLowerCase())} and was in exactly one place. The little labels matter: clues use them.</p>`;
+    <p class="qd-lead" style="margin-top:12px">Each suspect had exactly one ${esc(C.labels.w.toLowerCase())} and was in exactly one place. The little labels matter: clues use them. One clue is locked in an evidence box: open it with the key.</p>`;
 }
 function cluesTab(C) {
   const r = rec(C.id), used = new Set(r.u), byId = Object.fromEntries(C.S.map(s => [s.id, s]));
   let h = `<button class="qd-clue qd-scene" disabled><span class="n">📌</span><span><b>The scene.</b> ${esc(C.crime.text)}</span></button>`;
-  h += C.clues.map(([t], k) => `<button class="qd-clue ${used.has("c" + k) ? "used" : ""}" data-u="c${k}"><span class="n">${k + 1}</span><span>${esc(t)}</span></button>`).join("");
+  h += C.clues.map(([t], k) => k === sealed(C) && !r.open ? `<button class="qd-clue qd-sealed" id="qd-seal"><span class="n">🔒</span><span>Sealed evidence. Open the lock to read clue ${k + 1}.</span></button>`
+    : `<button class="qd-clue ${used.has("c" + k) ? "used" : ""}" data-u="c${k}"><span class="n">${k + 1}</span><span>${esc(t)}</span></button>`).join("");
   if (C.says) h += `<h3>Statements</h3><p class="qd-lead">Everyone tells the truth, except the culprit. The culprit always lies.</p>` +
     C.says.map(([who, t], k) => `<button class="qd-clue ${used.has("s" + k) ? "used" : ""}" data-u="s${k}"><span class="qd-who">${byId[who].icon}</span><span><b>${esc(byId[who].name)}:</b> “${esc(t)}”</span></button>`).join("");
   h += `<p class="qd-lead" style="text-align:center;margin-top:10px">Tap a clue to cross it off once you've used it.</p>`;
   $("#qd-body").innerHTML = h;
+  const sb = $("#qd-seal"); if (sb) sb.onclick = () => lockModal(C);
   $("#qd-body").querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const k = b.dataset.u, s = new Set(rec(C.id).u); s.has(k) ? s.delete(k) : s.add(k); rec(C.id).u = [...s]; save(); b.classList.toggle("used"); });
 }
 
@@ -5708,7 +5908,30 @@ function modal(html) {
   if (!reduced()) o.querySelector(".qd-sheet").animate([{transform: "translateY(20px)", opacity: 0}, {transform: "none", opacity: 1}], {duration: 200, easing: "ease-out"});
   return o;
 }
-function closeModal() { const o = $("#qd-modal"); if (o) o.remove(); modalOn = false; }
+function closeModal() { const o = $("#qd-modal"); if (o) { const w = o.querySelector(".qd-hio"); if (w && w._hioStop) w._hioStop(); o.remove(); } modalOn = false; if (paused) { paused = false; HIO.cursor.pause(false); } }
+let paused = false;
+const sealed = C => C.clues.length - 1;   // the last clue of every case sits in the evidence box
+function widgetModal(title, sub, run, then) {   // a lock / safe inside a modal; the cursor rests meanwhile (the nose is busy)
+  modal(`<h3>${title}</h3><p class="qd-lead" style="text-align:center;margin:-4px 0 6px">${sub}</p><div class="qd-hio"></div>`);
+  if (HIO.cursor.active || HIO.live()) { HIO.cursor.pause(true); paused = true; }
+  run($("#qd-modal .qd-hio")).then(() => { if (!$("#qd-modal")) return; closeModal(); then(); });
+}
+function lockModal(C) {
+  widgetModal("The evidence box", "Inside: the last clue of this case.", HIO.twist, () => { rec(C.id).open = 1; save(); tab = "clues"; render(); SP.toast(`Clue ${sealed(C) + 1} is out of the box.`); });
+}
+function drawer(i) {
+  const C = CASES[i]; closeModal();
+  box().innerHTML = `<div class="qd-top"><button id="qd-back">‹ Cases</button><span class="t">${esc(C.title)}</span></div>
+    <div class="qd-stage"><h3>${esc(C.title)}</h3><p class="qd-lead" style="margin:0">${REG[C.region][1]} ${esc(C.place)} · ${esc(C.date)}</p><div class="qd-hio" style="margin-top:6px"></div></div>`;
+  $("#qd-back").onclick = casebook;
+  const w = $(".qd-stage .qd-hio"); HIO.cursor.pause(true);
+  HIO.pull(w, {label: C.title}).then(() => { HIO.cursor.pause(false); if (cur !== i || !box()) return; rec(C.id).drawer = 1; save(); openCase(i); });
+  const back = $("#qd-back"); back.onclick = () => { if (w._hioStop) w._hioStop(); HIO.cursor.pause(false); casebook(); };
+}
+function safeModal(C) {
+  widgetModal("Spencer's safe", "The treasure is locked inside. Three numbers, found by feel.", HIO.dial, () => {
+    const r = rec(C.id); if (!r.safe) { r.safe = 1; SP.gain(4, 5); SP.SND.coin(); } save(); reveal(lastAgain); SP.toast(`${C.art.name}: in your cabinet, polished. +5 acorns`); });
+}
 function howModal() {
   modal(`<h3>How it works</h3><p>🦔 Inspector Spencer is on the case. Each case is a real moment from history.</p>
     <p><b>1. Read the case file.</b> Suspects, things and places, each with little labels.</p>
@@ -5775,18 +5998,21 @@ function solve(C) {
   }
   save(); closeModal(); SP.SND.level(); reveal(false); fall(C);
 }
+let lastAgain = false;
 function reveal(again) {
+  lastAgain = again;
   const C = CASES[cur], r = rec(C.id), next = CASES.findIndex((X, i) => i > cur && !(ST().c[X.id] || {}).done && unlocked(i));
   pill();
   box().innerHTML = `<div class="qd-top"><button id="qd-back">‹ Cases</button><span class="t">${esc(C.title)}</span></div><div class="qd-scroll">
     <div class="qd-closed"><div class="big">${again ? "📁" : "🦔"}</div><h2>Case closed${again ? "" : "!"}</h2>
       <div class="stars">${"★".repeat(r.done)}<i>${"★".repeat(3 - r.done)}</i></div>${!again && r.paid ? `<p class="qd-lead">+${r.paid} acorns for Spencer</p>` : ""}</div>
-    <div class="qd-art"><span class="e">${C.art.icon}</span><div><b>${esc(C.art.name)}</b><br><small>${esc(C.art.text)}</small></div></div>
+    <div class="qd-art"><span class="e">${r.safe || !HIO ? C.art.icon : "🔐"}</span><div><b>${esc(C.art.name)}</b><br><small>${esc(C.art.text)}</small>${!r.safe && HIO ? `<br><button class="crack" id="qd-crack">Crack the safe to polish it (+5 acorns)</button>` : ""}</div></div>
     <h3>What really happened</h3>${C.truth.map(t => `<p>${esc(t)}</p>`).join("")}
     <h3>Did you know?</h3><ul class="qd-facts">${C.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
     ${C.lang ? `<div class="qd-lang">${LANG[C.lang.code]}: <b>${esc(C.lang.word)}</b>${C.lang.say ? ` (${esc(C.lang.say)})` : ""} = ${esc(C.lang.means)}</div>` : ""}
     <div class="qd-row">${next >= 0 ? `<button class="qd-go" id="qd-next">Next case</button>` : ""}<button id="qd-again">Play it again</button><button id="qd-book">Casebook</button></div></div>`;
   $("#qd-back").onclick = casebook; $("#qd-book").onclick = casebook;
+  const cb = $("#qd-crack"); if (cb) cb.onclick = () => safeModal(C);
   $("#qd-again").onclick = () => { r.m = {}; r.u = []; r.hk = []; save(); openCase(cur, "file"); };
   const nb = $("#qd-next"); if (nb) nb.onclick = () => openCase(next);
 }
@@ -5801,13 +6027,290 @@ function fall(C) {
 }
 
 /* ---------- start / stop / menu ---------- */
-function start() { ST(); filter = "all"; casebook(); }
-function stop() { closeModal(); cur = null; }
+function start() { ST(); filter = "all"; casebook(); if (HIO) { HIO.begin("myst"); HIO.cursor.on(box()); setTimeout(() => { if (HIO.live() && !cur && box() && $(".qd-case")) casebook(); }, 2500); } }
+function stop() { closeModal(); cur = null; if (HIO) { HIO.cursor.off(); HIO.end(); } }
 function sub() { const n = solved(); return n >= CASES.length ? `all ${n} cases closed!` : n ? `${n} of ${CASES.length} closed · ★ ${stars()}` : `${CASES.length} real cases`; }
 SP.EXT.myst = {title: "Quill & Dagger", noIntro: true, html: `<div class="qd" id="qd"></div>`, open: () => { SP.closeSheet(); SP.startGame("myst"); },
-  start, stop, reward: () => 0, _t: {CASES, openCase, casebook, solve, truthOf, rec, accuse: () => accuseModal(), tab: t => { tab = t; render(); }}};
+  start, stop, reward: () => 0, _t: {CASES, openCase, casebook, solve, truthOf, rec, accuse: () => accuseModal(), tab: t => { tab = t; render(); }, lock: i => lockModal(CASES[i]), safe: i => safeModal(CASES[i])}};
 SP.section({title: "History mysteries", order: -1.8, sleepOk: true, note: () => "Real cases from history, from Rome to Delft to the Balkans. Inspector Spencer needs you.",
   items: () => [{id: "myst", name: "Quill & Dagger", icon: "i-qd", sub}]});
+})();
+</script>
+<script>
+/* Hoglet Homes logic (shared by the game, homes.js, and the level maker, make_homes.js).
+   A puzzle: N x N cells split into N gardens. Put N hoglets so that every row, every column and every garden has exactly
+   one, and no two hoglets touch, not even diagonally.
+   grade(N, regions) runs a human-style solver (no guessing) and returns the hardest step it needed:
+     1 = singles (the only free cell of a row / column / garden), 2 = a garden or row fenced into one line,
+     3 = two or three gardens sharing two or three lines, 4 = "if a hoglet sat here, a garden would have no room left";
+     0 = not solvable this way (we don't use those). */
+(function (root) {
+const nb8 = (N, i) => { const r = (i / N) | 0, c = i % N, out = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < N && cc >= 0 && cc < N) out.push(rr * N + cc); } return out; };
+function groups(N, g) {   // rows, columns and gardens as lists of cells
+  const G = []; for (let r = 0; r < N; r++) G.push({t: "row", n: r, cells: [...Array(N).keys()].map(c => r * N + c)});
+  for (let c = 0; c < N; c++) G.push({t: "col", n: c, cells: [...Array(N).keys()].map(r => r * N + c)});
+  for (let k = 0; k < N; k++) G.push({t: "reg", n: k, cells: [...Array(N * N).keys()].filter(i => g[i] === k)});
+  return G;
+}
+function grade(N, g, wantSteps) {
+  const cand = new Array(N * N).fill(true), q = new Array(N * N).fill(false), G = groups(N, g), steps = [];
+  let hardest = 0, ok = true;
+  const place = i => { q[i] = true; cand[i] = false; const r = (i / N) | 0, c = i % N;
+    for (let k = 0; k < N * N; k++) if (k !== i && ((k / N | 0) === r || k % N === c || g[k] === g[i])) cand[k] = false;
+    for (const k of nb8(N, i)) cand[k] = false; };
+  const free = grp => grp.cells.filter(i => cand[i]), has = grp => grp.cells.some(i => q[i]);
+  const elim = (cells, why, lvl) => { let n = 0; for (const i of cells) if (cand[i]) { cand[i] = false; n++; } if (n) { hardest = Math.max(hardest, lvl); if (wantSteps) steps.push({lvl, why, cells}); } return n; };
+  const lineOf = (t, i) => t === "row" ? (i / N) | 0 : i % N;
+  for (let guard = 0; guard < 500; guard++) {
+    let moved = false;
+    for (const grp of G) {   // 1: singles
+      if (has(grp)) continue; const f = free(grp);
+      if (!f.length) { ok = false; break; }
+      if (f.length === 1) { place(f[0]); hardest = Math.max(hardest, 1); if (wantSteps) steps.push({lvl: 1, why: `only free square in ${grp.t} ${grp.n}`, place: f[0]}); moved = true; break; }
+    }
+    if (!ok) break; if (moved) continue;
+    // 2: a garden fenced into one row/column, or a row/column fenced into one garden
+    for (const grp of G) {
+      if (has(grp)) continue; const f = free(grp); if (!f.length) continue;
+      for (const t of ["row", "col"]) {
+        if (grp.t === "reg") { const ls = new Set(f.map(i => lineOf(t, i))); if (ls.size === 1) { const L = [...ls][0];
+          const out = [...Array(N).keys()].map(k => t === "row" ? L * N + k : k * N + L).filter(i => g[i] !== grp.n); if (elim(out, `garden ${grp.n} sits in ${t} ${L}`, 2)) moved = true; } }
+        else if (grp.t === t) { const rs = new Set(f.map(i => g[i])); if (rs.size === 1) { const R = [...rs][0];
+          const out = G[2 * N + R].cells.filter(i => lineOf(t, i) !== grp.n); if (elim(out, `${t} ${grp.n} only has garden ${R}`, 2)) moved = true; } }
+      }
+      if (moved) break;
+    }
+    if (moved) continue;
+    // 3: k gardens inside k lines (k = 2, 3), and k lines inside k gardens
+    const open = G.slice(2 * N).filter(grp => !has(grp));
+    outer: for (const k of [2, 3]) for (const t of ["row", "col"]) {
+      const combos = (arr, kk, st = 0, cur = [], out = []) => { if (cur.length === kk) { out.push(cur.slice()); return out; } for (let i = st; i < arr.length; i++) { cur.push(arr[i]); combos(arr, kk, i + 1, cur, out); cur.pop(); } return out; };
+      for (const set of combos(open, k)) {
+        const lines = new Set(); set.forEach(grp => free(grp).forEach(i => lines.add(lineOf(t, i))));
+        if (lines.size === k) { const regs = new Set(set.map(s => s.n)); const out = [];
+          for (const L of lines) for (let x = 0; x < N; x++) { const i = t === "row" ? L * N + x : x * N + L; if (!regs.has(g[i])) out.push(i); }
+          if (elim(out, `${k} gardens share ${k} ${t}s`, 3)) { moved = true; break outer; } }
+      }
+      const lineGroups = G.filter(grp => grp.t === t && !has(grp));
+      for (const set of combos(lineGroups, k)) {
+        const regs = new Set(); set.forEach(grp => free(grp).forEach(i => regs.add(g[i])));
+        if (regs.size === k) { const ls = new Set(set.map(s => s.n)); const out = [];
+          for (const R of regs) for (const i of G[2 * N + R].cells) if (!ls.has(lineOf(t, i))) out.push(i);
+          if (elim(out, `${k} ${t}s share ${k} gardens`, 3)) { moved = true; break outer; } }
+      }
+    }
+    if (moved) continue;
+    // 4: a square that would leave some row, column or garden with no room
+    for (let i = 0; i < N * N && !moved; i++) {
+      if (!cand[i]) continue;
+      const gone = new Set([i]); const r = (i / N) | 0, c = i % N;
+      for (let k = 0; k < N * N; k++) if ((k / N | 0) === r || k % N === c || g[k] === g[i]) gone.add(k);
+      nb8(N, i).forEach(k => gone.add(k));
+      for (const grp of G) { if (has(grp) || grp.cells.includes(i)) continue;
+        if (!grp.cells.some(x => cand[x] && !gone.has(x))) { if (elim([i], `would block ${grp.t} ${grp.n}`, 4)) moved = true; break; } }
+    }
+    if (!moved) break;
+  }
+  const done = q.filter(Boolean).length === N;
+  return {level: ok && done ? hardest : 0, q, steps};
+}
+function count(N, g, cap = 2) {   // brute force: number of solutions (up to cap)
+  let n = 0; const usedC = new Array(N).fill(false), usedR = new Array(N).fill(false);
+  (function go(r, prev) { if (n >= cap) return; if (r === N) { n++; return; }
+    for (let c = 0; c < N; c++) { const reg = g[r * N + c]; if (usedC[c] || usedR[reg] || (r && Math.abs(prev - c) < 2)) continue; usedC[c] = usedR[reg] = true; go(r + 1, c); usedC[c] = usedR[reg] = false; } })(0, -9);
+  return n;
+}
+function check(N, g, queens) {   // which hoglets break a rule (for the red marks)
+  const bad = new Set(), list = [...queens];
+  for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
+    const i = list[a], j = list[b], ri = (i / N) | 0, rj = (j / N) | 0, ci = i % N, cj = j % N;
+    if (ri === rj || ci === cj || g[i] === g[j] || (Math.abs(ri - rj) <= 1 && Math.abs(ci - cj) <= 1)) { bad.add(i); bad.add(j); }
+  }
+  return bad;
+}
+root.SPENCER_HOMES_LOGIC = {grade, count, check, nb8};
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+/* Hoglet Homes puzzles, made by make_homes.js: [size, gardens (base 36 per square), answer (column per row), grade]. */
+window.SPENCER_HOMES = {levels: [[5,"0011120111200312000122441","41302",1],[5,"0001100211331113314133144","02413",1],[5,"0112231122333223332244442","02413",1],[5,"0000000011200002003420334","13042",2],[5,"0011100111021112211324443","03142",2],[6,"011111012331013333111444114444114445","024135",1],[6,"000122111122111333111333433333433335","241305",2],[6,"012222002222032222033344333334333335","130425",1],[6,"001122002222003322040355000555005555","253140",1],[6,"001222002232042235442233444333444433","205314",1],[6,"001111001111000233444433444333444353","203514",1],[6,"000111000011022011222334225534225554","041352",3],[6,"011111011111221111223344333345333345","031425",3],[6,"001111221333221333222233445553445555","025314",3],[7,"0111122001122200012223300442330044435044443555446","3520416",2],[7,"0000001000000122000334225333222533322263332226663","6250314",2],[7,"0111122111112311112231145523115522255556225555622","0362514",2],[7,"0112222012222211333441133554333333433333343333644","0315264",2],[7,"0000001200001122200134420033443333533333336633333","3520641",3],[7,"0112222011222311122221122222112422255542625555262","0641352",3],[7,"0012222111222233222223322222332224455555465555556","0241536",3],[7,"0111122003442233344223333444333354433355543335666","2064135",3],[7,"0112333111233311123331122233222244355626445566644","0263514",3],[7,"0111223011222201222224144455444465566666556666555","6041352",3],[7,"0001222300111200111110011111004444506444440666444","5031642",4],[7,"0000011223000122331112224111254444425544446555544","4631520",4],[8,"0111222301112223112222221145222214442222144422667777776677777777","07135264",2],[8,"0012333300023333422253334422533345555533444456734444666644444666","20374615",3],[8,"0001111121111113221111332222243322222233552223367222226672222266","24753160",2],[8,"0000000100000001000000223000402235444422554444225556444255667777","72604135",3],[8,"0111222211111222331222223342522233355556333556663335566733355666","03624175",2],[8,"0000111100021211222222314542233344444433444333334443366644433677","40316257",3],[8,"0110222200002222000022220000342200003325006633350666635566677755","26057413",2],[8,"0111222231112222331222223322222233222224535226665552226655522277","03147526",2],[8,"0001111100022131004421350444333544443335366333333333333337333333","64037251",4],[8,"0112233301123333112233334445333365555333665555336666667766666677","20316475",4],[8,"0011111203411112034411124444115266611155666771556667755566655555","07135246",4],[8,"0111111102111111021111132244443324443533664433336666333366663377","04135726",4],[8,"0111111101111112031112220441422244444422444454224445556645555777","03162475",4],[8,"0122222201113222043333554433355544333355446335556467755566677555","63075142",4],[9,"001233444001223444111553344115553444555555546555555566755555566775555668755555666","142573086",3],[9,"000011222000011311405111311445511111455555111555555666555577666777777766777786666","861503724",3],[9,"000112222000011233111111224111112224111512224111555644517755644555555544585555544","073586241",3],[9,"011122223114222223114422253444455553444665553447666553777765533777775533788877733","061375842",3],[9,"012233333012233333022233333423335666443335666444355666444377776444477777444777778","130475268",4],[9,"000000112000011111300011114300011114550011114500014444000664444006667778666677888","820416357",4],[9,"000111111220111111333111111333311114533364444536664444566664477555667778555567778","205364718",4],[9,"001111112311111112334551522444555522555555522555555666555557666555558866555558866","140273586",4],[9,"011112222311112222333112222444442225444442225444467255777777555777777777777777778","031624758",4],[9,"000011222000001133444000033444000033544440033566740333557744444855744444855544444","758641302",4]],
+daily: [[7,"0000122000012200000000300000444405566444556664455","4631520",2],[8,"0001222200002222000222230002223300044333005444360755443377555533","35164720",4],[8,"0000011122203311000033110000041100000441566004445677444466777444","71536204",4],[7,"0012233101133311113331111133111144411115546111154","3152640",4],[8,"0122233311122233112223331142533311443366444443664444333744443333","03146275",4],[8,"0111222201122222033222220022222244222255446665554666655566667755","30261475",3],[7,"0011122111132211113331111333144555515555551555556","0524136",2],[8,"0000111230001112000011110044511100445166444477664447776647777776","70514263",4],[8,"0123333311223333411133334443333564466665664666656666666666777666","03157264",3],[7,"0012222111222233322223334552344445544464554446555","0251463",4],[8,"0112222211122222112222221332222213344562144445551444555714447777","02416357",4],[8,"0000011100000213000000330040333300400333555066665776666677766666","75362041",4],[7,"0112222000222222222222222333422256344225664466666","2036415",4],[8,"0001111100222111233221112222224422225544222264442222664427766666","06135742",4],[8,"0111111111211111332111143322111432221155222255552226555522665575","04172536",2],[7,"0122233112222311422221144422554466655556665556666","0641352",4],[8,"0000111102211111332455113334551133355556333555663555566635555766","02631475",4],[8,"0000001122000333200004432500044300000444006004440060044466667744","60713524",2],[7,"0001112300022200022220002222444222244422554442655","3025164",4],[8,"0111122311112223111222224412222244442222444522264555766655557776","07251364",4],[8,"0011122200031122000331340003333300553333055533336555333365577333","64715203",4],[7,"0011122131422213145561114156111115611111561111116","0413526",4],[8,"0010002200000022340022223402225234425555344455563334455633344577","24135706",4],[8,"0001000022000003240555334445553344445533444433334446633744466337","30251647",4],[7,"0011222300222230000200000000444000044440056644055","3504261",2],[8,"0000000122000111233441113333411133335111333555553335556633557666","20361574",4],[8,"0011213300111113000111110004111150441111554411116555117765557777","47253160",4],[7,"0000000011230341123334445333444533344455534445566","0315246",4],[8,"0012111100111113011111330445553304446533044663330446633344433337","30251647",4],[8,"0001112200012222000344220000442500004444660444447777744477777444","46372051",4],[7,"0111111111112211332223333224333333453333665533666","0246351",2],[8,"0000123300001133400011134400000044000000450006004570066655776666","57403162",3],[8,"0011111200113222433333224333322243332252333222663332276633333776","13026475",4],[7,"0112222012222203322223333322334333566663356666666","1504263",2],[8,"0011122300012222000222220022222244422222554222225566662755666677","73152046",2],[8,"0000111100221111001211110311111111141566111115661177156677777766","02613574",2],[7,"0112222001222230043223333332553333255556665555666","2036415",4],[8,"0001123300001233000003334000003340000035440006657466666577666655","35260741",4],[8,"0011233300022333004223330222223355222673552776735557777755577777","30247516",4],[7,"0110002000000230444223344562334455233445553344555","2615304",4],[8,"0100223301022223000222220002222200445222555552225555555655577666","61502473",4],[8,"0011223300122234111222341122223315222233152226665572666657726666","30746152",3],[7,"0000012000022200322220034522643442264444426444444","5164203",4],[8,"0111111101111111011121113143311133433335333336663333337733333777","30427516",4],[8,"0001002200000032400000334444555344445533646555556666555566667755","37206415",4],[7,"0112233111223311111331143333114553355555555555566","0315246",4],[8,"0000112201331122011111221111114211115142611144476111777761177777","13724605",4],[8,"0000011122220211222222234222222344422222445622227555222275552222","64751302",4],[7,"0112111001111111111113111145333111533311153336666","3025164",4],[8,"0000112200003332000003320004455500055555000005556000055500777555","47531602",4],[8,"0122222301122223012222224422222244225552445555564455666644466777","72035146",4],[7,"0011112331112233312224333442443544644444464444446","0251364",4],[8,"0001122200011222000311240000566470005566755556665555666655555666","46372051",2],[8,"0012223300222333002223330223333345333333454433664444336744444367","24051637",4],[7,"0000122000002200000223400555346055533600553333555","4631520",4],[8,"0011222200011222000111230004155500065555006655550666555576665555","64731520",4],[8,"0001122300011223000011440000044400005454005555556655555567775555","57461302",4],[7,"0000001000000100022334222333222555525555556666555","6350241",2],[8,"0000111100211111333311113333111133441111334445663444756634777766","02613574",4],[8,"0000111122233311222131112221111122411555444445556674445566644455","35716420",4],[7,"0000111220011132001113333311333456633555663555566","2051364",4],[8,"0000011200011122001133224444322244533262444432664444366644443667","13642057",4],[8,"0111122200011222003222224222222244222566444275774447777744477777","30247516",2],[7,"0111222011122200333224333526444222644442264444226","3024615",4],[8,"0011223344111223411115221111552211165522111155551111775577777775","17063524",2],[8,"0000000010000000100223331144333355553333555533335555566655557766","30426175",4],[7,"0112222111222222222223334222333455533355553335556","0253146",4],[8,"0012222233122222333222223332222234222225444446654444467544447777","02417536",4],[8,"0111222211122222331222223322422232224425666644556666455566664557","02514637",4],[7,"0112222111222213322443335244333544433554443355546","0241536",4],[8,"0011112231111122341122223311222233315566333355563355555533555557","03146257",4],[8,"0011111100111112331111123342111234422222322222552222665522226777","13025746",4],[7,"0012223111222341111224111522411555546555556665555","1635042",2],[8,"0011222200312222111122224111122244115266445555664555566655557666","02631574",2],[8,"0111111122111111221111112223311455533333555555556555577566655777","04175362",4],[7,"0112223111222314422231444423444544346454444444444","0246315",4],[8,"0000111100211331000113145551131466661114666661746666444466664444","02514637",2],[8,"0001122200011233440113334441133344445533444444336674443366744333","61475302",4],[7,"0011111001111120011113334311333335533333653333365","1403625",2],[8,"0000112230001122304551224444112244422222446622224466666244666667","20351647",4],[8,"0001111122011111333111113333111133445555333466553334755533347555","20613574",4],[7,"0001111221111132111143211514333144433334443334464","0314625",4],[8,"0001222230011111000111110041111150441116555441165555551155575511","60257413",4],[8,"0001122200111133000003330000033345667333446773334667777366677773","75361402",3],[7,"0000111000022100003334000333405333366553335555533","6420513",4],[8,"0012222300143233001433350044335500005555066655550666555566655575","42530716",4],[8,"0112222211122222111332241133324433333444333335563333666633337666","03162574",4],[7,"0001223000122200022220004442044444455466665546666","6350241",4],[8,"0000000122200111233331114333511144441116444411164444411744411177","30247516",4],[8,"0001111122011111200111113311111134444415344466774446667766666777","20517364",4],[7,"0011111021111102211112211133224444322544442256666","0316425",4],[8,"0011112211111122333332223333332233345522333455223334667234446672","02715364",4],[8,"0111122211111222111112223341152533315555333555673335556733555557","03524617",4],[7,"0011122000112200022223344222333322233333356333335","4253160",4],[8,"0112222311222223111222231111222211455266515555665555577755577777","07142635",4],[8,"0001111100011111223111114335555544445556444445554444477744444777","14027536",4],[7,"0001122000112230112220011222444155244444224444462","1306425",4],[8,"0011112200111222031122224445222244455222445555224444556744555667","03162475",4],[8,"0111122201112222011322224422222255222266555222665555766655555556","20315746",2],[7,"0111223011112211111221111124111144455444445566444","6052413",2],[8,"0112222201122222332222223322455222224555222245552224465722246667","20316475",4],[8,"0000000010000233114422331144555311115553111555556115555577775555","47531602",4],[7,"0001222300022230302223333222334522234455664445555","3150264",4],[8,"0001111200011112011111110113411101331111333355113336551137665551","70642531",4],[8,"0000011120000111333311113333111133331144333355543367755433377554","30617524",4],[7,"0012333111223344222234442222444555546655554666655","0264153",4],[8,"0000000100000002000002223344022235446662333666623736666637776666","74631502",4],[8,"0001111100000211000003314400033344000303556600005555700055555000","75360241",3],[7,"0111222011122200113224441112444155244445556644555","3046251",4],[8,"0001111200011111000344440000444400005444670055556705555567055555","75362041",4],[8,"0011122300114222511142225554442455544444554444445556474455577777","70264135",2],[7,"0111111002331400333340005534000555500055550665555","5246031",4],[8,"0011222200112233000000330044055363333553633333333333333333333733","24136075",2],[8,"0111112201111222003422250034422500044445044444446444444464444477","35271406",4],[7,"0000111001111122233342225334222534422255562255556","0241536",2],[8,"0011112201111122031111223344522244444442444466224444666244446677","03147526",4],[8,"0001111100111111201133440003333400333333005563360556666600566677","13075246",4],[7,"0011111002122230222453332445333344433334443333644","2063514",2],[8,"0111112200113122001444220004442200044225606647226066772266666777","24637150",4],[8,"0111122200100222003002220000042400004444000045550664455766644557","35204617",3]]};
+</script>
+<script>
+/* ===================== Hoglet Homes: a logic puzzle (v0.5.6, owner: "replace the apple catch game with a nice puzzle brain game
+   that is played without the physical hedgehog") =====================
+   Every row, every column and every garden gets exactly one hoglet, and hoglets are shy: they never touch, not even at the
+   corners. 50 levels from 5x5 to 9x9 plus a daily garden (the same for both of you). Every puzzle has exactly one answer and
+   can be solved by reasoning alone, no guessing (make_homes.js checks that with a human-style solver, homeslogic.js).
+   Tap: empty -> x -> hoglet. Drag across squares to cross many out. State: SP.S.homes. */
+(() => {
+const SP = window.SP, $ = s => document.querySelector(s), esc = SP.esc;
+const LOG = window.SPENCER_HOMES_LOGIC, DATA = window.SPENCER_HOMES || {levels: [], daily: []};
+const parse = a => ({N: a[0], g: [...a[1]].map(ch => parseInt(ch, 36)), sol: [...a[2]].map(Number), grade: a[3]});
+const EPOCH = Date.UTC(2026, 11, 22), dayNum = (d = new Date()) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5) + 1;
+const PAL = ["#b9d98c", "#f3c98b", "#c9b6ec", "#9fd3e6", "#f2a7a0", "#e9df8c", "#a9e0c4", "#f0b6d4", "#c6cfa0"];
+const PALD = ["#4f6b2c", "#7a5a2a", "#55467a", "#2f5d6e", "#7a3b36", "#6e6a2c", "#2f6b52", "#6e3b58", "#545d34"];
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+function ST() { const S = SP.S; if (!S.homes || S.homes.v !== 1) S.homes = {v: 1, best: {}, day: {}, auto: true, cur: null, help: 0}; return S.homes; }
+const solvedCount = () => Object.keys(ST().best).length;
+const unlocked = i => i < 3 || ST().best[i - 1] !== undefined || ST().best[i] !== undefined;
+const save = () => SP.save();
+
+document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+<symbol id="i-homes" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#b9d98c"/><path d="M2 12h9V2" fill="#c9b6ec"/><path d="M12 22V13h10" fill="#f3c98b"/>
+<path d="M2 12h10v10M12 2v11h10" stroke="#5a3d24" stroke-width="1.6" fill="none"/><path d="M5.5 8.5c0-2 1.6-3.4 3.4-3.2.9.1 1.6.6 2 1.3l-1 .3c.2.9-.3 1.9-1.3 2.1H5.5z" fill="#6b4a2e"/><circle cx="9.6" cy="6.9" r=".5" fill="#fff"/>
+<path d="M14 18.5l3 3M17 18.5l-3 3" stroke="#5a3d24" stroke-width="1.6" stroke-linecap="round"/></symbol>`);
+const css = document.createElement("style");
+css.textContent = `
+.hh{position:absolute;inset:0 10px;display:flex;flex-direction:column}
+.hh-scroll{flex:1;overflow:auto;padding:2px 2px 16px}
+.hh h3{margin:10px 0 6px;font-size:17px;font-weight:600}.hh p{margin:6px 0;font-size:15px}.hh-lead{color:var(--soft);font-size:14px}
+.hh-daily{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:18px;background:linear-gradient(135deg,#b9d98c,#9fd3e6);color:#2b2418;min-height:76px;margin:6px 0 4px}
+.hh-daily b{display:block;font-size:17px;font-weight:600}.hh-daily small{display:block;font-size:13px;opacity:.8}.hh-daily .e{font-size:34px}
+.hh-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.hh-levels button{min-height:56px;padding:4px 0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:17px;line-height:1.1}
+.hh-levels button small{font-weight:500;font-size:11px;color:var(--soft)}.hh-levels button.done{background:#cfe6b0;color:#2b2418}.hh-levels button.done small{color:#4a6223}
+.hh-levels button:disabled{opacity:.4}
+.hh-top{display:flex;align-items:center;gap:8px;padding:0 0 8px}.hh-top button{min-height:38px;padding:0 10px;font-size:14px}.hh-top .t{flex:1;font-weight:600;font-size:15px}.hh-top .tm{font-variant-numeric:tabular-nums;font-weight:600}
+.hh-mid{flex:1;display:grid;place-items:center;min-height:0;position:relative}
+.hh-board{display:grid;border:2.5px solid #3b2a1c;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.hh-c{position:relative;display:grid;place-items:center;border-right:.5px solid #0002;border-bottom:.5px solid #0002;font-size:calc(var(--s)*.62);line-height:1;color:#3b2a1c;font-weight:700}
+.hh-c.rb{border-right:2.5px solid #3b2a1c}.hh-c.bb{border-bottom:2.5px solid #3b2a1c}
+.hh-c .x{font-size:calc(var(--s)*.42);opacity:.85}.hh-c .ax{font-size:calc(var(--s)*.34);opacity:.3}
+.hh-c.bad::after{content:"";position:absolute;inset:3px;border-radius:50%;box-shadow:0 0 0 3px #d23a2c}
+.hh-c.hint{animation:hhHint .7s ease-in-out 3}@keyframes hhHint{50%{filter:brightness(1.35)}}
+.hh-tools{display:flex;gap:8px;padding:10px 0 8px}.hh-tools button{flex:1;font-size:14px;min-height:42px}
+.hh-tools button.on{background:var(--ink);color:var(--panel)}
+.hh-win{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.hh-card{background:var(--panel);border-radius:22px;padding:20px;box-shadow:0 10px 40px #0004;text-align:center;width:min(100%,360px)}
+.hh-card .big{font-size:52px}.hh-card h2{margin:6px 0;font-size:24px;font-weight:600}.hh-card .go{background:var(--red);color:#fff;font-weight:600;padding:0 18px}
+.hh-ex{display:inline-grid;grid-template-columns:repeat(3,34px);border:2px solid #3b2a1c;border-radius:4px;margin:6px 0}.hh-ex span{height:34px;display:grid;place-items:center;font-size:20px;background:#b9d98c;border:.5px solid #0002}
+`;
+document.head.appendChild(css);
+
+let P = null, key = "", m = {}, undo = [], tm = 0, timer = 0, done = false, hintCell = -1;
+const box = () => $("#hh");
+const pill = t => { if ($("#g-score")) $("#g-score").textContent = t; };
+
+/* ---------- home ---------- */
+function home() {
+  stopTimer(); P = null; const st = ST(), n = dayNum(), dk = String(n), dt = st.day[dk];
+  pill(`${solvedCount()}/${DATA.levels.length}`);
+  box().innerHTML = `<div class="hh-scroll">
+    <p class="hh-lead">One hoglet in every row, every column and every garden. Hoglets are shy: they never touch, not even at the corners.</p>
+    <button class="hh-daily" id="hh-day"><span class="e">🌻</span><span><b>Today's garden</b><small>${dt !== undefined ? `Done in ${fmt(dt)}. A new one tomorrow.` : "The same garden for both of you, every day."}</small></span></button>
+    <h3>Levels</h3><div class="hh-levels">${DATA.levels.map((a, i) => { const b = st.best[i]; return `<button data-l="${i}" class="${b !== undefined ? "done" : ""}" ${unlocked(i) ? "" : "disabled"} aria-label="Level ${i + 1}, ${a[0]} by ${a[0]}">${i + 1}<small>${b !== undefined ? fmt(b) : a[0] + "×" + a[0]}</small></button>`; }).join("")}</div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button id="hh-how">How to play</button></div></div>`;
+  $("#hh-day").onclick = () => play("d" + n, parse(DATA.daily[((n % DATA.daily.length) + DATA.daily.length) % DATA.daily.length]));
+  box().querySelectorAll("[data-l]").forEach(b => b.onclick = () => play("l" + b.dataset.l, parse(DATA.levels[+b.dataset.l])));
+  $("#hh-how").onclick = how;
+  if (!st.help) { st.help = 1; save(); how(); }
+}
+function how() {
+  const o = document.createElement("div"); o.className = "hh-win"; o.id = "hh-how-o";
+  o.innerHTML = `<div class="hh-card" role="dialog"><div class="big">🦔🏡</div><h2>How to play</h2>
+    <p>Each <b>row</b>, <b>column</b> and coloured <b>garden</b> gets exactly one hoglet.</p>
+    <p>Hoglets never touch, <b>not even diagonally</b>:</p><div class="hh-ex"><span>🦔</span><span style="background:#f2a7a0">✕</span><span>·</span><span style="background:#f2a7a0">✕</span><span style="background:#f2a7a0">✕</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
+    <p class="hh-lead">Tap once for ✕ (no hoglet here), twice for a hoglet. Drag over squares to cross out many at once. Every garden can be solved by thinking, no guessing needed.</p>
+    <div class="row" style="justify-content:center"><button class="go" id="hh-ok">Let's go</button></div></div>`;
+  box().appendChild(o); $("#hh-ok").onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
+}
+
+/* ---------- playing ---------- */
+function play(k, puzzle) {
+  P = puzzle; key = k; done = false; hintCell = -1; undo = [];
+  const st = ST(); if (st.cur && st.cur.key === k) { m = Object.assign({}, st.cur.m); tm = st.cur.t || 0; } else { m = {}; tm = 0; }
+  const isDay = k[0] === "d", lv = +k.slice(1);
+  box().innerHTML = `<div class="hh-top"><button id="hh-back">‹ Gardens</button><span class="t">${isDay ? "Today's garden" : `Level ${lv + 1}`} · ${P.N}×${P.N}</span><span class="tm" id="hh-tm">${fmt(tm)}</span></div>
+    <div class="hh-mid" id="hh-mid"><div class="hh-board" id="hh-b"></div></div>
+    <div class="hh-tools"><button id="hh-undo">↶ Undo</button><button id="hh-hint">💡 Hint</button><button id="hh-auto" class="${st.auto ? "on" : ""}">Auto ✕</button><button id="hh-clear">Clear</button></div>`;
+  $("#hh-back").onclick = home;
+  $("#hh-undo").onclick = () => { if (done || !undo.length) return; m = undo.pop(); persist(); draw(); };
+  $("#hh-hint").onclick = hint;
+  $("#hh-auto").onclick = e => { st.auto = !st.auto; e.currentTarget.classList.toggle("on", st.auto); save(); draw(); };
+  $("#hh-clear").onclick = e => { if (done) return; if (!e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Sure?"; return; } push(); m = {}; persist(); draw(); e.currentTarget.dataset.sure = ""; e.currentTarget.textContent = "Clear"; };
+  pill(isDay ? "daily" : `level ${lv + 1}`);
+  draw(); input(); startTimer();
+}
+function size() { const mid = $("#hh-mid"); if (!mid) return 40; return Math.floor(Math.min(56, (mid.clientWidth - 6) / P.N, (mid.clientHeight - 6) / P.N)); }
+function derived() {   // auto crosses around every hoglet; clashes between hoglets
+  const N = P.N, hog = Object.keys(m).filter(i => m[i] === 2).map(Number), ax = new Set();
+  if (ST().auto) for (const i of hog) { const r = (i / N) | 0, c = i % N;
+    for (let k = 0; k < N * N; k++) if (k !== i && ((k / N | 0) === r || k % N === c || P.g[k] === P.g[i])) ax.add(k);
+    for (const k of LOG.nb8(N, i)) ax.add(k); }
+  return {hog, ax, bad: LOG.check(N, P.g, hog)};
+}
+function draw() {
+  const b = $("#hh-b"); if (!b || !P) return;
+  const N = P.N, s = size(), {ax, bad} = derived(), pal = dark() ? PALD : PAL;
+  b.style.gridTemplateColumns = `repeat(${N},${s}px)`; b.style.setProperty("--s", s + "px");
+  let h = "";
+  for (let i = 0; i < N * N; i++) {
+    const r = (i / N) | 0, c = i % N, cls = ["hh-c"];
+    if (c < N - 1 && P.g[i] !== P.g[i + 1]) cls.push("rb"); if (r < N - 1 && P.g[i] !== P.g[i + N]) cls.push("bb");
+    if (c === N - 1) cls.push("lastc"); if (bad.has(i)) cls.push("bad"); if (i === hintCell) cls.push("hint");
+    const v = m[i] || 0, inner = v === 2 ? "🦔" : v === 1 ? '<span class="x">✕</span>' : ax.has(i) ? '<span class="ax">✕</span>' : "";
+    h += `<div class="${cls.join(" ")}" data-i="${i}" style="height:${s}px;background:${pal[P.g[i] % pal.length]}${c === N - 1 ? ";border-right:0" : ""}${r === N - 1 ? ";border-bottom:0" : ""}" aria-label="row ${r + 1} column ${c + 1}${v === 2 ? ", hoglet" : v === 1 ? ", crossed" : ""}" role="button">${inner}</div>`;
+  }
+  b.innerHTML = h;
+}
+function push() { undo.push(Object.assign({}, m)); if (undo.length > 200) undo.shift(); }
+function persist() { const st = ST(); st.cur = {key, m, t: tm}; save(); }
+function input() {
+  const b = $("#hh-b"); let start = -1, mode = 0, painted = false, last = -1;
+  const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest && el.closest(".hh-c"); return c && b.contains(c) ? +c.dataset.i : -1; };
+  b.onpointerdown = e => { if (done) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} start = last = cellAt(e); if (start < 0) return; mode = (m[start] || 0) === 0 ? 1 : (m[start] === 1 ? -1 : 0); painted = false; };
+  b.onpointermove = e => { if (start < 0 || done || !mode) return; const i = cellAt(e); if (i < 0 || i === last) return;
+    if (!painted) { push(); painted = true; apply(start); } apply(i); last = i; draw(); };
+  const apply = i => { const v = m[i] || 0; if (mode === 1 && v === 0) m[i] = 1; else if (mode === -1 && v === 1) delete m[i]; };
+  b.onpointerup = b.onpointercancel = e => { if (start < 0 || done) return;
+    if (!painted && e.type === "pointerup") { push(); const v = ((m[start] || 0) + 1) % 3; if (v) m[start] = v; else delete m[start]; if (v === 2) SP.tone(660, 990, .06, "triangle", .06); }
+    start = -1; persist(); draw(); checkWin(); };
+}
+function hint() {
+  if (done) return;
+  const N = P.N, wrong = Object.keys(m).filter(i => m[i] === 2 && P.sol[(i / N) | 0] !== i % N).map(Number);
+  if (wrong.length) { hintCell = wrong[0]; draw(); SP.toast("Spencer sniffs: this hoglet is in the wrong home."); setTimeout(() => { hintCell = -1; draw(); }, 2200); tm += 15; return; }
+  const want = P.sol.map((c, r) => r * N + c).filter(i => m[i] !== 2);
+  if (!want.length) return;
+  const free = i => P.g.map((g, k) => g === P.g[i] && !m[k] ? 1 : 0).reduce((a, b) => a + b, 0);
+  want.sort((a, b) => free(a) - free(b));
+  push(); hintCell = want[0]; m[hintCell] = 2; tm += 15; persist(); draw(); SP.toast("Spencer sniffs out a home (+15 s).");
+  setTimeout(() => { hintCell = -1; draw(); }, 2200); checkWin();
+}
+function checkWin() {
+  const N = P.N, hog = Object.keys(m).filter(i => m[i] === 2).map(Number);
+  if (hog.length !== N || LOG.check(N, P.g, hog).size) return;
+  if (!hog.every(i => P.sol[(i / N) | 0] === i % N)) return;
+  done = true; stopTimer();
+  const st = ST(), isDay = key[0] === "d", id = key.slice(1), first = isDay ? st.day[id] === undefined : st.best[id] === undefined;
+  const prev = isDay ? st.day[id] : st.best[id], best = prev === undefined || tm < prev;
+  if (isDay) { if (best) st.day[id] = tm; } else if (best) st.best[id] = tm;
+  st.cur = null; let acorns = 0;
+  if (first) { acorns = isDay ? 12 : 4 + N; SP.S.best.homes = solvedCount(); SP.S.fun = SP.clamp(SP.S.fun + 10); SP.gain(Math.max(3, Math.round(acorns * .8)), acorns); SP.SND.coin(); }
+  save(); SP.SND.level();
+  if (!reduced()) $("#hh-b").querySelectorAll(".hh-c").forEach((c, k) => { if (m[k] === 2) c.animate([{transform: "scale(1)"}, {transform: "scale(1.25)"}, {transform: "scale(1)"}], {duration: 500, delay: ((k / N | 0)) * 70}); });
+  const nextI = isDay ? -1 : +id + 1;
+  setTimeout(() => {
+    const o = document.createElement("div"); o.className = "hh-win";
+    o.innerHTML = `<div class="hh-card" role="dialog"><div class="big">🦔🏡</div><h2>Every hoglet has a home!</h2><p>${fmt(tm)}${best && prev !== undefined ? " · new best!" : prev !== undefined ? ` · best ${fmt(prev)}` : ""}${acorns ? ` · +${acorns} acorns` : ""}</p>
+      <div class="row" style="justify-content:center;margin-top:10px">${nextI >= 0 && nextI < DATA.levels.length ? `<button class="go" id="hh-next">Level ${nextI + 1}</button>` : ""}<button id="hh-home">Gardens</button></div></div>`;
+    box() && box().appendChild(o);
+    const nb = $("#hh-next"); if (nb) nb.onclick = () => play("l" + nextI, parse(DATA.levels[nextI]));
+    $("#hh-home").onclick = home;
+  }, reduced() ? 50 : 900);
+}
+function startTimer() { stopTimer(); timer = setInterval(() => { if (document.hidden || done || !P) return; tm++; const t = $("#hh-tm"); if (t) t.textContent = fmt(tm); if (tm % 10 === 0) persist(); }, 1000); }
+function stopTimer() { clearInterval(timer); timer = 0; }
+
+function start() { ST(); home(); window.addEventListener("resize", onResize); }
+function stop() { stopTimer(); if (P && !done) persist(); P = null; window.removeEventListener("resize", onResize); }
+const onResize = () => { if (P) draw(); };
+SP.EXT.homes = {title: "Hoglet Homes", noIntro: true, html: `<div class="hh" id="hh"></div>`, start, stop, reward: () => 0,
+  sub: () => { const n = solvedCount(); return n ? `${n} of ${DATA.levels.length} gardens` : "a brain puzzle"; },
+  _t: {parse, play, home, get m() { return m; }, set m(v) { m = v; }, checkWin, hint, get P() { return P; }, DATA}};
 })();
 </script>
 <script>

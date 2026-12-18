@@ -6,7 +6,7 @@
    State: SP.S.myst (travels with the cloud save). Own name and look; the genre's grid is generic. */
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s), esc = SP.esc;
-const CASES = window.SPENCER_CASES || [], SOLVE = window.SPENCER_MYST_SOLVE;
+const CASES = window.SPENCER_CASES || [], SOLVE = window.SPENCER_MYST_SOLVE, HIO = window.SPENCER_HOGIO;   // HIO: the real hedgehog as a hand (hogio.js)
 const REG = {rome: ["Rome", "🏛️"], world: ["World", "🌍"], nl: ["Netherlands", "🌷"], bg: ["Bulgaria", "🌹"]};
 const LVL = ["", "Easy", "Medium", "Hard"], LANG = {bg: "In Bulgarian", nl: "In Dutch"};
 const NOPE = ["Spencer's nose twitches. That doesn't add up.", "Spencer checks his notes again. Not quite.", "Hmm. A good theory, but the clues disagree.", "Spencer shakes his head slowly. Try again."];
@@ -74,6 +74,10 @@ css.textContent = `
 .qd-lang{background:var(--btn);border-radius:14px;padding:10px 12px;margin:12px 0;font-size:15px}.qd-lang b{font-size:18px}
 .qd-go{background:var(--red);color:#fff;font-weight:600;padding:0 18px}
 .qd-fall{position:absolute;top:-30px;z-index:7;pointer-events:none;font-size:22px}
+.qd-cab button.gold{box-shadow:inset 0 0 0 2px #d4a021,0 0 10px #d4a02166}
+.qd-clue.qd-sealed{background:repeating-linear-gradient(135deg,var(--qd-paper) 0 12px,var(--btn) 12px 24px);font-weight:600}
+.qd-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.qd-stage h3{margin:0;font-size:19px}
+.qd-art .crack{margin-top:8px;min-height:38px;font-size:14px;background:#3b3f45;color:#fff;font-weight:600}
 `;
 document.head.appendChild(css);
 
@@ -85,8 +89,8 @@ function casebook() {
   cur = null; closeModal(); pill();
   const st = ST(), list = CASES.map((C, i) => ({C, i})).filter(x => filter === "all" || x.C.region === filter);
   box().innerHTML = `<div class="qd-scroll">
-    <h3>Spencer's casebook</h3><p class="qd-lead">Real mysteries from history. Fill the grid, accuse, then find out what really happened.</p>
-    <div class="qd-cab" aria-label="Your cabinet of curiosities">${CASES.map(C => (st.c[C.id] || {}).done ? `<button data-art="${C.id}" aria-label="${esc(C.art.name)}">${C.art.icon}</button>` : `<button class="no" disabled aria-label="Not found yet">?</button>`).join("")}</div>
+    <h3>Spencer's casebook</h3><p class="qd-lead">Real mysteries from history. Fill the grid, accuse, then find out what really happened.${HIO && HIO.live() ? " 🦔 Your hedgehog is connected: turn him to move the magnifier, press his nose to click." : ""}</p>
+    <div class="qd-cab" aria-label="Your cabinet of curiosities">${CASES.map(C => (st.c[C.id] || {}).done ? `<button data-art="${C.id}" class="${(st.c[C.id] || {}).safe ? "gold" : ""}" aria-label="${esc(C.art.name)}">${C.art.icon}</button>` : `<button class="no" disabled aria-label="Not found yet">?</button>`).join("")}</div>
     <div class="qd-chips">${[["all", "All"], ...Object.entries(REG).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button data-f="${k}" class="${filter === k ? "on" : ""}">${k === "all" ? "" : REG[k][1] + " "}${n}</button>`).join("")}</div>
     ${list.map(({C, i}) => { const r = st.c[C.id] || {}, open = unlocked(i), cover = C.L.find(l => l.id === C.crime.at).icon;
       return `<button class="qd-case ${open ? "" : "lock"}" data-c="${i}" ${open ? "" : 'aria-disabled="true"'}><span class="ic">${open ? cover : "🔒"}</span>
@@ -100,6 +104,7 @@ function casebook() {
 function openCase(i, t) {
   cur = i; const C = CASES[i], r = rec(C.id);
   if (r.done && !t) return reveal(true);
+  if (!r.drawer && !t && HIO) return drawer(i);
   tab = t || (Object.keys(r.m).length ? "grid" : "file");
   render();
   const st = ST();
@@ -109,15 +114,18 @@ function openCase(i, t) {
 function render() {
   const C = CASES[cur]; if (!C) return casebook();
   pill();
-  box().innerHTML = `<div class="qd-top"><button id="qd-back" aria-label="Back to the casebook">‹ Cases</button><span class="t">${esc(C.title)}</span></div>
+  box().innerHTML = `<div class="qd-top"><button id="qd-back" aria-label="Back to the casebook">‹ Cases</button><span class="t">${esc(C.title)}</span>${wakeBtn()}</div>
     <div class="qd-tabs" role="tablist">${[["file", "Case file"], ["clues", "Clues"], ["grid", "Grid"]].map(([k, n]) => `<button role="tab" data-t="${k}" class="${tab === k ? "on" : ""}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>
     <div class="qd-scroll" id="qd-body"></div>
     <div class="qd-bar"><button id="qd-hint">💡 Hint</button><button class="go" id="qd-accuse">☝️ Accuse</button></div>`;
-  $("#qd-back").onclick = casebook;
+  $("#qd-back").onclick = casebook; wireWake();
   box().querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   $("#qd-hint").onclick = hintModal; $("#qd-accuse").onclick = accuseModal;
   ({file: fileTab, clues: cluesTab, grid: gridTab})[tab](C);
 }
+// the hedgehog rests after 2 idle minutes (so he boops and sleeps normally again); this brings him back as the cursor
+const wakeBtn = () => HIO && NET && NET.connected && !HIO.streaming ? `<button id="qd-wake" title="Use the real hedgehog as the cursor">🦔 Use him</button>` : "";
+function wireWake() { const b = $("#qd-wake"); if (b) b.onclick = () => { HIO.wake(); b.remove(); SP.toast("Pick him up and turn him: the magnifier follows."); }; }
 const card = c => `<div class="qd-card"><div class="e">${c.icon}</div><b>${esc(c.name)}</b>${esc(c.note)}${(c.tags || []).length ? `<div class="tg">${c.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div>`;
 function fileTab(C) {
   $("#qd-body").innerHTML = `<div class="qd-meta">${REG[C.region][1]} ${esc(C.place)} · ${esc(C.date)} · ${LVL[C.level]}</div>
@@ -125,16 +133,18 @@ function fileTab(C) {
     <h3>Suspects</h3><div class="qd-cards">${C.S.map(card).join("")}</div>
     <h3>${esc(C.labels.w)}s</h3><div class="qd-cards">${C.W.map(card).join("")}</div>
     <h3>Places</h3><div class="qd-cards">${C.L.map(card).join("")}</div>
-    <p class="qd-lead" style="margin-top:12px">Each suspect had exactly one ${esc(C.labels.w.toLowerCase())} and was in exactly one place. The little labels matter: clues use them.</p>`;
+    <p class="qd-lead" style="margin-top:12px">Each suspect had exactly one ${esc(C.labels.w.toLowerCase())} and was in exactly one place. The little labels matter: clues use them. One clue is locked in an evidence box: open it with the key.</p>`;
 }
 function cluesTab(C) {
   const r = rec(C.id), used = new Set(r.u), byId = Object.fromEntries(C.S.map(s => [s.id, s]));
   let h = `<button class="qd-clue qd-scene" disabled><span class="n">📌</span><span><b>The scene.</b> ${esc(C.crime.text)}</span></button>`;
-  h += C.clues.map(([t], k) => `<button class="qd-clue ${used.has("c" + k) ? "used" : ""}" data-u="c${k}"><span class="n">${k + 1}</span><span>${esc(t)}</span></button>`).join("");
+  h += C.clues.map(([t], k) => k === sealed(C) && !r.open ? `<button class="qd-clue qd-sealed" id="qd-seal"><span class="n">🔒</span><span>Sealed evidence. Open the lock to read clue ${k + 1}.</span></button>`
+    : `<button class="qd-clue ${used.has("c" + k) ? "used" : ""}" data-u="c${k}"><span class="n">${k + 1}</span><span>${esc(t)}</span></button>`).join("");
   if (C.says) h += `<h3>Statements</h3><p class="qd-lead">Everyone tells the truth, except the culprit. The culprit always lies.</p>` +
     C.says.map(([who, t], k) => `<button class="qd-clue ${used.has("s" + k) ? "used" : ""}" data-u="s${k}"><span class="qd-who">${byId[who].icon}</span><span><b>${esc(byId[who].name)}:</b> “${esc(t)}”</span></button>`).join("");
   h += `<p class="qd-lead" style="text-align:center;margin-top:10px">Tap a clue to cross it off once you've used it.</p>`;
   $("#qd-body").innerHTML = h;
+  const sb = $("#qd-seal"); if (sb) sb.onclick = () => lockModal(C);
   $("#qd-body").querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const k = b.dataset.u, s = new Set(rec(C.id).u); s.has(k) ? s.delete(k) : s.add(k); rec(C.id).u = [...s]; save(); b.classList.toggle("used"); });
 }
 
@@ -191,7 +201,30 @@ function modal(html) {
   if (!reduced()) o.querySelector(".qd-sheet").animate([{transform: "translateY(20px)", opacity: 0}, {transform: "none", opacity: 1}], {duration: 200, easing: "ease-out"});
   return o;
 }
-function closeModal() { const o = $("#qd-modal"); if (o) o.remove(); modalOn = false; }
+function closeModal() { const o = $("#qd-modal"); if (o) { const w = o.querySelector(".qd-hio"); if (w && w._hioStop) w._hioStop(); o.remove(); } modalOn = false; if (paused) { paused = false; HIO.cursor.pause(false); } }
+let paused = false;
+const sealed = C => C.clues.length - 1;   // the last clue of every case sits in the evidence box
+function widgetModal(title, sub, run, then) {   // a lock / safe inside a modal; the cursor rests meanwhile (the nose is busy)
+  modal(`<h3>${title}</h3><p class="qd-lead" style="text-align:center;margin:-4px 0 6px">${sub}</p><div class="qd-hio"></div>`);
+  if (HIO.cursor.active || HIO.live()) { HIO.cursor.pause(true); paused = true; }
+  run($("#qd-modal .qd-hio")).then(() => { if (!$("#qd-modal")) return; closeModal(); then(); });
+}
+function lockModal(C) {
+  widgetModal("The evidence box", "Inside: the last clue of this case.", HIO.twist, () => { rec(C.id).open = 1; save(); tab = "clues"; render(); SP.toast(`Clue ${sealed(C) + 1} is out of the box.`); });
+}
+function drawer(i) {
+  const C = CASES[i]; closeModal();
+  box().innerHTML = `<div class="qd-top"><button id="qd-back">‹ Cases</button><span class="t">${esc(C.title)}</span></div>
+    <div class="qd-stage"><h3>${esc(C.title)}</h3><p class="qd-lead" style="margin:0">${REG[C.region][1]} ${esc(C.place)} · ${esc(C.date)}</p><div class="qd-hio" style="margin-top:6px"></div></div>`;
+  $("#qd-back").onclick = casebook;
+  const w = $(".qd-stage .qd-hio"); HIO.cursor.pause(true);
+  HIO.pull(w, {label: C.title}).then(() => { HIO.cursor.pause(false); if (cur !== i || !box()) return; rec(C.id).drawer = 1; save(); openCase(i); });
+  const back = $("#qd-back"); back.onclick = () => { if (w._hioStop) w._hioStop(); HIO.cursor.pause(false); casebook(); };
+}
+function safeModal(C) {
+  widgetModal("Spencer's safe", "The treasure is locked inside. Three numbers, found by feel.", HIO.dial, () => {
+    const r = rec(C.id); if (!r.safe) { r.safe = 1; SP.gain(4, 5); SP.SND.coin(); } save(); reveal(lastAgain); SP.toast(`${C.art.name}: in your cabinet, polished. +5 acorns`); });
+}
 function howModal() {
   modal(`<h3>How it works</h3><p>🦔 Inspector Spencer is on the case. Each case is a real moment from history.</p>
     <p><b>1. Read the case file.</b> Suspects, things and places, each with little labels.</p>
@@ -258,18 +291,21 @@ function solve(C) {
   }
   save(); closeModal(); SP.SND.level(); reveal(false); fall(C);
 }
+let lastAgain = false;
 function reveal(again) {
+  lastAgain = again;
   const C = CASES[cur], r = rec(C.id), next = CASES.findIndex((X, i) => i > cur && !(ST().c[X.id] || {}).done && unlocked(i));
   pill();
   box().innerHTML = `<div class="qd-top"><button id="qd-back">‹ Cases</button><span class="t">${esc(C.title)}</span></div><div class="qd-scroll">
     <div class="qd-closed"><div class="big">${again ? "📁" : "🦔"}</div><h2>Case closed${again ? "" : "!"}</h2>
       <div class="stars">${"★".repeat(r.done)}<i>${"★".repeat(3 - r.done)}</i></div>${!again && r.paid ? `<p class="qd-lead">+${r.paid} acorns for Spencer</p>` : ""}</div>
-    <div class="qd-art"><span class="e">${C.art.icon}</span><div><b>${esc(C.art.name)}</b><br><small>${esc(C.art.text)}</small></div></div>
+    <div class="qd-art"><span class="e">${r.safe || !HIO ? C.art.icon : "🔐"}</span><div><b>${esc(C.art.name)}</b><br><small>${esc(C.art.text)}</small>${!r.safe && HIO ? `<br><button class="crack" id="qd-crack">Crack the safe to polish it (+5 acorns)</button>` : ""}</div></div>
     <h3>What really happened</h3>${C.truth.map(t => `<p>${esc(t)}</p>`).join("")}
     <h3>Did you know?</h3><ul class="qd-facts">${C.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
     ${C.lang ? `<div class="qd-lang">${LANG[C.lang.code]}: <b>${esc(C.lang.word)}</b>${C.lang.say ? ` (${esc(C.lang.say)})` : ""} = ${esc(C.lang.means)}</div>` : ""}
     <div class="qd-row">${next >= 0 ? `<button class="qd-go" id="qd-next">Next case</button>` : ""}<button id="qd-again">Play it again</button><button id="qd-book">Casebook</button></div></div>`;
   $("#qd-back").onclick = casebook; $("#qd-book").onclick = casebook;
+  const cb = $("#qd-crack"); if (cb) cb.onclick = () => safeModal(C);
   $("#qd-again").onclick = () => { r.m = {}; r.u = []; r.hk = []; save(); openCase(cur, "file"); };
   const nb = $("#qd-next"); if (nb) nb.onclick = () => openCase(next);
 }
@@ -284,11 +320,11 @@ function fall(C) {
 }
 
 /* ---------- start / stop / menu ---------- */
-function start() { ST(); filter = "all"; casebook(); }
-function stop() { closeModal(); cur = null; }
+function start() { ST(); filter = "all"; casebook(); if (HIO) { HIO.begin("myst"); HIO.cursor.on(box()); setTimeout(() => { if (HIO.live() && !cur && box() && $(".qd-case")) casebook(); }, 2500); } }
+function stop() { closeModal(); cur = null; if (HIO) { HIO.cursor.off(); HIO.end(); } }
 function sub() { const n = solved(); return n >= CASES.length ? `all ${n} cases closed!` : n ? `${n} of ${CASES.length} closed · ★ ${stars()}` : `${CASES.length} real cases`; }
 SP.EXT.myst = {title: "Quill & Dagger", noIntro: true, html: `<div class="qd" id="qd"></div>`, open: () => { SP.closeSheet(); SP.startGame("myst"); },
-  start, stop, reward: () => 0, _t: {CASES, openCase, casebook, solve, truthOf, rec, accuse: () => accuseModal(), tab: t => { tab = t; render(); }}};
+  start, stop, reward: () => 0, _t: {CASES, openCase, casebook, solve, truthOf, rec, accuse: () => accuseModal(), tab: t => { tab = t; render(); }, lock: i => lockModal(CASES[i]), safe: i => safeModal(CASES[i])}};
 SP.section({title: "History mysteries", order: -1.8, sleepOk: true, note: () => "Real cases from history, from Rome to Delft to the Balkans. Inspector Spencer needs you.",
   items: () => [{id: "myst", name: "Quill & Dagger", icon: "i-qd", sub}]});
 })();
