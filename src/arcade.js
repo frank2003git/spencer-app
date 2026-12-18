@@ -1686,10 +1686,11 @@ const gyroRate = () => { const n = Math.min(10, MO.rawG.length); if (!n) return 
    bar; keep it inside the green zone (which drifts as the fish fights) – in the middle reels fastest – and the progress bar
    fills. Out of the zone too long and the fish gets away.
    The hedgehog: nibble taps, a big "bite" when it takes, reel buzzes while it fights, splash + fanfare when it's landed. */
-const FISH = [{n: "minnow", w: 0.15, pts: 10, str: 0.35, col: "#9fb7c4"}, {n: "perch", w: 0.6, pts: 25, str: 0.55, col: "#8ea648"},
-  {n: "trout", w: 1.4, pts: 45, str: 0.75, col: "#c48a6a"}, {n: "carp", w: 3.2, pts: 70, str: 0.95, col: "#b8892e"}, {n: "golden fish", w: 2, pts: 150, str: 1.1, col: "#f2c230"}];
 function fishing() {
   const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "";   // v0.5.4: no local cast whoosh on every small swing
+  // v0.6.1: five waters (fishbook.js): each its own scene, its own nine fish, and a little harder than the one before
+  const FB = window.SPENCER_FISH, W = FB.cur(), Wd = FB.WATERS[W], ESC = 4.5 - 0.3 * W;
+  let card = null, clock = 0, parts = []; EXT.fish.news = [];
   const CAST_DPS = 700, RMAX = 9;   // a rod throw; cranking speed (rad/s) at the bar's right end
   let rz = 0.5, rzv = 0, rzT = 0.5, dot = 0, prog = 0, esc = 0, started = performance.now();
   const TIME = 90, WATER = h * 0.42;
@@ -1701,25 +1702,29 @@ function fishing() {
   const syncReflex = () => { if (st === lastSt) return; const r = st === "ready" ? undefined : "-"; lastSt = st; if (r !== MO.reflex) { MO.reflex = r; MO.ping(); } };
   function cast(p) {
     if (st !== "ready" || !SP.G.on) return;
+    if (card) { if (card.t > 0.6) card.t = Math.max(card.t, card.dur - 0.25); return; }   // a tap or throw closes the catch card
     power = clamp(p || 0.5, 0.15, 1); st = "cast"; castT = 0; dist = 0.25 + power * 0.7;
     if (!quiet()) SP.tone(900, 300, .35, "sine", .08);
   }
   function strike() {
     if (st === "wait") { say("wait for the bobber to dip…", 1.1); return; }   // v0.5.4: no penalty, the line stays out
     if (st !== "bite") return;
-    const r = Math.random(); fish = r < .04 ? FISH[4] : r < .25 ? FISH[3] : r < .5 ? FISH[2] : r < .78 ? FISH[1] : FISH[0];
+    const i = FB.pick(W), sp = Wd.fish[i], kg = FB.rollKg(sp); fish = {sp, i, kg, n: sp.n, str: FB.strength(W, i), pts: FB.pts(W, i, kg)};
     st = "fight"; fd = dist; prog = 0; esc = 0; rz = 0.5; rzT = 0.5; rzv = 0; dot = 0; say("fish on! reel!", 1.2); MO.cue("bite");
   }
   MO.h.swing = d => { if (st === "ready" && d.dps >= CAST_DPS && performance.now() - started > 1500) cast(clamp((d.dps - CAST_DPS) / 900 + 0.35, 0.35, 1)); };
-  MO.h.noseDown = () => { if (st === "ready") say("throw him like a fishing rod to cast", 1.4); else strike(); };
-  swipeIn(cv, (a, b) => { if (live()) return; const dy = a[1] - b[1], dt = Math.max(30, b[2] - a[2]); if (st === "ready" && dy > 30) cast(clamp(dy / dt / 2.2, 0.15, 1)); else if (st === "bite" || st === "wait") strike(); },
+  MO.h.noseDown = () => { if (card) return cast(); if (st === "ready") say("throw him like a fishing rod to cast", 1.4); else strike(); };
+  swipeIn(cv, (a, b) => { if (card) return cast(); if (live()) return; const dy = a[1] - b[1], dt = Math.max(30, b[2] - a[2]); if (st === "ready" && dy > 30) cast(clamp(dy / dt / 2.2, 0.15, 1)); else if (st === "bite" || st === "wait") strike(); },
     (a, p, down) => { if (live() || st !== "fight" || down) return; const ang = Math.atan2(p[1] - h * 0.75, p[0] - w * 0.8); if (spin !== null && !isNaN(spin)) { let d = ang - spin; d = Math.atan2(Math.sin(d), Math.cos(d)); reelF = Math.min(9, reelF + Math.abs(d) * 18); } spin = ang; });
   SP.G.key = e => { if (e.key === " ") { e.preventDefault(); if (st === "ready") cast(0.6); else strike(); } if (e.key === "ArrowUp" && st === "fight") reelF = Math.min(9, reelF + 3); };
-  const zoneW = () => fish ? 0.34 - fish.str * 0.12 : 0.3;
-  function land() {
-    const pts = fish.pts; score += pts; catches.push(fish.n); st = "ready";
-    say(`${fish.n}! ${fish.w} kg  +${pts}`, 2.2); MO.cue("splash"); setTimeout(() => MO.cue("catch"), 250); if (!quiet()) SP.SND.level();
-    if (fish.n === "golden fish") { SP.blush(); SP.moment && SP.moment("golden"); }
+  const zoneW = () => fish ? (0.34 - fish.str * 0.12) * (1 - 0.05 * W) : 0.3;
+  function land() {   // into the book: a catch card with the weight, a record, bingo lines, a new water
+    const f = fish, res = FB.record(W, f.i, f.kg); score += f.pts; catches.push(f.n); st = "ready"; fish = null;
+    if (res.isNew) EXT.fish.news.push(f.n);
+    const big = res.lines.length || res.full || res.unlocked != null; card = {f, res, t: 0, dur: big ? 3.6 : 2.5};
+    MO.cue("splash"); setTimeout(() => MO.cue("catch"), 250); if (!quiet()) SP.SND.level();
+    if (big) { SP.blush(); for (let k = 0; k < 60; k++) parts.push({x: w / 2, y: h * .3, vx: (Math.random() - .5) * 420, vy: -120 - Math.random() * 320, life: 1.4 + Math.random(), col: ["#f2c94c", "#e0452c", "#5b6fd6", "#6fbf4a", "#fffdf6"][k % 5], r: 2 + Math.random() * 3}); setTimeout(() => SP.SND.coin && SP.SND.coin(), 400); }
+    if (f.sp.key === "pond.golden") { SP.blush(); SP.moment && SP.moment("golden"); }
   }
   function step(dt) {
     reelF *= Math.exp(-dt * 3);                     // touch reel winds down
@@ -1727,7 +1732,7 @@ function fishing() {
     if (st === "cast") { castT += dt; if (castT > 0.9) { st = "wait"; nextNib = t + 1 + Math.random() * 2; biteAt = t + 3 + Math.random() * 6; MO.cue("splash"); } }
     else if (st === "wait") {
       if (t > nextNib && t < biteAt - 0.5) { bob.dip = 0.35; MO.cue("tick"); /* a nibble: a light tap */ nextNib = t + 0.8 + Math.random() * 1.6; }
-      if (t > biteAt) { st = "bite"; bob.dip = 1; biteAt = t + 0.95; MO.cue("bite"); if (!quiet()) SP.tone(300, 200, .2, "square", .06); }
+      if (t > biteAt) { st = "bite"; bob.dip = 1; biteAt = t + 0.95 - 0.06 * W; MO.cue("bite"); if (!quiet()) SP.tone(300, 200, .2, "square", .06); }
     } else if (st === "bite") { bob.dip = 1; if (t > biteAt) { st = "wait"; biteAt = t + 2 + Math.random() * 5; nextNib = t + 1; say("missed it…", 1.2); } }
     else if (st === "fight") {
       // the zone drifts like a fighting fish: a slow sway plus random tugs, stronger fish tug harder
@@ -1739,30 +1744,13 @@ function fishing() {
       else { esc += dt; pulling = true; }
       fd = dist * (1 - prog);
       if (reel > 2.5 && t - lastReelCue > 0.7) { MO.cue("reel"); lastReelCue = t; }
-      if (esc > 4.5) { st = "ready"; say("it got away…", 1.8); MO.cue("oops"); if (!quiet()) SP.SND.no(); fish = null; }
+      if (esc > ESC) { st = "ready"; say("it got away…", 1.8); MO.cue("oops"); if (!quiet()) SP.SND.no(); fish = null; }
       else if (prog >= 1) land();
     }
     bob.dip *= Math.exp(-dt * 5);
   }
   function draw() {
-    // v0.5.4 art pass: an evening lake – sun and its glitter path, two layers of hills, reeds, fish moving below, lily pads
-    const g = c.createLinearGradient(0, 0, 0, WATER); g.addColorStop(0, "#f4b98a"); g.addColorStop(0.55, "#f9dca8"); g.addColorStop(1, "#d9ecea"); c.fillStyle = g; c.fillRect(0, 0, w, WATER);
-    const sunX = w * 0.3, sunY = WATER - 46; const sg = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, 90); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(0.25, "#ffe08ccc"); sg.addColorStop(1, "#ffe08c00"); c.fillStyle = sg; c.fillRect(0, 0, w, WATER);
-    c.fillStyle = "#fff3c4"; c.beginPath(); c.arc(sunX, sunY, 22, 0, TAU); c.fill();
-    c.fillStyle = "#ffffffb0"; for (let i = 0; i < 3; i++) { const cx = ((t * (6 + i * 3) + i * 170) % (w + 160)) - 80, cy = WATER * (0.16 + i * 0.14); c.beginPath(); c.ellipse(cx, cy, 34, 9, 0, 0, TAU); c.ellipse(cx + 22, cy - 6, 22, 9, 0, 0, TAU); c.fill(); }
-    c.fillStyle = "#a9b98a"; c.beginPath(); c.moveTo(0, WATER); for (let x = 0; x <= w; x += 16) c.lineTo(x, WATER - 46 - 22 * Math.sin(x / 90 + 1)); c.lineTo(w, WATER); c.fill();
-    c.fillStyle = "#6f9b4a"; c.beginPath(); c.moveTo(0, WATER); for (let x = 0; x <= w; x += 16) c.lineTo(x, WATER - 24 - 14 * Math.sin(x / 60)); c.lineTo(w, WATER); c.fill();
-    c.fillStyle = "#4f7a30"; for (let i = 0; i < 7; i++) { const tx = w * (0.05 + i * 0.13), ty = WATER - 24 - 14 * Math.sin(tx / 60); c.beginPath(); c.moveTo(tx - 9, ty + 2); c.lineTo(tx, ty - 26 - (i % 3) * 6); c.lineTo(tx + 9, ty + 2); c.fill(); }
-    const wg = c.createLinearGradient(0, WATER, 0, h); wg.addColorStop(0, "#5aa7c8"); wg.addColorStop(0.5, "#2f7aa3"); wg.addColorStop(1, "#173f5f"); c.fillStyle = wg; c.fillRect(0, WATER, w, h - WATER);
-    c.fillStyle = "#fff3c4"; for (let i = 0; i < 14; i++) { const y = WATER + 4 + i * i * 1.6, ww = 18 - i * 0.6 + Math.sin(t * 3 + i) * 5; c.globalAlpha = 0.55 - i * 0.035; c.fillRect(sunX - ww / 2 + Math.sin(t * 2 + i * 1.7) * 4, y, ww, 2); } c.globalAlpha = 1;
-    c.strokeStyle = "#ffffff30"; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const y = WATER + 18 + i * 24, o = (t * 18 + i * 40) % 60; c.beginPath(); for (let x = -60 + o; x < w; x += 60) { c.moveTo(x, y); c.quadraticCurveTo(x + 15, y - 4, x + 30, y); } c.stroke(); }
-    c.fillStyle = "#0f2e4a55"; for (let i = 0; i < 4; i++) { const fx = ((t * (14 + i * 5) * (i % 2 ? 1 : -1) + i * 230) % (w + 120) + w + 120) % (w + 120) - 60, fy = WATER + (h - WATER) * (0.45 + i * 0.12); c.save(); c.translate(fx, fy); c.scale(i % 2 ? 1 : -1, 1); c.beginPath(); c.ellipse(0, 0, 16, 6, 0, 0, TAU); c.moveTo(-14, 0); c.lineTo(-24, -6); c.lineTo(-24, 6); c.fill(); c.restore(); }
-    for (const [lx, ly, r] of [[0.1, 0.12, 12], [0.2, 0.2, 9], [0.08, 0.3, 10]]) { const X = w * lx, Y = WATER + (h - WATER) * ly; c.fillStyle = "#5f9a3a"; c.beginPath(); c.ellipse(X, Y, r * 1.4, r * 0.55, 0, 0.3, TAU - 0.3); c.lineTo(X, Y); c.fill(); }
-    c.fillStyle = "#f6c6d6"; c.beginPath(); c.arc(w * 0.2 + 4, WATER + (h - WATER) * 0.2 - 3, 4, 0, TAU); c.fill();
-    c.strokeStyle = "#5f7a2c"; c.lineWidth = 2.5; for (let i = 0; i < 9; i++) { const rx = w * 0.02 + i * 7, sw = Math.sin(t * 1.5 + i) * 3; c.beginPath(); c.moveTo(rx, WATER + 22); c.quadraticCurveTo(rx + sw, WATER - 6, rx + sw * 2, WATER - 26 - (i % 3) * 8); c.stroke(); if (i % 3 === 1) { c.fillStyle = "#6b4a2a"; c.beginPath(); c.ellipse(rx + sw * 2, WATER - 30 - (i % 3) * 8, 3, 7, 0, 0, TAU); c.fill(); } }
-    // jetty + Spencer with his rod
-    c.fillStyle = "#7a4e2c"; for (const x of [0.66, 0.8, 0.94]) c.fillRect(w * x, WATER, 8, 44);
-    c.fillStyle = "#9a6a40"; c.fillRect(w * 0.62, WATER - 6, w * 0.4, 12); c.fillStyle = "#7a4e2c"; for (let x = w * 0.62; x < w; x += 16) c.fillRect(x, WATER - 6, 2, 12);
+    FB.scene(W, c, w, h, WATER, t);   // v0.6.1: the water you chose (fishbook.js), with its own jetty, quay, rocks or boat
     const sx = w * 0.82, sy = WATER - 22; hogSide(c, sx + 6, WATER - 6, 0.56, -1);
     const tipX = sx - 30 - (st === "fight" ? 6 : 0), tipY = sy - 60 + (st === "fight" ? (pulling ? 16 : 7) + Math.sin(t * 9) * 2 : 0); c.strokeStyle = "#3a2a1a"; c.lineWidth = 3; c.beginPath(); c.moveTo(sx - 10, sy - 4); c.quadraticCurveTo(sx - 18, sy - 40, tipX, tipY); c.stroke();
     // line + bobber / lure
@@ -1770,7 +1758,7 @@ function fishing() {
       const k = st === "cast" ? Math.min(1, castT / 0.9) : 1, bx = sx - 40 - (sx - 60) * (st === "fight" ? fd : dist) * (st === "cast" ? k : 1) * 0.95;
       const by = st === "cast" ? WATER - Math.sin(k * Math.PI) * h * 0.25 : WATER + bob.dip * 10 + Math.sin(t * 3) * 1.5;
       c.strokeStyle = st === "fight" && esc > 1 ? "#e04030" : "#ffffffcc"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tipX, tipY); c.quadraticCurveTo((tipX + bx) / 2, Math.min(tipY, by) + (st === "fight" ? 10 : 40), bx, by); c.stroke();
-      if (st === "fight") { c.fillStyle = fish.col; c.beginPath(); c.ellipse(bx, by + 22 + Math.sin(t * 9) * 4, 16, 7, Math.sin(t * 7) * 0.3, 0, TAU); c.fill(); }
+      if (st === "fight") { c.globalAlpha = .88; FB.drawFish(c, fish.sp, bx - 6, by + 26 + Math.sin(t * 9) * 4, 24 + 22 * clamp(Math.log10(fish.kg * 10 + 1) / 4, 0, 1), {wig: Math.sin(t * 7) * 2, dir: -1, ph: t * 6, glow: false}); c.globalAlpha = 1; }
       else { c.fillStyle = "#e03a2a"; c.beginPath(); c.arc(bx, by - 4, 6, Math.PI, 0); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(bx, by - 4, 6, 0, Math.PI); c.fill(); }
     }
     if (st === "fight") {     // v0.5.4 reel bar: keep the dot (your cranking speed) in the green zone; progress above it
@@ -1781,30 +1769,54 @@ function fishing() {
       c.fillStyle = "#ffffff66"; c.fillRect(bx + bw * rz - 1, by + 2, 2, 14);
       c.fillStyle = "#fffdf6"; c.beginPath(); c.arc(bx + bw * dot, by + 9, 9, 0, TAU); c.fill(); c.strokeStyle = "#1d1712"; c.lineWidth = 2; c.stroke();
       c.fillStyle = "#ffffff26"; c.beginPath(); c.roundRect(bx, by - 26, bw, 8, 4); c.fill(); c.fillStyle = "#7fd0f0"; c.beginPath(); c.roundRect(bx, by - 26, bw * clamp(prog, 0, 1), 8, 4); c.fill();
-      if (esc > 0) { c.fillStyle = "#e04030"; c.beginPath(); c.roundRect(bx, by + 24, bw * clamp(esc / 4.5, 0, 1), 5, 2.5); c.fill(); }
+      if (esc > 0) { c.fillStyle = "#e04030"; c.beginPath(); c.roundRect(bx, by + 24, bw * clamp(esc / ESC, 0, 1), 5, 2.5); c.fill(); }
       c.font = "600 12px Fredoka, Nunito, sans-serif"; c.fillStyle = "#fffdf6"; c.textAlign = "left"; c.fillText("reeling in", bx, by - 32);
       c.textAlign = "right"; c.fillText(dot < rz - zw / 2 ? "crank faster ▶" : dot > rz + zw / 2 ? "◀ slower" : "keep it there!", bx + bw, by - 32);
     }
-    chip(c, `${Math.max(0, Math.ceil(TIME - t))} s · ${catches.length} caught`, 14, 28);
-    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.25, "center", 24); c.globalAlpha = 1; }
+    chip(c, `${Wd.n} · ${Math.max(0, Math.ceil(TIME - clock))} s · ${catches.length} caught`, 14, 28);
+    if (card) catchCard(); for (const p of parts) { c.globalAlpha = clamp(p.life, 0, 1); c.fillStyle = p.col; c.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r * 1.6); } c.globalAlpha = 1;
+    if (msgT > 0 && !card) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.25, "center", 24); c.globalAlpha = 1; }
+    if (card) return;
     if (st === "ready" && t < 10) hint(c, how("Throw the hedgehog like a fishing rod to cast. When the bobber dips: nose! Then crank him round like a reel.", "Flick up to cast, tap when the bobber dips, then draw circles to reel."), w, h * 0.97);
     else if (st === "wait" && catches.length === 0) hint(c, how("Wait… press the nose when the bobber dips under", "Wait… tap when the bobber dips under"), w, h * 0.97);
     else if (st === "fight" && catches.length === 0) hint(c, how("Crank him round like a reel: the faster you turn, the further right the dot", "Draw circles: the faster, the further right the dot"), w, h * 0.74);
   }
+  function catchCard() {   // the fish you just landed, its weight, and what it did for the book
+    const {f, res} = card, a = clamp(Math.min(card.t * 5, (card.dur - card.t) * 4), 0, 1), cw = Math.min(w - 28, 330), x0 = w / 2 - cw / 2;
+    const extra = res.lines.length + (res.full ? 1 : 0) + (res.unlocked != null ? 1 : 0), ch = 236 + extra * 26, y0 = Math.max(46, h * .4 - ch / 2);
+    c.globalAlpha = a; c.fillStyle = "#14201ef2"; c.beginPath(); c.roundRect(x0, y0, cw, ch, 22); c.fill();
+    if (f.i === 8) { c.strokeStyle = "#e7b53a"; c.lineWidth = 2.5; c.stroke(); }
+    const sh = f.sp.look.s, L = cw * (sh === "oar" ? .9 : sh === "eel" ? .78 : sh === "sun" ? .36 : sh === "flat" ? .42 : sh === "bike" ? .5 : .62);
+    const glow = c.createRadialGradient(w / 2, y0 + 70, 10, w / 2, y0 + 70, cw * .45); glow.addColorStop(0, "#ffffff22"); glow.addColorStop(1, "#ffffff00"); c.fillStyle = glow; c.fillRect(x0, y0, cw, 140);
+    FB.drawFish(c, f.sp, w / 2, y0 + 72 + Math.sin(card.t * 3) * 3, L, {wig: Math.sin(card.t * 5) * .6});
+    if (res.isNew) { c.fillStyle = "#e0452c"; c.beginPath(); c.roundRect(x0 + 12, y0 + 12, 62, 24, 12); c.fill(); c.fillStyle = "#fff"; c.font = "700 13px Fredoka, Nunito, sans-serif"; c.textAlign = "center"; c.fillText("NEW!", x0 + 43, y0 + 28.5); }
+    c.textAlign = "center"; c.fillStyle = "#f6f1e4"; c.font = "600 23px Fredoka, Nunito, sans-serif"; c.fillText(f.sp.n, w / 2, y0 + 150);
+    c.font = "500 13.5px Fredoka, Nunito, sans-serif"; c.fillStyle = "#b9c4bc"; c.fillText(`${f.sp.loc ? f.sp.loc + " · " : ""}${f.i === 8 ? "Legendary" : FB.RARITY[Math.floor(f.i / 3)]}`, w / 2, y0 + 170);
+    c.font = "600 19px Fredoka, Nunito, sans-serif"; c.fillStyle = "#f6f1e4"; c.fillText(`${FB.fmtKg(f.kg)}  ·  +${f.pts / 2} 🌰`, w / 2, y0 + 198);
+    c.font = "500 13px Fredoka, Nunito, sans-serif"; c.fillStyle = res.rec ? "#f8dc7a" : "#9aa8a0"; c.fillText(res.isNew ? "Added to your fish book" : res.rec ? `New record! (was ${FB.fmtKg(res.prev)})` : `Your record: ${FB.fmtKg(res.prev)}`, w / 2, y0 + 220);
+    let y = y0 + 248; c.font = "700 16px Fredoka, Nunito, sans-serif";
+    for (const li of res.lines) { c.fillStyle = "#f8dc7a"; c.fillText(`BINGO! ${li < 3 ? "Row" : li < 6 ? "Column" : "Diagonal"} +${FB.lineBonus(W)} 🌰`, w / 2, y); y += 26; }
+    if (res.full) { c.fillStyle = "#ffe9a0"; c.fillText(`FULL CARD! +${FB.fullBonus(W)} 🌰`, w / 2, y); y += 26; }
+    if (res.unlocked != null) { c.fillStyle = "#9fe3ff"; c.fillText(`New water: ${FB.WATERS[res.unlocked].n}!`, w / 2, y); }
+    c.globalAlpha = 1;
+  }
   function loop(now) {
     if (!SP.G.on) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    if (card) { card.t += dt; if (card.t >= card.dur) card = null; } else clock += dt;   // the clock waits while you admire the fish
+    for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; } parts = parts.filter(p => p.life > 0);
     step(dt); syncReflex(); draw(); SP.G.score = score; $("#g-score").textContent = score;
-    if (t >= TIME) { MO.cue("stop"); return SP.endGame(); }
+    if (clock >= TIME && !card) { MO.cue("stop"); return SP.endGame(); }
     SP.G.loop = requestAnimationFrame(loop);
   }
-  EXT.fish.peek = () => ({st, score, catches, prog, esc, dot, rz, fd, fish: fish && fish.n});   // for tests
-  EXT.fish.ctl = {cast, strike, reel: v => { reelF = v; }};
+  EXT.fish.peek = () => ({st, score, catches, prog, esc, dot, rz, fd, fish: fish && fish.n, W, card: card && {n: card.f.n, kg: card.f.kg, res: card.res}, clock});   // for tests
+  EXT.fish.ctl = {cast, strike, reel: v => { reelF = v; }, land: (i, kg) => { const sp = Wd.fish[i]; fish = {sp, i, kg: kg || FB.rollKg(sp), n: sp.n, str: FB.strength(W, i), pts: 0}; fish.pts = FB.pts(W, i, fish.kg); land(); }, time: s => { clock = s; }};
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => live() || MO.src === "hog" ? MO.fxPanel("fish") : "", wireFx: () => MO.wireFx("fish"),
-  intro: () => `90 seconds at the pond. ${how("Throw the hedgehog like a real fishing rod to cast (a small move won't). It taps when a fish nibbles and buzzes hard when one bites: press the nose right then! Then crank him round like a reel handle: your speed moves a dot, keep it in the green zone (the middle reels fastest) until the fish is in. Out of the zone too long and it gets away.", "Flick up to cast, tap when the bobber dips, then draw circles to reel: keep the dot in the green zone.")} Rumour has it there's a golden fish.`,
-  start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
+EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => window.SPENCER_FISH.picker() + (live() || MO.src === "hog" ? MO.fxPanel("fish") : ""), wireFx: () => { window.SPENCER_FISH.wirePicker(); MO.wireFx("fish"); },
+  summary: () => { const n = EXT.fish.news || []; return `${n.length ? `New in your book: ${n.map(x => SP.esc(x)).join(", ")}.<br>` : ""}<button class="fb-open" data-fbook="" style="margin-top:8px">📖 Fish book</button>`; },
+  intro: () => `90 seconds by the water. Every fish goes into your fish book, three in a row is a bingo. ${how("Throw the hedgehog like a real fishing rod to cast (a small move won't). It taps when a fish nibbles and buzzes hard when one bites: press the nose right then! Then crank him round like a reel handle: your speed moves a dot, keep it in the green zone (the middle reels fastest) until the fish is in. Out of the zone too long and it gets away.", "Flick up to cast, tap when the bobber dips, then draw circles to reel: keep the dot in the green zone.")}`,
+  start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); window.SPENCER_FISH.closeBook(); }, reward: s => Math.round(s / 2)};
 
 /* Balance v2 (owner: "impossible"): seen from BEHIND, so tilting the hedgehog right moves Spencer's head right on screen too
    (side view + roll was a mirror puzzle), and the head now follows the tilt directly (no momentum to fight).

@@ -15,10 +15,15 @@ function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>>
 const css = document.createElement("style");
 css.textContent = `
 .snk{position:absolute;inset:0 10px;display:flex;flex-direction:column}.snk canvas{flex:1;min-height:0;width:100%;border-radius:22px;touch-action:none;display:block}
-.snk-pad{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,52px);gap:6px;justify-content:center;padding:10px 0 6px}
-.snk-pad button{min-height:0;border-radius:16px;font-size:22px;background:var(--btn);box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 18%,transparent);touch-action:manipulation}
-.snk-pad button:active,.snk-pad button.on{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 18%,transparent);background:color-mix(in srgb,var(--moss) 30%,var(--btn))}
-.snk-pad .u{grid-column:2}.snk-pad .l{grid-column:1;grid-row:2}.snk-pad .d{grid-column:2;grid-row:2}.snk-pad .r{grid-column:3;grid-row:2}
+/* v0.6.1 owner: the thumb joystick is back (v0.5.2): drag the knob, the strongest direction turns the train */
+.snk-joy{display:grid;place-items:center;padding:10px 0 8px}
+.snk-stick{position:relative;width:128px;height:128px;border-radius:50%;touch-action:none;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--moss) 22%,var(--btn)),color-mix(in srgb,var(--btn) 72%,#000));box-shadow:inset 0 3px 10px #0005,inset 0 -2px 0 #fff2,0 2px 0 #fff1}
+.snk-stick::before{content:"";position:absolute;inset:16px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--ink) 14%,transparent)}
+.snk-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ffb07a,#e0702e 55%,#a2481a);box-shadow:0 6px 14px #0006,inset 0 -4px 0 #0003,inset 0 2px 0 #fff5;transition:transform .14s cubic-bezier(.3,1.6,.5,1)}
+.snk-knob::after{content:"";position:absolute;inset:14px;border-radius:50%;background:radial-gradient(circle,#0000 40%,#0002 41%,#0002 55%,#0000 56%)}
+.snk-stick.drag .snk-knob{transition:none}
+.snk-a{position:absolute;font-size:13px;color:var(--soft);opacity:.5;transition:opacity .1s,color .1s,transform .1s}.snk-a.u{left:50%;top:5px;transform:translateX(-50%)}.snk-a.d{left:50%;bottom:5px;transform:translateX(-50%)}
+.snk-a.l{top:50%;left:7px;transform:translateY(-50%)}.snk-a.r{top:50%;right:7px;transform:translateY(-50%)}.snk-a.on{opacity:1;color:#e0702e}
 .mm2{position:absolute;inset:0 10px;display:flex;flex-direction:column}
 .mm2-top{display:flex;gap:6px;align-items:center;padding:0 0 8px;flex-wrap:wrap}.mm2-top .pill{font-size:14px;padding:5px 11px}.mm2-top .sp{flex:1}
 .mm2-top .combo{background:#e0a21b;color:#fff;transition:transform .15s}.mm2-top .combo.pop{transform:scale(1.25)}
@@ -117,7 +122,21 @@ function snake() {
   cv.onpointerdown = e => { sx = e.clientX; sy = e.clientY; swiped = false; };
   cv.onpointermove = e => { if (swiped || e.buttons === 0) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) { swiped = true; turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); } };
   cv.onpointerup = () => { if (!swiped && !st.moving && !st.dead) turn("right"); };
-  document.querySelectorAll(".snk-pad [data-d]").forEach(b => { b.onpointerdown = e => { e.preventDefault(); turn(b.dataset.d); if (navigator.vibrate) navigator.vibrate(6); }; });
+  { // the joystick: the knob follows the thumb up to the rim; past 14 px the strongest axis turns the train
+    const joy = $("#snk-stick"), knob = joy.querySelector(".snk-knob"), arrows = {up: joy.querySelector(".u"), down: joy.querySelector(".d"), left: joy.querySelector(".l"), right: joy.querySelector(".r")};
+    let id = null, lastD = "";
+    const show = d => { for (const k in arrows) arrows[k].classList.toggle("on", k === d); };
+    const move = e => {
+      const r = joy.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), m = Math.hypot(dx, dy), R = r.width / 2 - 26;
+      const k = m > R ? R / m : 1; knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+      if (m < 14) return;
+      const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+      if (d !== lastD) { lastD = d; turn(d); show(d); if (navigator.vibrate) navigator.vibrate(8); }
+    };
+    joy.onpointerdown = e => { e.preventDefault(); id = e.pointerId; try { joy.setPointerCapture(id); } catch (x) {} joy.classList.add("drag"); lastD = ""; move(e); };
+    joy.onpointermove = e => { if (e.pointerId === id) move(e); };
+    joy.onpointerup = joy.onpointercancel = e => { if (e.pointerId !== id) return; id = null; joy.classList.remove("drag"); knob.style.transform = ""; show(""); };
+  }
   SP.G.key = e => { const k = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right"}[e.key]; if (k) { e.preventDefault(); turn(k); } };
   // drawing
   const P = (x, y) => [ox + x * cs, oy + y * cs];
@@ -182,7 +201,7 @@ function snake() {
     c.font = "600 14px Fredoka, sans-serif"; c.textAlign = "left"; c.fillStyle = dark() ? "#f1ecdd" : "#2b2418";
     c.fillText(`🦔 ${st.sn.length} hoglets`, ox, 26); c.textAlign = "right"; c.fillText(`best ${Math.max(SP.S.best.snake || 0, SP.G.score)}`, ox + cs * cols, 26);
     if (!st.moving && !st.dead) {
-      const msg = "Swipe or tap an arrow to start", tw = c.measureText(msg).width + 32, y = oy + cs * rows * .72;
+      const msg = "Push the joystick or swipe to start", tw = c.measureText(msg).width + 32, y = oy + cs * rows * .72;
       c.fillStyle = "#1b2418dd"; rr(c, w / 2 - tw / 2, y - 20, tw, 36, 18); c.fill(); c.fillStyle = "#f1ecdd"; c.textAlign = "center"; c.font = "600 15px Fredoka, sans-serif"; c.fillText(msg, w / 2, y + 3);
     }
     SP.G.loop = requestAnimationFrame(frame);
@@ -193,9 +212,9 @@ function snake() {
   EXT.snake.ctl = {turn, step, place: (x, y, kind) => { st.foods = [{x, y, kind: kind || "worm", t0: st.t}]; }};
   SP.G.loop = requestAnimationFrame(frame);
 }
-EXT.snake = {title: "Hoglet snake", html: `<div class="snk"><canvas id="cv"></canvas><div class="snk-pad" role="group" aria-label="Direction">
-    <button class="u" data-d="up" aria-label="Up">▲</button><button class="l" data-d="left" aria-label="Left">◀</button><button class="d" data-d="down" aria-label="Down">▼</button><button class="r" data-d="right" aria-label="Right">▶</button></div></div>`,
-  intro: "Lead Spencer's hoglet train around the garden. Every mealworm adds a hoglet; blueberries are worth 2, a golden acorn 5 (grab it before it's gone). Don't bump into the hedge or your own train.",
+EXT.snake = {title: "Hoglet snake", html: `<div class="snk"><canvas id="cv"></canvas><div class="snk-joy"><div class="snk-stick" id="snk-stick" role="application" aria-label="Joystick: drag up, down, left or right"><b class="snk-knob"></b>
+    <span class="snk-a u">▲</span><span class="snk-a d">▼</span><span class="snk-a l">◀</span><span class="snk-a r">▶</span></div></div></div>`,
+  intro: "Steer with the joystick (or swipe). Lead Spencer's hoglet train around the garden. Every mealworm adds a hoglet; blueberries are worth 2, a golden acorn 5 (grab it before it's gone). Don't bump into the hedge or your own train.",
   start: snake, stop: () => { if (snake.off) snake.off(); }, reward: s => s * 2, sub: () => "best " + (SP.S.best.snake || 0)};
 
 /* ===================== Mushroom memory ===================== */

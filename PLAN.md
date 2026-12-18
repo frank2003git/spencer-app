@@ -9,6 +9,7 @@ Deadline for her phone: 18 Dec 2026.
 | `src/core.html` | the pet (Spencer), sheets, mini games, letters UI. Personal content comes from the **pack** |
 | `src/net.js` | ONE relay connection (MQTT over WSS): identity, topics, presence, cloud save sync, pack, hedgehog events |
 | `src/arcade.js` | 3D Spencer + motion games (Ride to Sofia, Hoglet roll, Mirror me, Mini golf, …); uses `NET`. v0.6 makeover: Hoglet roll has six painted gardens, Mirror me is a Simon-says game of poses (cards, hearts, Spencer shows, you copy with the hedgehog or by tapping), Mini golf has a painted course, a slingshot power ring and a scorecard |
+| `src/fishbook.js` | Fishing waters + fish book (v0.6.1): five waters (Lily pond, Amsterdam canal, the Danube, the Black Sea, open ocean), each with its own painted scene and nine fish drawn in code (Dutch names on the canal, Bulgarian on the Danube and the Black Sea); a 3x3 bingo page per water (rows = common / uncommon / rare), heaviest weight per kind, acorns per line and for a full card; six kinds open the next water. The game itself stays in arcade.js |
 | `src/classics.js` | Hoglet snake and Mushroom memory (v0.6, moved out of core.html): snake with a painted garden, smooth hoglet train, three foods and its own pad; memory with decks (forest, garden, words NL/BG), four levels, a peek, 3D flips, combos, a golden acorn and stars by moves |
 | `src/school.js` | Dutch / Bulgarian lessons |
 | `src/empire.js` | Acorn Empire tycoon (own currency: nuts) |
