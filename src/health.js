@@ -61,7 +61,7 @@ function checks(hog) {
   else out.push([0, "Online", `Last report ${ago(e.t)}.`]);
   // battery
   const pc = e.dock && e.gp ? e.gp : e.pct, v = e.bat ? ` (${(+e.bat).toFixed(2)} V)` : "";
-  if (e.full) out.push([0, "Battery full", "On the mushroom, topped up."]);
+  if (e.full && e.dock) out.push([0, "Battery full", "On the mushroom, topped up."]);   // 0.5.6: full only counts on the mushroom (just after lifting it still said full)
   else if (e.dock && e.chg) out.push([0, `Charging, ${pc} %`, "On the mushroom." + v]);
   else if (e.dock) {
     const s = r.seen.slice(-3), stuck = s.length >= 2 && s.every(x => x.d && !x.c);
