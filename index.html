@@ -8859,10 +8859,15 @@ function paint() {   // a little moon on the mushroom at home while it's dark
   const sc = document.getElementById("scene"); let t = 0, x = 0, y = 0;
   if (sc) {
     sc.style.webkitTouchCallout = "none";
+    /* v0.6.7 owner: "the long press only works the second try; the first just registers as a tap and it moves". The cap's
+       boing (nature.js) stops the pointerdown from bubbling, so holding the red cap never started the timer (only the spots
+       and the stem did). Listen in the capture phase, before the boing: a tap still boings, a hold opens the sheet. */
+    const stop = () => { clearTimeout(t); t = 0; };
     sc.addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closest("#shroom")) return; x = e.clientX; y = e.clientY; clearTimeout(t);
-      t = setTimeout(() => { t = 0; if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {} loSheet(); }, 550); });
-    sc.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 12) { clearTimeout(t); t = 0; } });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(k => sc.addEventListener(k, () => { clearTimeout(t); t = 0; }));
+      t = setTimeout(() => { t = 0; if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {} loSheet(); }, 550); }, true);
+    sc.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 12) stop(); }, true);
+    ["pointerup", "pointercancel"].forEach(k => sc.addEventListener(k, stop, true));
+    sc.addEventListener("pointerleave", e => { if (e.target === sc) stop(); });   // the scene itself, not a spore or the cap under the finger
     sc.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("#shroom")) e.preventDefault(); });
   }
 }
