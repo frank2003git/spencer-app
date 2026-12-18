@@ -109,8 +109,16 @@ function tick(dt) {
 }
 function offline() {
   const e = E(), dt = Math.min(OFFLINE_CAP, Math.max(0, (Date.now() - (e.t || Date.now())) / 1000));
-  if (dt > 60) { const n = nps(true) * dt * OFFLINE_RATE; if (n >= 1) { gain(n); setTimeout(() => SP.toast(`While you were away, your clearing gathered ${fmt(n)} nuts.`), 1800); } }
+  if (dt > 60) { const n = nps(true) * dt * OFFLINE_RATE; if (n >= 1) { gain(n); awayN += n; showAway(); } }
   e.t = Date.now();
+}
+// v0.5.6 (owner: "not on the home screen, it gets in the way of update notifications"): the nuts gathered while away
+// are told inside the Empire, the next time it's opened
+let awayN = 0;
+function showAway() {
+  const box = $("#em-away"); if (!box || awayN < 1) return;
+  box.textContent = `While you were away, your clearing gathered ${fmt(awayN)} nuts.`; box.hidden = false; awayN = 0;
+  clearTimeout(showAway.t); showAway.t = setTimeout(() => { if (box.isConnected) box.animate([{opacity: 1}, {opacity: 0}], {duration: 400}).onfinish = () => { box.hidden = true; }; }, 8000);
 }
 let last = Date.now();
 setInterval(() => {
@@ -180,6 +188,7 @@ css.textContent = `
 .em-b svg{width:42px;height:42px;grid-row:1/3}.em-b b{font-weight:600}.em-b small{color:var(--soft);grid-column:2}.em-b button{grid-row:1/3;grid-column:3;background:var(--red);color:#fff;font-weight:600;min-width:70px}.em-b button:disabled{opacity:.35}
 .em-b.dim{opacity:.5}.em-q{display:flex;gap:6px;margin:6px 0}.em-q button{flex:1;min-height:36px;font-size:13px}.em-q button.on{outline:2px solid var(--red)}
 .em-chart{width:100%;height:90px;border-radius:14px;background:var(--btn)}
+.em-away{background:var(--btn);border-radius:14px;padding:8px 12px;font-size:14px;margin:4px 0 8px}
 `;
 document.head.appendChild(css);
 
@@ -188,12 +197,13 @@ function sheet() {
   open = true; const e = E(); offline();
   if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Hazelnut Empire moved to a new clearing: your buildings are placed and all of them work by themselves."), 600); }
   SP.openSheet(SP.head("Hazelnut Empire", "Every building works by itself. Tap one to lend a paw, level them up, and place them so neighbours help each other.") + `
+  <div id="em-away" class="em-away" hidden></div>
   <div class="em-top"><div><small>hazelnuts</small><br><b id="em-nuts" style="display:inline-flex;align-items:center;gap:4px">0</b></div><div style="text-align:right"><small id="em-nps"></small><br><small id="em-seeds"></small></div></div>
   <div class="em-tabs">${["clearing", "upgrades", "market", "forest"].map(t => `<button data-t="${t}" class="${t === tab ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
   <div id="em-body"></div>`);
   SP.sheet.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; SP.sheet.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); paint(true); });
   goldT = Math.min(goldT, Date.now() + 20000 + Math.random() * 40000);
-  paint(true);
+  paint(true); showAway();
   const watch = setInterval(() => { if (!SP.sheet.classList.contains("on") || !$("#em-nuts")) { open = false; clearInterval(watch); SP.save(); } }, 500);
 }
 function plotHtml(i) {
