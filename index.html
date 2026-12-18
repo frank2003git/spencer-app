@@ -39,8 +39,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .bar i.low{background:var(--red)}
 .scene{position:fixed;inset:0;overflow:hidden;background:#cfe3c0;z-index:0}
 .scene>svg{position:absolute;inset:0;width:100%;height:100%}
-.bubble{position:absolute;left:50%;top:50%;transform:translate(-30%,0) scale(.6);opacity:0;background:#fffdf6;color:#2b2418;border-radius:18px;padding:8px 14px;font-weight:600;font-size:20px;box-shadow:0 4px 0 #0002;transition:.25s;pointer-events:none;white-space:nowrap}
-.bubble.on{opacity:1;transform:translate(-30%,0) scale(1)}
+.bubble{position:absolute;left:50%;top:50%;transform:scale(.6);transform-origin:30% 100%;opacity:0;background:#fffdf6;color:#2b2418;border-radius:18px;padding:8px 14px;font-weight:600;font-size:20px;line-height:1.2;text-align:center;box-shadow:0 4px 0 #0002;transition:opacity .25s,transform .25s;pointer-events:none;width:max-content;max-width:calc(100% - 16px)}
+.bubble.on{opacity:1;transform:scale(1)}
 .float{position:absolute;pointer-events:none;animation:up 1.3s ease-out forwards;width:26px;height:26px}
 @keyframes up{to{transform:translateY(-120px) scale(1.4);opacity:0}}
 @keyframes twinkle{50%{opacity:.35}}.twinkle{animation:twinkle 3s ease-in-out infinite}
@@ -139,7 +139,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612190700";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612190900";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -528,7 +528,11 @@ function setNight(on) {
 const health = () => Math.round(.3 * S.love + .2 * S.tummy + .15 * S.energy + .2 * S.fun + .15 * S.clean);
 const mood = () => health();
 let bubbleT;
-function say(t) { const b = $("#bubble"), n = $("#nose"), sc = $("#scene").getBoundingClientRect(); if (n) { const r = n.getBoundingClientRect(); b.style.left = Math.min(sc.width - 130, r.left - sc.left) + "px"; b.style.top = Math.max(8, r.top - sc.top - 120) + "px"; } b.textContent = t; b.classList.add("on"); clearTimeout(bubbleT); bubbleT = setTimeout(() => b.classList.remove("on"), 1300); }
+/* v0.6.3 owner: "that's a lamp, not a snack!" was cut off on the right. The bubble is measured and kept inside the scene
+   (it wraps when it has to), and longer lines stay up longer. */
+function say(t) { const b = $("#bubble"), n = $("#nose"), sc = $("#scene").getBoundingClientRect(); b.textContent = t;
+  if (n) { const r = n.getBoundingClientRect(), bw = b.offsetWidth, bh = b.offsetHeight; b.style.left = clamp(r.left - sc.left - bw * .3, 8, Math.max(8, sc.width - bw - 8)) + "px"; b.style.top = Math.max(8, r.top - sc.top - 84 - bh) + "px"; }
+  b.classList.add("on"); clearTimeout(bubbleT); bubbleT = setTimeout(() => b.classList.remove("on"), Math.max(1500, 900 + String(t).length * 55)); }
 /* v0.5: the app's height from the real window, re-measured when it changes and shortly after opening. On an iPhone home-screen
    app, 100dvh is sometimes wrong right after launch or a reload (the bottom buttons were cut off until the app was reopened). */
 function fitHeight() { const h = Math.round(window.innerHeight);   // innerHeight, not the visual viewport: the keyboard must not squash the app
@@ -626,8 +630,10 @@ function feedSheet() {
   openSheet(head("Snack time", "Tap a snack. Hedgehogs love mealworms.") + `<div class="grid">${FOOD.map(f => `<button class="card" data-f="${f.id}">${ico(f.icon)}${f.name}<small>${f.cost ? f.cost + " acorns" : "decoration"}</small></button>`).join("")}</div>`);
   sheet.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
     const f = FOOD.find(x => x.id === b.dataset.f);
-    if (f.id === "toad") { SND.no(); say(f.say); anim("shiver"); return; }
-    if (S.tummy > 96) { say("I'm full!"); return; }
+    // v0.6.3: the sheet covers Spencer, so close it first and let him answer once it's out of the way
+    const answer = (txt, fx) => { closeSheet(); setTimeout(() => { say(txt); if (fx) fx(); }, 320); };
+    if (f.id === "toad") { SND.no(); answer(f.say, () => anim("shiver")); return; }
+    if (S.tummy > 96) { answer("I'm full!"); return; }
     if (S.acorns < f.cost) { SND.no(); toast("Not enough acorns. Play a game to find more."); return; }
     S.acorns -= f.cost; S.tummy = clamp(S.tummy + f.tummy); S.love = clamp(S.love + f.love);
     SND.eat(); anim("hop"); setFace("happy", 900); say(f.say); floaty(f.icon, 2); gain(3);
@@ -4998,7 +5004,12 @@ const ang = (a, b) => { let d = a - b; while (d > PI) d -= TAU; while (d < -PI) 
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
 const quiet = () => MO.hogSound && MO.hogSound();
 const tone = (...a) => { if (!quiet()) SP.tone(...a); };
-const cue = n => { if (MO.cue) MO.cue(n); };
+/* v0.6.4 owner: "more vibration". Every cue goes to the hedgehog (sound + his vibration motor, firmware cues: brush = purr,
+   dry = shiver, wobble = a silent tick, grab, drop, crunch, splash, polish, oops, win). On a phone without him, a short buzz. */
+const PHONE = {grab: 10, drop: 18, crunch: 30, ding: 14, polish: [12, 50, 12], oops: 45, splash: 8, win: [20, 60, 20, 60, 40], dry: 25, hover: 6};
+const last = {};
+const cue = (n, gap = 0) => { const now = performance.now(); if (gap && now - (last[n] || 0) < gap * 1000) return; last[n] = now;
+  if (live()) { if (MO.cue) MO.cue(n); } else if (PHONE[n] && navigator.vibrate) { try { navigator.vibrate(PHONE[n]); } catch (e) {} } };
 function mix(a, b, t) { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
 
 /* ---------- state: SP.S.clean (0..100) and SP.S.bath ---------- */
@@ -5205,20 +5216,23 @@ function wiggles(n = 50) {   // fast little back-and-forths: sign changes of the
 const ACTS = {};
 ACTS.scrub = {
   name: "Bubble scrub", icon: "scrub", scene: "tub",
-  how: () => live() ? "Tilt him to move the sponge onto the mud, then <b>scrub with quick little circles</b>." : "Rub the mud off with your finger, like a sponge.",
+  how: () => live() ? "Tilt him to steer the sponge onto the mud and <b>hold his nose to scrub</b>. Little wiggles scrub faster." : "Rub the mud off with your finger, like a sponge.",
   init(X) { const n = Math.max(3, mudCount()), light = SP.S.clean > 85; X.spots = MUD.slice(0, n).map(([u, v, r], i) => ({u, v, r, d: light ? .55 : 1, s: i * 1.3 + 1})); X.d0 = X.spots.reduce((a, s) => a + s.d, 0); X.foam = []; X.sponge = {x: X.w * .5, y: X.h * .3}; X.wash = 0; X.sayT = 0; },
   progress: X => 1 - X.spots.reduce((a, s) => a + s.d, 0) / X.d0,
   step(X, dt) {
     let tx, ty, rub = 0;
-    if (X.live) { tx = X.hx + 10 * X.k + X.ax * 95 * X.k; ty = X.hy - 62 * X.k + X.ay * -55 * X.k; rub = clamp((X.gstd - .45) / 2.2, 0, 1); }
+    if (X.live) { tx = X.hx + 10 * X.k + X.ax * 95 * X.k; ty = X.hy - 62 * X.k + X.ay * -55 * X.k;
+      let best = null, bd = MO.nose ? 110 : 70; for (const s of X.spots) { if (s.d <= 0) continue; const [sx, sy] = X.at(s.u, s.v), d = Math.hypot(sx - tx, sy - ty); if (d < bd) { bd = d; best = [sx, sy]; } }
+      if (best) { tx = lerp(tx, best[0], .7); ty = lerp(ty, best[1], .7); }   // the sponge snaps onto the nearest mud
+      rub = Math.max(MO.nose ? .8 : 0, clamp((X.gstd - .3) / 1.6, 0, 1)); }
     else { tx = X.ptr.down ? X.ptr.x : X.sponge.x; ty = X.ptr.down ? X.ptr.y - 18 : X.sponge.y; rub = X.ptr.down ? clamp(X.ptr.speed / 700, 0, 1) : 0; }
     X.sponge.x = lerp(X.sponge.x, tx, 1 - Math.exp(-dt * (X.live ? 7 : 22))); X.sponge.y = lerp(X.sponge.y, ty, 1 - Math.exp(-dt * (X.live ? 7 : 22)));
     X.rub = lerp(X.rub || 0, rub, .3);
     if (X.rub > .08) {
       let hit = false;
-      for (const s of X.spots) { if (s.d <= 0) continue; const [sx, sy] = X.at(s.u, s.v); if (Math.hypot(sx - X.sponge.x, sy - X.sponge.y) < 24 + s.r * X.k) { s.d = Math.max(0, s.d - X.rub * dt * .9); hit = true; if (s.d === 0) { X.spark(sx, sy); cue("tick"); tone(1200, 1600, .06, "sine", .05); } } }
+      for (const s of X.spots) { if (s.d <= 0) continue; const [sx, sy] = X.at(s.u, s.v); if (Math.hypot(sx - X.sponge.x, sy - X.sponge.y) < 24 + s.r * X.k) { s.d = Math.max(0, s.d - X.rub * dt * .9); hit = true; if (s.d === 0) { X.spark(sx, sy); cue("ding"); tone(1200, 1600, .06, "sine", .05); } } }
       if (Math.random() < X.rub * dt * 26 && X.foam.length < 40) { const [u, v] = X.unat(X.sponge.x + (Math.random() - .5) * 30, X.sponge.y + (Math.random() - .5) * 24); X.foam.push({u, v, r: 3 + Math.random() * 5}); }
-      X.wash += dt; if (X.wash > .5) { X.wash = 0; cue("brush"); }
+      X.wash += dt; if (X.wash > .45) { X.wash = 0; cue(hit ? "brush" : "wobble"); }
       X.eye = "happy"; X.blush = Math.min(1, (X.blush || 0) + dt); if (hit && X.sayT <= 0 && Math.random() < .02) X.say(["ooh, bubbles!", "hihi, tickles", "scrub scrub!", "a bit more…"][Math.floor(Math.random() * 4)]);
     } else { X.eye = "open"; X.blush = Math.max(0, (X.blush || 0) - dt); }
     if (X.spots.every(s => s.d <= .03)) return true;
@@ -5237,7 +5251,7 @@ ACTS.scrub = {
 };
 ACTS.rinse = {
   name: "Rinse", icon: "rinse", scene: "tub",
-  how: () => live() ? "He's the watering can: his nose is the spout. <b>Tip his nose down</b> to pour, turn him to aim." : "Slide the watering can over him and hold your finger down to pour.",
+  how: () => live() ? "He's the watering can: his nose is the spout. <b>Tip his nose down</b> (or hold his nose) to pour, tilt him left or right to aim." : "Slide the watering can over him and hold your finger down to pour.",
   init(X) {
     const b = B(); X.foam = X.carry.foam && X.carry.foam.length ? X.carry.foam : [];
     if (!X.foam.length) { const n = b.foam ? 34 : 10; for (let i = 0; i < n; i++) { const a = PI * (.3 + Math.random() * .8), r = Math.random() * .9; X.foam.push({u: -8 + Math.cos(a) * 62 * r, v: -50 - Math.sin(a) * 50 * r - 8, r: 3 + Math.random() * 5}); } }
@@ -5246,14 +5260,15 @@ ACTS.rinse = {
   progress: X => 1 - X.foam.reduce((a, f) => a + f.r, 0) / X.f0,
   step(X, dt) {
     let sx, flow;   // sx: where the water should land; the can sits beside it, spout in (it turns round near the left edge)
-    if (X.live) { sx = X.w / 2 + clamp(X.ax, -1, 1) * X.w * .42; flow = clamp((X.p0 - MO.pitch - .18) / .5, 0, 1); }
+    if (X.live) { sx = X.w / 2 + clamp(X.ax, -1, 1) * X.w * .42; flow = Math.max(clamp((X.p0 - MO.pitch - .15) / .45, 0, 1), MO.nose ? 1 : 0);
+      let best = null, bd = 70; for (const f of X.foam) { const [fx] = X.at(f.u, f.v), d = Math.abs(fx - sx); if (d < bd) { bd = d; best = fx; } } if (best != null) sx = lerp(sx, best, .6); }   // aim help
     else { sx = X.ptr.down ? X.ptr.x : X.sx || X.w / 2; flow = X.ptr.down ? Math.min(1, X.flow + dt * 4) : 0; }
     X.sx = sx; if (sx < X.w * .33) X.dir = -1; else if (sx > X.w * .45) X.dir = 1;
     const target = sx - X.dir * 72 * Math.min(1.25, X.w / 330);
     X.canX = lerp(X.canX, clamp(target, 40, X.w - 40), 1 - Math.exp(-dt * 8)); X.flow = lerp(X.flow, flow, X.live ? .2 : 1);
     X.canA = lerp(X.canA || 0, .15 + X.flow * .75, .2);
     X.wetness = lerp(.2, .85, ACTS.rinse.progress(X));
-    if (X.flow > .05 && X.spout) { const n = X.flow * 70 * dt + Math.random(); for (let i = 0; i < n; i++) X.drops.push({x: X.spout[0] + (Math.random() - .5) * 10, y: X.spout[1] + (Math.random() - .5) * 6, vx: X.dir * (20 + Math.random() * 60), vy: 60 + Math.random() * 40}); X.splashT += dt; if (X.splashT > .7) { X.splashT = 0; cue("splash"); } }
+    if (X.flow > .05 && X.spout) { const n = X.flow * 70 * dt + Math.random(); for (let i = 0; i < n; i++) X.drops.push({x: X.spout[0] + (Math.random() - .5) * 10, y: X.spout[1] + (Math.random() - .5) * 6, vx: X.dir * (20 + Math.random() * 60), vy: 60 + Math.random() * 40}); X.splashT += dt; if (X.splashT > .9) { X.splashT = 0; cue("splash"); } else if (X.splashT > .45 && X.splashT - dt <= .45) cue("wobble"); }
     const surf = X.top;
     for (const d of X.drops) {
       const ox = d.x, oy = d.y; d.vy += 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
@@ -5269,7 +5284,7 @@ ACTS.rinse = {
     for (const f of X.floats) { f.life -= dt; f.x += Math.sin(X.t + f.r) * 8 * dt; } X.floats = X.floats.filter(f => f.life > 0);
     const wetHead = X.drops.some(d => d.x > X.hx && d.y > X.hy - 120 * X.k);
     X.eye = X.flow > .1 && wetHead ? "closed" : "open"; X.mouth = X.flow > .1 ? "grin" : ""; if (X.flow > .4 && Math.random() < .006) X.say(["ahh, warm", "lovely!", "more on my back!"][Math.floor(Math.random() * 3)]);
-    if (!X.foam.length) return true;
+    if (!X.foam.length) { cue("polish"); return true; }
   },
   draw(X, c) { for (const f of X.foam) { const [x, y] = X.at(f.u, f.v); bubble(c, x, y, f.r * X.k * .6); } },
   front(X, c) {
@@ -5289,21 +5304,21 @@ ACTS.dry = {
     const blow = (X.live && MO.nose) || X.tool === "blow";
     X.blow = blow;
     if (blow) { X.W = Math.max(0, X.W - dt * .12); X.F = Math.min(1, X.F + dt * .14); X.dryT += dt; if (X.dryT > .9) { X.dryT = 0; cue("dry"); } if (Math.random() < .6) X.air.push({x: X.w * .2, y: X.hy - (70 + X.ay * 30) * X.k + (Math.random() - .5) * 40, life: .5}); if (Math.random() < .004) X.say("so warm…"); X.eye = "happy"; }
-    if (X.live && X.astd > .55 && X.shakeT <= 0) X.W = Math.max(0, X.W - dt * .05 * X.astd);   // any good jiggle dries him a bit too
+    if (X.live && X.astd > .3 && X.shakeT <= 0) { X.W = Math.max(0, X.W - dt * .07 * X.astd); if (X.astd > .55 && performance.now() - (X.lastShake || 0) > 900) ACTS.dry.shake(X); }   // a good jiggle counts as a shake
     if (X.shakeT > 0) X.shakeT -= dt; if (X.patT > 0) X.patT -= dt;
     for (const a of X.air) { a.x += 420 * dt; a.life -= dt; } X.air = X.air.filter(a => a.life > 0);
     if (X.W > .15 && Math.random() < X.W * dt * 6) { const a = PI * (1.1 - Math.random() * .2), [u, v] = [-8 + 62 * Math.cos(a), -50 - 30 * Math.sin(a) + 30]; const [x, y] = X.at(u, v); X.drips.push({x, y, vx: 0, vy: 0}); }
     for (const d of X.drips) { d.vy += 700 * dt; d.x += d.vx * dt; d.y += d.vy * dt; } X.drips = X.drips.filter(d => d.y < X.hy + 6);
     X.wetness = X.W; X.fluff = X.F;
     if (!blow && X.shakeT <= 0 && X.patT <= 0) X.eye = X.W > .6 ? "open" : "happy";
-    if (X.W <= .02) { X.F = Math.max(X.F, .6); X.fluff = X.F; return true; }
+    if (X.W <= .02) { X.F = Math.max(X.F, .6); X.fluff = X.F; cue("polish"); return true; }
   },
   shake(X) {   // a big shake: spray everywhere, a quarter dry
-    if (X.W <= 0) return; X.W = Math.max(0, X.W - .2); X.F = Math.min(1, X.F + .08); X.shakeT = .7;
+    if (X.W <= 0) return; X.lastShake = performance.now(); X.W = Math.max(0, X.W - .2); X.F = Math.min(1, X.F + .08); X.shakeT = .7; cue("dry", .5);
     for (let i = 0; i < 40; i++) { const a = PI * (1.15 - Math.random() * 1.05), [x, y] = X.at(-8 + 80 * Math.cos(a), -50 - 64 * Math.sin(a)), sp = 220 + Math.random() * 260; X.drips.push({x, y, vx: Math.cos(a) * sp, vy: -Math.sin(a) * sp}); }
     X.say(["brrrrr!", "wheee!", "shake shake!"][Math.floor(Math.random() * 3)]); X.eye = "squint"; tone(220, 120, .25, "sawtooth", .03); if (navigator.vibrate) navigator.vibrate(60);
   },
-  pat(X) { if (X.W <= 0) return; X.W = Math.max(0, X.W - .07); X.F = Math.min(1, X.F + .04); X.patT = .3; X.eye = "happy"; tone(140, 100, .08, "sine", .08); if (Math.random() < .3) X.say(["pat pat", "cosy!", "towel!"][Math.floor(Math.random() * 3)]); },
+  pat(X) { if (X.W <= 0) return; X.W = Math.max(0, X.W - .07); X.F = Math.min(1, X.F + .04); X.patT = .3; X.eye = "happy"; cue("drop", .2); tone(140, 100, .08, "sine", .08); if (Math.random() < .3) X.say(["pat pat", "cosy!", "towel!"][Math.floor(Math.random() * 3)]); },
   draw(X, c) {
     c.fillStyle = `rgba(110,180,230,${.35 * X.W})`; c.beginPath(); c.ellipse(X.hx, X.hy + 2, 90 * X.k * (.5 + X.W * .5), 10 * X.k, 0, 0, TAU); c.fill();
   },
@@ -5316,8 +5331,8 @@ ACTS.dry = {
 };
 ACTS.spa = {
   name: "Spine spa", icon: "spa", scene: "mat",
-  how: X => X && X.phase === "comb" ? (live() ? "Now comb with the grain: <b>sweep him from his nose toward his tail</b> (to the left)." : "Comb with the grain: swipe along his back from his nose to his tail.")
-    : (live() ? "Steer the tweezers onto a leaf, <b>hold his nose and tug him up</b>. Gently for Shelly the snail!" : "Drag the leaves out of his spines. Slowly for Shelly the snail!"),
+  how: X => X && X.phase === "comb" ? (live() ? "<b>Hold his nose</b> to comb him from his nose to his tail, stroke after stroke." : "Comb from his nose to his tail: swipe along his back, or hold your finger on it.")
+    : (live() ? "<b>Hold his nose</b> to pull out the leaf the tweezers are on. Keep him still for Shelly the snail!" : "Drag the leaves out of his spines or hold your finger on one. Slowly for Shelly the snail!"),
   init(X) {
     const b = B(), n = clamp(b.leaves, 2, 5), kinds = ["leaf", "maple", "twig", "burr", "berry"], it = [];
     for (let i = 0; i < n; i++) { const k = kinds[(i + b.leaves) % kinds.length]; it.push({k, a: SLOTS[i], rot: (i % 2 ? .6 : -.5), need: k === "burr" ? .7 : .38, prog: 0, out: 0}); }
@@ -5329,38 +5344,43 @@ ACTS.spa = {
   step(X, dt) {
     if (X.phase === "pluck") {
       let tx = X.cur.x, ty = X.cur.y;
-      if (X.live) { tx = X.hx + X.ax * 120 * X.k; ty = X.hy - 80 * X.k - X.ay * 70 * X.k; X.cur.x = lerp(X.cur.x, tx, 1 - Math.exp(-dt * 8)); X.cur.y = lerp(X.cur.y, ty, 1 - Math.exp(-dt * 8)); }
+      if (X.live) { const nx = X.grab ? X.grab.it : X.items.find(i => !i.out && !(i.hide > 0)); if (nx) { [tx, ty] = ACTS.spa.pos(X, nx); } X.cur.x = lerp(X.cur.x, tx, 1 - Math.exp(-dt * 10)); X.cur.y = lerp(X.cur.y, ty, 1 - Math.exp(-dt * 10)); }   // the tweezers go to the next leaf
       else if (X.ptr.down) { if (X.grab) { X.cur.x = X.ptr.x; X.cur.y = X.ptr.y; } else { X.cur.x = X.ptr.x; X.cur.y = X.ptr.y; } }
       let hov = null, best = X.live ? 30 : 36; for (const it of X.items) { if (it.out || it.hide > 0) continue; const [x, y] = ACTS.spa.pos(X, it), d = Math.hypot(x - X.cur.x, y - X.cur.y); it.wig = Math.max(0, (it.wig || 0) - dt); if (d < best) { best = d; hov = it; } }
       if (hov && hov !== X.hov) { cue("hover"); hov.wig = .3; } X.hov = hov;
       const grabbing = X.live ? MO.nose : X.ptr.down;
-      if (grabbing && !X.grab && hov && (X.live ? X.noseEdge : performance.now() - X.ptr.t0 < 400)) { X.grab = {it: hov, p0: MO.pitch, x0: X.ptr.x, y0: X.ptr.y}; cue("grab"); tone(900, 700, .05, "square", .04); }
+      if (grabbing && !X.grab && hov && (X.live || performance.now() - X.ptr.t0 < 400)) { X.grab = {it: hov, x0: X.ptr.x, y0: X.ptr.y, hold: 0}; cue("grab"); tone(900, 700, .05, "square", .04); }
       if (X.grab && !grabbing) { X.grab.it.prog = 0; X.grab = null; }
-      if (X.grab) {
-        const it = X.grab.it; let pull, fast;
-        if (X.live) { pull = (MO.pitch - X.grab.p0); fast = Math.abs(X.prate) > 1.6; }
-        else { pull = Math.hypot(X.ptr.x - X.grab.x0, X.ptr.y - X.grab.y0) / (80 * X.k) * .6; fast = X.ptr.speed > 900; }
-        if (it.k === "snail" && fast && pull > .05) { it.hide = 1.4; it.prog = 0; X.grab = null; X.say("eek! too fast"); tone(500, 300, .1, "sine", .05); cue("oops"); }
-        else { it.prog = clamp(pull / it.need, 0, 1); it.wig = .3; if (it.prog >= 1) ACTS.spa.pluck(X, it); }
+      if (X.grab) {   // hold = it comes out by itself (a burr takes longer); on a phone, dragging it out works too
+        const it = X.grab.it, DUR = {leaf: .7, maple: .7, twig: .9, berry: .6, burr: 1.7, snail: 1.5}; let fast;
+        X.grab.hold += dt; const held = X.grab.hold / (DUR[it.k] || .8);
+        if (X.live) fast = X.gstd > .9; else fast = X.ptr.speed > 900;
+        const drag = X.live ? 0 : Math.hypot(X.ptr.x - X.grab.x0, X.ptr.y - X.grab.y0) / (80 * X.k) * .6 / it.need;
+        if (it.k === "snail" && fast && X.grab.hold > .1) { it.hide = 1.4; it.prog = 0; X.grab = null; X.say("eek! too bumpy"); tone(500, 300, .1, "sine", .05); cue("oops"); }
+        else { it.prog = clamp(Math.max(held, drag), 0, 1); it.wig = .3; X.tickT = (X.tickT || 0) + dt; if (X.tickT > .22) { X.tickT = 0; cue("wobble"); } if (it.prog >= 1) ACTS.spa.pluck(X, it); }
       }
       for (const it of X.items) if (it.hide > 0) it.hide -= dt;
-      if (X.items.every(i => i.out)) { X.phase = "comb"; X.say(X.saidSnail ? "now comb me!" : "ahh, now comb me!"); X.howNow(); }
+      if (X.items.every(i => i.out)) { X.phase = "comb"; X.combWait = true; /* the hold that plucked the last leaf doesn't start combing */ X.say(X.saidSnail ? "now comb me!" : "ahh, now comb me!"); X.howNow(); }
     } else {
       X.combT = Math.max(0, X.combT - dt); X.ouchT = Math.max(0, X.ouchT - dt);
-      if (X.live) { const v = X.axv; X.vxs = v; if (X.combT <= 0 && X.ouchT <= 0) { if (v < -2.2) ACTS.spa.stroke(X, 1); else if (v > 2.2) ACTS.spa.stroke(X, -1); } }
+      // hold the nose (or a finger on his back): the comb runs from his nose to his tail, one stroke per run; let go = it goes back
+      const holdComb = X.live ? MO.nose : X.ptr.down && X.downPhase === "comb" && Math.hypot(X.ptr.x - X.ptr.sx, X.ptr.y - X.ptr.sy) < 20 && performance.now() - X.ptr.t0 > 250;
+      if (holdComb && X.combT <= 0 && X.ouchT <= 0 && !X.combWait) { X.combRun = (X.combRun || 0) + dt / 1.0; X.combBz = (X.combBz || 0) + dt; if (X.combBz > .4) { X.combBz = 0; cue("brush"); } if (X.combRun >= 1) { X.combRun = 0; ACTS.spa.stroke(X, 1); } }
+      else { X.combRun = Math.max(0, (X.combRun || 0) - dt * 3); }
+      if (!holdComb) X.combWait = false;   // let go before the next stroke
       X.sheen = lerp(X.sheen, X.combP, .1); if (X.combP >= 1 && X.combT <= 0) return true;
     }
     for (const b of X.basket) if (b.fly < 1) b.fly = Math.min(1, b.fly + dt * 1.8);
   },
   swipe(X, dx) { if (X.phase !== "comb" || X.combT > 0) return; if (dx < -60) ACTS.spa.stroke(X, 1); else if (dx > 60) ACTS.spa.stroke(X, -1); },
   stroke(X, dir) {
-    if (dir > 0) { X.combP = Math.min(1, X.combP + .25); X.combT = .5; cue(X.combP >= 1 ? "polish" : "brush"); tone(1500, 900, .12, "triangle", .03); X.eye = "happy"; if (X.combP >= 1) X.say("so shiny!"); }
+    if (dir > 0) { X.combP = Math.min(1, X.combP + .25); X.combT = .5; cue(X.combP >= 1 ? "polish" : "ding"); tone(1500, 900, .12, "triangle", .03); X.eye = "happy"; if (X.combP >= 1) X.say("so shiny!"); X.combT = .35; }
     else { X.ouchT = .8; X.bristle = 1; X.eye = "squint"; X.say("ouch! the other way"); cue("oops"); tone(600, 300, .12, "square", .04); }
   },
   pluck(X, it) {
     it.out = 1; X.grab = null; const [x, y] = ACTS.spa.pos(X, it);
     if (it.k === "snail") { X.basket.push({it, x0: x, y0: y, fly: 0, home: 1}); X.say("Shelly says thank you!"); X.saidSnail = 1; cue("sparkle"); }
-    else { X.basket.push({it, x0: x, y0: y, fly: 0}); X.say(it.k === "burr" ? "that one was stuck!" : ["better!", "ahh", "there it goes"][Math.floor(Math.random() * 3)]); cue("drop"); }
+    else { X.basket.push({it, x0: x, y0: y, fly: 0}); X.say(it.k === "burr" ? "that one was stuck!" : ["better!", "ahh", "there it goes"][Math.floor(Math.random() * 3)]); cue(it.k === "burr" ? "crunch" : "drop"); }
     tone(700, 1400, .08, "sine", .05); X.spark(x, y);
   },
   draw() {},
@@ -5374,6 +5394,7 @@ ACTS.spa = {
     for (const it of X.items) { if (it.out) continue; const [x, y] = ACTS.spa.pos(X, it), pull = X.grab && X.grab.it === it ? it.prog : 0; leafItem(c, it, x + pull * 6, y - pull * 22, s * 1.75 * (it === X.hov ? 1.15 : 1), X.t);
       if (pull > 0) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 5; c.lineCap = "round"; c.beginPath(); c.arc(x, y - pull * 22, 20 * s, -PI / 2, -PI / 2 + pull * TAU); c.stroke(); } }
     if (X.phase === "pluck") tweezers(c, X.cur.x, X.cur.y, s * 1.6, !!X.grab);
+    else if (X.combRun > 0) { const [x0] = X.at(70, 0), [x1] = X.at(-80, 0); comb(c, lerp(x0, x1, X.combRun), X.hy - 118 * X.k, s * 1.4); }
     else if (X.combT > 0 || X.ouchT > 0) { const f = X.combT > 0 ? 1 - X.combT / .5 : 1 - X.ouchT / .8, dir = X.combT > 0 ? -1 : 1, [x0] = X.at(70, 0), [x1] = X.at(-80, 0), x = dir < 0 ? lerp(x0, x1, f) : lerp(x1, x0, f), y = X.hy - 118 * X.k + Math.sin(f * PI) * -6; comb(c, x, y, s * 1.4); }
     else comb(c, X.w * .5, X.hy - 150 * X.k + Math.sin(X.t * 3) * 4, s * 1.4);
   },
@@ -5381,21 +5402,22 @@ ACTS.spa = {
 };
 ACTS.teeth = {
   name: "Brush teeth", icon: "teeth", scene: "mirror", tools: true,
-  how: X => X && X.phase === "rinse" ? (live() ? "All shiny! Now <b>tip him forward</b> to rinse and spit." : "All shiny! Tap <b>Rinse</b> to rinse and spit.")
-    : (live() ? "Tilt him left, level or right to pick the teeth, and brush with <b>tiny fast wiggles</b>." : "Rub back and forth over his teeth to brush them."),
+  how: X => X && X.phase === "rinse" ? (live() ? "All shiny! <b>Press his nose</b> (or tip him forward) to rinse and spit." : "All shiny! Tap <b>Rinse</b> to rinse and spit.")
+    : (live() ? "<b>Hold his nose</b> to brush. Little wiggles brush faster; it moves on to the next teeth by itself." : "Rub back and forth over his teeth, or hold your finger on them."),
   init(X) { X.p = [1, 1, 1]; X.crumbs = [0, 1, 2, 0, 1, 2].map((z, i) => ({z, x: 0, s: i, on: 1})); X.zone = 1; X.str = 0; X.phase = "brush"; X.bub = []; X.spit = []; X.brushT = 0; X.smile = 0; X.mouth = "open"; },
   progress: X => (3 - X.p.reduce((a, b) => a + b, 0)) / 3 * .85 + (X.phase === "done" ? .15 : 0),
   mouthAt(X, z) { return X.at([62, 70.5, 79][z], -25); },
   step(X, dt) {
     if (X.phase === "brush") {
-      if (X.live) { const r = MO.roll - X.r0; X.zone = r < -.22 ? 0 : r > .22 ? 2 : 1; X.str = lerp(X.str, clamp((X.wig - 1) / 4, 0, 1), .25); }
-      else { if (X.ptr.down) { const [x0] = X.at(58, 0), [x1] = X.at(86, 0); X.zone = clamp(Math.floor((X.ptr.x - x0) / ((x1 - x0) / 3)), 0, 2); } X.str = lerp(X.str, X.ptr.down ? clamp(X.ptr.revRate / 5, 0, 1) : 0, .25); }
-      if (X.str > .1) { X.p[X.zone] = Math.max(0, X.p[X.zone] - X.str * dt * .32); for (const cr of X.crumbs) if (cr.z === X.zone && X.p[X.zone] < .6) cr.on = 0; X.brushT += dt; if (X.brushT > .5) { X.brushT = 0; cue("brush"); } const [mx, my] = ACTS.teeth.mouthAt(X, X.zone); if (Math.random() < X.str * .7) X.bub.push({x: mx + (Math.random() - .5) * 40, y: my + (Math.random() - .5) * 30, r: 3 + Math.random() * 5, life: 1.5});
+      if (X.live) { X.zone = X.p.findIndex(v => v > 0); if (X.zone < 0) X.zone = 2; X.str = lerp(X.str, MO.nose ? .65 + clamp((X.wig - 1) / 4, 0, 1) * .35 : 0, .25); }
+      else { if (X.ptr.down) { const [x0] = X.at(58, 0), [x1] = X.at(86, 0); X.zone = clamp(Math.floor((X.ptr.x - x0) / ((x1 - x0) / 3)), 0, 2); if (X.p[X.zone] <= 0) { const nz = X.p.findIndex(v => v > 0); if (nz >= 0) X.zone = nz; } }
+        X.str = lerp(X.str, X.ptr.down ? Math.max(.5, clamp(X.ptr.revRate / 5, 0, 1)) : 0, .25); }
+      if (X.str > .1) { X.p[X.zone] = Math.max(0, X.p[X.zone] - X.str * dt * .45); for (const cr of X.crumbs) if (cr.z === X.zone && X.p[X.zone] < .6) cr.on = 0; X.brushT += dt; if (X.brushT > .42) { X.brushT = 0; cue("brush"); } const [mx, my] = ACTS.teeth.mouthAt(X, X.zone); if (Math.random() < X.str * .7) X.bub.push({x: mx + (Math.random() - .5) * 40, y: my + (Math.random() - .5) * 30, r: 3 + Math.random() * 5, life: 1.5});
         if (X.p[X.zone] === 0 && !X["z" + X.zone]) { X["z" + X.zone] = 1; X.say(["back teeth: shiny!", "middle: shiny!", "front: shiny!"][X.zone]); cue("ding"); } }
       if (X.p.every(v => v <= 0)) { X.phase = "rinse"; X.howNow(); X.tools(); }
     } else if (X.phase === "rinse") {
-      if (X.live && MO.pitch < X.p0 - .4) ACTS.teeth.rinse(X);
-    } else if (X.phase === "spit") { X.spitT -= dt; if (X.spitT <= 0) { X.phase = "done"; X.mouth = "grin"; X.eye = "happy"; X.smile = 1; X.say("✨ sparkly smile!"); cue("sparkle"); X.doneT = 1.3; } }
+      if (X.live && (MO.pitch < X.p0 - .4 || X.noseEdge)) ACTS.teeth.rinse(X);
+    } else if (X.phase === "spit") { X.spitT -= dt; if (X.spitT <= 0) { X.phase = "done"; X.mouth = "grin"; X.eye = "happy"; X.smile = 1; X.say("✨ sparkly smile!"); cue("polish"); X.doneT = 1.3; } }
     else if (X.phase === "done") { X.doneT -= dt; if (X.doneT <= 0) return true; }
     for (const b of X.bub) { b.life -= dt; b.y -= 10 * dt; } X.bub = X.bub.filter(b => b.life > 0);
     for (const s of X.spit) { s.vy += 800 * dt; s.x += s.vx * dt; s.y += s.vy * dt; } X.spit = X.spit.filter(s => s.y < X.h);
@@ -5501,14 +5523,15 @@ function begin() {
     MO.h.tap = () => { const a = ACTS[R.list[R.i]]; if (a === ACTS.dry) ACTS.dry.pat(X); };
     MO.h.noseDown = () => { X.noseEdgeAt = performance.now(); };
   }
-  let last = performance.now(), py = MO.yaw || 0, pp = MO.pitch || 0, pax = 0;
+  let lastT0 = performance.now(), pp = MO.pitch || 0;
   const loop = now => {
     if (!SP.G.on || SP.G.id !== "bath" || !R) return;
-    const dt = Math.min(.033, (now - last) / 1000); last = now; X.t += dt;
+    const dt = Math.min(.033, (now - lastT0) / 1000); lastT0 = now; X.t += dt;
     X.live = live();
-    X.ax = Math.tanh(-ang(MO.yaw || 0, X.y0) / .45); X.ay = Math.tanh(((MO.pitch || 0) - X.p0) / .4);
-    X.axv = lerp(X.axv || 0, (X.ax - pax) / Math.max(dt, .001), .5); pax = X.ax;
-    X.prate = lerp(X.prate || 0, ((MO.pitch || 0) - pp) / Math.max(dt, .001), .15); pp = MO.pitch || 0; py = MO.yaw || 0;   // smoothed: the stream comes in little batches
+    // v0.6.4: left / right comes from tilting him (roll), up / down from his nose (pitch): both measured against gravity, so
+    // they don't drift. The compass heading (yaw) drifts while he lies still and made the comb say "ouch" on its own.
+    X.ax = Math.tanh(((MO.roll || 0) - X.r0) / .45); X.ay = Math.tanh(((MO.pitch || 0) - X.p0) / .4);
+    X.prate = lerp(X.prate || 0, ((MO.pitch || 0) - pp) / Math.max(dt, .001), .15); pp = MO.pitch || 0;   // smoothed: the stream comes in little batches
     X.gstd = X.live ? gyroStd() : 0; X.astd = X.live ? accStd() : 0; X.wig = X.live ? wiggles() : 0;
     X.noseEdge = X.noseEdgeAt && now - X.noseEdgeAt < 200; if (X.noseEdge && MO.nose) X.noseEdgeAt = 0;
     P.rev = P.rev.filter(t => now - t < 500); P.revRate = P.rev.length * 2; if (!P.down) P.speed *= .8;
@@ -5538,6 +5561,7 @@ function layout(X) {
 }
 function setup(X) {
   const a = ACTS[R.list[R.i]]; layout(X); recenter(X);
+  if (ARC) { MO.profile = a === ACTS.dry ? "nails" : "bath"; ARC.ping && ARC.ping(); }   // "nails": his shake plays the whoosh + shiver himself, instantly
   X.eye = "open"; X.mouth = ""; X.blush = 0; X.bristle = 0; X.sheen = 0; X.tool = null;
   X.wetness = a === ACTS.dry ? 0 : a === ACTS.spa || a === ACTS.teeth ? 0 : a === ACTS.rinse ? .25 : 0; X.fluff = a === ACTS.spa ? .55 : 0;
   a.init(X); X.howNow(); tools(X); steps(X);
@@ -5595,7 +5619,7 @@ function done(X) {
   let acorns = 2 * R.results.length, xp = 3 * R.results.length;
   if (full) { b.shine = Date.now() + 3 * 3.6e6; if (b.full !== today) { b.full = today; acorns += 12; xp += 10; } }
   SP.S.fun = pc(SP.S.fun + 2 * R.results.length);
-  SP.gain(xp, acorns); SP.save(); SP.render(); cue(full ? "win" : "sparkle"); if (!quiet()) SP.SND.level && SP.SND.level();
+  SP.gain(xp, acorns); SP.save(); SP.render(); cue(full ? "win" : "polish"); if (!quiet()) SP.SND.level && SP.SND.level();
   X.card = true; X.eye = "happy"; X.mouth = "grin"; X.fluff = Math.max(X.fluff, full ? .7 : X.fluff); X.sheen = full ? 1 : X.sheen;
   const gained = Math.round(SP.S.clean - R.start.clean), el = document.createElement("div"); el.className = "bt-card";
   el.innerHTML = `<h3>${full ? "Squeaky clean!" : SP.S.clean > 90 ? "Spotless!" : "All done!"}</h3><p>${full ? `${SP.esc(SP.S.name)} smells like bubbles and sunshine.` : ACTS[R.list[R.list.length - 1]].name + " finished."}</p>

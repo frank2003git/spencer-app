@@ -39,8 +39,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .bar i.low{background:var(--red)}
 .scene{position:fixed;inset:0;overflow:hidden;background:#cfe3c0;z-index:0}
 .scene>svg{position:absolute;inset:0;width:100%;height:100%}
-.bubble{position:absolute;left:50%;top:50%;transform:translate(-30%,0) scale(.6);opacity:0;background:#fffdf6;color:#2b2418;border-radius:18px;padding:8px 14px;font-weight:600;font-size:20px;box-shadow:0 4px 0 #0002;transition:.25s;pointer-events:none;white-space:nowrap}
-.bubble.on{opacity:1;transform:translate(-30%,0) scale(1)}
+.bubble{position:absolute;left:50%;top:50%;transform:scale(.6);transform-origin:30% 100%;opacity:0;background:#fffdf6;color:#2b2418;border-radius:18px;padding:8px 14px;font-weight:600;font-size:20px;line-height:1.2;text-align:center;box-shadow:0 4px 0 #0002;transition:opacity .25s,transform .25s;pointer-events:none;width:max-content;max-width:calc(100% - 16px)}
+.bubble.on{opacity:1;transform:scale(1)}
 .float{position:absolute;pointer-events:none;animation:up 1.3s ease-out forwards;width:26px;height:26px}
 @keyframes up{to{transform:translateY(-120px) scale(1.4);opacity:0}}
 @keyframes twinkle{50%{opacity:.35}}.twinkle{animation:twinkle 3s ease-in-out infinite}
@@ -528,7 +528,11 @@ function setNight(on) {
 const health = () => Math.round(.3 * S.love + .2 * S.tummy + .15 * S.energy + .2 * S.fun + .15 * S.clean);
 const mood = () => health();
 let bubbleT;
-function say(t) { const b = $("#bubble"), n = $("#nose"), sc = $("#scene").getBoundingClientRect(); if (n) { const r = n.getBoundingClientRect(); b.style.left = Math.min(sc.width - 130, r.left - sc.left) + "px"; b.style.top = Math.max(8, r.top - sc.top - 120) + "px"; } b.textContent = t; b.classList.add("on"); clearTimeout(bubbleT); bubbleT = setTimeout(() => b.classList.remove("on"), 1300); }
+/* v0.6.3 owner: "that's a lamp, not a snack!" was cut off on the right. The bubble is measured and kept inside the scene
+   (it wraps when it has to), and longer lines stay up longer. */
+function say(t) { const b = $("#bubble"), n = $("#nose"), sc = $("#scene").getBoundingClientRect(); b.textContent = t;
+  if (n) { const r = n.getBoundingClientRect(), bw = b.offsetWidth, bh = b.offsetHeight; b.style.left = clamp(r.left - sc.left - bw * .3, 8, Math.max(8, sc.width - bw - 8)) + "px"; b.style.top = Math.max(8, r.top - sc.top - 84 - bh) + "px"; }
+  b.classList.add("on"); clearTimeout(bubbleT); bubbleT = setTimeout(() => b.classList.remove("on"), Math.max(1500, 900 + String(t).length * 55)); }
 /* v0.5: the app's height from the real window, re-measured when it changes and shortly after opening. On an iPhone home-screen
    app, 100dvh is sometimes wrong right after launch or a reload (the bottom buttons were cut off until the app was reopened). */
 function fitHeight() { const h = Math.round(window.innerHeight);   // innerHeight, not the visual viewport: the keyboard must not squash the app
@@ -626,8 +630,10 @@ function feedSheet() {
   openSheet(head("Snack time", "Tap a snack. Hedgehogs love mealworms.") + `<div class="grid">${FOOD.map(f => `<button class="card" data-f="${f.id}">${ico(f.icon)}${f.name}<small>${f.cost ? f.cost + " acorns" : "decoration"}</small></button>`).join("")}</div>`);
   sheet.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
     const f = FOOD.find(x => x.id === b.dataset.f);
-    if (f.id === "toad") { SND.no(); say(f.say); anim("shiver"); return; }
-    if (S.tummy > 96) { say("I'm full!"); return; }
+    // v0.6.3: the sheet covers Spencer, so close it first and let him answer once it's out of the way
+    const answer = (txt, fx) => { closeSheet(); setTimeout(() => { say(txt); if (fx) fx(); }, 320); };
+    if (f.id === "toad") { SND.no(); answer(f.say, () => anim("shiver")); return; }
+    if (S.tummy > 96) { answer("I'm full!"); return; }
     if (S.acorns < f.cost) { SND.no(); toast("Not enough acorns. Play a game to find more."); return; }
     S.acorns -= f.cost; S.tummy = clamp(S.tummy + f.tummy); S.love = clamp(S.love + f.love);
     SND.eat(); anim("hop"); setFace("happy", 900); say(f.say); floaty(f.icon, 2); gain(3);
