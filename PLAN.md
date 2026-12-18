@@ -15,6 +15,7 @@ Deadline for her phone: 18 Dec 2026.
 | `src/live.js` | Ride to Sofia live: broadcast, watch, gusts (3 per ride, +3 apples per gust survived) |
 | `src/mail.js` | hand-written letters between the two (retained app/<me>/mail) |
 | `src/words.js` | Wordhog, the daily word game (replaced the Pirate blade, v0.5.6): daily word, stats, hard mode, practice, words for each other, Spencer's sniff |
+| `src/myst.js`, `src/mystcases.js`, `src/mystsolve.js` | Quill & Dagger, history's mysteries (v0.5.6): 14 real cases as logic-grid puzzles, the cases, and the solver (`node src/mystsolve.js` proves each has exactly one answer) |
 | `src/wordlist.js`, `src/make_words.py` | its word lists (1444 answers in daily order, 11k more valid guesses) and the script that made them (don't rerun: it would reorder the days) |
 | `src/world.js` | day/night by local time; Spencer sleeps while the real hedgehog charges or sleeps |
 | `src/nature.js` | touchable scene: spring branch, falling/regrowing leaves, companions that react to taps |
