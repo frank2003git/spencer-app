@@ -14,7 +14,7 @@ const FW_BUILT_IN = "0.5.5";           // the newest firmware this app knows of;
 let fwNews = "";
 const vmax = (...v) => v.filter(Boolean).sort((a, b) => b.localeCompare(a, undefined, {numeric: true}))[0] || "";
 const latest = () => vmax(FW_BUILT_IN, fwNews, ...Object.values(H).map(r => r && r.last && r.last.v));   // a hedgehog running newer counts too
-const KEY = "spencer-health-v1", DAY = 864e5, BAD_RR = /CRASH|watchdog|BROWN/i;
+const KEY = "spencer-health-v1", DAY = 864e5, BAD_RR = /CRASH|watchdog|BROWN/i, CALM_RR = /update|deep sleep/i;   // updates and sleep wake-ups are normal starts
 let H = {}; try { H = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { H = {}; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch (e) {} };
 const rec = hog => H[hog] = H[hog] || {seen: [], boots: [], rx: 0, last: null, warned: {}};
@@ -72,10 +72,10 @@ function checks(hog) {
   if (e.rssi != null && e.rssi < 0) { const w = e.rssi;
     out.push(w > -67 ? [0, "Wi-Fi strong", `${w} dBm`] : w > -80 ? [1, "Wi-Fi weak", `${w} dBm: boops may arrive late. Closer to the router helps.`] : [2, "Wi-Fi very weak", `${w} dBm: it may drop off. Move the mushroom closer to the router.`]); }
   // restarts
-  const day = r.boots.filter(b => now - b.t < DAY), bad = day.filter(b => BAD_RR.test(b.rr));
+  const day = r.boots.filter(b => now - b.t < DAY && !CALM_RR.test(b.rr)), bad = day.filter(b => BAD_RR.test(b.rr));
   if (e.lc && now - e.lc * 1000 < DAY && !bad.length) bad.push({t: e.lc * 1000, rr: e.rr && BAD_RR.test(e.rr) ? e.rr : "CRASH"});   // 0.5.4: seen even while the app was closed
   if (bad.length) out.push([2, `Restarted after a ${/BROWN/i.test(bad[bad.length - 1].rr) ? "power dip" : /watchdog/i.test(bad[bad.length - 1].rr) ? "freeze" : "crash"}`, `${when(bad[bad.length - 1].t)} (${bad.length}× today). It recovered by itself; if it repeats, note what it was doing.`]);
-  else if (day.length > 3) out.push([1, `${day.length} restarts today`, "More than usual (updates and the master switch count too)."]);
+  else if (day.length > 3) out.push([1, `${day.length} restarts today`, "More than usual. Switching it off and on counts too; updates and waking up don't."]);
   else if (e.wr > 5) out.push([1, `Wi-Fi dropped ${e.wr}× since its last start`, "It reconnects by itself, but boops can be late. A weak or busy Wi-Fi?"]);
   else out.push([0, "Running smoothly", e.up != null ? `Awake for ${e.up < 3600 ? Math.round(e.up / 60) + " min" : e.up < 86400 ? Math.round(e.up / 3600) + " h" : Math.round(e.up / 86400) + " days"}, last start: ${e.rr || "?"}.${e.cc ? ` ${e.cc} crash${e.cc > 1 ? "es" : ""} in total (${e.bc} starts).` : ""}` : ""]);
   if (e.im === 0) out.push([1, "Motion sensor not found", "Tricks and the motion games can't work until it's connected again."]);
@@ -101,7 +101,7 @@ function batteryLine(hog) {
       <path d="${d}" fill="none" stroke="#3f7d3a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dock}</svg>`;
 }
 function boots(hog) {
-  const b = ((H[hog] || {}).boots || []).slice(-5).reverse();
+  const b = ((H[hog] || {}).boots || []).filter(x => !/deep sleep/i.test(x.rr)).slice(-5).reverse();   // sleep wake-ups would crowd the list
   return b.length ? `<details style="margin-top:6px"><summary style="min-height:40px;display:flex;align-items:center;cursor:pointer;font-size:14px;opacity:.8">Recent starts (${b.length})</summary>
     ${b.map(x => `<div style="font-size:13px;padding:3px 0;${BAD_RR.test(x.rr) ? "color:#c8201a" : "opacity:.8"}">${when(x.t)} · ${SP.esc(x.rr)}${x.v ? " · " + SP.esc(x.v) : ""}</div>`).join("")}</details>` : "";
 }
