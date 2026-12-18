@@ -787,7 +787,7 @@ function startGame(id) {
   for (const f of window.SP.gameStartHooks) try { f(id); } catch (e) {}
   const x = EXT[id];
   $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", memory: "Mushroom memory"}[id];
-  pad.style.display = id === "snake" ? "grid" : "none";
+  pad.style.display = "none";   // v0.5.6: the new snake (classics.js) has its own pad
   gbody.innerHTML = x ? (x.html || `<canvas id="cv"></canvas>`) : id === "memory" ? `<div class="mem" id="mem"></div>` : `<canvas id="cv"></canvas>`;
   if (x && x.noIntro) return x.start();   // v0.5.2: screens with their own start (the language courses)
   intro();
@@ -798,13 +798,13 @@ function intro() {
     memory: "Turn over two cards at a time and find all 8 pairs in as few moves as you can."}[G.id];
   const o = document.createElement("div"); o.className = "over";
   o.innerHTML = `<h3>${$("#g-title").textContent}</h3><p>${txt}</p>${x && x.fx ? x.fx() : ""}<button id="g-go">Start</button>`;
-  gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : ({snake: snake, memory: memory})[G.id](); };
+  gbody.appendChild(o); if (x && x.wireFx) x.wireFx(); $("#g-go").onclick = () => { o.remove(); SND.pop(); x ? x.start() : 0; };
 }
 /* the score so far counts: best, acorns, xp (v0.5.4: also when you quit with the ×, owner: "I beat two holes, quit,
    and my best still said 0") */
 function bank(id, sc, x) {
   if (sc > (S.best[id] || 0)) S.best[id] = sc;
-  const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {snake: sc * 2, memory: sc}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
+  const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
   S.fun = clamp(S.fun + 18); S.energy = clamp(S.energy - 6); S.tummy = clamp(S.tummy - 2);
   G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
   return acorns;
@@ -831,63 +831,6 @@ function hogHead(c, x, y, r, dir) { // tiny hedgehog for the games, facing dir (
   c.beginPath(); c.moveTo(r * .7, -r * .45); c.lineTo(r * 1.45, 0); c.lineTo(r * .7, r * .45); c.fill();
   c.fillStyle = "#1d1712"; c.beginPath(); c.arc(r * 1.45, 0, r * .2, 0, 7); c.fill(); c.beginPath(); c.arc(r * .55, -r * .3, r * .14, 0, 7); c.arc(r * .55, r * .3, r * .14, 0, 7); c.fill();
   c.restore();
-}
-function snake() {
-  const cv = $("#cv"); let [c, w, h] = fitCanvas(cv);
-  const cols = 12, rows = Math.max(12, Math.min(20, Math.round(cols * h / w))), cs = Math.min(w / cols, h / rows), ox = (w - cs * cols) / 2, oy = (h - cs * rows) / 2;
-  let sn = [[5, 6], [4, 6], [3, 6]], dir = [1, 0], next = [1, 0], food = place(), speed = 190;
-  function place() { let p; do { p = [Math.floor(Math.random() * cols), Math.floor(Math.random() * rows)]; } while (sn && sn.some(s => s[0] === p[0] && s[1] === p[1])); return p; }
-  const turn = d => { const v = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]}[d]; if (v && (v[0] !== -dir[0] || v[1] !== -dir[1])) next = v; };
-  G.key = e => { const k = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right"}[e.key]; if (k) { e.preventDefault(); turn(k); } };
-  { // joystick: drag the knob (it follows the thumb up to the rim); past 14 px the dominant axis turns the hoglet train
-    const joy = $("#joy"), knob = $("#joyk"), arrows = {up: joy.querySelector(".u"), down: joy.querySelector(".d"), left: joy.querySelector(".l"), right: joy.querySelector(".r")};
-    let id = null, last = "";
-    const show = d => { for (const k in arrows) arrows[k].classList.toggle("on", k === d); };
-    const move = e => {
-      const r = joy.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), m = Math.hypot(dx, dy), R = r.width / 2 - 26;
-      const k = m > R ? R / m : 1; knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
-      if (m < 14) return;
-      const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
-      if (d !== last) { last = d; turn(d); show(d); if (navigator.vibrate) navigator.vibrate(8); }
-    };
-    joy.onpointerdown = e => { e.preventDefault(); id = e.pointerId; try { joy.setPointerCapture(id); } catch (x) {} joy.classList.add("drag"); last = ""; move(e); };
-    joy.onpointermove = e => { if (e.pointerId === id) move(e); };
-    joy.onpointerup = joy.onpointercancel = e => { if (e.pointerId !== id) return; id = null; joy.classList.remove("drag"); knob.style.transform = ""; show(""); };
-  }
-  let sx = 0, sy = 0; cv.onpointerdown = e => { sx = e.clientX; sy = e.clientY; };
-  cv.onpointerup = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); };
-  function draw() {
-    for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) { c.fillStyle = (x + y) % 2 ? "#6f8b33" : "#668230"; c.fillRect(ox + x * cs, oy + y * cs, cs + .5, cs + .5); }
-    c.save(); c.translate(ox + (food[0] + .5) * cs, oy + (food[1] + .5) * cs); c.strokeStyle = "#e8c98a"; c.lineWidth = cs * .28; c.lineCap = "round";
-    c.beginPath(); c.moveTo(-cs * .3, cs * .1); c.quadraticCurveTo(0, -cs * .3, cs * .3, cs * .05); c.stroke(); c.restore();
-    for (let i = sn.length - 1; i > 0; i--) { const [x, y] = sn[i]; const r = cs * (.34 - Math.min(.1, i * .006)); c.fillStyle = i % 2 ? "#7b5536" : "#5a3d24"; c.beginPath(); c.arc(ox + (x + .5) * cs, oy + (y + .5) * cs, r, 0, 7); c.fill(); c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(ox + (x + .5) * cs + dir[0] * r * .3, oy + (y + .5) * cs + dir[1] * r * .3, r * .38, 0, 7); c.fill(); }
-    hogHead(c, ox + (sn[0][0] + .5) * cs, oy + (sn[0][1] + .5) * cs, cs * .36, Math.atan2(dir[1], dir[0]));
-  }
-  function step() {
-    if (!G.on) return;
-    dir = next; const hd = [sn[0][0] + dir[0], sn[0][1] + dir[1]];
-    if (hd[0] < 0 || hd[1] < 0 || hd[0] >= cols || hd[1] >= rows || sn.some(s => s[0] === hd[0] && s[1] === hd[1])) { SND.no(); return endGame(); }
-    sn.unshift(hd);
-    if (hd[0] === food[0] && hd[1] === food[1]) { G.score++; $("#g-score").textContent = G.score; SND.eat(); food = place(); speed = Math.max(85, speed - 6); } else sn.pop();
-    draw(); G.loop = setTimeout(step, speed);
-  }
-  draw(); G.loop = setTimeout(step, 400);
-}
-function memory() {
-  const icons = ["i-hog", "i-toad", "i-bug", "i-snail", "i-acorn", "i-leaf", "i-heart", "i-moon"];
-  const deck = icons.concat(icons).map((id, i) => ({id, k: i})).sort(() => Math.random() - .5);
-  const el = $("#mem"); el.innerHTML = deck.map((d, i) => `<button class="tile" data-i="${i}" aria-label="card">${ico(d.id)}</button>`).join("");
-  let open = [], moves = 0, found = 0, busy = false;
-  el.querySelectorAll(".tile").forEach(b => b.onclick = () => {
-    if (busy || b.classList.contains("up") || !G.on) return;
-    b.classList.add("up"); open.push(b); SND.pop();
-    if (open.length === 2) {
-      moves++; $("#g-score").textContent = moves + (moves === 1 ? " move" : " moves"); const [a, c] = open;
-      if (deck[a.dataset.i].id === deck[c.dataset.i].id) { a.classList.add("done"); c.classList.add("done"); open = []; found++; SND.coin(); if (found === 8) { G.score = Math.max(5, 40 - moves); setTimeout(endGame, 500); } }
-      else { busy = true; setTimeout(() => { a.classList.remove("up"); c.classList.remove("up"); open = []; busy = false; }, 750); }
-    }
-  });
-  $("#g-score").textContent = "0 moves";
 }
 document.addEventListener("keydown", e => { if (G.on && G.key) G.key(e); });
 document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });

@@ -6,7 +6,7 @@
 """
 import json, pathlib, sys
 d = pathlib.Path(__file__).parent
-ORDER = ["net.js", "arcade.js", "hogio.js", "school.js", "empire.js", "together.js", "live.js", "duel.js", "wordlist.js", "words.js", "mystcases.js", "mystsolve.js", "myst.js", "homeslogic.js", "homeslevels.js", "homes.js", "mail.js", "world.js", "nature.js", "nightlight.js", "health.js", "visit.js", "weather.js", "voicebox.js", "voiceboop.js", "pwa.js"]
+ORDER = ["net.js", "arcade.js", "hogio.js", "school.js", "classics.js", "empire.js", "together.js", "live.js", "duel.js", "wordlist.js", "words.js", "mystcases.js", "mystsolve.js", "myst.js", "homeslogic.js", "homeslevels.js", "homes.js", "mail.js", "world.js", "nature.js", "nightlight.js", "health.js", "visit.js", "weather.js", "voicebox.js", "voiceboop.js", "pwa.js"]
 HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f">'
         '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
         '<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'

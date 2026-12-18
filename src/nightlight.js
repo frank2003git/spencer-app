@@ -22,6 +22,7 @@ const MODES = [   // name, group, default zones (1 cheeks, 2 mushroom, 4 base), 
 ];
 const GROUPS = ["Calm", "Ring", "Party", "Lamp"], COLOURED = new Set(["breathe", "orbit", "tide", "clock", "moon", "color", "candle", "fireflies"]);
 const TIMERS = [[0, "all night"], [15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"]];
+const SWATCH = ["ff3c3c", "ff8c1a", "ffd21a", "5cff5c", "1ad2ff", "3c64ff", "a03cff", "ff50b4", "ffe6c8"];   // v0.5.6 quick colours
 
 /* ---------- the firmware's maths, in JS ---------- */
 const fr = x => x - Math.floor(x), c01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
@@ -118,36 +119,51 @@ function sheet() {
   const hogSt = (NET.hogStatus || {})[LK.dev] || {}, ok = (hogSt.v || "").localeCompare("0.5.3", undefined, {numeric: true}) >= 0;
   let sel = cfgFor(LK.glowLast || (hogSt.gl) || "aurora"), group = MODES[sel.mode][1];
   const m = moonNow(); CLOCK.lit = m.lit; CLOCK.wax = m.wax; const d = new Date(); CLOCK.h = d.getHours(); CLOCK.m = d.getMinutes();
-  SP.openSheet(SP.head("Nightlight", "Light without sound, for the room at night or a party. The mushroom rings only light while the hedgehog sits on the mushroom.") + `
-    <style>.nl-big{width:100%;height:170px;border-radius:18px;background:radial-gradient(circle at 60% 40%,#2a2440,#120f1c);display:block}
-    .nl-groups{display:flex;gap:6px;margin:10px 0 8px}.nl-groups button{flex:1;min-height:40px;border-radius:20px;font-size:14px}.nl-groups button[aria-pressed=true]{background:#c8201a;color:#fff}
-    .nl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.nl-card{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px;border-radius:14px;min-height:56px}
-    .nl-card canvas{width:56px;height:40px;border-radius:9px;background:#15111f;flex:none}.nl-card b{display:block;font-size:14px}.nl-card small{font-size:11px;opacity:.7;line-height:1.2;display:block}
-    .nl-card[aria-pressed=true]{box-shadow:inset 0 0 0 2px #c8201a}.nl-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.nl-chips button{min-height:40px;border-radius:20px;padding:0 14px;font-size:14px}
-    .nl-chips button[aria-pressed=true]{background:#c8201a;color:#fff}.nl-row{display:flex;gap:10px;align-items:center;margin:4px 0}.nl-row label{flex:1;font-size:14px}.nl-row input[type=range]{width:100%;height:40px;accent-color:#c8201a}
-    .nl-go{display:flex;gap:8px;margin-top:12px}.nl-go button{flex:1;min-height:50px;font-weight:600}</style>
-    ${!NET.connected ? `<p style="color:#c8201a">Not connected: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The nightlight needs firmware 0.5.3 (the hedgehog runs ${SP.esc(hogSt.v || "?")}).</p>` : ""}
-    <p style="font-size:14px;min-height:20px" id="nl-now"></p>
-    <canvas class="nl-big" id="nl-big" width="640" height="300"></canvas>
+  SP.openSheet(SP.head("Nightlight", "Light without sound, for the room at night or a party.") + `
+    <style>.nl-hero{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 8px 24px #0003;margin-top:4px}
+    .nl-big{width:100%;height:200px;display:block;background:radial-gradient(circle at 60% 40%,#2a2440,#120f1c)}
+    .nl-cap{position:absolute;left:14px;top:11px;right:110px;color:#fff;text-shadow:0 1px 8px #000c;pointer-events:none}.nl-cap b{display:block;font-size:21px;font-weight:600}.nl-cap small{font-size:13px;opacity:.85}
+    .nl-state{position:absolute;right:10px;top:10px;font-size:12.5px;padding:4px 10px;border-radius:99px;background:#0008;color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.nl-state:empty{display:none}
+    .nl-state.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ee07e;margin-right:6px;box-shadow:0 0 6px #7ee07e;vertical-align:1px}
+    .nl-note{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--red) 10%,var(--panel));border-radius:14px;padding:10px 12px;font-size:14px;margin:0 0 10px}.nl-note button{min-height:36px;font-size:13px;flex:none}
+    .nl-groups{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border-radius:14px;background:var(--btn);margin:12px 0 10px}.nl-groups button{min-height:36px;border-radius:11px;background:none;font-size:14px;font-weight:600}
+    .nl-groups button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 4px #0002}
+    .nl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.nl-card{display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;padding:6px;border-radius:16px;min-height:0}
+    .nl-card canvas{width:100%;height:58px;border-radius:11px;background:#15111f;display:block}.nl-card span{padding:0 4px 2px}.nl-card b{display:block;font-size:14px}.nl-card small{font-size:11.5px;opacity:.7;line-height:1.25;display:block}
+    .nl-card[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--mc),0 0 14px color-mix(in srgb,var(--mc) 45%,transparent)}
+    .nl-box{background:var(--btn);border-radius:18px;padding:12px 12px 6px;margin-top:12px}.nl-box h3{margin:0 0 8px;font-size:15px;font-weight:600}
+    .nl-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.nl-chips button{min-height:38px;border-radius:20px;padding:0 13px;font-size:14px;background:var(--panel)}
+    .nl-chips button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+    .nl-zone{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.nl-zone button{min-height:62px;border-radius:14px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
+    .nl-zone button span{font-size:22px;filter:grayscale(1);opacity:.5}.nl-zone button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}.nl-zone button[aria-pressed=true] span{filter:none;opacity:1}
+    .nl-row{display:flex;gap:10px;align-items:center;margin:2px 0}.nl-row label{flex:1;font-size:14px}.nl-row label b{float:right;font-weight:600}
+    .nl-row input[type=range]{width:100%;height:36px;accent-color:var(--ink)}
+    .nl-sw{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:4px 0 10px}.nl-sw button{width:100%;height:auto;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 2px #0002}.nl-sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+    .nl-sw label{width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative;overflow:hidden}.nl-sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0}
+    .nl-go{position:sticky;bottom:-16px;display:flex;gap:8px;margin:12px -4px 0;padding:14px 4px 10px;background:linear-gradient(transparent,var(--panel) 28%)}.nl-go button{flex:1;min-height:52px;font-weight:600;border-radius:18px}</style>
+    ${!NET.connected ? `<div class="nl-note"><span style="flex:1">Not connected to the hedgehog yet.</span><button id="nl-link">Hedgehog link</button></div>` : !ok ? `<div class="nl-note">The nightlight needs firmware 0.5.3 (the hedgehog runs ${SP.esc(hogSt.v || "?")}).</div>` : ""}
+    <div class="nl-hero"><canvas class="nl-big" id="nl-big" width="640" height="320"></canvas><div class="nl-cap"><b id="nl-cn"></b><small id="nl-cb"></small></div><div class="nl-state" id="nl-now"></div></div>
     <div class="nl-groups">${GROUPS.map((g, i) => `<button data-grp="${i}" aria-pressed="${i === group}">${g}</button>`).join("")}</div>
     <div class="nl-grid" id="nl-grid"></div>
-    <h3 style="margin:14px 0 4px">Which lights</h3>
-    <div class="nl-chips" id="nl-zones">${[[1, "Cheeks"], [2, "Mushroom"], [4, "Base ring"]].map(([b, t]) => `<button data-z="${b}">${t}</button>`).join("")}</div>
+    <div class="nl-box"><h3>Which lights</h3>
+    <div class="nl-zone" id="nl-zones">${[[1, "Cheeks", "😊"], [2, "Mushroom", "🍄"], [4, "Base ring", "⭕"]].map(([b, t, e]) => `<button data-z="${b}"><span>${e}</span>${t}</button>`).join("")}</div>
     <div class="nl-row"><label>Brightness <b id="nl-bv"></b><input type="range" id="nl-b" min="5" max="100" step="5"></label></div>
     <div class="nl-row" id="nl-srow"><label>Speed <b id="nl-sv"></b><input type="range" id="nl-s" min="25" max="300" step="25"></label></div>
-    <div class="nl-row" id="nl-crow"><label>Colour</label><input type="color" id="nl-c" style="width:64px;height:40px;border:0;background:none"></div>
-    <h3 style="margin:10px 0 4px">Sleep timer</h3>
-    <div class="nl-chips" id="nl-t">${TIMERS.map(([v, t]) => `<button data-t="${v}">${t}</button>`).join("")}</div>
+    <div id="nl-crow"><div class="nl-row"><label>Colour</label></div><div class="nl-sw" id="nl-sw">${SWATCH.map(h => `<button data-sw="${h}" style="background:#${h}" aria-label="colour ${h}"></button>`).join("")}<label title="Any colour"><input type="color" id="nl-c" aria-label="Pick any colour"></label></div></div></div>
+    <div class="nl-box"><h3>Sleep timer</h3><div class="nl-chips" id="nl-t">${TIMERS.map(([v, t]) => `<button data-t="${v}">${t}</button>`).join("")}</div></div>
     <div class="nl-go"><button id="nl-on">Light up</button><button id="nl-off">Turn off</button></div>`);
+  const lk = $("#nl-link"); if (lk) lk.onclick = () => { SP.closeSheet(); setTimeout(() => SP.EXT.link && SP.EXT.link.open(), 250); };
   const minis = [];
   const grid = () => {
-    $("#nl-grid").innerHTML = MODES.map((m, i) => m[1] !== group ? "" : `<button class="nl-card" data-m="${m[0]}" aria-pressed="${i === sel.mode}"><canvas width="112" height="80"></canvas><span><b>${m[4]}</b><small>${m[5]}</small></span></button>`).join("");
+    $("#nl-grid").innerHTML = MODES.map((m, i) => m[1] !== group ? "" : `<button class="nl-card" data-m="${m[0]}" aria-pressed="${i === sel.mode}" style="--mc:rgb(${m[3].join(",")})"><canvas width="240" height="116"></canvas><span><b>${m[4]}</b><small>${m[5]}</small></span></button>`).join("");
     minis.length = 0; document.querySelectorAll(".nl-card").forEach(b => { minis.push([b.querySelector("canvas"), cfgFor(b.dataset.m)]); b.onclick = () => pick(b.dataset.m); });
   };
   const controls = () => {
     document.querySelectorAll("[data-z]").forEach(b => b.setAttribute("aria-pressed", !!(sel.zones & +b.dataset.z)));
     $("#nl-b").value = sel.bright; $("#nl-bv").textContent = sel.bright + " %"; $("#nl-s").value = sel.speed; $("#nl-sv").textContent = sel.speed + " %";
     $("#nl-srow").style.display = MODES[sel.mode][1] === 3 ? "none" : ""; $("#nl-crow").style.display = COLOURED.has(sel.name) ? "" : "none"; $("#nl-c").value = "#" + hex(sel.col);
+    document.querySelectorAll("[data-sw]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sw === hex(sel.col)));
+    $("#nl-cn").textContent = MODES[sel.mode][4]; $("#nl-cb").textContent = MODES[sel.mode][5];
     document.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === sel.mins));
     document.querySelectorAll(".nl-card").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === sel.name));
   };
@@ -157,10 +173,10 @@ function sheet() {
     if (wait && g === wait.gl) wait = null;
     if (wait && performance.now() - wait.t > 6000) { wait = null; SP.toast("The hedgehog didn't answer. Is it awake and online? If it is, reload the app."); }
     const name = g ? (MODES.find(x => x[0] === g) || [, , , , g])[4] : "";
-    el.innerHTML = wait ? (wait.gl ? "Switching on the hedgehog …" : "Turning off …") : name ? `Now on the hedgehog: <b>${SP.esc(name)}</b>` : "";
+    el.innerHTML = wait ? (wait.gl ? "Switching on…" : "Turning off…") : name ? `On: ${SP.esc(name)}` : (NET.connected ? "Off" : ""); el.classList.toggle("on", !!name && !wait);
     // v0.5.4 (owner: the buttons looked stuck – "Light up" always red, "Turn off" always grey): they show the state now
     const on = $("#nl-on"), off = $("#nl-off"), lt = wait ? !!wait.gl : !!g, same = lt && (wait ? wait.gl : g) === sel.name;
-    const look = (b, main) => { b.style.background = main ? "#c8201a" : ""; b.style.color = main ? "#fff" : ""; };
+    const look = (b, main) => { b.style.background = main ? "var(--red)" : ""; b.style.color = main ? "#fff" : ""; };
     on.textContent = !lt ? "Light up" : same ? "On ✓" : `Switch to ${MODES[sel.mode][4]}`; look(on, !lt || !same); on.disabled = lt && same;
     off.textContent = lt ? "Turn off" : "Off"; look(off, lt && same); off.disabled = !lt;
   };
@@ -178,7 +194,8 @@ function sheet() {
   document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { sel.zones ^= +b.dataset.z; controls(); saveCfg(sel); push(); });
   $("#nl-b").oninput = e => { sel.bright = +e.target.value; $("#nl-bv").textContent = sel.bright + " %"; push(); };
   $("#nl-s").oninput = e => { sel.speed = +e.target.value; $("#nl-sv").textContent = sel.speed + " %"; push(); };
-  $("#nl-c").oninput = e => { sel.col = unhex(e.target.value.slice(1)); push(); };
+  $("#nl-c").oninput = e => { sel.col = unhex(e.target.value.slice(1)); controls(); push(); };
+  document.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { sel.col = unhex(b.dataset.sw); controls(); saveCfg(sel); push(); });
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sel.mins = +b.dataset.t; controls(); push(); });
   $("#nl-on").onclick = () => push(true);
   $("#nl-off").onclick = () => { if (!NET.connected) return SP.toast("Not connected."); NET.cmd(LK.dev, "glow off"); wait = {gl: "", t: performance.now()}; SP.toast("Nightlight off"); };
