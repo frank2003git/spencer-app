@@ -12,7 +12,6 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-revolver" viewBox="0 0 24 24"><rect x="3" y="7" width="15" height="4" rx="1" fill="#5a5f66"/><circle cx="12" cy="11" r="3.6" fill="#3b3f45"/><path d="M9 12h5l-1.5 9H8.5z" fill="#8a5a33"/><rect x="17" y="6" width="2" height="2" fill="#5a5f66"/></symbol>
 <symbol id="i-lamp" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8" fill="#ffd27a" opacity=".25"/><path d="M5 11Q6 3 12 3t7 8z" fill="#d23a2c"/><circle cx="9" cy="7.5" r="1.2" fill="#fff"/><circle cx="14.5" cy="6.5" r="1" fill="#fff"/><rect x="10.5" y="11" width="3" height="8" rx="1" fill="#f1e8d6"/><ellipse cx="12" cy="20" rx="6" ry="1.8" fill="#6fd0ff"/></symbol>
 <symbol id="i-horse" viewBox="0 0 24 24"><path d="M7 22 7.5 14C5.5 13 4.4 11 5 9L9 3.2 10.3 5C13.6 4.4 17.4 6.6 18.4 10.5L20.6 15.4C21 17 19.2 17.8 18 16.6L14.6 13.4 14 22Z" fill="#8a5a33"/><path d="M9 3.4C7 6.4 6.2 9.6 7.2 13.4" stroke="#3e2a18" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14.2" cy="8.6" r="1" fill="#1d1712"/></symbol>
-<symbol id="i-sword" viewBox="0 0 24 24"><path d="M19.5 2.5 21.5 4.5 10.5 15.5 8.5 13.5Z" fill="#c9d3dc"/><path d="M19.5 2.5 21.5 4.5 15 11" stroke="#fff" stroke-width=".8" fill="none"/><path d="M6.2 12.6 11.4 17.8" stroke="#c99a2e" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 15.4 4.4 19.6" stroke="#6b4a2e" stroke-width="2.8" stroke-linecap="round"/><circle cx="3.8" cy="20.2" r="1.8" fill="#c99a2e"/></symbol>
 <symbol id="i-nut" viewBox="0 0 24 24"><ellipse cx="8.5" cy="13" rx="4.6" ry="6.6" transform="rotate(-24 8.5 13)" fill="#a8682f"/><path d="M5.6 9.4 9.8 16.6M7.4 8 11 14" stroke="#7d4a1f" stroke-width="1" fill="none"/><path d="M14 7.4C19.4 6.2 22.4 11.6 19.6 16.2 18.6 17.8 16.6 17.4 16.8 15.6 17.6 12.2 16 10.4 13.6 10.2 12.2 10 12.4 7.8 14 7.4Z" fill="#efd6a2"/></symbol>
 <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M17 3.2c1.4 0 2.2 1.2 1.9 2.6-.3 1.2-.9 2-.9 3.4 0 1.6 1.8 3.2 1.8 6.2 0 3-1.4 5.6-2.8 5.6s-2.8-2.6-2.8-5.6c0-3 1.8-4.6 1.8-6.2 0-1.4-.6-2.2-.9-3.4-.3-1.4.5-2.6 1.9-2.6Z" fill="#f6f1e4"/><path d="M15.4 7.2h3.2" stroke="#c8201a" stroke-width="1.2"/><circle cx="8.4" cy="15" r="6.2" fill="#3b2a66"/><circle cx="7" cy="12.6" r=".9" fill="#1b1233"/><circle cx="9.6" cy="12.2" r=".9" fill="#1b1233"/><circle cx="8.6" cy="14.6" r=".9" fill="#1b1233"/></symbol>
 <symbol id="i-golf" viewBox="0 0 24 24"><path d="M12 3v14" stroke="#5a3d24" stroke-width="1.6"/><path d="M12.2 3.4 19 6.2 12.2 9Z" fill="#c8201a"/><ellipse cx="12" cy="18.6" rx="8" ry="2.8" fill="#6b9a3a"/><ellipse cx="12" cy="18.4" rx="2" ry=".8" fill="#1d1712"/><circle cx="6.4" cy="17" r="1.4" fill="#fffdf6"/></symbol>
@@ -150,7 +149,7 @@ MO.hogSound = () => { const st = ((NET.hogStatus || {})[LK.dev]) || {}; return l
 MO.cue = (name, arg = "") => { if (!live()) return false; const lv = MO.levels(MO.profile); return NET.cmd(LK.dev, `cue ${name} ${lv.s} ${lv.v}${arg ? " " + arg : ""}`); };
 /* quick sliders inside a game: MO.fxPanel(game) returns HTML, MO.wireFx(game) hooks it up (call after inserting) */
 /* v0.5.2 tilt sensitivity per game (owner: "a sensitivity slider in every game that uses the accelerometer"): 40–250 %,
-   100 % = as tuned. Games multiply their tilt by MO.sens(game); the pointer games (blade) read MO.sensNow. */
+   100 % = as tuned. Games multiply their tilt by MO.sens(game); pointer games read MO.sensNow (none since the Pirate blade went, v0.5.6). */
 MO.sens = game => clamp(((LK.sensPer || {})[game] ?? 100) / 100, 0.4, 2.5);
 MO.sensNow = 1;
 MO.fxPanel = game => { const own = Object.assign({s: 100, v: 100}, (LK.gamefxPer || {})[game] || {}), sv = Math.round(MO.sens(game) * 100);
@@ -860,138 +859,6 @@ window.SPENCER_ARC = {drawRider, sprite, hud, CITIES, TRIP, journey, MO, fit, li
 EXT.rider = {title: "Ride to Sofia", icon: "i-horse", fx: () => live() || MO.src === "hog" ? MO.fxPanel("ride") : "", wireFx: () => MO.wireFx("ride"),
   intro: () => `Spencer rides the frontier trail from Enschede to Sofia, a little further every game. ${how("Tilt the hedgehog left or right to steer, lift him up quickly (or press his nose) to jump, nose down to gallop faster.", "Drag left or right to steer, flick up or tap to jump. With the real hedgehog: tilt to steer, lift to jump.")} Jump the fences, dodge hay bales and tumbleweeds, keep off the cactus-lined edges and grab the apples. Keep your eyes open: the desert has a few secrets ${SP.S.eggs ? `(${Object.keys(SP.S.eggs).length} of 6 found)` : ""}.`,
   start: rider, stop: () => { MO.cue("stop"); stopMotion(); if (RIDE.on) { RIDE.on = false; RIDE.wind = null; RIDE.onEnd.forEach(f => { try { f(RIDE.s); } catch (e) {} }); } }, reward: s => s, summary: () => `${Math.round(TRIP - journey().km)} km left to Sofia.`, sub: () => `${Math.round(TRIP - journey().km)} km to Sofia`};
-
-/* ===================== 2. Pirate blade (Beat Saber with a sword) ===================== */
-function arrow(c, dir, r) {
-  c.save(); c.rotate({R: 0, D: Math.PI / 2, L: Math.PI, U: -Math.PI / 2}[dir] || 0);
-  if (dir === "A") { c.fillStyle = "#fffaf0"; c.beginPath(); c.arc(0, 0, r * 0.22, 0, TAU); c.fill(); }
-  else { c.fillStyle = "#fffaf0"; c.strokeStyle = "#2b2418"; c.lineWidth = r * 0.06; c.beginPath(); c.moveTo(-r * 0.25, -r * 0.42); c.lineTo(r * 0.32, 0); c.lineTo(-r * 0.25, r * 0.42); c.lineTo(-r * 0.08, 0); c.closePath(); c.fill(); c.stroke(); }
-  c.restore();
-}
-function item(c, k, r, dir, t) {
-  if (k === "barrel" || k === "keg") {
-    c.fillStyle = k === "keg" ? "#3a3a40" : "#8a5a33"; c.beginPath(); c.ellipse(0, 0, r * 0.62, r * 0.78, 0, 0, TAU); c.fill();
-    c.strokeStyle = k === "keg" ? "#d23a2c" : "#5e3b20"; c.lineWidth = r * 0.05; for (const x of [-0.3, 0, 0.3]) { c.beginPath(); c.moveTo(x * r, -r * 0.74); c.quadraticCurveTo(x * r * 1.3, 0, x * r, r * 0.74); c.stroke(); }
-    c.strokeStyle = "#7c8187"; c.lineWidth = r * 0.1; for (const y of [-0.45, 0.45]) { c.beginPath(); c.ellipse(0, y * r, r * 0.6, r * 0.1, 0, 0, TAU); c.stroke(); }
-    if (k === "keg") { c.strokeStyle = "#c9a35c"; c.lineWidth = r * 0.05; c.beginPath(); c.moveTo(0, -r * 0.78); c.quadraticCurveTo(r * 0.2, -r * 1.0, r * 0.1, -r * 1.12); c.stroke(); c.fillStyle = Math.sin(t * 30) > 0 ? "#ffd34d" : "#ff7a2c"; c.beginPath(); c.arc(r * 0.1, -r * 1.14, r * 0.09, 0, TAU); c.fill();
-      c.strokeStyle = "#fffaf0"; c.lineWidth = r * 0.1; c.beginPath(); c.moveTo(-r * 0.22, -r * 0.22); c.lineTo(r * 0.22, r * 0.22); c.moveTo(r * 0.22, -r * 0.22); c.lineTo(-r * 0.22, r * 0.22); c.stroke(); }
-    else arrow(c, dir, r);
-  } else if (k === "rum") {
-    c.fillStyle = "#3d5a2a"; c.beginPath(); c.moveTo(-r * 0.36, r * 0.8); c.lineTo(-r * 0.36, -r * 0.2); c.quadraticCurveTo(-r * 0.36, -r * 0.45, -r * 0.14, -r * 0.55); c.lineTo(-r * 0.14, -r * 0.9); c.lineTo(r * 0.14, -r * 0.9); c.lineTo(r * 0.14, -r * 0.55); c.quadraticCurveTo(r * 0.36, -r * 0.45, r * 0.36, -r * 0.2); c.lineTo(r * 0.36, r * 0.8); c.closePath(); c.fill();
-    c.fillStyle = "#c9a07a"; c.fillRect(-r * 0.12, -r * 1.04, r * 0.24, r * 0.16);
-    c.fillStyle = "#f3e6cf"; c.fillRect(-r * 0.36, -r * 0.1, r * 0.72, r * 0.6);
-    c.fillStyle = "#7a2a1c"; c.font = `700 ${r * 0.2}px Fredoka, sans-serif`; c.textAlign = "center"; c.fillText("RUM", 0, r * 0.06);
-    c.fillStyle = "#ffffff55"; c.fillRect(-r * 0.3, -r * 0.3, r * 0.07, r * 1.0);
-    c.save(); c.translate(0, r * 0.3); arrow(c, dir, r * 0.55); c.restore();
-  } else if (k === "chest") {
-    c.fillStyle = "#7b5536"; c.fillRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.8); c.beginPath(); c.ellipse(0, -r * 0.3, r * 0.7, r * 0.4, 0, Math.PI, 0); c.fill();
-    c.strokeStyle = "#f2c94c"; c.lineWidth = r * 0.08; c.strokeRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.8); c.fillStyle = "#f2c94c"; c.fillRect(-r * 0.1, -r * 0.2, r * 0.2, r * 0.26);
-  }
-}
-function blade() {
-  const cv = $("#cv"); let [c, w, h] = fit(cv); touchSim(cv, "aim"); keySim("aim"); want(true);
-  const CY = h * 0.5, FOV = w * 0.55, COLX = [-0.95, 0, 0.95], ROWY = [0.4, -0.32];
-  const BPM = 104, beat = 60 / BPM, TRAVEL = 3 * beat, LEN = 72 * beat;
-  const proj = (X, Y, Z) => { const s = FOV / (Z + 1.6); return [w / 2 + X * s, CY - Y * s, s]; };
-  let t = 0, last = performance.now(), b = 0, nb = 0, score = 0, combo = 0, lives = 5, shake = 0;
-  const objs = [], bits = [], trail = [];
-  const notes = [62, 65, 69, 65, 64, 67, 72, 67, 62, 65, 69, 74, 73, 69, 64, 61], bass = [38, 38, 36, 36, 38, 38, 33, 33];
-  const f = m => 440 * Math.pow(2, (m - 69) / 12);
-  function music(now) {   // a small shanty, scheduled a little ahead
-    while (nb * beat / 2 < t + 0.15) {
-      const d = Math.max(0, nb * beat / 2 - t), i = nb % 16;
-      if (nb % 2 === 0) SP.tone(f(bass[(nb >> 2) % 8]), f(bass[(nb >> 2) % 8]) * 0.98, beat * 0.9, "triangle", 0.13, d);
-      SP.tone(f(notes[i]), f(notes[i]), beat * 0.42, "square", 0.035, d);
-      if (nb % 2 === 1) SP.tone(6000, 5000, 0.03, "square", 0.012, d);
-      nb++;
-    }
-  }
-  function spawn(bi) {
-    const p = t / LEN, every = p < 0.25 ? 2 : 1;
-    if (bi % every || (p < 0.6 && Math.random() < 0.25)) return;
-    const r = Math.random(), kind = r < 0.1 + p * 0.06 ? "keg" : r < 0.16 + p * 0.06 ? "chest" : Math.random() < 0.5 ? "rum" : "barrel";
-    const dir = kind === "chest" ? "A" : ["L", "R", "U", "D", "L", "R", "A"][Math.floor(Math.random() * 7)];
-    objs.push({col: Math.floor(Math.random() * 3), row: Math.random() < 0.5 ? 0 : 1, kind, dir, hit: (bi + 3) * beat, done: false, wob: Math.random() * TAU});
-  }
-  const tip = () => [w / 2 + MO.aimX * w * 0.42, CY - MO.aimY * h * 0.3];
-  function slice(o, x, y, s, dx, dy) {
-    const hz = Math.abs(dx) > Math.abs(dy) * 0.8, dir = hz ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U");
-    if (o.kind === "keg") { o.done = true; lives--; combo = 0; shake = 0.4; SP.tone(120, 40, .5, "sawtooth", .2); for (let i = 0; i < 24; i++) bits.push({x, y, vx: (Math.random() - .5) * 600, vy: (Math.random() - .7) * 600, r: 3 + Math.random() * 5, c: Math.random() < .5 ? "#ff7a2c" : "#3a3a40", life: .8}); return; }
-    if (o.dir !== "A" && o.dir !== dir) { o.bounced = true; SP.tone(900, 600, .05, "square", .05); return; }
-    o.done = true; combo++; const mult = Math.min(4, 1 + Math.floor(combo / 6));
-    score += (o.kind === "chest" ? 50 : 10) * mult; SP.tone(o.kind === "rum" ? 1400 : 500, o.kind === "rum" ? 2200 : 260, .12, o.kind === "rum" ? "triangle" : "sawtooth", .1);
-    const n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
-    for (const sgn of [-1, 1]) bits.push({half: sgn, kind: o.kind, dir: o.dir, x, y, s, vx: nx * sgn * 220 + dx / n * 120, vy: ny * sgn * 220 + dy / n * 120 - 120, rot: 0, vr: sgn * 6, ang: Math.atan2(dy, dx), life: 1});
-    for (let i = 0; i < (o.kind === "rum" ? 16 : 8); i++) bits.push({x, y, vx: (Math.random() - .5) * 420, vy: (Math.random() - .8) * 420, r: 2 + Math.random() * 4, c: o.kind === "rum" ? (Math.random() < .5 ? "#d9902f" : "#a9d6c2") : "#a67f4a", life: .7});
-  }
-  function frame(now) {
-    if (!SP.G.on) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-    if (live()) MO.yaw0 += angDiff(MO.yaw, MO.yaw0) * Math.min(1, dt / 5);   // slowly re-centre so drift never pulls the aim away
-    music(now);
-    while ((b + 3) * beat < LEN && b * beat <= t) spawn(b++);
-    // sea at night
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#1b2346"); g.addColorStop(0.46, "#4b3f6b"); g.addColorStop(0.5, "#1f3a55"); g.addColorStop(1, "#0f2233"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#fff3c4"; c.beginPath(); c.arc(w * 0.8, h * 0.13, 16, 0, TAU); c.fill();
-    c.fillStyle = "#ffffff99"; for (let i = 0; i < 30; i++) c.fillRect((i * 97) % w, (i * 41) % (h * 0.4), 1.5, 1.5);
-    c.strokeStyle = "#ffffff22"; c.lineWidth = 2; for (let i = 0; i < 7; i++) { const yy = CY + 8 + i * i * 5; c.beginPath(); for (let x = 0; x <= w; x += 10) c.lineTo(x, yy + Math.sin(x / 30 + t * 2 + i) * 2); c.stroke(); }
-    c.fillStyle = "#0b1020"; c.beginPath(); c.moveTo(w * 0.36, CY); c.lineTo(w * 0.64, CY); c.lineTo(w * 0.6, CY + 8); c.lineTo(w * 0.4, CY + 8); c.fill(); c.fillRect(w * 0.49, CY - 44, 3, 44); c.beginPath(); c.moveTo(w * 0.5, CY - 42); c.lineTo(w * 0.58, CY - 20); c.lineTo(w * 0.5, CY - 12); c.fill();
-    c.fillStyle = "#6b4a2e"; c.beginPath(); c.moveTo(0, h); c.lineTo(w * 0.12, h * 0.78); c.lineTo(w * 0.88, h * 0.78); c.lineTo(w, h); c.fill();
-    c.strokeStyle = "#4a3220"; c.lineWidth = 2; for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(w / 2 + i * w * 0.095, h * 0.78); c.lineTo(w / 2 + i * w * 0.2, h); c.stroke(); }
-    if (shake) { shake = Math.max(0, shake - dt); c.save(); c.translate((Math.random() - .5) * 14 * shake, (Math.random() - .5) * 14 * shake); }
-    // flying cargo, far first
-    objs.sort((a, b2) => b2.hit - a.hit);
-    for (const o of objs) {
-      const Z = (o.hit - t) / TRAVEL * 12; o.Z = Z; if (o.done) continue;
-      if (Z < -1.0) { o.done = true; if (o.kind !== "keg") { combo = 0; lives--; SP.SND.no(); } continue; }
-      if (Z > 12.5) continue;
-      const [x, y, s] = proj(COLX[o.col], ROWY[o.row] + Math.sin(t * 3 + o.wob) * 0.03, Z); o.sx = x; o.sy = y; o.ss = s;
-      c.save(); c.translate(x, y); c.globalAlpha = clamp(1.2 - Z / 12, 0, 1); item(c, o.kind, s * 0.3, o.dir, t); c.restore();
-    }
-    // the sword (and how fast its tip moves)
-    const [tx, ty] = tip(); trail.push([tx, ty, t]); while (trail.length && t - trail[0][2] > 0.16) trail.shift();
-    let sp = 0, dx = 0, dy = 0;
-    if (trail.length > 1) { const a = trail.find(p => t - p[2] < 0.07) || trail[0]; dx = tx - a[0]; dy = ty - a[1]; sp = Math.hypot(dx, dy) / Math.max(0.016, t - a[2]); }
-    if (sp > w * 1.3 && trail.length > 1) {
-      const p0 = trail[trail.length - 2];
-      for (const o of objs) {
-        if (o.done || o.bounced || o.Z === undefined || o.Z > 1.3 || o.Z < -0.8 || o.sx === undefined) continue;
-        const vx = tx - p0[0], vy = ty - p0[1], L2 = vx * vx + vy * vy || 1, k = clamp(((o.sx - p0[0]) * vx + (o.sy - p0[1]) * vy) / L2, 0, 1);
-        if (Math.hypot(p0[0] + k * vx - o.sx, p0[1] + k * vy - o.sy) < o.ss * 0.34) slice(o, o.sx, o.sy, o.ss, dx, dy);
-      }
-    }
-    if (trail.length > 2) { c.strokeStyle = "#cfe6ff"; c.lineCap = "round"; for (let i = 1; i < trail.length; i++) { c.globalAlpha = i / trail.length * 0.5; c.lineWidth = 3 + i / trail.length * 10; c.beginPath(); c.moveTo(trail[i - 1][0], trail[i - 1][1]); c.lineTo(trail[i][0], trail[i][1]); c.stroke(); } c.globalAlpha = 1; }
-    const hx = w / 2 + MO.aimX * w * 0.1, hy = h + 6, ang = Math.atan2(ty - hy, tx - hx), len = Math.hypot(tx - hx, ty - hy);
-    c.save(); c.translate(hx, hy); c.rotate(ang);
-    c.fillStyle = "#6b4a2e"; c.fillRect(-4, -9, 64, 18); c.fillStyle = "#5a3d24"; for (let i = 0; i < 6; i++) c.fillRect(6 + i * 9, -9, 3, 18);
-    c.fillStyle = "#c99a2e"; c.fillRect(62, -34, 14, 68);
-    const bl = Math.max(80, len - 70); c.fillStyle = "#d9e2ea"; c.beginPath(); c.moveTo(76, -12); c.lineTo(76 + bl, -3); c.lineTo(76 + bl + 22, 0); c.lineTo(76 + bl, 3); c.lineTo(76, 12); c.fill();
-    c.strokeStyle = "#9aa6b2"; c.lineWidth = 3; c.beginPath(); c.moveTo(80, 0); c.lineTo(76 + bl - 10, 0); c.stroke();
-    c.fillStyle = "#ffffff88"; c.fillRect(80, -9, bl - 10, 2);
-    c.fillStyle = "#5a3d24"; c.beginPath(); for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 + i / 10 * Math.PI, r = i % 2 ? 22 : 15; c.lineTo(-6 + Math.cos(a) * r, Math.sin(a) * r); } c.fill();
-    c.fillStyle = "#e6c9a0"; c.beginPath(); c.arc(-4, 0, 9, 0, TAU); c.fill(); c.fillStyle = "#1d1712"; c.beginPath(); c.arc(-11, 0, 3, 0, TAU); c.fill();   // Spencer is the pommel
-    c.restore();
-    // pieces
-    for (const p of bits) {
-      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt;
-      if (p.half) { p.rot += p.vr * dt; c.save(); c.globalAlpha = clamp(p.life * 1.5, 0, 1); c.translate(p.x, p.y); c.rotate(p.rot); c.beginPath(); c.rotate(p.ang); c.rect(-p.s, p.half > 0 ? 0 : -p.s, p.s * 2, p.s); c.rotate(-p.ang); c.clip(); item(c, p.kind, p.s * 0.3, p.dir, t); c.restore(); }
-      else { c.globalAlpha = clamp(p.life * 1.5, 0, 1); c.fillStyle = p.c; c.fillRect(p.x, p.y, p.r, p.r); c.globalAlpha = 1; }
-    }
-    for (let i = bits.length - 1; i >= 0; i--) if (bits[i].life <= 0) bits.splice(i, 1);
-    if (shake) c.restore();
-    hud(c, "♥".repeat(Math.max(0, lives)), 14, 28, "left", 18, "#ff9fb0");
-    if (combo > 1) hud(c, `combo ${combo} · x${Math.min(4, 1 + Math.floor(combo / 6))}`, w - 14, 28, "right", 15, "#f2c94c");
-    if (t < 4) hint(c, how("Swing the hedgehog in the arrow's direction. Tap the screen to re-centre.", "Swipe through each item in the arrow's direction."), w, h * 0.7);
-    if (t < 4) hud(c, "Never cut a powder keg!", w / 2, h * 0.7 + 34, "center", 14, "#ffb0a0");
-    SP.G.score = score; $("#g-score").textContent = score;
-    if (lives <= 0 || t > LEN + 1) return SP.endGame();
-    SP.G.loop = requestAnimationFrame(frame);
-  }
-  SP.G.loop = requestAnimationFrame(frame);
-}
-EXT.blade = {title: "Pirate blade", icon: "i-sword", fx: () => live() || MO.src === "hog" ? MO.fxPanel("blade") : "", wireFx: () => MO.wireFx("blade"),
-  intro: () => `Barrels and bottles of rum fly at you from the pirate ship. ${how("Hold the hedgehog like a sword: point his nose at an item and swing in the direction of its arrow.", "Swipe through each item in the direction of its arrow.")} A dot means any direction. Never cut the black powder kegs!`,
-  start: () => { MO.sensNow = MO.sens("blade"); blade(); }, stop: () => { MO.sensNow = 1; stopMotion(); }, reward: s => Math.round(s / 40)};
 
 /* ===================== 3. Hoglet roll (tilt maze) ===================== */
 const MAZES = [
@@ -2232,7 +2099,6 @@ SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" 
   items: () => [
     {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
     {id: "draw", name: "Showdown", icon: "i-revolver", sub: () => "best " + (SP.S.best.draw || 0)},
-    {id: "blade", name: "Pirate blade", icon: "i-sword", sub: () => "best " + (SP.S.best.blade || 0)},
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
     {id: "mirror", name: "Mirror me", icon: "i-mirror", sub: () => "best " + (SP.S.best.mirror || 0)},
     {id: "nuts", name: "Nut sorter", icon: "i-nut", sub: () => "best " + (SP.S.best.nuts || 0)},

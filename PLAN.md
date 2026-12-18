@@ -8,12 +8,14 @@ Deadline for her phone: 18 Dec 2026.
 |---|---|
 | `src/core.html` | the pet (Spencer), sheets, mini games, letters UI. Personal content comes from the **pack** |
 | `src/net.js` | ONE relay connection (MQTT over WSS): identity, topics, presence, cloud save sync, pack, hedgehog events |
-| `src/arcade.js` | 3D Spencer + motion games (Ride to Sofia, Pirate blade, Hoglet roll, Mirror me); uses `NET` |
+| `src/arcade.js` | 3D Spencer + motion games (Ride to Sofia, Hoglet roll, Mirror me); uses `NET` |
 | `src/school.js` | Dutch / Bulgarian lessons |
 | `src/empire.js` | Acorn Empire tycoon (own currency: nuts) |
 | `src/together.js` | partner menu: compare, presence, heartbeat buzz |
 | `src/live.js` | Ride to Sofia live: broadcast, watch, gusts (3 per ride, +3 apples per gust survived) |
 | `src/mail.js` | hand-written letters between the two (retained app/<me>/mail) |
+| `src/words.js` | Wordhog, the daily word game (replaced the Pirate blade, v0.5.6): daily word, stats, hard mode, practice, words for each other, Spencer's sniff |
+| `src/wordlist.js`, `src/make_words.py` | its word lists (1444 answers in daily order, 11k more valid guesses) and the script that made them (don't rerun: it would reorder the days) |
 | `src/world.js` | day/night by local time; Spencer sleeps while the real hedgehog charges or sleeps |
 | `src/nature.js` | touchable scene: spring branch, falling/regrowing leaves, companions that react to taps |
 | `src/pwa.js` | install, service worker registration, setup link (#s=…), notifications client |
@@ -25,6 +27,7 @@ Deadline for her phone: 18 Dec 2026.
 - `app/pack` (retained, written by `hog_admin.py pack`): letters, names, birthday. Never in this repo.
 - `app/<me>/save` (retained): `{v, t, S}` cloud save. `<me>` = kalina | frank (from the login web-kalina / web-frank).
 - `app/<me>/presence` (retained, LWT): `{on, t, g}`.
+- `app/<me>/word` (retained): my daily Wordhog progress/result, colours only `{d, p, done, n, r: "02100,…", h, hi, s, t}`; `app/<me>/wsend` (retained): a word for the other one `{id, w (xor+base64), note, t}`; `app/<me>/wres` (retained): how I did on their word `{id, n, r, t}`.
 - `app/<me>/live` (not retained, ~5/s while riding), `app/<me>/playing` (retained `{g, t}`), `app/<me>/gust` (watcher → rider).
 - `<hog>/cmd` public commands: `game`, `vib <tap|shiver|buzz|heart>`, `alert <what>`. `<hog>/event|status` read only.
 

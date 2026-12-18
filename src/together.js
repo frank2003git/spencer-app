@@ -7,7 +7,7 @@
 (() => {
 const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
 const EMP = () => window.SPENCER_EMPIRE;
-const GAMES = [["rider", "Ride to Sofia"], ["blade", "Pirate blade"], ["roll", "Hoglet roll"], ["mirror", "Mirror me"], ["snake", "Hoglet snake"], ["catch", "Apple catch"], ["memory", "Mushroom memory"]];
+const GAMES = [["word", "Wordhog streak"], ["rider", "Ride to Sofia"], ["roll", "Hoglet roll"], ["mirror", "Mirror me"], ["snake", "Hoglet snake"], ["catch", "Apple catch"], ["memory", "Mushroom memory"]];
 
 function ago(t) { if (!t) return "a while ago"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; }
 function online(who) { const p = NET.presence[who]; return !!(p && p.on && Date.now() - (p.t || p.rx || 0) < 150000); }
