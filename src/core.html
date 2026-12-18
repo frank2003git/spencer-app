@@ -619,7 +619,7 @@ function render() {
   const m = mood();
   $("#mood").textContent = S.asleep ? "sleeping on the mushroom" : S.energy < 18 ? "so sleepy" : S.tummy < 20 ? "hungry" : S.love < 25 ? "misses your boops" : S.fun < 20 ? "bored" : S.clean < 20 ? "needs a bath" : m > 75 ? "happy to see you" : "doing okay";
   $("#charge").textContent = "charging " + Math.round(S.energy) + "%";
-  setFace(); if (window.SPENCER_BATH) window.SPENCER_BATH.paint();
+  setFace(); if (window.SPENCER_BATH) window.SPENCER_BATH.paint(); if (window.SPENCER_LO) window.SPENCER_LO.paint();
 }
 
 /* ---------------- sheets ---------------- */

@@ -215,6 +215,7 @@ function hogBody(h, st, gfx, newFw, g) {
    sn = snoring minutes after docking (0 off), sl = snoring level %, yw = a yawn when lifted off after a nap. Never in quiet hours. */
 const bed = () => Object.assign({sleep: 1, lull: 1, roo: 1, lv: 60}, LK.bed || {});
 SP.bed = bed;
+SP.hogSet = () => hogSet(); SP.sendHogSet = h => sendHogSet(h);   // v0.6.6: lights out (nightlight.js) sets dk
 function bedHtml(h, st) {
   const b = bed(), fw = st.v && st.v.localeCompare("0.4.7", undefined, {numeric: true}) >= 0;
   const sw = (id, t, sub, on, dis = false) => `<label class="hsw" for="${id}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="${id}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}></label>`;

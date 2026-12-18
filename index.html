@@ -143,7 +143,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612191000";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612191100";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -619,7 +619,7 @@ function render() {
   const m = mood();
   $("#mood").textContent = S.asleep ? "sleeping on the mushroom" : S.energy < 18 ? "so sleepy" : S.tummy < 20 ? "hungry" : S.love < 25 ? "misses your boops" : S.fun < 20 ? "bored" : S.clean < 20 ? "needs a bath" : m > 75 ? "happy to see you" : "doing okay";
   $("#charge").textContent = "charging " + Math.round(S.energy) + "%";
-  setFace(); if (window.SPENCER_BATH) window.SPENCER_BATH.paint();
+  setFace(); if (window.SPENCER_BATH) window.SPENCER_BATH.paint(); if (window.SPENCER_LO) window.SPENCER_LO.paint();
 }
 
 /* ---------------- sheets ---------------- */
@@ -8682,7 +8682,9 @@ function sheet() {
     <div class="nl-row" id="nl-srow"><label>Speed <b id="nl-sv"></b><input type="range" id="nl-s" min="25" max="300" step="25"></label></div>
     <div id="nl-crow"><div class="nl-row"><label>Colour</label></div><div class="nl-sw" id="nl-sw">${SWATCH.map(h => `<button data-sw="${h}" style="background:#${h}" aria-label="colour ${h}"></button>`).join("")}<label title="Any colour"><input type="color" id="nl-c" aria-label="Pick any colour"></label></div></div></div>
     <div class="nl-box"><h3>Sleep timer</h3><div class="nl-chips" id="nl-t">${TIMERS.map(([v, t]) => `<button data-t="${v}">${t}</button>`).join("")}</div></div>
+    <div class="nl-box"><h3>Lights out</h3><p style="margin:0 0 8px;font-size:13.5px">No light at all while he charges, with a timer. Or hold the mushroom on the home screen.</p><button id="nl-lo" style="width:100%;min-height:46px;border-radius:14px;background:#1b2440;color:#f1ecdd;font-weight:600">🌙 Lights out…</button></div>
     <div class="nl-go"><button id="nl-on">Light up</button><button id="nl-off">Turn off</button></div>`);
+  { const b = $("#nl-lo"); if (b) b.onclick = () => window.SPENCER_LO && window.SPENCER_LO.open(); }
   const lk = $("#nl-link"); if (lk) lk.onclick = () => { SP.closeSheet(); setTimeout(() => SP.EXT.link && SP.EXT.link.open(), 250); };
   const minis = [];
   const grid = () => {
@@ -8796,6 +8798,76 @@ setInterval(homeTick, 100);
 
 window.SPENCER_GLOW = {MODES, pixel, CLOCK, open: sheet};
 SP.EXT.night = {open: sheet, title: "Nightlight"};
+
+/* ---------- v0.6.6 lights out (firmware 0.5.11, hogset dk) ----------
+   Owner: "charge him overnight without any light: holding the mushroom gives you that option, with a timer (until you
+   turn them on again, 12 h, 8 h, 4 h, 1 h, 15 min)". Hold the mushroom on the home screen (or the moon in the nightlight
+   menu): every light on the hedgehog fades out, the mushroom, the base and his cheeks; boops still buzz and still count.
+   The hedgehog keeps the time itself, so the lights come back on time with the phone closed. dk = 0 off, 1 until switched
+   on, else the unix time. Firmware before 0.5.11: only "until I turn them on", through the Lights switch. */
+const LO = [[15, "15 min"], [60, "1 hour"], [240, "4 hours"], [480, "8 hours"], [720, "12 hours"]];
+const myHog = () => (NET.hogStatus || {})[NET.myHog] || {};
+const loFw = () => { const v = myHog().v; return !!v && v.localeCompare("0.5.11", undefined, {numeric: true}) >= 0; };
+function loNow() {
+  const h = SP.hogSet ? SP.hogSet() : {}, dk = +(h.dk || 0), now = Date.now() / 1000;
+  if (h.lo1 && h.l === 0) return {on: 1, forever: 1};
+  return dk === 1 ? {on: 1, forever: 1} : dk > now ? {on: 1, until: dk} : {on: 0};
+}
+const hhmm = sec => new Date(sec * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+const left = sec => { const m = Math.max(1, Math.round((sec - Date.now() / 1000) / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`; };
+function morning() {   // the end of quiet hours (her hedgehog's setting, 08:00 by default), the next one to come
+  const h = SP.hogSet ? SP.hogSet() : {}, st = myHog(), qt = +(h.qt ?? st.qt ?? 8), d = new Date(); d.setHours(qt, 0, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1); return Math.round(d.getTime() / 1000);
+}
+function setLO(until) {
+  const h = SP.hogSet(); 
+  if (!loFw() && until) { h.l = 0; h.lo1 = 1; }                         // old firmware: the Lights switch
+  else if (h.lo1) { h.l = 1; delete h.lo1; }
+  h.dk = until; SP.sendHogSet(h); paint();
+}
+function loSheet() {
+  const s = loNow(), linked = NET.me && NET.myHog, fw = loFw(), m = morning();
+  const opts = [...LO.map(([min, t]) => [Math.round(Date.now() / 1000 + min * 60), t, true]), [m, `Until ${hhmm(m)}`, true]];
+  SP.openSheet(SP.head("Lights out", "For charging at night without any light.") + `
+    <style>.lo-now{display:flex;gap:12px;align-items:center;background:var(--btn);border-radius:18px;padding:12px 14px;margin:4px 0 12px}
+    .lo-now .lo-moon{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#1b2440;font-size:24px}.lo-now b{display:block;font-size:16px}.lo-now small{color:var(--soft);font-size:13px}
+    .lo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lo-grid button{min-height:52px;border-radius:16px;font-weight:600;font-size:15px}
+    .lo-grid button:disabled{opacity:.4}.lo-wide{grid-column:1/-1;background:#1b2440!important;color:#f1ecdd!important}
+    .lo-on{width:100%;min-height:52px;border-radius:16px;font-weight:600;margin-top:10px;background:#f2c94c!important;color:#1b2418!important}
+    .lo-note{font-size:13px;color:var(--soft);margin-top:12px!important}</style>
+    ${!linked ? `<p>Link your hedgehog first (settings → your hedgehog).</p>` : `
+    <div class="lo-now"><div class="lo-moon">${s.on ? "🌙" : "💡"}</div><div><b>${s.on ? (s.forever ? "Lights out until you turn them on" : `Lights out until ${hhmm(s.until)}`) : "His lights are on"}</b>
+      <small>${s.on ? (s.forever ? "Hold the mushroom again to switch them back on." : `back on in ${left(s.until)}, by himself`) : "Pick how long it stays dark. They fade out softly."}</small></div></div>
+    ${s.on ? `<button class="lo-on" data-lo="0">💡 Lights on now</button><h3>Or change it</h3>` : ""}
+    <div class="lo-grid">${opts.map(([u, t]) => `<button data-lo="${u}" ${fw ? "" : "disabled"}>${t}</button>`).join("")}
+      <button class="lo-wide" data-lo="1">🌙 Until I turn them on</button></div>
+    <p class="lo-note">The mushroom, the base and his cheeks all go dark. Boops still buzz and still count, and the update and Wi-Fi lights still show.${fw ? "" : " The timers need firmware 0.5.11 on your hedgehog; until then it stays dark until you turn the lights back on."}</p>`}`);
+  document.querySelectorAll("[data-lo]").forEach(b => b.onclick = () => {
+    const u = +b.dataset.lo; setLO(u); SP.closeSheet();
+    SP.toast(!u ? "Lights back on." : u === 1 ? "Lights out until you turn them on. 🌙" : `Lights out until ${hhmm(u)}. 🌙`);
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+  });
+}
+function paint() {   // a little moon on the mushroom at home while it's dark
+  const svg = document.getElementById("world"), sh = document.getElementById("shroom"); if (!svg || !sh) return;
+  let g = document.getElementById("lo-badge"); const s = loNow();
+  if (!s.on) { if (g) g.remove(); return; }
+  if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.id = "lo-badge"; g.style.cursor = "pointer";
+    g.innerHTML = `<circle cx="128" cy="100" r="13" fill="#1b2440" stroke="#f1ecdd" stroke-width="2"/><path d="M131 92a8.5 8.5 0 1 0 4.5 13.5a7 7 0 0 1-4.5-13.5z" fill="#ffe9a0"/>`;
+    sh.parentNode.insertBefore(g, sh.nextSibling); g.addEventListener("click", e => { e.stopPropagation(); loSheet(); }); }
+}
+{ // hold the mushroom (about half a second) for lights out
+  const sc = document.getElementById("scene"); let t = 0, x = 0, y = 0;
+  if (sc) {
+    sc.style.webkitTouchCallout = "none";
+    sc.addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closest("#shroom")) return; x = e.clientX; y = e.clientY; clearTimeout(t);
+      t = setTimeout(() => { t = 0; if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {} loSheet(); }, 550); });
+    sc.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 12) { clearTimeout(t); t = 0; } });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(k => sc.addEventListener(k, () => { clearTimeout(t); t = 0; }));
+    sc.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("#shroom")) e.preventDefault(); });
+  }
+}
+NET.on("hogStatus", () => paint()); NET.on("hogset", () => paint()); setInterval(paint, 30000);
+window.SPENCER_LO = {open: loSheet, paint, now: loNow};
 })();
 </script>
 <script>
@@ -9572,6 +9644,7 @@ function hogBody(h, st, gfx, newFw, g) {
    sn = snoring minutes after docking (0 off), sl = snoring level %, yw = a yawn when lifted off after a nap. Never in quiet hours. */
 const bed = () => Object.assign({sleep: 1, lull: 1, roo: 1, lv: 60}, LK.bed || {});
 SP.bed = bed;
+SP.hogSet = () => hogSet(); SP.sendHogSet = h => sendHogSet(h);   // v0.6.6: lights out (nightlight.js) sets dk
 function bedHtml(h, st) {
   const b = bed(), fw = st.v && st.v.localeCompare("0.4.7", undefined, {numeric: true}) >= 0;
   const sw = (id, t, sub, on, dis = false) => `<label class="hsw" for="${id}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="${id}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}></label>`;
