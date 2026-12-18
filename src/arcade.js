@@ -920,7 +920,7 @@ function roll() {
     if (!SP.G.on) return;
     const dt = Math.min(0.04, (now - last) / 1000); last = now; t += dt;
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
-    if (won > 0) { won -= dt; if (won <= 0) { lv++; if (lv >= MAZES.length) { SP.G.score = score; return SP.endGame(); } load(); } }
+    if (won > 0) { won -= dt; if (won <= 0) { lv++; if (lv >= MAZES.length) { SP.S.rollDone = 1; SP.G.score = score; return SP.endGame(); } load(); } }
     else if (fall > 0) { fall -= dt; if (fall <= 0) { start(); lt += 4; } }
     else {
       lt += dt;
@@ -1724,7 +1724,8 @@ function fishing() {
     const big = res.lines.length || res.full || res.unlocked != null; card = {f, res, t: 0, dur: big ? 3.6 : 2.5};
     MO.cue("splash"); setTimeout(() => MO.cue("catch"), 250); if (!quiet()) SP.SND.level();
     if (big) { SP.blush(); for (let k = 0; k < 60; k++) parts.push({x: w / 2, y: h * .3, vx: (Math.random() - .5) * 420, vy: -120 - Math.random() * 320, life: 1.4 + Math.random(), col: ["#f2c94c", "#e0452c", "#5b6fd6", "#6fbf4a", "#fffdf6"][k % 5], r: 2 + Math.random() * 3}); setTimeout(() => SP.SND.coin && SP.SND.coin(), 400); }
-    if (f.sp.key === "pond.golden") { SP.blush(); SP.moment && SP.moment("golden"); }
+    if (f.sp.key === "pond.golden") { SP.blush(); SP.moment && SP.moment("golden"); SP.earn && SP.earn("goldfish"); }
+    if (res.lines.length && SP.moment) SP.moment("bingo"); if (res.unlocked != null && SP.moment) SP.moment("water");   // v0.6.8 letter moments
   }
   function step(dt) {
     reelF *= Math.exp(-dt * 3);                     // touch reel winds down

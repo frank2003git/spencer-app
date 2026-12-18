@@ -633,6 +633,7 @@ function done(X) {
   const b = B(), today = new Date().toDateString(), full = R.routine && R.list.length === ROUTINE.length;
   let acorns = 2 * R.results.length, xp = 3 * R.results.length;
   if (full) { b.shine = Date.now() + 3 * 3.6e6; if (b.full !== today) { b.full = today; acorns += 12; xp += 10; } }
+  if (full) { b.fulls = (b.fulls || 0) + 1; SP.moment && SP.moment("bath"); }   // v0.6.8: a letter can wait for the first full bath; the count earns the shower cap
   SP.S.fun = pc(SP.S.fun + 2 * R.results.length);
   SP.gain(xp, acorns); SP.save(); SP.render(); cue(full ? "win" : "polish"); if (!quiet()) SP.SND.level && SP.SND.level();
   X.card = true; X.eye = "happy"; X.mouth = "grin"; X.fluff = Math.max(X.fluff, full ? .7 : X.fluff); X.sheen = full ? 1 : X.sheen;

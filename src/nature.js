@@ -146,6 +146,8 @@ function bindCritters() {
   const bug = $("#c-bug"), snail = $("#c-snail"), acorn = $("#c-acorn"), baby = $("#c-baby"), cap = document.querySelector("#shroom path[fill='#d23a2c']");
   for (const el of [bug, snail, acorn, baby, cap]) if (el) el.style.cursor = "pointer";
   // ladybird: a loop over the cap and back
+  // v0.6.8 secrets: every garden friend reports its taps (before the once() guard, so quick taps all count)
+  [["bug", bug], ["snail", snail], ["acorn", acorn], ["baby", baby], ["cap", cap]].forEach(([k, el]) => el && el.addEventListener("pointerdown", () => SP.eggTap && SP.eggTap(k)));
   if (bug) bug.addEventListener("pointerdown", once("bug", done => {
     SP.tone(330, 360, .5, "sawtooth", .012);
     tween(2400, t => {
