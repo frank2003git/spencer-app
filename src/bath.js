@@ -663,7 +663,7 @@ function sheet() {
   const sub = {scrub: "Sponge off the mud", rinse: "The watering-can shower", dry: "Shake, pat and blow-dry", spa: "Pluck leaves, comb his quills", teeth: "Tiny wiggles, sparkly smile"};
   const html = SP.head("Bath time", "") + `
     <div class="bt-sum"><div class="bt-big" style="--v:${cl}"><span>${cl}%</span></div><div><b>${cl > 85 ? "Squeaky clean" : cl > 60 ? "Fairly clean" : cl > 30 ? "A bit grubby" : "Very muddy"}</b><ul>${list.map(x => `<li>${SP.esc(x)}</li>`).join("")}</ul></div></div>
-    ${S.asleep ? `<p class="bt-note">${SP.esc(S.name)} is asleep on the mushroom. Bath time when he wakes up.</p>` : `
+    ${S.asleep ? `<p class="bt-note">${SP.esc(S.name)} is asleep on the station. Bath time when he wakes up.</p>` : `
     <button class="bt-full" data-ba="full">${ICON.full}<span>Full bath<small>Scrub, rinse, dry and spa, one after the other</small></span></button>
     <div class="bt-grid">${["scrub", "rinse", "dry", "spa", "teeth"].map(id => `<button class="bt-act" data-ba="${id}">${ICON[id]}${badge(id)}<b>${ACTS[id].name}</b><small>${sub[id]}</small></button>`).join("")}</div>
     <p class="bt-note">${live() ? "🦔 The hedgehog is ready: every step has its own trick with him." : "Every step works with the real hedgehog (pick him up) or with your finger."}</p>`}`;

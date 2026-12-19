@@ -2,7 +2,7 @@
    world.js – the scene follows real life.
    1. Day and night by Sofia's time (v0.5.2; was the phone's local time): dawn and dusk tints, the sun travels and sets, moon and stars at night,
       and the mushroom glows at night like the real station's nightlight.
-   2. Spencer sleeps while the real hedgehog charges on the mushroom (status on = 1 and dock = 1): Spencer in the app is
+   2. Spencer sleeps while the real hedgehog charges on the station (status on = 1 and dock = 1): Spencer in the app is
       asleep too and "Wake up" can't wake him (owner's choice: battery-saving sleep / "off" doesn't lock). When the real one is
       lifted off the station and awake, Spencer wakes up in the app as well.
    ============================================================================================================ */
@@ -52,7 +52,7 @@ window.SPENCER_CLOCK = {paint, at: h => { forced = h; paint(); }, phase, sofiaHo
 paint();
 
 /* ---------------- 2. sleeping with the real hedgehog ---------------- */
-// v0.5: switchable in Settings → Bedtime (SP.bed().sleep); a music-box lullaby here when he falls asleep on the mushroom,
+// v0.5: switchable in Settings → Bedtime (SP.bed().sleep); a music-box lullaby here when he falls asleep on the station,
 // a rooster when he is lifted off (only on a real change, not when the app opens while he is already charging).
 let lock = "";              // "" | "charging": why Spencer can't be woken right now
 let lastDock = null;        // the dock state we last saw (null = no status yet)
@@ -83,18 +83,18 @@ function onStatus() {
   const hog = myHog(), st = NET.hogStatus[hog]; if (!hog || !fresh(st)) { lock = ""; return; }
   const was = lock, b = bedCfg(), dockNow = !!(st.on && st.dock), changed = lastDock !== null && dockNow !== lastDock;
   lastDock = dockNow;
-  // owner's choice (27 Nov): only charging on the mushroom puts Spencer to bed. "off" can be battery-saving sleep,
+  // owner's choice (27 Nov): only charging on the station puts Spencer to bed. "off" can be battery-saving sleep,
   // no Wi-Fi or switched off, so it doesn't lock the app. v0.5: and only if Bedtime → "Sleeps while charging" is on.
   lock = dockNow && b.sleep ? "charging" : "";
   const S = SP.S;
-  if (dockNow) SP.moment && SP.moment("dock");   // v0.5.2: a letter may wait for the first time she puts him on the mushroom (also with Bedtime off)
+  if (dockNow) SP.moment && SP.moment("dock");   // v0.5.2: a letter may wait for the first time she puts him on the station (also with Bedtime off)
   // v0.5.2 (owner: "docking shouldn't pull me out of the menu I had open"): the scene changes quietly behind open menus and
   // games; the lullaby / rooster and the toast only when she's looking at the meadow itself
   const onHome = !(SP.G && SP.G.on) && !SP.sheet.classList.contains("on");
-  if (lock && !S.asleep) { SP.sleep(true, true); if (onHome) { if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); } }
+  if (lock && !S.asleep) { SP.sleep(true, true); if (onHome) { if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the station, so he's asleep here too.`), 400); } }
   else if (!lock && was && S.asleep && st.on) {
     SP.sleep(false, true);
-    if (onHome) { if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); } else SP.toast(`${S.name} woke up.`); }
+    if (onHome) { if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the station.`); } else SP.toast(`${S.name} woke up.`); }
   }
   paint();
 }

@@ -70,23 +70,36 @@ async function start() {
   starting = (async () => {
     setStatus("connecting", "Connecting…");
     try { await loadScript(MQTT_URL); } catch (e) { setStatus("error", "Could not load the connection library (no internet?)."); return false; }
-    const url = LK.host.includes("://") ? LK.host : `wss://${LK.host}:8084/mqtt`;
+    /* v0.6.9 owner: "the app only connects on 5G, not on our mesh Wi-Fi": that network blocks the relay's WebSocket port
+       8084. After two failed tries the app switches to the bridge in the notification worker (port 443, see
+       worker/push-worker.js /mqtt) and back again if that fails too; whichever worked last is tried first next time. */
+    const direct = LK.host.includes("://") ? LK.host : `wss://${LK.host}:8084/mqtt`;
+    const bridge = LK.push && LK.push.url ? LK.push.url.replace(/^http/, "ws").replace(/\/$/, "") + "/mqtt" : "";
+    let useBridge = !!bridge && (() => { try { return localStorage.getItem("spencer-bridge") === "1"; } catch (e) { return false; } })();
+    let fails = 0, upNow = false;
+    NET.route_ = () => (useBridge ? "bridge" : "direct");
+    const url = useBridge ? bridge : direct;
     const me = NET.me, will = me ? {topic: NET.base() + `app/${me}/presence`, payload: JSON.stringify({on: 0}), qos: 0, retain: true} : undefined;
     let c;
     try {
       c = window.mqtt.connect(url, {username: LK.user, password: LK.pass, clientId: `spencer-${me || "x"}-${DEVICE}-${Math.random().toString(16).slice(2, 6)}`,
-        reconnectPeriod: 5000, connectTimeout: 9000, clean: true, keepalive: 45, will});
+        reconnectPeriod: 5000, connectTimeout: 9000, clean: true, keepalive: 45, will,
+        transformWsUrl: () => (useBridge && bridge ? bridge : direct)});
     } catch (e) { setStatus("error", "No connection (blocked here?)."); return false; }
     NET.client = c;
     c.on("connect", () => {
-      NET.connected = true; setStatus("on", "Connected.");
+      upNow = true; fails = 0; try { localStorage.setItem("spencer-bridge", useBridge ? "1" : "0"); } catch (e) {}
+      NET.connected = true; setStatus("on", useBridge ? "Connected (through the bridge)." : "Connected.");
       const b = NET.base();
       c.subscribe([b + "app/#", b + "+/event", b + "+/status", b + "+/live"]);
       for (const s of extra) c.subscribe(b + s);
       presence(true); sync.onConnect(); emit("connect");
     });
     c.on("message", (t, m) => route(t, m));
-    c.on("close", () => { if (NET.connected) { NET.connected = false; setStatus("connecting", "Reconnecting…"); emit("close"); } });
+    c.on("close", () => {
+      if (!upNow && bridge && ++fails >= 2) { useBridge = !useBridge; fails = 0; console.info("[net] trying the", useBridge ? "bridge" : "direct", "route"); }
+      upNow = false;
+      if (NET.connected) { NET.connected = false; setStatus("connecting", "Reconnecting…"); emit("close"); } });
     c.on("offline", () => { NET.connected = false; setStatus("connecting", "Offline, retrying…"); });
     c.on("error", e => { const s = String(e && e.message || e); if (/auth|not authori[sz]ed|bad user/i.test(s)) { setStatus("error", "The relay refused the login (user/password)."); } });
     return true;

@@ -30,7 +30,7 @@ document.head.appendChild(css);
 function hogLine(hog) {
   const s = NET.hogStatus[hog]; if (!s) return "no news from their hedgehog yet";
   if (!s.on) return "their hedgehog is asleep";
-  const bits = ["their hedgehog is awake"]; if (s.dock) bits.push("on the mushroom"); if (s.pct) bits.push(`battery ${s.pct} %`);
+  const bits = ["their hedgehog is awake"]; if (s.dock) bits.push("on the station"); if (s.pct) bits.push(`battery ${s.pct} %`);
   return bits.join(", ");
 }
 function row(label, a, b, fmt = v => v) {

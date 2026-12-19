@@ -23,3 +23,10 @@ rule `SELECT topic, payload FROM "aboop/+/+/event"`. (If the Serverless plan doe
 clips never go through a public place. Nothing to set up beyond the steps above (it uses `HOOK_KEY` and the `SUBS` store);
 after changing `push-worker.js`, paste it again (**Edit code** → Deploy). Then on the laptop:
 `python hog_admin.py update hers <firmware.bin>` – it uploads, sends the signed update, waits for the hedgehog, deletes it.
+
+**Relay bridge (v0.6.9):** some Wi-Fi networks block the relay's WebSocket port 8084 (the app then only connects on mobile data,
+while the hedgehog, on port 8883, works fine). The worker can pass the app's connection through on the normal port 443:
+paste `push-worker.js` again (**Edit code** → Deploy), then **Settings → Variables and Secrets → Add → Text**:
+`MQTT_HOST` = the relay host (the address the hedgehog prints at start-up, `xxxx.ala.eu-central-1.emqxsl.com`, without
+`:8883`). Deploy. Nothing changes on the phones: after two failed tries the app switches to the bridge by itself and keeps
+using whichever route worked last. The login still goes to the relay over TLS; the worker stores nothing.

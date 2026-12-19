@@ -316,7 +316,7 @@ function loSheet() {
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
   });
 }
-function paint() {   // a little moon on the mushroom at home while it's dark
+function paint() {   // a little moon on the station at home while it's dark
   const svg = document.getElementById("world"), sh = document.getElementById("shroom"); if (!svg || !sh) return;
   let g = document.getElementById("lo-badge"); const s = loNow();
   if (!s.on) { if (g) g.remove(); return; }

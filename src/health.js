@@ -50,27 +50,27 @@ NET.sub(/^app\/fw$/, msg => { try { const m = JSON.parse(msg.toString()); if (m 
 /* ---------- the checks: [level 0 ok / 1 check / 2 needs attention, title, detail] ---------- */
 function checks(hog) {
   const r = H[hog], e = r && r.last, out = [];
-  if (!r || !e) return [[1, "No report yet", "It reports in when it is awake and online. Open the app while it sits on the mushroom."]];
+  if (!r || !e) return [[1, "No report yet", "It reports in when it is awake and online. Open the app while it sits on the station."]];
   const now = Date.now(), quiet = now - r.rx;
   // online
-  if (r.offAt) out.push(e.dock ? [2, "Offline", `It was on the mushroom, where it stays awake, but it went off the relay ${ago(r.offAt)}. Wi-Fi down, or the mushroom's power?`]
-                              : [0, "Asleep", `Off the mushroom it naps after 10 minutes (${ago(r.offAt)}). A nose press or the mushroom wakes it.`]);
+  if (r.offAt) out.push(e.dock ? [2, "Offline", `It was on the station, where it stays awake, but it went off the relay ${ago(r.offAt)}. Wi-Fi down, or the station's power?`]
+                              : [0, "Asleep", `Off the station it naps after 10 minutes (${ago(r.offAt)}). A nose press or the station wakes it.`]);
   else if (!NET.connected) out.push([1, "This phone is offline", "The rest is from its last report " + ago(e.t) + "."]);
   else if (e.ts && now - e.ts * 1000 > 12 * 6e4 && now - e.ts * 1000 < 30 * DAY) out.push([1, "Quiet", `Its last report is from ${ago(e.ts * 1000)} (normally every 5 minutes). It may have lost Wi-Fi.`]);
   else if (quiet > 12 * 6e4) out.push([1, "Quiet", `No report for ${Math.round(quiet / 6e4)} minutes (normally every 5). It may have lost Wi-Fi.`]);
   else out.push([0, "Online", `Last report ${ago(e.t)}.`]);
   // battery
   const pc = e.dock && e.gp ? e.gp : e.pct, v = e.bat ? ` (${(+e.bat).toFixed(2)} V)` : "";
-  if (e.full && e.dock) out.push([0, "Battery full", "On the mushroom, topped up."]);   // 0.5.6: full only counts on the mushroom (just after lifting it still said full)
-  else if (e.dock && e.chg) out.push([0, `Charging, ${pc} %`, "On the mushroom." + v]);
+  if (e.full && e.dock) out.push([0, "Battery full", "On the station, topped up."]);   // 0.5.6: full only counts on the station (just after lifting it still said full)
+  else if (e.dock && e.chg) out.push([0, `Charging, ${pc} %`, "On the station." + v]);
   else if (e.dock) {
     const s = r.seen.slice(-3), stuck = s.length >= 2 && s.every(x => x.d && !x.c);
-    out.push(pc < 95 && stuck ? [1, `On the mushroom, not charging (${pc} %)`, "Check that it sits straight on the three gold pins." + v] : [0, `On the mushroom, ${pc} %`, v.trim()]);
+    out.push(pc < 95 && stuck ? [1, `On the station, not charging (${pc} %)`, "Check that it sits straight on the three gold pins." + v] : [0, `On the station, ${pc} %`, v.trim()]);
   }
-  else out.push(pc < 20 ? [2, `Battery low, ${pc} %`, "Put it on the mushroom soon." + v] : pc < 35 ? [1, `Battery ${pc} %`, "Time for the mushroom tonight." + v] : [0, `Battery ${pc} %`, "Off the mushroom." + v]);
+  else out.push(pc < 20 ? [2, `Battery low, ${pc} %`, "Put it on the station soon." + v] : pc < 35 ? [1, `Battery ${pc} %`, "Time for the station tonight." + v] : [0, `Battery ${pc} %`, "Off the station." + v]);
   // Wi-Fi
   if (e.rssi != null && e.rssi < 0) { const w = e.rssi;
-    out.push(w > -67 ? [0, "Wi-Fi strong", `${w} dBm`] : w > -80 ? [1, "Wi-Fi weak", `${w} dBm: boops may arrive late. Closer to the router helps.`] : [2, "Wi-Fi very weak", `${w} dBm: it may drop off. Move the mushroom closer to the router.`]); }
+    out.push(w > -67 ? [0, "Wi-Fi strong", `${w} dBm`] : w > -80 ? [1, "Wi-Fi weak", `${w} dBm: boops may arrive late. Closer to the router helps.`] : [2, "Wi-Fi very weak", `${w} dBm: it may drop off. Move the station closer to the router.`]); }
   // restarts
   const day = r.boots.filter(b => now - b.t < DAY && !CALM_RR.test(b.rr)), bad = day.filter(b => BAD_RR.test(b.rr));
   if (e.lc && now - e.lc * 1000 < DAY && !bad.length) bad.push({t: e.lc * 1000, rr: e.rr && BAD_RR.test(e.rr) ? e.rr : "CRASH"});   // 0.5.4: seen even while the app was closed
@@ -95,7 +95,7 @@ function batteryLine(hog) {
   let d = "", prev = 0;
   for (const x of s) { d += (x.t - prev > 90 * 6e4 ? "M" + X(x.t) + " " + Y(x.p) + "l0 0" : "L" + X(x.t) + " " + Y(x.p)); prev = x.t; }   // gaps = app was closed
   const dock = s.filter(x => x.d).map(x => `<rect x="${X(x.t)}" y="47" width="3" height="3" fill="#c8201a" opacity=".55"/>`).join("");
-  return `<div style="margin:6px 0 2px;font-size:12px;opacity:.75">Battery, last 2 days (gaps: the app was closed · red marks: on the mushroom)</div>
+  return `<div style="margin:6px 0 2px;font-size:12px;opacity:.75">Battery, last 2 days (gaps: the app was closed · red marks: on the station)</div>
     <svg viewBox="0 0 300 52" style="width:100%;height:56px;background:rgba(0,0,0,.04);border-radius:10px">
       <line x1="0" x2="300" y1="${Y(20)}" y2="${Y(20)}" stroke="#c8201a" stroke-dasharray="3 4" opacity=".35"/>
       <path d="${d}" fill="none" stroke="#3f7d3a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dock}</svg>`;

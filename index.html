@@ -143,7 +143,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612191200";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612191500";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -231,7 +231,7 @@ function letterOpen(l) {
   return typeof l.lvl === "number" && S.lvl >= l.lvl;
 }
 function letterWhy(l) {
-  const M = {dock: "the first time on the mushroom", boops100: "100 boops", boops1000: "1000 boops", sofia: "riding all the way to Sofia", strike: "the first strike",
+  const M = {dock: "the first time on the station", boops100: "100 boops", boops1000: "1000 boops", sofia: "riding all the way to Sofia", strike: "the first strike",
     golden: "the golden fish", salon: "a three-star manicure", air: "the first air letter", tap: "the first tap talk", ride100: "100 km on horseback",
     bath: "the first full bath", bingo: "the first fish-book bingo", water: "a new fishing water"};
   if (l.on) { const t = S.moments && S.moments[l.on]; return `for ${M[l.on] || l.on}${t ? " · " + new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long"}) : ""}`; }
@@ -707,7 +707,7 @@ function render() {
   $("#lvl").textContent = S.lvl; $("#acorns").textContent = S.acorns; $("#petname").textContent = S.name;
   $("#xpring").setAttribute("stroke-dashoffset", (119.4 * (1 - S.xp / need(S.lvl))).toFixed(1));
   const m = mood();
-  $("#mood").textContent = S.asleep ? "sleeping on the mushroom" : S.energy < 18 ? "so sleepy" : S.tummy < 20 ? "hungry" : S.love < 25 ? "misses your boops" : S.fun < 20 ? "bored" : S.clean < 20 ? "needs a bath" : m > 75 ? "happy to see you" : "doing okay";
+  $("#mood").textContent = S.asleep ? "sleeping on the station" : S.energy < 18 ? "so sleepy" : S.tummy < 20 ? "hungry" : S.love < 25 ? "misses your boops" : S.fun < 20 ? "bored" : S.clean < 20 ? "needs a bath" : m > 75 ? "happy to see you" : "doing okay";
   $("#charge").textContent = "charging " + Math.round(S.energy) + "%";
   setFace(); if (window.SPENCER_BATH) window.SPENCER_BATH.paint(); if (window.SPENCER_LO) window.SPENCER_LO.paint();
 }
@@ -736,8 +736,8 @@ function feedSheet() {
 function playSheet() {
   if (S.asleep || S.energy < 10) {   // games need Spencer awake; the Empire and Together don't
     const quiet = SECTIONS.filter(sec => sec.sleepOk);
-    if (!quiet.length) return toast(S.asleep ? `${S.name} is asleep. Wake him first.` : `${S.name} is too tired to play. Let him sleep on the mushroom.`);
-    let html = head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the mushroom first. These work meanwhile:");
+    if (!quiet.length) return toast(S.asleep ? `${S.name} is asleep. Wake him first.` : `${S.name} is too tired to play. Let him sleep on the station.`);
+    let html = head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the station first. These work meanwhile:");
     const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
     for (const sec of quiet) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
     openSheet(html);
@@ -1086,23 +1086,36 @@ async function start() {
   starting = (async () => {
     setStatus("connecting", "Connecting…");
     try { await loadScript(MQTT_URL); } catch (e) { setStatus("error", "Could not load the connection library (no internet?)."); return false; }
-    const url = LK.host.includes("://") ? LK.host : `wss://${LK.host}:8084/mqtt`;
+    /* v0.6.9 owner: "the app only connects on 5G, not on our mesh Wi-Fi": that network blocks the relay's WebSocket port
+       8084. After two failed tries the app switches to the bridge in the notification worker (port 443, see
+       worker/push-worker.js /mqtt) and back again if that fails too; whichever worked last is tried first next time. */
+    const direct = LK.host.includes("://") ? LK.host : `wss://${LK.host}:8084/mqtt`;
+    const bridge = LK.push && LK.push.url ? LK.push.url.replace(/^http/, "ws").replace(/\/$/, "") + "/mqtt" : "";
+    let useBridge = !!bridge && (() => { try { return localStorage.getItem("spencer-bridge") === "1"; } catch (e) { return false; } })();
+    let fails = 0, upNow = false;
+    NET.route_ = () => (useBridge ? "bridge" : "direct");
+    const url = useBridge ? bridge : direct;
     const me = NET.me, will = me ? {topic: NET.base() + `app/${me}/presence`, payload: JSON.stringify({on: 0}), qos: 0, retain: true} : undefined;
     let c;
     try {
       c = window.mqtt.connect(url, {username: LK.user, password: LK.pass, clientId: `spencer-${me || "x"}-${DEVICE}-${Math.random().toString(16).slice(2, 6)}`,
-        reconnectPeriod: 5000, connectTimeout: 9000, clean: true, keepalive: 45, will});
+        reconnectPeriod: 5000, connectTimeout: 9000, clean: true, keepalive: 45, will,
+        transformWsUrl: () => (useBridge && bridge ? bridge : direct)});
     } catch (e) { setStatus("error", "No connection (blocked here?)."); return false; }
     NET.client = c;
     c.on("connect", () => {
-      NET.connected = true; setStatus("on", "Connected.");
+      upNow = true; fails = 0; try { localStorage.setItem("spencer-bridge", useBridge ? "1" : "0"); } catch (e) {}
+      NET.connected = true; setStatus("on", useBridge ? "Connected (through the bridge)." : "Connected.");
       const b = NET.base();
       c.subscribe([b + "app/#", b + "+/event", b + "+/status", b + "+/live"]);
       for (const s of extra) c.subscribe(b + s);
       presence(true); sync.onConnect(); emit("connect");
     });
     c.on("message", (t, m) => route(t, m));
-    c.on("close", () => { if (NET.connected) { NET.connected = false; setStatus("connecting", "Reconnecting…"); emit("close"); } });
+    c.on("close", () => {
+      if (!upNow && bridge && ++fails >= 2) { useBridge = !useBridge; fails = 0; console.info("[net] trying the", useBridge ? "bridge" : "direct", "route"); }
+      upNow = false;
+      if (NET.connected) { NET.connected = false; setStatus("connecting", "Reconnecting…"); emit("close"); } });
     c.on("offline", () => { NET.connected = false; setStatus("connecting", "Offline, retrying…"); });
     c.on("error", e => { const s = String(e && e.message || e); if (/auth|not authori[sz]ed|bad user/i.test(s)) { setStatus("error", "The relay refused the login (user/password)."); } });
     return true;
@@ -2880,7 +2893,7 @@ function showsSheet() {
   const st = ((NET.hogStatus || {})[LK.dev]) || {};
   const ok = MO.fw("0.5.0"), on = NET.connected;
   const btn = (k, n, sub, c, fw) => `<button class="shw" data-show="${k}"${fw ? ` data-fw="${fw}"` : ""} style="--c:${c}"><b>${n}</b><small>${sub}</small></button>`;
-  SP.openSheet(SP.head("Tricks & shows", "Lights, sounds and buzzes on the real hedgehog. The rings join in while it's on the mushroom.") + `
+  SP.openSheet(SP.head("Tricks & shows", "Lights, sounds and buzzes on the real hedgehog. The rings join in while it's on the station.") + `
     <style>.shw{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 12px;border-radius:16px;border:0;background:var(--c);color:#fff;text-align:left;font:inherit}
     .shw small{opacity:.85;font-size:12px}.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}.trk{background:#efe7d6;color:#2b2418}.trk small{opacity:.7}</style>
     ${!on ? `<p style="color:#c8201a">Not connected to the relay: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The hedgehog runs firmware ${SP.esc(st.v || "?")}; shows need 0.5.0 or newer.</p>` : whyQuiet(st)}
@@ -3619,7 +3632,7 @@ EXT.draw = {title: "Showdown", icon: "i-revolver", fx: () => live() || MO.src ==
   intro: () => `High noon in front of the Prickly Pear. ${how("Hold the hedgehog nose forward and tilt it to aim, press the nose to shoot. Six shots: lift him to reload. A hit streak fills the focus meter: keep the nose pressed after a shot and time slows down.", "Tap a target to shoot it.")} Shoot the bottles, cans (twice!) and bandit cutouts, never the sheriff or grandma. 60 seconds.`,
   summary: s => "", start: showdown, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 8)};
 
-// v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the mushroom,
+// v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the station,
 // which is exactly where the full light shows happen)
 SP.section({title: "The real hedgehog", sleepOk: true, note: () => live() || MO.src === "hog" ? "Connected." : "Link it once to play shows on it.",
   items: () => [
@@ -4186,8 +4199,8 @@ function twistSince(q0) {   // rotation (rad) around his own nose axis since q0,
   let a = 2 * Math.atan2(p, r[0]); return angDiff(a, 0);
 }
 /* When to stream his motion. Streaming puts him in game mode: his nose clicks instead of booping and he stays awake. So a
-   screen that wants him (begin) only streams while he could be in a hand: not while he's on the mushroom, not after
-   2 minutes without him moving, not while the app is in the background. Lifting him off the mushroom, a lock / drawer /
+   screen that wants him (begin) only streams while he could be in a hand: not while he's on the station, not after
+   2 minutes without him moving, not while the app is in the background. Lifting him off the station, a lock / drawer /
    safe on screen (hold) or the "use the hedgehog" button (wake) turn it back on. */
 let users = 0, holds = 0, streaming = false, lastAct = 0, ly = 0, lp = 0, wasN = false;
 const IDLE_MS = 120000;
@@ -5749,7 +5762,7 @@ function sheet() {
   const sub = {scrub: "Sponge off the mud", rinse: "The watering-can shower", dry: "Shake, pat and blow-dry", spa: "Pluck leaves, comb his quills", teeth: "Tiny wiggles, sparkly smile"};
   const html = SP.head("Bath time", "") + `
     <div class="bt-sum"><div class="bt-big" style="--v:${cl}"><span>${cl}%</span></div><div><b>${cl > 85 ? "Squeaky clean" : cl > 60 ? "Fairly clean" : cl > 30 ? "A bit grubby" : "Very muddy"}</b><ul>${list.map(x => `<li>${SP.esc(x)}</li>`).join("")}</ul></div></div>
-    ${S.asleep ? `<p class="bt-note">${SP.esc(S.name)} is asleep on the mushroom. Bath time when he wakes up.</p>` : `
+    ${S.asleep ? `<p class="bt-note">${SP.esc(S.name)} is asleep on the station. Bath time when he wakes up.</p>` : `
     <button class="bt-full" data-ba="full">${ICON.full}<span>Full bath<small>Scrub, rinse, dry and spa, one after the other</small></span></button>
     <div class="bt-grid">${["scrub", "rinse", "dry", "spa", "teeth"].map(id => `<button class="bt-act" data-ba="${id}">${ICON[id]}${badge(id)}<b>${ACTS[id].name}</b><small>${sub[id]}</small></button>`).join("")}</div>
     <p class="bt-note">${live() ? "🦔 The hedgehog is ready: every step has its own trick with him." : "Every step works with the real hedgehog (pick him up) or with your finger."}</p>`}`;
@@ -6157,7 +6170,7 @@ document.head.appendChild(css);
 function hogLine(hog) {
   const s = NET.hogStatus[hog]; if (!s) return "no news from their hedgehog yet";
   if (!s.on) return "their hedgehog is asleep";
-  const bits = ["their hedgehog is awake"]; if (s.dock) bits.push("on the mushroom"); if (s.pct) bits.push(`battery ${s.pct} %`);
+  const bits = ["their hedgehog is awake"]; if (s.dock) bits.push("on the station"); if (s.pct) bits.push(`battery ${s.pct} %`);
   return bits.join(", ");
 }
 function row(label, a, b, fmt = v => v) {
@@ -8321,7 +8334,7 @@ window.SPENCER_MAIL = {render, inboxHtml, unread, compose, mail};
    world.js – the scene follows real life.
    1. Day and night by Sofia's time (v0.5.2; was the phone's local time): dawn and dusk tints, the sun travels and sets, moon and stars at night,
       and the mushroom glows at night like the real station's nightlight.
-   2. Spencer sleeps while the real hedgehog charges on the mushroom (status on = 1 and dock = 1): Spencer in the app is
+   2. Spencer sleeps while the real hedgehog charges on the station (status on = 1 and dock = 1): Spencer in the app is
       asleep too and "Wake up" can't wake him (owner's choice: battery-saving sleep / "off" doesn't lock). When the real one is
       lifted off the station and awake, Spencer wakes up in the app as well.
    ============================================================================================================ */
@@ -8371,7 +8384,7 @@ window.SPENCER_CLOCK = {paint, at: h => { forced = h; paint(); }, phase, sofiaHo
 paint();
 
 /* ---------------- 2. sleeping with the real hedgehog ---------------- */
-// v0.5: switchable in Settings → Bedtime (SP.bed().sleep); a music-box lullaby here when he falls asleep on the mushroom,
+// v0.5: switchable in Settings → Bedtime (SP.bed().sleep); a music-box lullaby here when he falls asleep on the station,
 // a rooster when he is lifted off (only on a real change, not when the app opens while he is already charging).
 let lock = "";              // "" | "charging": why Spencer can't be woken right now
 let lastDock = null;        // the dock state we last saw (null = no status yet)
@@ -8402,18 +8415,18 @@ function onStatus() {
   const hog = myHog(), st = NET.hogStatus[hog]; if (!hog || !fresh(st)) { lock = ""; return; }
   const was = lock, b = bedCfg(), dockNow = !!(st.on && st.dock), changed = lastDock !== null && dockNow !== lastDock;
   lastDock = dockNow;
-  // owner's choice (27 Nov): only charging on the mushroom puts Spencer to bed. "off" can be battery-saving sleep,
+  // owner's choice (27 Nov): only charging on the station puts Spencer to bed. "off" can be battery-saving sleep,
   // no Wi-Fi or switched off, so it doesn't lock the app. v0.5: and only if Bedtime → "Sleeps while charging" is on.
   lock = dockNow && b.sleep ? "charging" : "";
   const S = SP.S;
-  if (dockNow) SP.moment && SP.moment("dock");   // v0.5.2: a letter may wait for the first time she puts him on the mushroom (also with Bedtime off)
+  if (dockNow) SP.moment && SP.moment("dock");   // v0.5.2: a letter may wait for the first time she puts him on the station (also with Bedtime off)
   // v0.5.2 (owner: "docking shouldn't pull me out of the menu I had open"): the scene changes quietly behind open menus and
   // games; the lullaby / rooster and the toast only when she's looking at the meadow itself
   const onHome = !(SP.G && SP.G.on) && !SP.sheet.classList.contains("on");
-  if (lock && !S.asleep) { SP.sleep(true, true); if (onHome) { if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the mushroom, so he's asleep here too.`), 400); } }
+  if (lock && !S.asleep) { SP.sleep(true, true); if (onHome) { if (changed && b.lull) lullaby(); setTimeout(() => SP.toast(`${S.name} is charging on the station, so he's asleep here too.`), 400); } }
   else if (!lock && was && S.asleep && st.on) {
     SP.sleep(false, true);
-    if (onHome) { if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the mushroom.`); } else SP.toast(`${S.name} woke up.`); }
+    if (onHome) { if (changed && !dockNow) { if (b.roo) rooster(); SP.toast(`${S.name} woke up: someone lifted him off the station.`); } else SP.toast(`${S.name} woke up.`); }
   }
   paint();
 }
@@ -8945,7 +8958,7 @@ function loSheet() {
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
   });
 }
-function paint() {   // a little moon on the mushroom at home while it's dark
+function paint() {   // a little moon on the station at home while it's dark
   const svg = document.getElementById("world"), sh = document.getElementById("shroom"); if (!svg || !sh) return;
   let g = document.getElementById("lo-badge"); const s = loNow();
   if (!s.on) { if (g) g.remove(); return; }
@@ -9026,27 +9039,27 @@ NET.sub(/^app\/fw$/, msg => { try { const m = JSON.parse(msg.toString()); if (m 
 /* ---------- the checks: [level 0 ok / 1 check / 2 needs attention, title, detail] ---------- */
 function checks(hog) {
   const r = H[hog], e = r && r.last, out = [];
-  if (!r || !e) return [[1, "No report yet", "It reports in when it is awake and online. Open the app while it sits on the mushroom."]];
+  if (!r || !e) return [[1, "No report yet", "It reports in when it is awake and online. Open the app while it sits on the station."]];
   const now = Date.now(), quiet = now - r.rx;
   // online
-  if (r.offAt) out.push(e.dock ? [2, "Offline", `It was on the mushroom, where it stays awake, but it went off the relay ${ago(r.offAt)}. Wi-Fi down, or the mushroom's power?`]
-                              : [0, "Asleep", `Off the mushroom it naps after 10 minutes (${ago(r.offAt)}). A nose press or the mushroom wakes it.`]);
+  if (r.offAt) out.push(e.dock ? [2, "Offline", `It was on the station, where it stays awake, but it went off the relay ${ago(r.offAt)}. Wi-Fi down, or the station's power?`]
+                              : [0, "Asleep", `Off the station it naps after 10 minutes (${ago(r.offAt)}). A nose press or the station wakes it.`]);
   else if (!NET.connected) out.push([1, "This phone is offline", "The rest is from its last report " + ago(e.t) + "."]);
   else if (e.ts && now - e.ts * 1000 > 12 * 6e4 && now - e.ts * 1000 < 30 * DAY) out.push([1, "Quiet", `Its last report is from ${ago(e.ts * 1000)} (normally every 5 minutes). It may have lost Wi-Fi.`]);
   else if (quiet > 12 * 6e4) out.push([1, "Quiet", `No report for ${Math.round(quiet / 6e4)} minutes (normally every 5). It may have lost Wi-Fi.`]);
   else out.push([0, "Online", `Last report ${ago(e.t)}.`]);
   // battery
   const pc = e.dock && e.gp ? e.gp : e.pct, v = e.bat ? ` (${(+e.bat).toFixed(2)} V)` : "";
-  if (e.full && e.dock) out.push([0, "Battery full", "On the mushroom, topped up."]);   // 0.5.6: full only counts on the mushroom (just after lifting it still said full)
-  else if (e.dock && e.chg) out.push([0, `Charging, ${pc} %`, "On the mushroom." + v]);
+  if (e.full && e.dock) out.push([0, "Battery full", "On the station, topped up."]);   // 0.5.6: full only counts on the station (just after lifting it still said full)
+  else if (e.dock && e.chg) out.push([0, `Charging, ${pc} %`, "On the station." + v]);
   else if (e.dock) {
     const s = r.seen.slice(-3), stuck = s.length >= 2 && s.every(x => x.d && !x.c);
-    out.push(pc < 95 && stuck ? [1, `On the mushroom, not charging (${pc} %)`, "Check that it sits straight on the three gold pins." + v] : [0, `On the mushroom, ${pc} %`, v.trim()]);
+    out.push(pc < 95 && stuck ? [1, `On the station, not charging (${pc} %)`, "Check that it sits straight on the three gold pins." + v] : [0, `On the station, ${pc} %`, v.trim()]);
   }
-  else out.push(pc < 20 ? [2, `Battery low, ${pc} %`, "Put it on the mushroom soon." + v] : pc < 35 ? [1, `Battery ${pc} %`, "Time for the mushroom tonight." + v] : [0, `Battery ${pc} %`, "Off the mushroom." + v]);
+  else out.push(pc < 20 ? [2, `Battery low, ${pc} %`, "Put it on the station soon." + v] : pc < 35 ? [1, `Battery ${pc} %`, "Time for the station tonight." + v] : [0, `Battery ${pc} %`, "Off the station." + v]);
   // Wi-Fi
   if (e.rssi != null && e.rssi < 0) { const w = e.rssi;
-    out.push(w > -67 ? [0, "Wi-Fi strong", `${w} dBm`] : w > -80 ? [1, "Wi-Fi weak", `${w} dBm: boops may arrive late. Closer to the router helps.`] : [2, "Wi-Fi very weak", `${w} dBm: it may drop off. Move the mushroom closer to the router.`]); }
+    out.push(w > -67 ? [0, "Wi-Fi strong", `${w} dBm`] : w > -80 ? [1, "Wi-Fi weak", `${w} dBm: boops may arrive late. Closer to the router helps.`] : [2, "Wi-Fi very weak", `${w} dBm: it may drop off. Move the station closer to the router.`]); }
   // restarts
   const day = r.boots.filter(b => now - b.t < DAY && !CALM_RR.test(b.rr)), bad = day.filter(b => BAD_RR.test(b.rr));
   if (e.lc && now - e.lc * 1000 < DAY && !bad.length) bad.push({t: e.lc * 1000, rr: e.rr && BAD_RR.test(e.rr) ? e.rr : "CRASH"});   // 0.5.4: seen even while the app was closed
@@ -9071,7 +9084,7 @@ function batteryLine(hog) {
   let d = "", prev = 0;
   for (const x of s) { d += (x.t - prev > 90 * 6e4 ? "M" + X(x.t) + " " + Y(x.p) + "l0 0" : "L" + X(x.t) + " " + Y(x.p)); prev = x.t; }   // gaps = app was closed
   const dock = s.filter(x => x.d).map(x => `<rect x="${X(x.t)}" y="47" width="3" height="3" fill="#c8201a" opacity=".55"/>`).join("");
-  return `<div style="margin:6px 0 2px;font-size:12px;opacity:.75">Battery, last 2 days (gaps: the app was closed · red marks: on the mushroom)</div>
+  return `<div style="margin:6px 0 2px;font-size:12px;opacity:.75">Battery, last 2 days (gaps: the app was closed · red marks: on the station)</div>
     <svg viewBox="0 0 300 52" style="width:100%;height:56px;background:rgba(0,0,0,.04);border-radius:10px">
       <line x1="0" x2="300" y1="${Y(20)}" y2="${Y(20)}" stroke="#c8201a" stroke-dasharray="3 4" opacity=".35"/>
       <path d="${d}" fill="none" stroke="#3f7d3a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dock}</svg>`;
@@ -9123,7 +9136,7 @@ window.SPENCER_HEALTH = {checks, level, sheet, H, onStatus, latest};
    Either phone sets the date (shared over the relay, newest wins). A pill on the home screen counts down; the sheet
    shows Spencer's suitcase, which fills up as the day comes closer (one more thing packed at 30, 21, 14, 10, 7, 5, 3,
    2 and 1 days). On the day the pill turns pink, Spencer cheers, and each phone that opens the app asks its own hedgehog
-   to glow pink once (only when it's on the mushroom and no nightlight is running).
+   to glow pink once (only when it's on the station and no nightlight is running).
    Relay: app/<me>/visit (retained) = {d: "YYYY-MM-DD" or "", t: when set}.
    ============================================================================================================ */
 (() => {
@@ -9694,9 +9707,9 @@ function slider(id, label, sub, val, min = 0, max = 100, step = 5, dis = false, 
 function hogCard() {
   const st = NET.hogStatus[NET.myHog];
   if (!st) return `<div class="hcard"><b>No news from your hedgehog yet.</b><small>It reports in when it is awake and online.</small></div>`;
-  if (!st.on) return `<div class="hcard"><b>Your hedgehog is asleep.</b><small>Battery ${st.pct ?? "?"} % when it fell asleep. A nose press or the mushroom wakes it.</small></div>`;
+  if (!st.on) return `<div class="hcard"><b>Your hedgehog is asleep.</b><small>Battery ${st.pct ?? "?"} % when it fell asleep. A nose press or the station wakes it.</small></div>`;
   const docked = !!st.dock, p = docked && st.gp ? st.gp : st.pct;
-  const bat = st.full ? "full" : `${p} %${docked ? (st.chg ? ", charging on the mushroom" : ", on the mushroom") : ""}`;
+  const bat = st.full ? "full" : `${p} %${docked ? (st.chg ? ", charging on the station" : ", on the station") : ""}`;
   const sig = st.rssi > -60 ? "strong" : st.rssi > -72 ? "good" : st.rssi > -82 ? "weak" : "very weak";
   const rr = st.rr && !/power-on|deep sleep|restart command/.test(st.rr) ? `<small style="color:#b3261e">Last restart: ${SP.esc(st.rr)}</small>` : "";
   return `<div class="hcard"><b>Battery ${SP.esc(String(bat))}</b><small>Wi-Fi ${sig} (${st.rssi} dBm) · firmware ${SP.esc(st.v || "?")}${st.up ? ` · awake ${Math.round(st.up / 60)} min` : ""}</small>${rr}</div>`;
@@ -9731,7 +9744,7 @@ function hogBody(h, st, gfx, newFw, g) {
     ${newFw ? fold("vol", "Volume and vibration strength", `${h.vo ?? st.vo ?? 60} % · ${h.vs ?? st.vs ?? 100} %`,
       slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
       slider("hs-vs", "Vibration strength", "for everything: boops, hugs, games", h.vs ?? st.vs ?? 100, 0, 100, 5, !h.v)) +
-      fold("gauge", "Battery on the mushroom", GAUGE.find(x => x[0] === g)[1].toLowerCase(),
+      fold("gauge", "Battery on the station", GAUGE.find(x => x[0] === g)[1].toLowerCase(),
       `<div class="hsb"><span><small>while he charges, the base ring shows how full he is: green, orange or red; the LED that is filling breathes</small></span>
         <div class="hseg" role="group" aria-label="Battery gauge">${GAUGE.map(([v, t]) => `<button type="button" data-g="${v}" aria-pressed="${g === v}">${t}</button>`).join("")}</div></div>
       ${slider("hs-gb", "Gauge brightness", "dimmer at night by itself", pct(h.gb ?? st.gb ?? 90), 10, 100, 5, g === "0")}`) :
@@ -9739,10 +9752,10 @@ function hogBody(h, st, gfx, newFw, g) {
     ${fold("games", "In games", `sounds ${gfx.s} % · vibration ${gfx.v} %`, `<p style="font-size:14px">How loud and strong your hedgehog plays along in the motion games (each game also has its own quick sliders).</p>
     ${slider("gfx-s", "Game sounds", "hoof clops, splashes, fanfares", gfx.s)}
     ${slider("gfx-v", "Game vibration", "jumps, bites, rumbles", gfx.v)}`)}
-    ${fold("bed", "Bedtime on the mushroom", bed().sleep ? "sleeps while charging" : "off", bedHtml(h, st))}
+    ${fold("bed", "Bedtime on the station", bed().sleep ? "sleeps while charging" : "off", bedHtml(h, st))}
     <p id="hs-msg" style="font-size:13px;margin-top:6px">${hogConfirm()}</p>`;
 }
-/* v0.5 bedtime on the mushroom. On this phone (LK.bed): sleep = Spencer sleeps while the real one charges, lull = a lullaby here
+/* v0.5 bedtime on the station. On this phone (LK.bed): sleep = Spencer sleeps while the real one charges, lull = a lullaby here
    when he falls asleep, roo = a rooster here when he is lifted off, lv = their volume %. On the hedgehog (hogset, firmware 0.4.7; 0.4.10: also in quiet hours):
    sn = snoring minutes after docking (0 off), sl = snoring level %, yw = a yawn when lifted off after a nap. Never in quiet hours. */
 const bed = () => Object.assign({sleep: 1, lull: 1, roo: 1, lv: 60}, LK.bed || {});
@@ -9752,11 +9765,11 @@ function bedHtml(h, st) {
   const b = bed(), fw = st.v && st.v.localeCompare("0.4.7", undefined, {numeric: true}) >= 0;
   const sw = (id, t, sub, on, dis = false) => `<label class="hsw" for="${id}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="${id}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}></label>`;
   return `<p style="font-size:14px">While your hedgehog charges, ${SP.esc(SP.S.name)} sleeps in the app. Lifting it off wakes him up.</p>
-    ${sw("bd-sleep", "Sleeps while charging", "off: the mushroom only charges", b.sleep)}
+    ${sw("bd-sleep", "Sleeps while charging", "off: the station only charges", b.sleep)}
     ${sw("bd-lull", "Lullaby on this phone", "when he falls asleep", b.lull, !b.sleep)}
     ${sw("bd-roo", "Rooster on this phone", "when he wakes up", b.roo, !b.sleep)}
     ${slider("bd-lv", "Phone volume for these", "lullaby and rooster", b.lv, 10, 100, 10, !b.sleep)}
-    ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the mushroom, also in quiet hours (0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
+    ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the station, also in quiet hours (0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
       slider("bd-sl", "Snoring volume", "soft is cosier", h.sl ?? st.sl ?? 50, 10, 100, 10, !h.s) +
       sw("bd-yw", "Yawn when lifted off", "after a nap of at least 20 s", (h.yw ?? st.yw ?? 1) ? 1 : 0, !h.s)
       : `<p style="font-size:13px;opacity:.75">Snoring and yawning on the hedgehog appear here once it runs firmware 0.4.7.</p>`}`;
@@ -9812,7 +9825,7 @@ function zonesHtml(h, st) {
   const v = k => h[k] ?? st[k] ?? 100, dis = !h.l;
   return `<details class="hzones" ${LK.zonesOpen ? "open" : ""} id="hs-zd"><summary>Each light separately</summary>
     ${slider("hz-tl", "Left cheek", "", v("tl"), 5, 100, 5, dis)}${slider("hz-tr", "Right cheek", "", v("tr"), 5, 100, 5, dis)}
-    ${slider("hz-tb", "Base ring", "the ring on the mushroom's base", v("tb"), 5, 100, 5, dis)}${slider("hz-tc", "Mushroom ring", "the ring in the mushroom cap", v("tc"), 5, 100, 5, dis)}
+    ${slider("hz-tb", "Base ring", "the ring on the station's base", v("tb"), 5, 100, 5, dis)}${slider("hz-tc", "Mushroom ring", "the ring in the mushroom cap", v("tc"), 5, 100, 5, dis)}
   </details>`;
 }
 function wireZones() {

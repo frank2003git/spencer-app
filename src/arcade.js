@@ -1653,7 +1653,7 @@ function showsSheet() {
   const st = ((NET.hogStatus || {})[LK.dev]) || {};
   const ok = MO.fw("0.5.0"), on = NET.connected;
   const btn = (k, n, sub, c, fw) => `<button class="shw" data-show="${k}"${fw ? ` data-fw="${fw}"` : ""} style="--c:${c}"><b>${n}</b><small>${sub}</small></button>`;
-  SP.openSheet(SP.head("Tricks & shows", "Lights, sounds and buzzes on the real hedgehog. The rings join in while it's on the mushroom.") + `
+  SP.openSheet(SP.head("Tricks & shows", "Lights, sounds and buzzes on the real hedgehog. The rings join in while it's on the station.") + `
     <style>.shw{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 12px;border-radius:16px;border:0;background:var(--c);color:#fff;text-align:left;font:inherit}
     .shw small{opacity:.85;font-size:12px}.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}.trk{background:#efe7d6;color:#2b2418}.trk small{opacity:.7}</style>
     ${!on ? `<p style="color:#c8201a">Not connected to the relay: open Hedgehog link first.</p>` : !ok ? `<p style="color:#c8201a">The hedgehog runs firmware ${SP.esc(st.v || "?")}; shows need 0.5.0 or newer.</p>` : whyQuiet(st)}
@@ -2392,7 +2392,7 @@ EXT.draw = {title: "Showdown", icon: "i-revolver", fx: () => live() || MO.src ==
   intro: () => `High noon in front of the Prickly Pear. ${how("Hold the hedgehog nose forward and tilt it to aim, press the nose to shoot. Six shots: lift him to reload. A hit streak fills the focus meter: keep the nose pressed after a shot and time slows down.", "Tap a target to shoot it.")} Shoot the bottles, cans (twice!) and bandit cutouts, never the sheriff or grandma. 60 seconds.`,
   summary: s => "", start: showdown, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 8)};
 
-// v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the mushroom,
+// v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the station,
 // which is exactly where the full light shows happen)
 SP.section({title: "The real hedgehog", sleepOk: true, note: () => live() || MO.src === "hog" ? "Connected." : "Link it once to play shows on it.",
   items: () => [

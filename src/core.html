@@ -231,7 +231,7 @@ function letterOpen(l) {
   return typeof l.lvl === "number" && S.lvl >= l.lvl;
 }
 function letterWhy(l) {
-  const M = {dock: "the first time on the mushroom", boops100: "100 boops", boops1000: "1000 boops", sofia: "riding all the way to Sofia", strike: "the first strike",
+  const M = {dock: "the first time on the station", boops100: "100 boops", boops1000: "1000 boops", sofia: "riding all the way to Sofia", strike: "the first strike",
     golden: "the golden fish", salon: "a three-star manicure", air: "the first air letter", tap: "the first tap talk", ride100: "100 km on horseback",
     bath: "the first full bath", bingo: "the first fish-book bingo", water: "a new fishing water"};
   if (l.on) { const t = S.moments && S.moments[l.on]; return `for ${M[l.on] || l.on}${t ? " · " + new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long"}) : ""}`; }
@@ -707,7 +707,7 @@ function render() {
   $("#lvl").textContent = S.lvl; $("#acorns").textContent = S.acorns; $("#petname").textContent = S.name;
   $("#xpring").setAttribute("stroke-dashoffset", (119.4 * (1 - S.xp / need(S.lvl))).toFixed(1));
   const m = mood();
-  $("#mood").textContent = S.asleep ? "sleeping on the mushroom" : S.energy < 18 ? "so sleepy" : S.tummy < 20 ? "hungry" : S.love < 25 ? "misses your boops" : S.fun < 20 ? "bored" : S.clean < 20 ? "needs a bath" : m > 75 ? "happy to see you" : "doing okay";
+  $("#mood").textContent = S.asleep ? "sleeping on the station" : S.energy < 18 ? "so sleepy" : S.tummy < 20 ? "hungry" : S.love < 25 ? "misses your boops" : S.fun < 20 ? "bored" : S.clean < 20 ? "needs a bath" : m > 75 ? "happy to see you" : "doing okay";
   $("#charge").textContent = "charging " + Math.round(S.energy) + "%";
   setFace(); if (window.SPENCER_BATH) window.SPENCER_BATH.paint(); if (window.SPENCER_LO) window.SPENCER_LO.paint();
 }
@@ -736,8 +736,8 @@ function feedSheet() {
 function playSheet() {
   if (S.asleep || S.energy < 10) {   // games need Spencer awake; the Empire and Together don't
     const quiet = SECTIONS.filter(sec => sec.sleepOk);
-    if (!quiet.length) return toast(S.asleep ? `${S.name} is asleep. Wake him first.` : `${S.name} is too tired to play. Let him sleep on the mushroom.`);
-    let html = head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the mushroom first. These work meanwhile:");
+    if (!quiet.length) return toast(S.asleep ? `${S.name} is asleep. Wake him first.` : `${S.name} is too tired to play. Let him sleep on the station.`);
+    let html = head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the station first. These work meanwhile:");
     const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
     for (const sec of quiet) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
     openSheet(html);

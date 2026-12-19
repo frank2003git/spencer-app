@@ -13,8 +13,15 @@
    v0.5.4 firmware drop (private update location): the laptop uploads a signed firmware with HOOK_KEY (PUT /fw), gets a
    link with a random 64-hex name that expires after 24 h (KV TTL) and is deleted after the update (DELETE /fw/<id>).
    Voice clips never sit in a public place; the hedgehog checks the signature anyway.
-   Routes: POST /subscribe · DELETE /subscribe · POST /notify · POST /emqx · GET /
+   v0.6.9 relay bridge (GET /mqtt, WebSocket): some networks block the relay's WebSocket port 8084 while the hedgehog's 8883
+   gets through (owner: "the app only connects on 5G, not on our mesh Wi-Fi"). The app then talks MQTT-over-WebSocket to this
+   worker on the normal https port 443, and the worker passes the bytes unchanged to the relay's TLS port 8883 (MQTT over a
+   WebSocket is the same byte stream as over TCP). The login still goes to the relay; nothing is stored here.
+     Variable      MQTT_HOST     the relay host (the same as in the setup link), e.g. xxxx.ala.eu-central-1.emqxsl.com
+     Variable      MQTT_TLS      optional, "off" only for a local test broker
+   Routes: POST /subscribe · DELETE /subscribe · POST /notify · POST /emqx · GET /mqtt · GET /
    ============================================================================================================ */
+import { connect } from "cloudflare:sockets";
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -93,9 +100,38 @@ const clip = (s, n) => String(s || "").slice(0, n);
 // rate limit per (from,to,tag): 1 per 45 s, in memory (good enough for two people)
 const lastSent = new Map();
 
+/* ---------- relay bridge: WebSocket from the app ↔ TLS socket to the relay (8883) ---------- */
+function bridge(req, env) {
+  if ((req.headers.get("upgrade") || "").toLowerCase() !== "websocket") return new Response("WebSocket only", {status: 426});
+  if (!env.MQTT_HOST) return new Response("MQTT_HOST not set", {status: 503});
+  const [host, port] = String(env.MQTT_HOST).replace(/^\w+:\/\//, "").split(":");
+  const pair = new WebSocketPair(), client = pair[0], ws = pair[1];
+  ws.accept();
+  let sock, writer, closed = false;
+  const end = () => { if (closed) return; closed = true; try { ws.close(1000, "bye"); } catch (e) {} try { writer && writer.close(); } catch (e) {} try { sock && sock.close(); } catch (e) {} };
+  try {
+    sock = connect({hostname: host, port: +(port || 8883)}, {secureTransport: env.MQTT_TLS === "off" ? "off" : "on", allowHalfOpen: false});
+    writer = sock.writable.getWriter();
+  } catch (e) { ws.close(1011, "relay unreachable"); return new Response(null, {status: 101, webSocket: client}); }
+  ws.addEventListener("message", ev => {
+    const d = typeof ev.data === "string" ? enc.encode(ev.data) : new Uint8Array(ev.data);
+    writer.write(d).catch(end);
+  });
+  ws.addEventListener("close", end); ws.addEventListener("error", end);
+  (async () => {
+    const r = sock.readable.getReader();
+    try { for (;;) { const {value, done} = await r.read(); if (done) break; if (value && value.byteLength) ws.send(value); } }
+    catch (e) {} finally { end(); }
+  })();
+  sock.closed.then(end, end);
+  const proto = (req.headers.get("sec-websocket-protocol") || "").split(",").map(x => x.trim()).find(x => /^mqtt/i.test(x));
+  return new Response(null, {status: 101, webSocket: client, headers: proto ? {"sec-websocket-protocol": proto} : {}});
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === "/mqtt") return bridge(req, env);
     if (req.method === "OPTIONS") return cors(env, new Response(null, {status: 204}));
     if (url.pathname === "/" && req.method === "GET") return cors(env, json({ok: true, name: "spencer-push"}));
 

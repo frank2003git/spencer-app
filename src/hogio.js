@@ -24,8 +24,8 @@ function twistSince(q0) {   // rotation (rad) around his own nose axis since q0,
   let a = 2 * Math.atan2(p, r[0]); return angDiff(a, 0);
 }
 /* When to stream his motion. Streaming puts him in game mode: his nose clicks instead of booping and he stays awake. So a
-   screen that wants him (begin) only streams while he could be in a hand: not while he's on the mushroom, not after
-   2 minutes without him moving, not while the app is in the background. Lifting him off the mushroom, a lock / drawer /
+   screen that wants him (begin) only streams while he could be in a hand: not while he's on the station, not after
+   2 minutes without him moving, not while the app is in the background. Lifting him off the station, a lock / drawer /
    safe on screen (hold) or the "use the hedgehog" button (wake) turn it back on. */
 let users = 0, holds = 0, streaming = false, lastAct = 0, ly = 0, lp = 0, wasN = false;
 const IDLE_MS = 120000;

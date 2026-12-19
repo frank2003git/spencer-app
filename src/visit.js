@@ -3,7 +3,7 @@
    Either phone sets the date (shared over the relay, newest wins). A pill on the home screen counts down; the sheet
    shows Spencer's suitcase, which fills up as the day comes closer (one more thing packed at 30, 21, 14, 10, 7, 5, 3,
    2 and 1 days). On the day the pill turns pink, Spencer cheers, and each phone that opens the app asks its own hedgehog
-   to glow pink once (only when it's on the mushroom and no nightlight is running).
+   to glow pink once (only when it's on the station and no nightlight is running).
    Relay: app/<me>/visit (retained) = {d: "YYYY-MM-DD" or "", t: when set}.
    ============================================================================================================ */
 (() => {

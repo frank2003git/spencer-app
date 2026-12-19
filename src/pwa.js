@@ -162,9 +162,9 @@ function slider(id, label, sub, val, min = 0, max = 100, step = 5, dis = false, 
 function hogCard() {
   const st = NET.hogStatus[NET.myHog];
   if (!st) return `<div class="hcard"><b>No news from your hedgehog yet.</b><small>It reports in when it is awake and online.</small></div>`;
-  if (!st.on) return `<div class="hcard"><b>Your hedgehog is asleep.</b><small>Battery ${st.pct ?? "?"} % when it fell asleep. A nose press or the mushroom wakes it.</small></div>`;
+  if (!st.on) return `<div class="hcard"><b>Your hedgehog is asleep.</b><small>Battery ${st.pct ?? "?"} % when it fell asleep. A nose press or the station wakes it.</small></div>`;
   const docked = !!st.dock, p = docked && st.gp ? st.gp : st.pct;
-  const bat = st.full ? "full" : `${p} %${docked ? (st.chg ? ", charging on the mushroom" : ", on the mushroom") : ""}`;
+  const bat = st.full ? "full" : `${p} %${docked ? (st.chg ? ", charging on the station" : ", on the station") : ""}`;
   const sig = st.rssi > -60 ? "strong" : st.rssi > -72 ? "good" : st.rssi > -82 ? "weak" : "very weak";
   const rr = st.rr && !/power-on|deep sleep|restart command/.test(st.rr) ? `<small style="color:#b3261e">Last restart: ${SP.esc(st.rr)}</small>` : "";
   return `<div class="hcard"><b>Battery ${SP.esc(String(bat))}</b><small>Wi-Fi ${sig} (${st.rssi} dBm) · firmware ${SP.esc(st.v || "?")}${st.up ? ` · awake ${Math.round(st.up / 60)} min` : ""}</small>${rr}</div>`;
@@ -199,7 +199,7 @@ function hogBody(h, st, gfx, newFw, g) {
     ${newFw ? fold("vol", "Volume and vibration strength", `${h.vo ?? st.vo ?? 60} % · ${h.vs ?? st.vs ?? 100} %`,
       slider("hs-vo", "Volume", "voice clips and sounds", h.vo ?? st.vo ?? 60, 0, 100, 5, !h.s) +
       slider("hs-vs", "Vibration strength", "for everything: boops, hugs, games", h.vs ?? st.vs ?? 100, 0, 100, 5, !h.v)) +
-      fold("gauge", "Battery on the mushroom", GAUGE.find(x => x[0] === g)[1].toLowerCase(),
+      fold("gauge", "Battery on the station", GAUGE.find(x => x[0] === g)[1].toLowerCase(),
       `<div class="hsb"><span><small>while he charges, the base ring shows how full he is: green, orange or red; the LED that is filling breathes</small></span>
         <div class="hseg" role="group" aria-label="Battery gauge">${GAUGE.map(([v, t]) => `<button type="button" data-g="${v}" aria-pressed="${g === v}">${t}</button>`).join("")}</div></div>
       ${slider("hs-gb", "Gauge brightness", "dimmer at night by itself", pct(h.gb ?? st.gb ?? 90), 10, 100, 5, g === "0")}`) :
@@ -207,10 +207,10 @@ function hogBody(h, st, gfx, newFw, g) {
     ${fold("games", "In games", `sounds ${gfx.s} % · vibration ${gfx.v} %`, `<p style="font-size:14px">How loud and strong your hedgehog plays along in the motion games (each game also has its own quick sliders).</p>
     ${slider("gfx-s", "Game sounds", "hoof clops, splashes, fanfares", gfx.s)}
     ${slider("gfx-v", "Game vibration", "jumps, bites, rumbles", gfx.v)}`)}
-    ${fold("bed", "Bedtime on the mushroom", bed().sleep ? "sleeps while charging" : "off", bedHtml(h, st))}
+    ${fold("bed", "Bedtime on the station", bed().sleep ? "sleeps while charging" : "off", bedHtml(h, st))}
     <p id="hs-msg" style="font-size:13px;margin-top:6px">${hogConfirm()}</p>`;
 }
-/* v0.5 bedtime on the mushroom. On this phone (LK.bed): sleep = Spencer sleeps while the real one charges, lull = a lullaby here
+/* v0.5 bedtime on the station. On this phone (LK.bed): sleep = Spencer sleeps while the real one charges, lull = a lullaby here
    when he falls asleep, roo = a rooster here when he is lifted off, lv = their volume %. On the hedgehog (hogset, firmware 0.4.7; 0.4.10: also in quiet hours):
    sn = snoring minutes after docking (0 off), sl = snoring level %, yw = a yawn when lifted off after a nap. Never in quiet hours. */
 const bed = () => Object.assign({sleep: 1, lull: 1, roo: 1, lv: 60}, LK.bed || {});
@@ -220,11 +220,11 @@ function bedHtml(h, st) {
   const b = bed(), fw = st.v && st.v.localeCompare("0.4.7", undefined, {numeric: true}) >= 0;
   const sw = (id, t, sub, on, dis = false) => `<label class="hsw" for="${id}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="${id}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}></label>`;
   return `<p style="font-size:14px">While your hedgehog charges, ${SP.esc(SP.S.name)} sleeps in the app. Lifting it off wakes him up.</p>
-    ${sw("bd-sleep", "Sleeps while charging", "off: the mushroom only charges", b.sleep)}
+    ${sw("bd-sleep", "Sleeps while charging", "off: the station only charges", b.sleep)}
     ${sw("bd-lull", "Lullaby on this phone", "when he falls asleep", b.lull, !b.sleep)}
     ${sw("bd-roo", "Rooster on this phone", "when he wakes up", b.roo, !b.sleep)}
     ${slider("bd-lv", "Phone volume for these", "lullaby and rooster", b.lv, 10, 100, 10, !b.sleep)}
-    ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the mushroom, also in quiet hours (0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
+    ${fw ? slider("bd-sn", "Snoring on the hedgehog", "for the first minutes on the station, also in quiet hours (0 = off)", h.sn ?? st.sn ?? 2, 0, 10, 1, !h.s, "min") +
       slider("bd-sl", "Snoring volume", "soft is cosier", h.sl ?? st.sl ?? 50, 10, 100, 10, !h.s) +
       sw("bd-yw", "Yawn when lifted off", "after a nap of at least 20 s", (h.yw ?? st.yw ?? 1) ? 1 : 0, !h.s)
       : `<p style="font-size:13px;opacity:.75">Snoring and yawning on the hedgehog appear here once it runs firmware 0.4.7.</p>`}`;
@@ -280,7 +280,7 @@ function zonesHtml(h, st) {
   const v = k => h[k] ?? st[k] ?? 100, dis = !h.l;
   return `<details class="hzones" ${LK.zonesOpen ? "open" : ""} id="hs-zd"><summary>Each light separately</summary>
     ${slider("hz-tl", "Left cheek", "", v("tl"), 5, 100, 5, dis)}${slider("hz-tr", "Right cheek", "", v("tr"), 5, 100, 5, dis)}
-    ${slider("hz-tb", "Base ring", "the ring on the mushroom's base", v("tb"), 5, 100, 5, dis)}${slider("hz-tc", "Mushroom ring", "the ring in the mushroom cap", v("tc"), 5, 100, 5, dis)}
+    ${slider("hz-tb", "Base ring", "the ring on the station's base", v("tb"), 5, 100, 5, dis)}${slider("hz-tc", "Mushroom ring", "the ring in the mushroom cap", v("tc"), 5, 100, 5, dis)}
   </details>`;
 }
 function wireZones() {
