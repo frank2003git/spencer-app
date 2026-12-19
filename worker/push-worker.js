@@ -19,7 +19,10 @@
    WebSocket is the same byte stream as over TCP). The login still goes to the relay; nothing is stored here.
      Variable      MQTT_HOST     the relay host (the same as in the setup link), e.g. xxxx.ala.eu-central-1.emqxsl.com
      Variable      MQTT_TLS      optional, "off" only for a local test broker
-   Routes: POST /subscribe · DELETE /subscribe · POST /notify · POST /emqx · GET /mqtt · GET /
+   Fixes after the first live test: wait for the TLS socket before writing, accept Blob frames (live Cloudflare), trim
+   MQTT_HOST. Diagnostics: GET /mqtt-test (the worker's own path to the relay, dummy login) and GET /mqtt-last (the last
+   bridge session: sizes and timings only, never content).
+   Routes: POST /subscribe · DELETE /subscribe · POST /notify · POST /emqx · GET /mqtt · GET /mqtt-test · GET /mqtt-last · GET /
    ============================================================================================================ */
 import { connect } from "cloudflare:sockets";
 const enc = new TextEncoder();
@@ -101,37 +104,81 @@ const clip = (s, n) => String(s || "").slice(0, n);
 const lastSent = new Map();
 
 /* ---------- relay bridge: WebSocket from the app ↔ TLS socket to the relay (8883) ---------- */
-function bridge(req, env) {
+let LASTLOG = [];   // v0.6.10 debug: the last bridge session, readable at GET /mqtt-last (no data, only sizes and events)
+function bridge(req, env, ctx) {
+  const t0 = Date.now(), log = [], L = m => { log.push(`${Date.now() - t0} ms ${m}`); if (log.length > 60) log.splice(20, 1); };
+  LASTLOG = log; L("websocket from " + (req.headers.get("cf-connecting-ip") ? "a phone" : "?") + ", protocol " + (req.headers.get("sec-websocket-protocol") || "-"));
+  let gotRelay = false;   // only a failed session is kept in KV (free plan: 1000 writes a day); the last one is always in memory
+  const save = () => { if (gotRelay) return; try { ctx && ctx.waitUntil(env.SUBS.put("bridge:last", JSON.stringify(log), {expirationTtl: 86400})); } catch (e) {} };
   if ((req.headers.get("upgrade") || "").toLowerCase() !== "websocket") return new Response("WebSocket only", {status: 426});
   if (!env.MQTT_HOST) return new Response("MQTT_HOST not set", {status: 503});
-  const [host, port] = String(env.MQTT_HOST).replace(/^\w+:\/\//, "").split(":");
+  const [host, port] = String(env.MQTT_HOST).trim().replace(/^\w+:\/\//, "").split(":");
   const pair = new WebSocketPair(), client = pair[0], ws = pair[1];
   ws.accept();
   let sock, writer, closed = false;
-  const end = () => { if (closed) return; closed = true; try { ws.close(1000, "bye"); } catch (e) {} try { writer && writer.close(); } catch (e) {} try { sock && sock.close(); } catch (e) {} };
+  const end = why => { if (closed) return; closed = true; L("end: " + (why && why.message ? why.message : why || "")); save(); try { ws.close(1000, "bye"); } catch (e) {} try { writer && writer.close(); } catch (e) {} try { sock && sock.close(); } catch (e) {} };
   try {
     sock = connect({hostname: host, port: +(port || 8883)}, {secureTransport: env.MQTT_TLS === "off" ? "off" : "on", allowHalfOpen: false});
-    writer = sock.writable.getWriter();
-  } catch (e) { ws.close(1011, "relay unreachable"); return new Response(null, {status: 101, webSocket: client}); }
+    writer = sock.writable.getWriter(); L("connect() called");
+    sock.opened.then(i => L("socket open " + JSON.stringify(i || {})), e => L("open failed: " + e.message));
+  } catch (e) { L("connect threw: " + e.message); save(); ws.close(1011, "relay unreachable"); return new Response(null, {status: 101, webSocket: client}); }
+  // v0.6.10: wait until the TLS connection is really open before writing, and keep the order (the app's CONNECT arrives
+  // straight away; written before the handshake finished, it was lost and the relay never answered)
+  let chain = sock.opened.catch(end);
   ws.addEventListener("message", ev => {
-    const d = typeof ev.data === "string" ? enc.encode(ev.data) : new Uint8Array(ev.data);
-    writer.write(d).catch(end);
+    // v0.6.10: live Cloudflare hands binary frames over in another shape than the local runtime (the log showed "0 bytes"):
+    // accept a string, an ArrayBuffer, a typed array or a Blob, and keep the order
+    const x = ev.data, kind = typeof x === "string" ? "text" : x instanceof ArrayBuffer ? "buffer" : ArrayBuffer.isView(x) ? "view" : (x && x.arrayBuffer) ? "blob" : typeof x;
+    const bytes = typeof x === "string" ? Promise.resolve(enc.encode(x))
+      : x instanceof ArrayBuffer ? Promise.resolve(new Uint8Array(x.slice(0)))
+      : ArrayBuffer.isView(x) ? Promise.resolve(new Uint8Array(x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength)))
+      : x && x.arrayBuffer ? x.arrayBuffer().then(b => new Uint8Array(b)) : Promise.resolve(new Uint8Array(0));
+    chain = chain.then(() => bytes).then(d => {
+      if (log.length < 40) L(`phone → ${d.length} bytes (${kind})${log.length < 6 ? ", type " + (d[0] >> 4) : ""}`);   // sizes only: never content
+      return closed || !d.length ? null : writer.write(d);
+    }).then(() => { if (log.length < 40) L("written to relay"); }).catch(end);
   });
-  ws.addEventListener("close", end); ws.addEventListener("error", end);
+  ws.addEventListener("close", ev => end("phone closed " + (ev && ev.code))); ws.addEventListener("error", () => end("phone error"));
   (async () => {
+    try { await sock.opened; } catch (e) { return end(); }
     const r = sock.readable.getReader();
-    try { for (;;) { const {value, done} = await r.read(); if (done) break; if (value && value.byteLength) ws.send(value); } }
-    catch (e) {} finally { end(); }
+    try { for (;;) { const {value, done} = await r.read(); if (done) break; if (value && value.byteLength) { gotRelay = true; if (log.length < 40) L(`relay → ${value.byteLength} bytes`); ws.send(value); } } }
+    catch (e) { L("read error: " + e.message); } finally { end("relay side finished"); }
   })();
   sock.closed.then(end, end);
   const proto = (req.headers.get("sec-websocket-protocol") || "").split(",").map(x => x.trim()).find(x => /^mqtt/i.test(x));
   return new Response(null, {status: 101, webSocket: client, headers: proto ? {"sec-websocket-protocol": proto} : {}});
 }
 
+/* v0.6.10 GET /mqtt-test: the worker's own path to the relay, step by step (dummy login, no secrets in the answer) */
+async function bridgeTest(env) {
+  const t0 = Date.now(), out = {host_set: !!env.MQTT_HOST, tls: env.MQTT_TLS !== "off", steps: []};
+  const step = s => out.steps.push(`${Date.now() - t0} ms ${s}`);
+  if (!env.MQTT_HOST) return out;
+  const raw = String(env.MQTT_HOST).trim(), [host, port] = raw.replace(/^\w+:\/\//, "").split(":");
+  out.host_shape = host.replace(/^[^.]+/, "…") + ":" + (port || 8883); out.host_had_space = raw !== String(env.MQTT_HOST);
+  const wait = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + " timed out")), ms))]);
+  try {
+    const sock = connect({hostname: host, port: +(port || 8883)}, {secureTransport: env.MQTT_TLS === "off" ? "off" : "on"});
+    step("connect() called");
+    try { const info = await wait(sock.opened, 6000, "opened"); step("socket open " + JSON.stringify(info || {})); } catch (e) { step("opened: " + e.message); }
+    const w = sock.writable.getWriter(), str = x => { const b = enc.encode(x); return [b.length >> 8, b.length & 255, ...b]; };
+    const body = [0, 4, 77, 81, 84, 84, 4, 0xC2, 0, 30, ...str("worker-test"), ...str("worker-test"), ...str("x")];
+    await wait(w.write(new Uint8Array([0x10, body.length, ...body])), 6000, "write"); step("CONNECT sent");
+    const r = sock.readable.getReader(), {value, done} = await wait(r.read(), 8000, "answer");
+    if (done) step("relay closed without answering");
+    else { const b = new Uint8Array(value); step(`answer ${b.length} bytes: ${Array.from(b.slice(0, 4)).join(",")}`); out.connack_rc = b[0] === 0x20 ? b[3] : null; }
+    try { sock.close(); } catch (e) {}
+  } catch (e) { step("error: " + (e && e.message || e)); }
+  out.total_ms = Date.now() - t0; return out;
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (url.pathname === "/mqtt") return bridge(req, env);
+    if (url.pathname === "/mqtt") return bridge(req, env, ctx);
+    if (url.pathname === "/mqtt-last") return json({here: LASTLOG, saved: JSON.parse(await env.SUBS.get("bridge:last") || "null")});
+    if (url.pathname === "/mqtt-test") return json(await bridgeTest(env));
     if (req.method === "OPTIONS") return cors(env, new Response(null, {status: 204}));
     if (url.pathname === "/" && req.method === "GET") return cors(env, json({ok: true, name: "spencer-push"}));
 
