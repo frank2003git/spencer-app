@@ -87,7 +87,9 @@ function addAppSection() {
       ${window.SPENCER_HEALTH ? `<button id="hl-open">Health check</button>` : ""}
       ${window.SPENCER_VISIT ? `<button id="vs-open">Next visit</button>` : ""}
       ${window.SPENCER_VOICEBOX ? `<button id="vbx-open">Voice box</button>` : ""}
+      ${NET.configured() ? `<button id="app-ctest">Connection test</button>` : ""}
     </div><p id="app-msg" style="font-size:14px;margin-top:8px"></p>
+    <p id="app-ct" style="font-size:13px;margin-top:6px;line-height:1.45"></p>
     <p style="font-size:12px;opacity:.6;margin-top:16px">App version: ${appVer()}${(NET.hogStatus[NET.myHog] || {}).v ? ` · hedgehog firmware ${SP.esc(NET.hogStatus[NET.myHog].v)}` : ""}</p>
     <div id="hog-sec">${hogSwitchesHtml() || `<h3>Your hedgehog</h3><p style="font-size:14px">Link the app to your hedgehog first (App → Hedgehog link).</p>`}</div>`;
   sh.appendChild(d);
@@ -106,6 +108,17 @@ function addAppSection() {
     } catch (err) { msg(err.message || String(err)); }
   };
   $("#app-link").onclick = () => SP.EXT.link.open();
+  const ct = $("#app-ctest");
+  if (ct) ct.onclick = async () => {   // v0.6.10: which route works on this network, and why not
+    const o = $("#app-ct"), d = NET.diag || {}; ct.disabled = true;
+    o.innerHTML = "Testing both routes… (up to 20 seconds)";
+    const r = await NET.testRoutes(), line = (n, x) => `${x.ok ? "✅" : "❌"} <b>${n}</b>: ${SP.esc(x.why)} (${(x.ms / 1000).toFixed(1)} s)`;
+    o.innerHTML = `${line("Direct (port 8084)", r.direct)}<br>${line("Bridge (port 443)", r.bridge)}<br>
+      <span style="opacity:.7">Now: ${NET.connected ? "connected via " + NET.route_() : "not connected, trying " + (NET.route_ ? NET.route_() : "?")} · tries direct ${(d.tries || {}).direct || 0}, bridge ${(d.tries || {}).bridge || 0}${d.last ? " · last error " + SP.esc(d.last) : ""}</span>
+      ${!NET.connected && r.bridge.ok ? `<br><button id="app-usebr" style="margin-top:6px">Use the bridge now</button>` : ""}`;
+    ct.disabled = false;
+    const ub = $("#app-usebr"); if (ub) ub.onclick = () => { NET.useBridge(true); o.innerHTML += "<br>Switched to the bridge, connecting…"; };
+  };
 }
 /* v0.5 settings in tabs (owner: "a very long list to scroll"). Tabs: Hedgehog (the real one) · Spencer (the app pet) · App.
    Master switches, quiet hours, brightness and status stay in sight; the rest folds into dropdowns with a one-line summary.

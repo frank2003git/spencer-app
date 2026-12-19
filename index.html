@@ -1094,13 +1094,14 @@ async function start() {
     let useBridge = !!bridge && (() => { try { return localStorage.getItem("spencer-bridge") === "1"; } catch (e) { return false; } })();
     let fails = 0, upNow = false;
     NET.route_ = () => (useBridge ? "bridge" : "direct");
+    NET.diag = {bridge: !!bridge, tries: {direct: 0, bridge: 0}, last: ""};
     const url = useBridge ? bridge : direct;
     const me = NET.me, will = me ? {topic: NET.base() + `app/${me}/presence`, payload: JSON.stringify({on: 0}), qos: 0, retain: true} : undefined;
     let c;
     try {
       c = window.mqtt.connect(url, {username: LK.user, password: LK.pass, clientId: `spencer-${me || "x"}-${DEVICE}-${Math.random().toString(16).slice(2, 6)}`,
         reconnectPeriod: 5000, connectTimeout: 9000, clean: true, keepalive: 45, will,
-        transformWsUrl: () => (useBridge && bridge ? bridge : direct)});
+        transformWsUrl: () => { const r = useBridge && bridge ? "bridge" : "direct"; NET.diag.tries[r]++; return r === "bridge" ? bridge : direct; }});
     } catch (e) { setStatus("error", "No connection (blocked here?)."); return false; }
     NET.client = c;
     c.on("connect", () => {
@@ -1117,11 +1118,43 @@ async function start() {
       upNow = false;
       if (NET.connected) { NET.connected = false; setStatus("connecting", "Reconnecting…"); emit("close"); } });
     c.on("offline", () => { NET.connected = false; setStatus("connecting", "Offline, retrying…"); });
-    c.on("error", e => { const s = String(e && e.message || e); if (/auth|not authori[sz]ed|bad user/i.test(s)) { setStatus("error", "The relay refused the login (user/password)."); } });
+    c.on("error", e => { const s = String(e && e.message || e); NET.diag.last = (useBridge ? "bridge: " : "direct: ") + s.slice(0, 120); if (/auth|not authori[sz]ed|bad user/i.test(s)) { setStatus("error", "The relay refused the login (user/password)."); } });
     return true;
   })();
   const r = await starting; starting = null; return r;
 }
+/* v0.6.10 connection test (Settings › App): opens each route by hand and sends one MQTT CONNECT with this phone's login.
+   The relay's answer (CONNACK) proves the whole path; the result says where it breaks. */
+function testRoute(url) {
+  return new Promise(res => {
+    const t0 = Date.now(); let ws, done = false, opened = false;
+    const fin = r => { if (done) return; done = true; try { ws && ws.close(); } catch (e) {} res(Object.assign({ms: Date.now() - t0}, r)); };
+    const str = x => { const b = new TextEncoder().encode(x); return [b.length >> 8, b.length & 255, ...b]; };
+    try { ws = new WebSocket(url, ["mqtt"]); } catch (e) { return fin({ok: false, why: "could not open: " + e.message}); }
+    ws.binaryType = "arraybuffer";
+    const timer = setTimeout(() => fin({ok: false, why: opened ? "opened, but the relay never answered" : "no answer (blocked on this network?)"}), 10000);
+    ws.onopen = () => {
+      opened = true;
+      const body = [0, 4, 77, 81, 84, 84, 4, 0xC2, 0, 30, ...str("spencer-test-" + Math.random().toString(16).slice(2, 8)), ...str(LK.user || ""), ...str(LK.pass || "")];
+      let n = body.length; const len = []; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n);
+      ws.send(new Uint8Array([0x10, ...len, ...body]));
+    };
+    ws.onmessage = ev => { clearTimeout(timer); const b = new Uint8Array(ev.data);
+      const rc = b[0] === 0x20 ? b[3] : -1;
+      fin(rc === 0 ? {ok: true, why: "works"} : {ok: false, why: rc > 0 ? `the relay refused the login (code ${rc})` : "an odd answer"}); };
+    ws.onerror = () => {};
+    ws.onclose = ev => { clearTimeout(timer); fin({ok: false, why: opened ? `closed by the other side (${ev.code}${ev.reason ? " " + ev.reason : ""})` : `could not connect (${ev.code})`}); };
+  });
+}
+NET.testRoutes = async () => {
+  const direct = LK.host.includes("://") ? LK.host : `wss://${LK.host}:8084/mqtt`;
+  const bridge = LK.push && LK.push.url ? LK.push.url.replace(/^http/, "ws").replace(/\/$/, "") + "/mqtt" : "";
+  const out = {direct: await testRoute(direct)};
+  out.bridge = bridge ? await testRoute(bridge) : {ok: false, why: "no bridge address on this phone (the setup link has no notification part)"};
+  return out;
+};
+NET.useBridge = on => { try { localStorage.setItem("spencer-bridge", on ? "1" : "0"); } catch (e) {} stop(); start(); };
+
 function stop() {
   if (NET.client) { try { presence(false); NET.client.end(true); } catch (e) {} }
   NET.client = null; NET.connected = false; setStatus("off", "Disconnected."); emit("close");
@@ -9632,7 +9665,9 @@ function addAppSection() {
       ${window.SPENCER_HEALTH ? `<button id="hl-open">Health check</button>` : ""}
       ${window.SPENCER_VISIT ? `<button id="vs-open">Next visit</button>` : ""}
       ${window.SPENCER_VOICEBOX ? `<button id="vbx-open">Voice box</button>` : ""}
+      ${NET.configured() ? `<button id="app-ctest">Connection test</button>` : ""}
     </div><p id="app-msg" style="font-size:14px;margin-top:8px"></p>
+    <p id="app-ct" style="font-size:13px;margin-top:6px;line-height:1.45"></p>
     <p style="font-size:12px;opacity:.6;margin-top:16px">App version: ${appVer()}${(NET.hogStatus[NET.myHog] || {}).v ? ` · hedgehog firmware ${SP.esc(NET.hogStatus[NET.myHog].v)}` : ""}</p>
     <div id="hog-sec">${hogSwitchesHtml() || `<h3>Your hedgehog</h3><p style="font-size:14px">Link the app to your hedgehog first (App → Hedgehog link).</p>`}</div>`;
   sh.appendChild(d);
@@ -9651,6 +9686,17 @@ function addAppSection() {
     } catch (err) { msg(err.message || String(err)); }
   };
   $("#app-link").onclick = () => SP.EXT.link.open();
+  const ct = $("#app-ctest");
+  if (ct) ct.onclick = async () => {   // v0.6.10: which route works on this network, and why not
+    const o = $("#app-ct"), d = NET.diag || {}; ct.disabled = true;
+    o.innerHTML = "Testing both routes… (up to 20 seconds)";
+    const r = await NET.testRoutes(), line = (n, x) => `${x.ok ? "✅" : "❌"} <b>${n}</b>: ${SP.esc(x.why)} (${(x.ms / 1000).toFixed(1)} s)`;
+    o.innerHTML = `${line("Direct (port 8084)", r.direct)}<br>${line("Bridge (port 443)", r.bridge)}<br>
+      <span style="opacity:.7">Now: ${NET.connected ? "connected via " + NET.route_() : "not connected, trying " + (NET.route_ ? NET.route_() : "?")} · tries direct ${(d.tries || {}).direct || 0}, bridge ${(d.tries || {}).bridge || 0}${d.last ? " · last error " + SP.esc(d.last) : ""}</span>
+      ${!NET.connected && r.bridge.ok ? `<br><button id="app-usebr" style="margin-top:6px">Use the bridge now</button>` : ""}`;
+    ct.disabled = false;
+    const ub = $("#app-usebr"); if (ub) ub.onclick = () => { NET.useBridge(true); o.innerHTML += "<br>Switched to the bridge, connecting…"; };
+  };
 }
 /* v0.5 settings in tabs (owner: "a very long list to scroll"). Tabs: Hedgehog (the real one) · Spencer (the app pet) · App.
    Master switches, quiet hours, brightness and status stay in sight; the rest folds into dropdowns with a one-line summary.

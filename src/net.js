@@ -78,13 +78,14 @@ async function start() {
     let useBridge = !!bridge && (() => { try { return localStorage.getItem("spencer-bridge") === "1"; } catch (e) { return false; } })();
     let fails = 0, upNow = false;
     NET.route_ = () => (useBridge ? "bridge" : "direct");
+    NET.diag = {bridge: !!bridge, tries: {direct: 0, bridge: 0}, last: ""};
     const url = useBridge ? bridge : direct;
     const me = NET.me, will = me ? {topic: NET.base() + `app/${me}/presence`, payload: JSON.stringify({on: 0}), qos: 0, retain: true} : undefined;
     let c;
     try {
       c = window.mqtt.connect(url, {username: LK.user, password: LK.pass, clientId: `spencer-${me || "x"}-${DEVICE}-${Math.random().toString(16).slice(2, 6)}`,
         reconnectPeriod: 5000, connectTimeout: 9000, clean: true, keepalive: 45, will,
-        transformWsUrl: () => (useBridge && bridge ? bridge : direct)});
+        transformWsUrl: () => { const r = useBridge && bridge ? "bridge" : "direct"; NET.diag.tries[r]++; return r === "bridge" ? bridge : direct; }});
     } catch (e) { setStatus("error", "No connection (blocked here?)."); return false; }
     NET.client = c;
     c.on("connect", () => {
@@ -101,11 +102,43 @@ async function start() {
       upNow = false;
       if (NET.connected) { NET.connected = false; setStatus("connecting", "Reconnecting…"); emit("close"); } });
     c.on("offline", () => { NET.connected = false; setStatus("connecting", "Offline, retrying…"); });
-    c.on("error", e => { const s = String(e && e.message || e); if (/auth|not authori[sz]ed|bad user/i.test(s)) { setStatus("error", "The relay refused the login (user/password)."); } });
+    c.on("error", e => { const s = String(e && e.message || e); NET.diag.last = (useBridge ? "bridge: " : "direct: ") + s.slice(0, 120); if (/auth|not authori[sz]ed|bad user/i.test(s)) { setStatus("error", "The relay refused the login (user/password)."); } });
     return true;
   })();
   const r = await starting; starting = null; return r;
 }
+/* v0.6.10 connection test (Settings › App): opens each route by hand and sends one MQTT CONNECT with this phone's login.
+   The relay's answer (CONNACK) proves the whole path; the result says where it breaks. */
+function testRoute(url) {
+  return new Promise(res => {
+    const t0 = Date.now(); let ws, done = false, opened = false;
+    const fin = r => { if (done) return; done = true; try { ws && ws.close(); } catch (e) {} res(Object.assign({ms: Date.now() - t0}, r)); };
+    const str = x => { const b = new TextEncoder().encode(x); return [b.length >> 8, b.length & 255, ...b]; };
+    try { ws = new WebSocket(url, ["mqtt"]); } catch (e) { return fin({ok: false, why: "could not open: " + e.message}); }
+    ws.binaryType = "arraybuffer";
+    const timer = setTimeout(() => fin({ok: false, why: opened ? "opened, but the relay never answered" : "no answer (blocked on this network?)"}), 10000);
+    ws.onopen = () => {
+      opened = true;
+      const body = [0, 4, 77, 81, 84, 84, 4, 0xC2, 0, 30, ...str("spencer-test-" + Math.random().toString(16).slice(2, 8)), ...str(LK.user || ""), ...str(LK.pass || "")];
+      let n = body.length; const len = []; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n);
+      ws.send(new Uint8Array([0x10, ...len, ...body]));
+    };
+    ws.onmessage = ev => { clearTimeout(timer); const b = new Uint8Array(ev.data);
+      const rc = b[0] === 0x20 ? b[3] : -1;
+      fin(rc === 0 ? {ok: true, why: "works"} : {ok: false, why: rc > 0 ? `the relay refused the login (code ${rc})` : "an odd answer"}); };
+    ws.onerror = () => {};
+    ws.onclose = ev => { clearTimeout(timer); fin({ok: false, why: opened ? `closed by the other side (${ev.code}${ev.reason ? " " + ev.reason : ""})` : `could not connect (${ev.code})`}); };
+  });
+}
+NET.testRoutes = async () => {
+  const direct = LK.host.includes("://") ? LK.host : `wss://${LK.host}:8084/mqtt`;
+  const bridge = LK.push && LK.push.url ? LK.push.url.replace(/^http/, "ws").replace(/\/$/, "") + "/mqtt" : "";
+  const out = {direct: await testRoute(direct)};
+  out.bridge = bridge ? await testRoute(bridge) : {ok: false, why: "no bridge address on this phone (the setup link has no notification part)"};
+  return out;
+};
+NET.useBridge = on => { try { localStorage.setItem("spencer-bridge", on ? "1" : "0"); } catch (e) {} stop(); start(); };
+
 function stop() {
   if (NET.client) { try { presence(false); NET.client.end(true); } catch (e) {} }
   NET.client = null; NET.connected = false; setStatus("off", "Disconnected."); emit("close");
