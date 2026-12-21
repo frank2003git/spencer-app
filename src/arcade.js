@@ -163,6 +163,17 @@ MO.wireFx = game => {
   if (t) { t.oninput = () => { tv.textContent = t.value + " %"; }; t.onchange = () => { LK.sensPer = Object.assign({}, LK.sensPer, {[game]: +t.value}); saveLK(); }; }
 };
 MO.profile = ""; MO.reflex = undefined; MO.ping = () => ping();
+/* v0.6.6 hedgehog assists (owner: "a dynamic hitbox and/or aimbot for the games when played on the hedgehog, to balance it
+   out"). Only with the real hedgehog; tapping is easy enough already. Two things make the hedgehog harder than a finger:
+   1. lag: what the app sees is ~0.12–0.3 s behind his hand (batches + relay + replay queue; same estimate as the ride).
+      Anything she times against the screen (a power bar, a nail filling up, a moving bottle) is judged that much earlier.
+   2. the press wobble: pressing his nose tips him a little, so whatever the tilt selects jumps at the very moment she
+      presses. MO.track() keeps the last second of a value; steady() gives what it was just before the press began. */
+MO.lag = () => live() ? Math.min(0.3, 0.12 + queue.length * 0.01) : 0;
+MO.track = () => { const H = [];
+  return {push(v, t) { H.push([t, v]); while (H.length && t - H[0][0] > 1.2) H.shift(); },
+    steady(t, fb) { const s = H.filter(([u]) => u >= t - 0.5 && u <= t - 0.1).map(x => x[1]).sort((a, b) => a - b); return s.length >= 3 ? s[s.length >> 1] : fb; },
+    at(t, fb) { for (let i = H.length - 1; i >= 0; i--) if (H[i][0] <= t) return H[i][1]; return fb; }}; };
 window.SPENCER_DEBUG = {MO, feed, LK, euler, devEvent, EXT};
 feed.now = false;
 
@@ -924,13 +935,15 @@ function roll() {
     else if (fall > 0) { fall -= dt; if (fall <= 0) { start(); lt += 4; } }
     else {
       lt += dt;
-      const ks = MO.sens("roll"); vx += 15 * Math.sin(clamp(MO.roll * ks, -1.2, 1.2)) * dt; vy += 15 * Math.sin(clamp(MO.pitch * ks, -1.2, 1.2)) * dt;
+      const ks = MO.sens("roll"), dz = v => live() ? Math.sign(v) * Math.max(0, Math.abs(v) - 0.04) : v;   // v0.6.6: a hand at rest doesn't drift him
+      vx += 15 * Math.sin(clamp(dz(MO.roll) * ks, -1.2, 1.2)) * dt; vy += 15 * Math.sin(clamp(dz(MO.pitch) * ks, -1.2, 1.2)) * dt;
       vx *= 1 - 1.1 * dt; vy *= 1 - 1.1 * dt; const sp = Math.hypot(vx, vy); if (sp > 7) { vx *= 7 / sp; vy *= 7 / sp; }
       move(vx * dt, 0); move(0, vy * dt); spin += sp * dt / R;
       if (sp > 4.5 && Math.random() < .3) parts.push({x: bx - vx * .03, y: by - vy * .03 + .2, vx: -vx * .05, vy: -.3, life: .35, col: "#e8f5c8", dust: 1});
       const cell = grid[Math.floor(by)][Math.floor(bx)], cx = Math.floor(bx) + .5, cy = Math.floor(by) + .5, d = Math.hypot(bx - cx, by - cy);
-      if (cell === "o" && d < 0.32) { fall = 0.7; falls++; bx = cx; by = cy; SP.tone(500, 120, .5, "sine", .15); MO.cue && MO.cue("oops"); }
-      if (cell === "b" && d < 0.5) { grid[Math.floor(by)][Math.floor(bx)] = "."; berries++; score += 10; SP.tone(700, 1100, .08, "triangle", .1); pop(cx, cy, "#5b6fd6"); if (berries === total) { SP.SND.coin(); banner = {txt: "The mushroom is open!", t: 1.6}; } }
+      const L6 = live();   // v0.6.6 with the hedgehog (it reacts later than a finger): holes catch a little later, berries a little sooner
+      if (cell === "o" && d < (L6 ? 0.24 : 0.32)) { fall = 0.7; falls++; bx = cx; by = cy; SP.tone(500, 120, .5, "sine", .15); MO.cue && MO.cue("oops"); }
+      if (cell === "b" && d < (L6 ? 0.62 : 0.5)) { grid[Math.floor(by)][Math.floor(bx)] = "."; berries++; score += 10; SP.tone(700, 1100, .08, "triangle", .1); pop(cx, cy, "#5b6fd6"); if (berries === total) { SP.SND.coin(); banner = {txt: "The mushroom is open!", t: 1.6}; } }
       if (cell === "M" && berries === total) { const bonus = Math.max(0, Math.round(50 - lt)); score += bonus; SP.SND.level(); won = 1.6; vx = vy = 0; bx = cx; by = cy; pop(cx, cy - .2, "#f2c94c", 24); banner = {txt: lv + 1 < MAZES.length ? "Garden done!" : "Every garden done!", sub: `+${10 * total + bonus} points · ${Math.round(lt)} s${falls ? ` · ${falls} fall${falls > 1 ? "s" : ""}` : ""}`, t: 1.6}; }
     }
     // draw: the garden, then what moves
@@ -1152,16 +1165,25 @@ function nuts() {
   };
   for (let i = 0; i < 9; i++) add();
   const near = () => { let best = null, bd = r * 1.5; for (const n of pile) { const d = Math.hypot(n.x - px, n.y - py); if (d < bd) { bd = d; best = n; } } return best; };
+  /* v0.6.6 hedgehog help, kept small on purpose (owner: it could also grab the wrong nut quicker, or drop it in the wrong
+     bowl). So it never guesses: the grab takes the nut the paw was resting on just before the press (the press wobble can
+     slide the paw onto a neighbour), and only the RIGHT bowl gets a slightly bigger, slightly sticky drop zone. A wrong
+     bowl keeps its normal size, so a mistake is still a mistake. */
+  let lastHv = null, lastHvT = -9, overRightT = -9;
+  const rightBowl = () => held && bowls.find(b => b.k === held.k);
+  const inBowl = (b, k = 1) => Math.abs(px - b.x) < b.rx * k && Math.abs(py - b.y) < h * 0.11 * k;
   function grab() {
     if (held || !SP.G.on) return; grabbing = true;
-    const n = near(); if (!n) { MO.cue("tick"); return; }
+    let n = near();
+    if (live() && lastHv && t - lastHvT < 0.35 && pile.includes(lastHv) && Math.hypot(lastHv.x - px, lastHv.y - py) < r * 2.4) n = lastHv;
+    if (!n) { MO.cue("tick"); return; }
     held = n; pile = pile.filter(q => q !== n);
     MO.cue("grab", NUTS[n.k].hex); if (!quiet()) SP.tone(520, 760, .06, "triangle", .12);
   }
   function drop() {
     grabbing = false; if (!held) return;
-    const n = held; held = null;
-    const b = bowls.find(b => Math.abs(px - b.x) < b.rx && Math.abs(py - b.y) < h * 0.11);
+    const n = held, rb = rightBowl(); held = null;
+    const b = live() && rb && (inBowl(rb, 1.3) || t - overRightT < 0.3) ? rb : bowls.find(b => inBowl(b));
     if (!b) { n.x = px; n.y = py; n.pop = 1; pile.push(n); MO.cue("drop"); if (!quiet()) SP.tone(300, 220, .06, "sine", .1); return; }
     if (b.k === n.k) {
       streak++; const pts = 10 + Math.min(10, (streak - 1) * 2); score += pts; b.n++;
@@ -1178,6 +1200,7 @@ function nuts() {
     add();
   }
   MO.h.noseDown = grab; MO.h.noseUp = drop;
+  EXT.nuts.ctl = {paw: (x, y) => { px = x; py = y; }, grab, drop, r, h, t: () => t};
   EXT.nuts.peek = () => ({pile: pile.map(n => ({k: n.k, x: n.x, y: n.y})), bowls: bowls.map(b => ({k: b.k, x: b.x, y: b.y, n: b.n})), score, streak, held: !!held});   // for tests
   // touch: press = paw there + grab, drag = move, let go = drop. Keys: arrows move, space held = grab
   let touchOn = false;
@@ -1194,11 +1217,12 @@ function nuts() {
     if (live()) {     // tilt = where the paw is (not how fast it moves): ±0.5 rad covers the screen
       const ks = MO.sens("nuts"), ax = clamp((MO.roll - roll0) * ks / 0.5, -1, 1), ay = clamp((MO.pitch - pitch0) * ks / 0.45, -1, 1);
       px = w / 2 + fxX.f(ax, now / 1000) * w * 0.46; py = h * 0.55 + fxY.f(ay, now / 1000) * h * 0.42;
+      const rb = rightBowl(); if (rb && inBowl(rb, 1.3)) { px += (rb.x - px) * 0.25; py += (rb.y - py) * 0.25; overRightT = t; }   // a gentle pull into the right bowl only
     } else if (!touchOn) {
       px = clamp(px + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * w * 0.8 * dt, 10, w - 10);
       py = clamp(py + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * h * 0.8 * dt, 10, h - 10);
     }
-    const hv = held ? null : near();
+    const hv = held ? null : near(); if (hv) { lastHv = hv; lastHvT = t; }
     if (hv && hv.id !== hoverId && now - lastHover > 250) { MO.cue("hover"); lastHover = now; }
     hoverId = hv ? hv.id : -1;
     // draw: wooden table, tray, bowls
@@ -1207,7 +1231,7 @@ function nuts() {
     c.fillStyle = "#e9dcc2"; c.beginPath(); c.roundRect(w * 0.06, h * 0.42, w * 0.88, h * 0.5, 18); c.fill();
     c.strokeStyle = "#c9b896"; c.lineWidth = 3; c.stroke();
     for (const b of bowls) {
-      const over = held && Math.abs(px - b.x) < b.rx && Math.abs(py - b.y) < h * 0.11;
+      const over = held && (inBowl(b) || (live() && b === rightBowl() && inBowl(b, 1.3)));
       const by = b.y + h * 0.03, bg = c.createLinearGradient(0, by, 0, by + h * 0.07);
       bg.addColorStop(0, over ? "#a56c38" : "#93602f"); bg.addColorStop(1, "#5e3a1a");
       c.fillStyle = bg; c.beginPath(); c.ellipse(b.x, by, b.rx, h * 0.07, 0, 0, Math.PI); c.fill();
@@ -1271,21 +1295,22 @@ function bowling() {
   let phase = "pos", meterT0 = 0;   // with the hedgehog: pos (tilt = step) → nose → angle (tilt = turn) → nose → power (bar) → nose = throw
   // v0.5.4 duel: frames take turns; while it's the other one's turn their lane is shown live (BD.remote) and nothing here throws
   const BD = window.SPENCER_DUEL && window.SPENCER_DUEL.bowl, watching = () => BD && !BD.myTurn; let snapT = 0;
-  const fxA = MO.oneEuro(1.2, 0.6), quiet = () => MO.hogSound();
+  const fxA = MO.oneEuro(1.2, 0.6), quiet = () => MO.hogSound(), posH = MO.track(), angH = MO.track();
   const rack = () => { pins = PINS.map(([x, z]) => ({x, z, vx: 0, vz: 0, down: false, x0: x, z0: z, fall: 0})); };
   rack();
   const standing = () => pins.filter(p => !p.down).length;
   function throwBall(power, angle) {
     if (ball || wait > 0 || !SP.G.on || watching()) return;
     const v = 7 + power * 9;
-    ball = {x: aimX, z: 0.6, vx: Math.sin(angle) * v, vz: Math.cos(angle) * v, gut: false, hit: false, t: 0};
+    ball = {x: aimX, z: 0.6, vx: Math.sin(angle) * v, vz: Math.cos(angle) * v, gut: false, hit: false, t: 0, hog: live()};
     if (!quiet()) SP.tone(160, 120, .5, "triangle", .1);
   }
   MO.h.noseDown = () => {
     if (ball || wait > 0 || watching()) return;
-    if (phase === "pos") { phase = "angle"; roll0 = MO.roll; if (!quiet()) SP.tone(660, 660, .05, "sine", .06); }
-    else if (phase === "angle") { phase = "power"; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }
-    else { throwBall(Math.max(0.08, meterP((performance.now() - meterT0) / 1000)), aimA); phase = "pos"; roll0 = MO.roll; }
+    const tn = performance.now() / 1000;   // v0.6.6: lock what the tilt said just before the press, not the press wobble
+    if (phase === "pos") { aimX = posH.steady(tn, aimX); phase = "angle"; roll0 = MO.roll; if (!quiet()) SP.tone(660, 660, .05, "sine", .06); }
+    else if (phase === "angle") { aimA = angH.steady(tn, aimA); phase = "power"; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }
+    else { throwBall(Math.max(0.08, meterP(Math.max(0, (performance.now() - meterT0) / 1000 - MO.lag()))), aimA); phase = "pos"; roll0 = MO.roll; }   // the bar where it was when she pressed
   };
   swipeIn(cv, (a, b) => {
     const dy = a[1] - b[1], dt = Math.max(30, b[2] - a[2]);
@@ -1312,6 +1337,9 @@ function bowling() {
   function step(dt) {
     if (ball) {
       ball.t += dt; ball.x += ball.vx * dt; ball.z += ball.vz * dt;
+      // v0.6.6 soft bumpers with the hedgehog: a ball drifting out over the last strip before the gutter is eased back a bit
+      // (it can still go in the gutter; it just has to really mean it)
+      if (ball.hog && !ball.gut && !ball.hit && ball.z < 14 && Math.abs(ball.x) > 0.68 && Math.sign(ball.vx) === Math.sign(ball.x)) ball.vx -= Math.sign(ball.x) * 1.7 * dt;
       if (!ball.gut && Math.abs(ball.x) > 1) { ball.gut = true; ball.x = Math.sign(ball.x) * 1.08; ball.vx = 0; if (!quiet()) SP.tone(200, 140, .3, "sawtooth", .05); }
       if (!ball.gut) for (const p of pins) {
         if (p.gone) continue;
@@ -1379,6 +1407,7 @@ function bowling() {
     if (live() && !ball && wait <= 0) {
       const a = fxA.f(clamp((MO.roll - roll0) * MO.sens("bowl") / 0.45, -1, 1), now / 1000);
       if (phase === "pos") aimX = clamp(a * 0.85, -0.85, 0.85); else if (phase === "angle") aimA = clamp(a * 0.12, -0.12, 0.12);   // power: nothing moves any more
+      posH.push(aimX, now / 1000); angH.push(aimA, now / 1000);
     }
     for (let i = 0; i < 4; i++) step(dt / 4);
     if (BD && BD.myTurn && now - snapT > 90) { snapT = now;   // my lane, live for the other phone
@@ -1406,7 +1435,8 @@ function golf() {
   const cv = $("#cv"); let c, w, h, s, ox, oy; want(true); MO.profile = "";   // v0.5.4: no swing reflex on the hedgehog
   const BR = 0.16, CUP = 0.3, MAXV = 13, NAMES = ["The lawn", "Dog-leg", "Twin ponds", "Zig-zag", "The fort"];
   let hole = 0, L, bx, by, vx = 0, vy = 0, safe, strokes = 0, total = 0, score = 0, aim = -Math.PI / 2, last = performance.now(), sunk = 0, drag = null, dragAt = null, cards = [];
-  let power = false, meterT0 = 0;   // with the hedgehog: tilt turns the arrow → nose → power bar → nose = putt
+  let power = false, meterT0 = 0, hogPutt = false;   // with the hedgehog: tilt turns the arrow → nose → power bar → nose = putt
+  const aimH = MO.track();
   let layer = null, banner = null, parts = [], rings = [], trail = [], t = 0, inSand = false, drop = 0, card = 0;
   const quiet = () => MO.hogSound(), dk = () => { const th = document.documentElement.dataset.theme; return th ? th === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
   const X = x => ox + x * s, Y = y => oy + y * s;
@@ -1492,15 +1522,17 @@ function golf() {
   const moving = () => Math.hypot(vx, vy) > 0.05;
   const inRect = (x, y, r) => x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3];
   function burst(x, y, cols, n, sp = 2.5, up = 0) { for (let k = 0; k < n; k++) { const a = Math.random() * TAU, v = (.4 + Math.random()) * sp; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, life: .5 + Math.random() * .4, col: cols[k % cols.length], r: .05 + Math.random() * .05}); } }
+  const clearTo = (x1, y1) => { const n = Math.ceil(Math.hypot(x1 - bx, y1 - by) / 0.1);   // nothing (wall, water) on the straight line to there
+    for (let i = 1; i < n; i++) { const x = bx + (x1 - bx) * i / n, y = by + (y1 - by) * i / n; if (L.walls.concat(L.water).some(r => x > r[0] - BR && x < r[0] + r[2] + BR && y > r[1] - BR && y < r[1] + r[3] + BR)) return false; } return true; };
   function putt(power) {
     if (moving() || sunk || !SP.G.on) return;
-    strokes++; safe = [bx, by]; const v = power * MAXV * 2; vx = Math.cos(aim) * v; vy = Math.sin(aim) * v;   // v0.5.4: twice as strong at the top of the bar, in proportion below
+    strokes++; safe = [bx, by]; hogPutt = live(); const v = power * MAXV * 2; vx = Math.cos(aim) * v; vy = Math.sin(aim) * v;   // v0.5.4: twice as strong at the top of the bar, in proportion below
     burst(bx, by, ["#ffffffaa", "#d9f0b8"], 6, 1.2); if (!quiet()) SP.tone(900, 700, .05, "square", .08);
   }
   MO.h.noseDown = () => {
     if (moving() || sunk) return;
-    if (!power) { power = true; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }
-    else { power = false; putt(Math.max(0.03, meterP((performance.now() - meterT0) / 1000))); }
+    if (!power) { aim = aimH.steady(performance.now() / 1000, aim); power = true; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }   // v0.6.6: no press wobble
+    else { power = false; putt(Math.max(0.03, meterP(Math.max(0, (performance.now() - meterT0) / 1000 - MO.lag())))); }   // the bar where it was when she pressed
   };
   // touch: pull back from the ball like a slingshot, let go to putt
   const pull = (a, b) => { const dx = (a[0] - b[0]) / s, dy = (a[1] - b[1]) / s; return [Math.hypot(dx, dy), Math.atan2(dy, dx)]; };
@@ -1531,8 +1563,9 @@ function golf() {
     if (L.water.some(r => inRect(bx, by, r))) { burst(bx, by, ["#bfe3ff", "#ffffff", "#7cc0ec"], 16, 2.4, 1.5); rings.push({x: bx, y: by, t: 0, col: "#ffffffcc"}, {x: bx, y: by, t: -0.18, col: "#ffffff88"});
       [bx, by] = safe; vx = vy = 0; strokes++; trail = []; banner = {txt: "Splash!", sub: "+1 stroke, back to where you were", t: 1.3}; MO.cue("splash"); if (!quiet()) SP.tone(400, 120, .35, "sine", .12); return; }
     const dc = Math.hypot(bx - L.cup[0], by - L.cup[1]), sp = Math.hypot(vx, vy);
-    if (dc < CUP && sp < 7) { bx = L.cup[0]; by = L.cup[1]; vx = vy = 0; sink(); }
-    else if (dc < CUP * 1.6 && sp < 2.5) { vx += (L.cup[0] - bx) * 6 * dt; vy += (L.cup[1] - by) * 6 * dt; }   // the lip pulls a slow ball in
+    const cupR = hogPutt ? CUP * 1.3 : CUP, lipR = hogPutt ? CUP * 2.1 : CUP * 1.6, lipV = hogPutt ? 3.3 : 2.5;   // v0.6.6: a friendlier cup with the hedgehog
+    if (dc < cupR && sp < 7) { bx = L.cup[0]; by = L.cup[1]; vx = vy = 0; sink(); }
+    else if (dc < lipR && sp < lipV) { vx += (L.cup[0] - bx) * 6 * dt; vy += (L.cup[1] - by) * 6 * dt; }   // the lip pulls a slow ball in
   }
   function pill(txt, x, y, al) { c.font = "600 13px Fredoka, Nunito, sans-serif"; const tw = c.measureText(txt).width + 22, x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x;
     c.fillStyle = "#1b2418cc"; c.beginPath(); c.roundRect(x0, y - 14, tw, 28, 14); c.fill(); c.fillStyle = "#f6f1e4"; c.textAlign = "center"; c.fillText(txt, x0 + tw / 2, y + 4.5); }
@@ -1610,7 +1643,10 @@ function golf() {
     if (!SP.G.on) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt;
     if (card) { card = Math.max(0, card - dt); if (!card) { SP.G.score = score; return SP.endGame(); } }
-    if (live() && !moving() && !sunk && !power) { const tl = MO.roll * MO.sens("golf"); if (Math.abs(tl) > 0.12) aim += Math.sign(tl) * Math.min(1, (Math.abs(tl) - 0.12) / 0.4) * 1.6 * dt; }   // tilt = turn the arrow (no compass: rate, not angle)
+    if (live() && !moving() && !sunk && !power) { const tl = MO.roll * MO.sens("golf"); if (Math.abs(tl) > 0.12) aim += Math.sign(tl) * Math.min(1, (Math.abs(tl) - 0.12) / 0.4) * 1.6 * dt;
+      // v0.6.6 aim detent: with a clear straight line to the cup, the arrow settles onto it once she's within ~5° and holds still
+      else { const ca = Math.atan2(L.cup[1] - by, L.cup[0] - bx); let d = ca - aim; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 0.09 && clearTo(L.cup[0], L.cup[1])) aim += d * Math.min(1, dt * 5); }
+      aimH.push(aim, performance.now() / 1000); }   // tilt = turn the arrow (no compass: rate, not angle)
     for (let i = 0; i < 4; i++) step(dt / 4);
     draw(dt); SP.G.score = score; $("#g-score").textContent = score;
     SP.G.loop = requestAnimationFrame(loop);
@@ -1966,7 +2002,7 @@ function nails() {
   const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "nails";
   const TIME = 150;
   let t = 0, last = performance.now(), score = 0, served = 0, pick = 0, shownPick = -1, holdSent = 0, guest = null, msg = "", msgT = 0;
-  let roll0 = MO.roll, painting = false, brushT = 0, keyHeld = false, fanTaps = 0;
+  let roll0 = MO.roll, painting = false, brushT = 0, keyHeld = false, fanTaps = 0, hogPaint = false; const pickH = MO.track();
   const quiet = () => MO.hogSound();
   function next() {
     const g = GUESTS[served % GUESTS.length], lv = Math.min(2, Math.floor(served / 2)), a = Math.floor(Math.random() * 7);
@@ -1980,11 +2016,13 @@ function nails() {
     if (!guest || guest.st !== "paint" || painting) return;
     const i = guest.cur;
     if (guest.col[i] >= 0 && guest.col[i] !== pick && guest.fill[i] > 0.05) { say("one colour per nail!", 1); MO.cue("tick"); return; }
-    guest.col[i] = pick; painting = true; brushT = 0; MO.cue("brush");
+    if (live()) pick = Math.round(pickH.steady(performance.now() / 1000, pick));   // v0.6.6: the polish she was on before the press wobble
+    hogPaint = live(); guest.col[i] = pick; painting = true; brushT = 0; MO.cue("brush");
   }
   function stopPaint() {
     if (!painting) return; painting = false;
     const i = guest.cur;
+    if (hogPaint) guest.fill[i] = Math.max(0, guest.fill[i] - MO.lag() * 0.6);   // v0.6.6: count the fill from the moment she let go, not when it reached the phone
     if (guest.fill[i] >= 0.85 || guest.smudge[i]) advance();
   }
   function advance() {
@@ -2026,14 +2064,14 @@ function nails() {
   SP.G.key = e => { if (e.key === "ArrowLeft") pick = Math.max(0, pick - 1); if (e.key === "ArrowRight") pick = Math.min(6, pick + 1); if (e.key === " " && !keyHeld) { e.preventDefault(); keyHeld = true; if (guest.st === "dry") dry(0.2); else startPaint(); } };
   SP.G.keyup = e => { if (e.key === " ") { keyHeld = false; stopPaint(); } };
   function step(dt) {
-    if (live()) { const v = clamp((MO.roll - roll0) * MO.sens("nails") / 0.36, -1, 1); pick = clamp(Math.round(3 + v * 3.4), 0, 6); }
+    if (live()) { const v = clamp((MO.roll - roll0) * MO.sens("nails") / 0.36, -1, 1); pick = clamp(Math.round(3 + v * 3.4), 0, 6); pickH.push(pick, performance.now() / 1000); }
     if (pick !== shownPick && t - holdSent > 0.2) { shownPick = pick; holdSent = t; MO.cue("hold", POLISH[pick][2]); }   // the cheeks show the polish
     if (guest.st === "done" && t - guest.doneT > 2.2) next();
     if (painting) {
       const i = guest.cur; guest.fill[i] += dt * 0.6; brushT += dt;
       if (brushT > 0.45) { brushT = 0; MO.cue("brush"); }
       if (!quiet() && Math.random() < dt * 12) SP.tone(1400 + Math.random() * 600, 900, .03, "triangle", .015);
-      if (guest.fill[i] > 1.15) { guest.smudge[i] = 1; guest.fill[i] = 1.15; painting = false; say("oops, over the edge!", 1); MO.cue("oops"); advance(); }
+      if (guest.fill[i] > 1.15 + (hogPaint ? MO.lag() * 0.6 : 0)) { guest.smudge[i] = 1; guest.fill[i] = 1.15; painting = false; say("oops, over the edge!", 1); MO.cue("oops"); advance(); }
     }
   }
   function nailShape(x, y, a, s) { c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.beginPath(); c.ellipse(0, 0, 11 * s, 15 * s, 0, 0, TAU); c.restore(); }
@@ -2243,10 +2281,12 @@ function showdown() {
       T.push({k: Math.random() < 0.55 ? "bottle" : "can", x: w * (0.12 + i * 0.127), y: fenceY - 4, spot: "f" + i, r: 15, born: t, life: 9, pts: 10}); return; }
     if (r < 0.92) { const spots = WIN.concat(DOOR), i = Math.floor(Math.random() * spots.length), s = spots[i]; if (busy("s" + i)) return;
       const good = Math.random() < (t > 8 ? 0.17 : 0.08);
-      T.push({k: good ? (Math.random() < 0.5 ? "sheriff" : "grandma") : "bandit", x: s.x, y: s.y, spot: "s" + i, r: s.kind === "door" ? 30 : 24, big: s.kind === "door", born: t, life: Math.max(1.3, 2.4 - t * 0.015), up: 0, pts: 25}); return; }
+      T.push({k: good ? (Math.random() < 0.5 ? "sheriff" : "grandma") : "bandit", x: s.x, y: s.y, spot: "s" + i, r: s.kind === "door" ? 30 : 24, big: s.kind === "door", born: t, life: Math.max(1.3, 2.4 - t * 0.015) + (live() ? 0.35 : 0), up: 0, pts: 25}); return; }
     const from = Math.random() < 0.5 ? -1 : 1;   // a thrown bottle or a golden horseshoe flying across
     T.push({k: Math.random() < 0.25 ? "shoe" : "bottle", x: from < 0 ? -20 : w + 20, y: h * 0.42, vx: -from * (150 + Math.random() * 90), vy: -260, fly: true, r: 16, born: t, life: 4, pts: 40});
   }
+  const innocent = o => o.k === "sheriff" || o.k === "grandma";
+  const posAt = (o, back) => { if (!back || !o.hx) return [o.x, o.cy || o.y]; for (let i = o.hx.length - 1; i >= 0; i--) if (o.hx[i][0] <= t - back) return [o.hx[i][1], o.hx[i][2]]; return [o.x, o.cy || o.y]; };
   function fire() {
     if (!SP.G.on || cool > 0) return;
     if (reloadT > 0) return;
@@ -2254,8 +2294,17 @@ function showdown() {
     ammo--; shots++; cool = 0.22; flash = 0.09; kick = 1;
     cue("bang", "land"); if (!quiet()) { SP.tone(180, 50, .18, "sawtooth", .22); SP.tone(2400, 300, .05, "square", .08); }
     // the shot: the closest target under the crosshair (generous radius); flying things first
-    let best = null, bd = 1e9;
-    for (const o of T) if (!o.dead && (o.up === undefined || o.up > 0.6)) { const dd = Math.hypot(o.x - ax, (o.cy || o.y) - ay); if (dd < o.r + 14 && dd < bd) { bd = dd; best = o; } }
+    // v0.6.6 with the hedgehog: targets you may shoot get a much bigger hitbox (+30 instead of +14), innocents a tighter one,
+    // and a moving target counts where it was when she pressed (the press reaches the phone a little late). A cutout that is
+    // still rising or already ducking counts too. Touch play is unchanged.
+    const L = live(), back = L ? MO.lag() * (slow > 0 ? 0.35 : 1) : 0;
+    let best = null, bd = 1e9, inn = null, id = 1e9;
+    for (const o of T) if (!o.dead && (o.up === undefined || o.up > (L ? 0.3 : 0.6))) {
+      const [x0, y0] = posAt(o, 0), [x1, y1] = posAt(o, back), dd = Math.min(Math.hypot(x0 - ax, y0 - ay), Math.hypot(x1 - ax, y1 - ay));
+      if (L && innocent(o)) { if (dd < o.r + 2 && dd < id) { id = dd; inn = o; } continue; }
+      if (dd < o.r + (L ? 30 : 14) && dd < bd) { bd = dd; best = o; }
+    }
+    if (inn && (!best || id < inn.r * 0.6 && id < bd)) best = inn;   // only when she clearly aimed at the sheriff / grandma
     if (!best) { combo = 0; holes.push({x: ax, y: ay, t}); if (Math.random() < 0.3) cue("ricochet", "tick"); return; }
     hit(best);
     if (ammo === 0) setTimeout(() => { if (SP.G.on && ammo === 0 && reloadT <= 0) { reloadT = 0.9; cue("reload", "tick"); } }, 350);
@@ -2293,9 +2342,10 @@ function showdown() {
     if (live()) {
       const tx = clamp((MO.roll - roll0) * SENS / 0.42, -1, 1), ty = clamp((MO.pitch - pitch0) * SENS / 0.36, -1, 1);
       let gx = w / 2 + fxX.f(tx, t) * w * 0.48, gy = h * 0.45 + fxY.f(ty, t) * h * 0.4;
-      // a little stickiness near targets: calm aiming without stealing control
-      let near = null, nd = 1e9; for (const o of T) if (!o.dead) { const d = Math.hypot(o.x - gx, (o.cy || o.y) - gy); if (d < 46 && d < nd) { nd = d; near = o; } }
-      if (near) { gx += (near.x - gx) * 0.3; gy += ((near.cy || near.y) - gy) * 0.3; }
+      // v0.6.6 aim assist: the crosshair is drawn towards things you may shoot (never towards the sheriff or grandma),
+      // harder the closer it gets, so a near miss becomes a hit without the game aiming for her
+      let near = null, nd = 1e9; for (const o of T) if (!o.dead && !innocent(o) && (o.up === undefined || o.up > 0.3)) { const d = Math.hypot(o.x - gx, (o.cy || o.y) - gy); if (d < 84 && d < nd) { nd = d; near = o; } }
+      if (near) { const k = 0.22 + 0.33 * (1 - nd / 84); gx += (near.x - gx) * k; gy += ((near.cy || near.y) - gy) * k; }
       ax += (gx - ax) * Math.min(1, rdt * 14); ay += (gy - ay) * Math.min(1, rdt * 14);
     } else if (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown) {
       ax = clamp(ax + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * w * 0.7 * rdt, 0, w); ay = clamp(ay + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * h * 0.6 * rdt, 0, h);
@@ -2304,7 +2354,7 @@ function showdown() {
     if (reloadT > 0) { reloadT -= rdt; if (reloadT <= 0) { ammo = 6; if (!quiet()) SP.tone(1400, 1600, .04, "square", .05); } }
     spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = Math.max(0.45, 1.1 - t * 0.01) * (0.7 + Math.random() * 0.6); }
     for (const o of T) {
-      if (o.fly && !o.dead) { o.vy += 420 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.cy = o.y; if (o.y > h + 30) o.dead = true; continue; }
+      if (o.fly && !o.dead) { o.vy += 420 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.cy = o.y; (o.hx = o.hx || []).push([t, o.x, o.y]); if (o.hx.length > 30) o.hx.shift(); if (o.y > h + 30) o.dead = true; continue; }
       if (o.k === "bandit" || o.k === "sheriff" || o.k === "grandma") {
         const age = t - o.born; o.up = o.dead ? Math.max(0, (o.up || 0) - dt * 5) : age < 0.25 ? age / 0.25 : age > o.life ? Math.max(0, 1 - (age - o.life) / 0.25) : 1;
         o.cy = o.y + (o.big ? 40 : 30) - (o.big ? 84 : 58) * o.up;   // rises from below the sill / behind the half-doors
@@ -2385,7 +2435,7 @@ function showdown() {
     SP.G.loop = requestAnimationFrame(loop);
   }
   EXT.draw.peek = () => ({score, ammo, shots, hits, focus, slow, T: T.filter(o => !o.dead).map(o => ({k: o.k, x: o.x, y: o.cy || o.y, up: o.up}))});   // for tests
-  EXT.draw.ctl = {aim: (x, y) => { ax = x; ay = y; }, fire, reload: () => MO.h.lift()};
+  EXT.draw.ctl = {aim: (x, y) => { ax = x; ay = y; }, fire, reload: () => MO.h.lift(), add: o => { T.length = 0; T.push(...o.map(q => Object.assign({born: t, life: 99, up: 1, r: 24, pts: 25, spot: "x"}, q, {cy: q.y}))); }, clearCool: () => { cool = 0; ammo = 6; reloadT = 0; }};
   SP.G.loop = requestAnimationFrame(loop);
 }
 EXT.draw = {title: "Showdown", icon: "i-revolver", fx: () => live() || MO.src === "hog" ? MO.fxPanel("draw") : "", wireFx: () => MO.wireFx("draw"),
