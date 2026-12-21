@@ -254,6 +254,9 @@ const UNITS = [
 window.SCHOOL_DATA = window.SCHOOL_DATA || {};
 window.SCHOOL_DATA.es = {name: "Spanish", flag: "i-es", voice: "es-ES", cheer: ["¡Muy bien!", "¡Genial!", "¡Perfecto!", "¡Eso es!", "¡Estupendo!", "¡Bravo!"],
   names: ["Anna", "Tom", "María", "Lena", "Carlos", "Madrid", "Sevilla", "Sofía"],
+  opt: ["yo", "tú", "tu", "él", "ella", "nosotros", "nosotras", "usted"],   // subject pronouns: Spanish may leave them out or say them
+  alt: (w, j) => ({quizas: ["quiza"], bici: ["bicicleta"], vale: ["bueno"]})[w[j]] || [],
+  phr: [["quizás", "tal vez"]],
   fams: ["soy|eres|es|son|estoy|estás|está", "el|la|los|las", "un|una", "cansado|cansada", "contento|contenta", "pequeño|pequeña|pequeños", "rojo|roja", "como|comes|come|comer", "bebo|bebes|bebe|beber", "quiero|quiere|quisiera", "voy|vas|va|vamos", "vivo|vives|vive|vivimos", "hablo|hablas|habla", "tengo|tienes|tiene", "mi|tu", "este|esta", "hermano|hermana", "abuelo|abuela", "trabajo|trabajas|trabaja|trabajé", "enfermo|enferma", "fui|fuiste|fue", "siempre|a menudo|a veces|nunca", "a la izquierda|a la derecha|todo recto", "aquí|allí"],
   units: UNITS};
 })();

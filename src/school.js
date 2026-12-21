@@ -26,6 +26,7 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-bg" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><rect x="2" y="9.7" width="20" height="4.6" fill="#00966e"/><path d="M2 14.3h20v2.2a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5z" fill="#d62612"/></symbol>
 <symbol id="i-de" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#ffce00"/><path d="M4.5 5h15A2.5 2.5 0 0 1 22 7.5V9.7H2V7.5A2.5 2.5 0 0 1 4.5 5z" fill="#1a1a1a"/><rect x="2" y="9.7" width="20" height="4.6" fill="#dd0000"/></symbol>
 <symbol id="i-es" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#c60b1e"/><rect x="2" y="8.5" width="20" height="7" fill="#ffc400"/><rect x="6" y="10.5" width="2.6" height="3" rx=".6" fill="#c60b1e" opacity=".8"/></symbol>
+<symbol id="i-fr" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><path d="M4.5 5H8.7v14H4.5A2.5 2.5 0 0 1 2 16.5v-9A2.5 2.5 0 0 1 4.5 5z" fill="#002395"/><path d="M15.3 5h4.2A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-4.2z" fill="#ed2939"/></symbol>
 <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" fill="#2b2418"/><path d="M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4l-6 3z" fill="#3a2e1c"/><path d="M20 9.5v5" stroke="#f2b632" stroke-width="1.6"/><circle cx="20" cy="15" r="1.2" fill="#f2b632"/></symbol>`);
 document.head.insertAdjacentHTML("beforeend", `<style>
 .crs,.ls,.sc-ov{--pp:light-dark(#7a4fc9,#b28df0);--pp2:light-dark(#f1eafc,#2a2140);--pp3:light-dark(#5b37a0,#d2bcfa);--ok:#4f9a3a;--okbg:light-dark(#e5f2da,#1f3319);--badc:#cf4334;--badbg:light-dark(#fbe3df,#3a1f1b)}
@@ -132,6 +133,10 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 const DATA = window.SCHOOL_DATA || {};
 const COURSES = {};
 const tokNorm = s => s.toLowerCase().normalize("NFC").replace(/[.,!?¿¡;:"«»„“”()…–—]/g, " ").replace(/\s+/g, " ").trim();
+const ELIDE = /^(l|j|n|c|d|qu|m|t|s)['’](.+)$/i;   // French elision: l'eau → l' + eau (aujourd'hui stays whole)
+const words = (C, text, lower) => { const w = (lower ? tokNorm(text) : text.normalize("NFC").replace(/[.,!?¿¡;:"«»„“”()…–—]/g, " ").replace(/\s+/g, " ").trim()).split(" ").filter(Boolean);
+  return C.elide ? w.flatMap(x => { const m = x.replace("’", "'").match(ELIDE); return m ? [m[1] + "'", m[2]] : [x]; }) : w; };
+const keyOf = (C, t) => words(C, t, true).join(" ");
 const splitItems = s => s.split("|").map(x => x.trim()).filter(Boolean).map(x => x.split("=").map(y => y.trim()));
 function parseSentence(x) {   // "Target ~ alt | English ~ alt | why"  or the v0.5 form [[words], English, "Written."]
   if (Array.isArray(x)) return {w: x[0], en: x[1], t: x[2], alts: [], enAlts: []};
@@ -139,15 +144,15 @@ function parseSentence(x) {   // "Target ~ alt | English ~ alt | why"  or the v0
   return {t: ts[0], alts: ts.slice(1), en: es[0], enAlts: es.slice(1), why: why || ""};
 }
 function tokenize(C, text, upto, extra) {   // greedy: the longest taught item (or name) that fits at each spot
-  const words = tokNorm(text).split(" "), orig = text.normalize("NFC").replace(/[.,!?¿¡;:"«»„“”()…–—]/g, " ").replace(/\s+/g, " ").trim().split(" "), out = [], bad = [];
-  for (let i = 0; i < words.length;) {
+  const ws = words(C, text, true), orig = words(C, text, false), out = [], bad = [];
+  for (let i = 0; i < ws.length;) {
     let hit = null;
-    for (let k = Math.min(5, words.length - i); k >= 1 && !hit; k--) {
-      const key = words.slice(i, i + k).join(" "), it = C.byKey[key];
+    for (let k = Math.min(5, ws.length - i); k >= 1 && !hit; k--) {
+      const key = ws.slice(i, i + k).join(" "), it = C.byKey[key];
       if (it && (it.lesson <= upto || (extra && extra.has(it.t)))) hit = [it.t, k];
       else if (extra && extra.has("~" + key)) hit = [C.gloss[key].t, k];
     }
-    if (!hit && C.names.has(words[i])) hit = [orig[i], 1];
+    if (!hit && C.names.has(ws[i])) hit = [orig[i], 1];
     if (!hit) { bad.push(orig[i]); hit = [orig[i], 1]; }
     out.push(hit[0]); i += hit[1];
   }
@@ -155,7 +160,7 @@ function tokenize(C, text, upto, extra) {   // greedy: the longest taught item (
 }
 for (const code in DATA) {
   const D = DATA[code], C = COURSES[code] = {code, name: D.name, flag: D.flag, voice: D.voice, cheer: D.cheer, units: D.units, lessons: [], items: {}, byKey: {}, gloss: {},
-    names: new Set((D.names || []).map(n => n.toLowerCase())), fams: (D.fams || []).map(f => f.split("|").map(x => x.trim())), problems: [], tr: !!D.tr};
+    names: new Set((D.names || []).map(n => n.toLowerCase())), fams: (D.fams || []).map(f => f.split("|").map(x => x.trim())), problems: [], tr: !!D.tr, elide: !!D.elide, alt: D.alt || (() => []), opt: new Set(D.opt || []), clit: new Set(D.clit || []), variants: D.variants || (() => []), phr: D.phr || []};
   C.units.forEach((u, ui) => {
     u.lessons.forEach((l, li) => {
       const key = `${ui}-${li}`, n = Array.isArray(l.n) ? l.n : splitItems(l.n);
@@ -163,7 +168,7 @@ for (const code in DATA) {
       n.forEach(([t, en, pic, tr]) => {
         if (C.items[t]) { C.problems.push(`duplicate item "${t}" (unit ${ui + 1})`); return; }
         const it = C.items[t] = {t, en, pic: pic || "", tr: tr || "", lesson: L.idx, letter: !!u.letters && /^\S \S$/.test(t)};
-        if (!it.letter) C.byKey[tokNorm(t)] = it; L.n.push(t);
+        if (!it.letter) C.byKey[keyOf(C, t)] = it; L.n.push(t);
       });
       C.lessons.push(L); L._s = l.s || [];
     });
@@ -181,10 +186,10 @@ for (const code in DATA) {
     if (!u.story) return;
     const st = u.story, last = Math.max(...C.lessons.filter(L => L.ui === ui).map(L => L.idx)), extra = new Set();
     st.gmap = {};
-    if (st.gl) splitItems(st.gl).forEach(([t, en]) => { const k = tokNorm(t); C.gloss[k] = st.gmap[k] = {t, en, gloss: true}; extra.add("~" + k); });
+    if (st.gl) splitItems(st.gl).forEach(([t, en]) => { const k = keyOf(C, t); C.gloss[k] = st.gmap[k] = {t, en, gloss: true}; extra.add("~" + k); });
     st.lines = st.l.map(x => { const [sp, rest] = [x.slice(0, x.indexOf(":")), x.slice(x.indexOf(":") + 1)], [t, en] = rest.split("|").map(y => y.trim()), r = tokenize(C, t, last, extra);
       if (r.bad.length) C.problems.push(`story of unit ${ui + 1}: "${t}" uses untaught ${r.bad.join(", ")}`);
-      const gls = r.w.filter(w => { const k = tokNorm(w), it = C.byKey[k]; return st.gmap[k] && !(it && it.lesson <= last); });
+      const gls = r.w.filter(w => { const k = keyOf(C, w), it = C.byKey[k]; return st.gmap[k] && !(it && it.lesson <= last); });
       return {who: sp.trim(), t, en, w: r.w, gls}; });
     st.qs = (st.q || []).map(x => { const [q, ...o] = x.split("|").map(y => y.trim()); return {q, right: o[0], opts: o}; });
     st.ui = ui; st.last = last;
@@ -421,7 +426,7 @@ function story(code, ui) {
   const who = Object.keys(st.who || {}), first = st.lines[0] && st.lines[0].who;
   let shown = 0;
   const line = (l, k) => { const right = l.who !== first, ci = Math.max(0, who.indexOf(l.who)) % cols.length, nm = (st.who && st.who[l.who]) || l.who;
-    const gl = l.gls.map(t => `<b>${esc(t)}</b> = ${esc(st.gmap[tokNorm(t)].en)}`);
+    const gl = l.gls.map(t => `<b>${esc(t)}</b> = ${esc(st.gmap[keyOf(C, t)].en)}`);
     return `<div class="ls-line ${right ? "r" : ""}" style="animation-delay:${k ? 0 : 0}s"><span class="av" style="background:${cols[ci]}">${esc(nm.slice(0, 2))}</span><div class="bub" data-k="${k}" lang="${code}">${esc(l.t)}<small hidden>${esc(l.en)}${gl.length ? `<br>${gl.join(" · ")}` : ""}</small></div></div>`; };
   function draw() {
     body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" aria-label="Close">✕</button><div class="ls-bar"><i style="width:${shown / st.lines.length * 60}%"></i></div></div>
@@ -496,12 +501,32 @@ function run(code, L, steps) {
       const ok = b.dataset.v === "1"; if (!ok) b.classList.add("bad"); feedback(ok, correctText, st, its, extra);
     });
   }
-  function checkText(ans, targets) {   // exact, then accents, then a small typo; returns {ok, note}
+  function checkText(ans, targets, flex) {   // exact, then accents, then a small typo; returns {ok, note}
     const a = clean(ans); if (!a) return null;
     for (const t of targets) if (a === clean(t)) return {ok: true};
     for (const t of targets) if (norm(a) === norm(t)) return {ok: true, note: "Watch the accents and special letters: " + t};
-    for (const t of targets) { const d = lev(norm(a), norm(t)); if (d && d <= Math.max(1, Math.floor(norm(t).length / 14)) && norm(t).length > 4) return {ok: true, note: "Small typo. It's spelled: " + t}; }
+    for (const t of targets) {   // a typo is forgiven only inside a longer word (so 'suis' never passes for 'sais')
+      const x = norm(a).split(" "), y = norm(t).split(" "); if (x.length !== y.length) continue;
+      let typos = 0, okw = true; x.forEach((w, k) => { if (w === y[k]) return; if (y[k].length >= 5 && lev(w, y[k]) <= 1) typos++; else okw = false; });
+      if (okw && typos && typos <= 2) return {ok: true, note: "Small typo. It's spelled: " + t}; }
+    if (flex) for (const t of expand(targets)) if (flexMatch(a, clean(t))) return {ok: true, note: "Also correct! The lesson's version: " + targets[0]};
     return {ok: false};
+  }
+  function expand(targets) {   // other correct ways to say it: the course's phrase swaps and word-order variants
+    const out = new Set(targets.map(clean));
+    for (const t of targets) { for (const v of C.variants(t)) out.add(clean(v));
+      for (const [from, to] of C.phr) for (const x of [...out]) { const r = (" " + x + " ").replace(" " + from + " ", " " + to + " ").trim(); if (r !== x) out.add(r); } }
+    return [...out];
+  }
+  function flexMatch(ans, target) {   // word by word: each word may be a course-approved alternative; optional words (Spanish yo / tú…) may be left out or added
+    const a = ans.split(" ").filter(Boolean), t = target.split(" ").filter(Boolean), memo = new Map();
+    const same = (x, j) => { const y = t[j]; if (norm(x) === norm(y)) return true; if (C.alt(t.map(norm), j).includes(norm(x))) return true; return norm(y).length > 5 && lev(norm(x), norm(y)) <= 1; };
+    const drop = (arr, k) => C.opt.has(arr[k]) && !(k === 0 && C.clit.has(arr[k + 1]));
+    const go = (i, j) => { const key = i * 1000 + j; if (memo.has(key)) return memo.get(key); let r = false;
+      if (i === a.length && j === t.length) r = true;
+      else r = (i < a.length && j < t.length && same(a[i], j) && go(i + 1, j + 1)) || (j < t.length && drop(t, j) && go(i, j + 1)) || (i < a.length && drop(a, i) && go(i + 1, j));
+      memo.set(key, r); return r; };
+    return go(0, 0);
   }
   function diffHtml(ans, target) {   // the right answer, with the words she missed marked
     const got = new Set(norm(ans).split(" "));
@@ -510,10 +535,10 @@ function run(code, L, steps) {
   const latinOf = s => s.w.map(t => C.items[t] ? C.items[t].tr || t : t).join(" ");
   const sentTargets = s => [textOf(s)].concat(s.alts || []).concat(C.tr && s.w.every(t => !C.items[t] || C.items[t].tr) ? [latinOf(s)] : []);
   function orderHint(gotWords, s) { const a = gotWords.map(norm).sort().join("|"), b = s.w.map(norm).sort().join("|"); return a === b ? "All the right words; only the order is off." : ""; }
-  function inputStep(st, inner, q, targets, correct, its, say) {
+  function inputStep(st, inner, q, targets, correct, its, say, flex = true) {
     frame(`${inner}<input class="ls-in" id="ls-in" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" lang="${code}" placeholder="Type in ${esc(C.name)}${C.tr ? " (or Latin letters)" : ""}">`, true, q);
     const inp = $("#ls-in"), go = $("#ls-go"); inp.oninput = () => { go.disabled = !inp.value.trim(); }; setTimeout(() => inp.focus(), 60);
-    const check = () => { const r = checkText(inp.value, targets); if (!r) return; inp.classList.add(r.ok ? "ok" : "bad");
+    const check = () => { const r = checkText(inp.value, targets, flex); if (!r) return; inp.classList.add(r.ok ? "ok" : "bad");
       const ex = r.ok ? {note: r.note} : {html: diffHtml(inp.value, correct), hint: st.s ? orderHint(inp.value.split(/\s+/), st.s) : "", say};
       if (r.ok) ex.say = say; feedback(r.ok, correct, st, its, ex); };
     go.onclick = check; inp.onkeydown = e => { if (e.key === "Enter" && !go.disabled && go.textContent === "Check") check(); };
@@ -576,7 +601,7 @@ function run(code, L, steps) {
     if (st.k === "dictate") {
       const s = st.s;
       inputStep(st, `<div class="ls-card"><button class="ls-play" data-say="${esc(textOf(s))}" aria-label="Play">🔊</button> <button class="ls-play slow" data-say="${esc(textOf(s))}" data-slow="1" aria-label="Play slowly">🐢</button></div>`,
-        "Type what you hear" + rv, sentTargets(s), textOf(s), sentItems(C, s), textOf(s));
+        "Type what you hear" + rv, sentTargets(s), textOf(s), sentItems(C, s), textOf(s), false);
       setTimeout(() => speak(textOf(s), C), 300); return;
     }
     if (st.k === "speak") {
@@ -712,8 +737,8 @@ for (const code in COURSES) {
   EXT[code] = {title: `Learn ${C.name}`, noIntro: true, start: () => path(code), reward: () => 0};
 }
 window.SPENCER_COURSE = {COURSES, prog, buildSteps, known, curIdx, run, jumpSteps, dueList, tokenize, review, story};
-const ORDER = ["nl", "bg", "de", "es"].filter(c => COURSES[c]);
-SP.section({title: "School", note: () => "Learn each other's language properly, step by step. German and Spanish too.", items: () => ORDER.map(code => ({
+const ORDER = ["nl", "bg", "de", "es", "fr"].filter(c => COURSES[c]);
+SP.section({title: "School", note: () => "Learn each other's language properly, step by step. German, Spanish and French too.", items: () => ORDER.map(code => ({
   id: code, name: `Learn ${COURSES[code].name}`, icon: COURSES[code].flag,
   sub: () => { const c = curIdx(code), n = COURSES[code].lessons.length, d = dueList(code).length; return c >= n ? "path complete!" : `lesson ${c + 1} of ${n}${d ? ` · ${d} to review` : ""}`; }}))});
 })();

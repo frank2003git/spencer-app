@@ -245,6 +245,8 @@ const UNITS = [
 window.SCHOOL_DATA = window.SCHOOL_DATA || {};
 window.SCHOOL_DATA.de = {name: "German", flag: "i-de", voice: "de-DE", cheer: ["Super!", "Sehr gut!", "Genau!", "Prima!", "Toll!", "Klasse!"],
   names: ["Anna", "Tom", "Maria", "Lena", "Berlin", "Hamburg", "München", "Sofia"],
+  alt: (w, j) => ({habe: ["hab"], gern: ["gerne"], gerne: ["gern"], sehr: ["echt"]})[w[j]] || [],
+  phr: [["wie geht's", "wie geht es"], ["wie geht's", "wie geht es dir"], ["mir geht's gut", "mir geht es gut"]],
   fams: ["bin|bist|ist|sind|habe|hast|hat|haben", "der|die|das|dem", "ein|eine|einen", "esse|isst|essen", "trinke|trinkst|trinkt|trinken", "möchte|möchten|will", "mein|meine", "dein|deine", "nicht|keine", "heiße|heißt", "wohne|wohnst|wohnt|wohnen", "komme|kommst|kommt", "spreche|sprichst|spricht", "arbeite|arbeitest|arbeitet", "fahre|fahren|fährt", "gehe|gehen", "ich weiß|wissen", "werde|wirst", "links|rechts|geradeaus", "hier|dort", "immer|oft|manchmal|nie", "gearbeitet|gekocht|gewohnt|gegessen|getrunken|gesehen|gemacht|gegangen|gekommen"],
   units: UNITS};
 })();

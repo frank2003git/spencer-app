@@ -223,6 +223,12 @@ const NEW = [
 window.SCHOOL_DATA = window.SCHOOL_DATA || {};
 window.SCHOOL_DATA.nl = {name: "Dutch", flag: "i-nl", voice: "nl-NL", cheer: ["Goed zo!", "Top!", "Lekker bezig!", "Super!", "Prima!", "Helemaal goed!"],
   names: ["Anna", "Tom", "Maria", "Lena", "Amsterdam", "Utrecht", "Sofia"],
+  /* other correct Dutch in typed answers (owner: "jij bent niet blij" is right too). Words arrive lower-case, without
+     accents or apostrophes. Subject je ↔ jij, object je ↔ jou (je at the end, or before 'ook', is the object). */
+  alt: (w, j) => { const x = w[j];
+    if (x === "je") return j === w.length - 1 || w[j + 1] === "ook" ? ["jou"] : ["jij"];
+    return ({jij: ["je"], jou: ["je"], jouw: ["je"], wij: ["we"], we: ["wij"], zij: ["ze"], mijn: ["mn"], heel: ["erg", "echt"]})[x] || []; },
+  phr: [["dank je", "dank je wel"], ["dank je", "bedankt"], ["slaap lekker", "slaap lekker hoor"]],
   fams: ["ben|bent|is|zijn|heb|hebt|heeft|hebben", "de|het|een", "niet|geen", "wil|wilt", "drink|drinkt|drinken", "woon|woont|wonen", "kom|komt", "spreek|spreekt", "werk|werkt", "ga|gaat|gaan", "mijn|jouw", "links|rechts|rechtdoor", "hier|daar", "altijd|vaak|soms|nooit", "gewerkt|gekookt|gewoond|gegeten|gedronken|gezien|gedaan|gegaan|gekomen"],
   units: OLD.concat(NEW)};
 })();

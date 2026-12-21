@@ -143,7 +143,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612212300";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612220000";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -4668,6 +4668,12 @@ const NEW = [
 window.SCHOOL_DATA = window.SCHOOL_DATA || {};
 window.SCHOOL_DATA.nl = {name: "Dutch", flag: "i-nl", voice: "nl-NL", cheer: ["Goed zo!", "Top!", "Lekker bezig!", "Super!", "Prima!", "Helemaal goed!"],
   names: ["Anna", "Tom", "Maria", "Lena", "Amsterdam", "Utrecht", "Sofia"],
+  /* other correct Dutch in typed answers (owner: "jij bent niet blij" is right too). Words arrive lower-case, without
+     accents or apostrophes. Subject je ↔ jij, object je ↔ jou (je at the end, or before 'ook', is the object). */
+  alt: (w, j) => { const x = w[j];
+    if (x === "je") return j === w.length - 1 || w[j + 1] === "ook" ? ["jou"] : ["jij"];
+    return ({jij: ["je"], jou: ["je"], jouw: ["je"], wij: ["we"], we: ["wij"], zij: ["ze"], mijn: ["mn"], heel: ["erg", "echt"]})[x] || []; },
+  phr: [["dank je", "dank je wel"], ["dank je", "bedankt"], ["slaap lekker", "slaap lekker hoor"]],
   fams: ["ben|bent|is|zijn|heb|hebt|heeft|hebben", "de|het|een", "niet|geen", "wil|wilt", "drink|drinkt|drinken", "woon|woont|wonen", "kom|komt", "spreek|spreekt", "werk|werkt", "ga|gaat|gaan", "mijn|jouw", "links|rechts|rechtdoor", "hier|daar", "altijd|vaak|soms|nooit", "gewerkt|gekookt|gewoond|gegeten|gedronken|gezien|gedaan|gegaan|gekomen"],
   units: OLD.concat(NEW)};
 })();
@@ -4897,6 +4903,12 @@ for (const u of NEW) for (const l of u.lessons) l.n = l.n.split("|").map(x => { 
 window.SCHOOL_DATA = window.SCHOOL_DATA || {};
 window.SCHOOL_DATA.bg = {name: "Bulgarian", flag: "i-bg", voice: "bg-BG", tr: true, cheer: ["Браво!", "Супер!", "Много добре!", "Точно така!", "Отлично!", "Чудесно!"],
   names: ["Иван", "Мария", "Том", "Лена", "София", "Пловдив", "Амстердам", "Утрехт"],
+  opt: ["аз", "ти", "той", "тя", "ние"],   // pronouns may be dropped or said, but a sentence may never start with a clitic
+  clit: ["съм", "си", "е", "сме", "сте", "са", "се", "ми", "те", "ли", "му"],
+  variants: t => { const out = []; let m;   // "Аз съм уморен" ↔ "Уморен съм"
+    if ((m = t.match(/^(аз|ти|той|тя|ние) (съм|си|е|сме) ([^ .!?]+)([.!?]?)$/i))) out.push(`${m[3]} ${m[2]}${m[4]}`);
+    if ((m = t.match(/^([^ ]+) (съм|си|сме)([.!?]?)$/i))) out.push(`${{съм: "аз", си: "ти", сме: "ние"}[m[2].toLowerCase()]} ${m[2]} ${m[1]}${m[3]}`);
+    return out; },
   fams: ["съм|си|е|са", "малък|малка|малки", "голям|голямо", "ям|яде|ядеш", "пия|пие", "казвам|казваш|казва", "живея|живееш|живее|живеем", "говоря|говориш|говори", "имам|имаш|има|нямам", "работя|работиш|работи|работих", "гара|гарата", "влак|влакът", "наляво|надясно|направо", "тук|там", "болен|болна", "тъжен|тъжна", "готвя|готвим|готвих", "бих искал|бих искала", "бях|беше", "едно|един", "зима|зимата", "винаги|често|понякога|никога не"],
   units: OLD.concat(NEW)};
 })();
@@ -5149,6 +5161,8 @@ const UNITS = [
 window.SCHOOL_DATA = window.SCHOOL_DATA || {};
 window.SCHOOL_DATA.de = {name: "German", flag: "i-de", voice: "de-DE", cheer: ["Super!", "Sehr gut!", "Genau!", "Prima!", "Toll!", "Klasse!"],
   names: ["Anna", "Tom", "Maria", "Lena", "Berlin", "Hamburg", "München", "Sofia"],
+  alt: (w, j) => ({habe: ["hab"], gern: ["gerne"], gerne: ["gern"], sehr: ["echt"]})[w[j]] || [],
+  phr: [["wie geht's", "wie geht es"], ["wie geht's", "wie geht es dir"], ["mir geht's gut", "mir geht es gut"]],
   fams: ["bin|bist|ist|sind|habe|hast|hat|haben", "der|die|das|dem", "ein|eine|einen", "esse|isst|essen", "trinke|trinkst|trinkt|trinken", "möchte|möchten|will", "mein|meine", "dein|deine", "nicht|keine", "heiße|heißt", "wohne|wohnst|wohnt|wohnen", "komme|kommst|kommt", "spreche|sprichst|spricht", "arbeite|arbeitest|arbeitet", "fahre|fahren|fährt", "gehe|gehen", "ich weiß|wissen", "werde|wirst", "links|rechts|geradeaus", "hier|dort", "immer|oft|manchmal|nie", "gearbeitet|gekocht|gewohnt|gegessen|getrunken|gesehen|gemacht|gegangen|gekommen"],
   units: UNITS};
 })();
@@ -5410,7 +5424,276 @@ const UNITS = [
 window.SCHOOL_DATA = window.SCHOOL_DATA || {};
 window.SCHOOL_DATA.es = {name: "Spanish", flag: "i-es", voice: "es-ES", cheer: ["¡Muy bien!", "¡Genial!", "¡Perfecto!", "¡Eso es!", "¡Estupendo!", "¡Bravo!"],
   names: ["Anna", "Tom", "María", "Lena", "Carlos", "Madrid", "Sevilla", "Sofía"],
+  opt: ["yo", "tú", "tu", "él", "ella", "nosotros", "nosotras", "usted"],   // subject pronouns: Spanish may leave them out or say them
+  alt: (w, j) => ({quizas: ["quiza"], bici: ["bicicleta"], vale: ["bueno"]})[w[j]] || [],
+  phr: [["quizás", "tal vez"]],
   fams: ["soy|eres|es|son|estoy|estás|está", "el|la|los|las", "un|una", "cansado|cansada", "contento|contenta", "pequeño|pequeña|pequeños", "rojo|roja", "como|comes|come|comer", "bebo|bebes|bebe|beber", "quiero|quiere|quisiera", "voy|vas|va|vamos", "vivo|vives|vive|vivimos", "hablo|hablas|habla", "tengo|tienes|tiene", "mi|tu", "este|esta", "hermano|hermana", "abuelo|abuela", "trabajo|trabajas|trabaja|trabajé", "enfermo|enferma", "fui|fuiste|fue", "siempre|a menudo|a veces|nunca", "a la izquierda|a la derecha|todo recto", "aquí|allí"],
+  units: UNITS};
+})();
+</script>
+<script>
+/* School v3 course data: French (new in v0.6.1). */
+(() => {
+const UNITS = [
+{title: "Hello!", col: "#e0475f", can: "Greet someone, say yes and no, please and thank you.",
+  notes: ["_Bonjour_ is hello (all day, until the evening); _bonsoir_ in the evening. _Salut_ is hi and bye among friends; _au revoir_ is goodbye.",
+    "Please: _s'il te plaît_ to a friend, _s'il vous plaît_ to a stranger or several people.",
+    "Sounds: final consonants are usually **silent** (_s'il vous plaît_ ends in 'play'). **on, an, in** are nasal vowels. **r** is in the throat. **u** is 'ee' with rounded lips.",
+    "In French writing there's a space before **! ? :** and **;**."],
+  culture: "Friends greet with _la bise_: kisses on the cheeks. How many depends on the region, from one to four!",
+  lessons: [
+    {n: "bonjour=hello / good morning=👋|salut=hi / bye (casual)=👋|au revoir=goodbye=👋|oui=yes=👍|non=no=👎", s: []},
+    {n: "merci=thank you=🙏|s'il te plaît=please (to a friend)=🙂|s'il vous plaît=please (polite)=🙂", s: ["Oui, merci.|Yes, thank you. ~ Yes, thanks", "Non, merci.|No, thank you. ~ No, thanks", "Oui, s'il vous plaît.|Yes, please."]},
+    {n: "bonsoir=good evening=🌆|bonne nuit=good night=🌙", s: ["Bonsoir !|Good evening!", "Bonne nuit !|Good night!"]},
+  ],
+  story: {t: "Good morning", who: {A: "Anna", B: "Lucas"}, gl: "un café=a coffee|voilà=here you go",
+    l: ["A: Bonjour !|Good morning!", "B: Salut ! Bonjour ! Un café ?|Hi! Good morning! A coffee?", "A: Oui, s'il te plaît.|Yes, please.", "B: Voilà.|Here you go.", "A: Merci !|Thanks!"],
+    q: ["What does Anna want?|Coffee|Tea|Nothing", "What does 'voilà' mean as Lucas hands it over?|Here you go|Thank you|Good night"]}},
+{title: "Me and you", col: "#f2913d", can: "Say how you are and ask how someone is.",
+  notes: ["**Être** (to be):", ["je suis|I am", "tu es|you are", "il / elle est|he / she is", "nous sommes|we are"],
+    "Not wraps around the verb: **ne … pas**: _je ne suis pas fatigué_. Before a vowel _ne_ becomes **n'**: _tu n'es pas_.",
+    "Describing words get an **-e** for a woman: _fatigué_ → _fatiguée_, _content_ → _contente_ (often it sounds the same).", "_Ça va ?_ = how are you? Answer: _ça va (bien)_ = I'm fine."],
+  lessons: [
+    {g: ["**Être** (to be):", ["je suis|I am", "tu es|you are", "il / elle est|he / she is", "nous sommes|we are"]], n: "je=I=🙋|tu=you=👉|suis=am|es=are (you)", s: []},
+    {g: ["For a woman add **-e**: _fatigué_ → _fatiguée_, _content_ → _contente_."],
+      n: "fatigué=tired (man)=😴|fatiguée=tired (woman)=😴|content=happy (man)=😊|contente=happy (woman)=😊|bien=well / fine=👍",
+      s: ["Je suis fatigué.|I am tired. ~ I'm tired|A woman writes fatiguée; it sounds the same.", "Tu es contente.|You are happy. ~ You're happy", "Je suis content.|I am happy. ~ I'm happy"]},
+    {g: ["Not wraps around the verb: **ne** + verb + **pas**. Before a vowel: **n'**: _tu n'es pas_."],
+      n: "et=and=➕|ne=not (ne … pas)=🚫|n'=not (ne before a vowel)|pas=not (ne … pas)",
+      s: ["Je ne suis pas fatigué.|I am not tired. ~ I'm not tired|Not wraps around the verb: ne + suis + pas.", "Tu n'es pas contente.|You are not happy. ~ You're not happy ~ You aren't happy|Before a vowel ne becomes n'.", "Je suis fatigué et content.|I am tired and happy. ~ I'm tired and happy"]},
+    {n: "ça va=how are you? / I'm fine=💬|toi=you (stressed)=👉",
+      s: ["Ça va ?|How are you? ~ How's it going", "Ça va bien, merci. Et toi ?|I'm fine, thanks. And you? ~ Fine, thanks. And you ~ I'm fine, thank you. And you"]},
+  ],
+  story: {t: "How are you?", who: {A: "Anna", B: "Lucas"}, gl: "super=great",
+    l: ["A: Salut ! Ça va ?|Hi! How are you?", "B: Ça va, merci. Et toi ?|Fine, thanks. And you?", "A: Je suis fatiguée.|I'm tired.", "B: Fatiguée ? Je ne suis pas fatigué. Je suis content !|Tired? I'm not tired. I'm happy!", "A: Super ! Salut !|Great! Bye!"],
+    q: ["How is Anna?|Tired|Happy|Hungry", "How is Lucas?|Happy|Tired|Not well"]}},
+{title: "Animals", col: "#5f9a2c", can: "Name animals, use le / la and describe them.",
+  notes: ["Every noun is **masculine** (_le_, _un_) or **feminine** (_la_, _une_). Learn it with the word.", ["le chat|un chat", "la poule|une poule", "les chats|the cats"],
+    "Describing words agree: _petit_ (m), _petite_ (f), _petits_ (plural).", "_Le hérisson_: this h blocks elision, so not 'l'hérisson'."],
+  lessons: [
+    {g: ["Masculine: _un_ / _le_. Feminine: _une_ / _la_."], n: "hérisson=hedgehog (m)=🦔|chat=cat (m)=🐱|chien=dog (m)=🐶|un=a (masculine)=1️⃣|une=a (feminine)=1️⃣", s: ["Un hérisson.|A hedgehog.", "Un chat et un chien.|A cat and a dog."]},
+    {n: "le=the (masculine)|la=the (feminine)|cheval=horse (m)=🐴|poule=hen (f)=🐔|est=is",
+      s: ["Le chat est content.|The cat is happy.", "Le cheval est fatigué.|The horse is tired.", "La poule n'est pas contente.|The hen is not happy. ~ The hen isn't happy ~ The chicken is not happy ~ The chicken isn't happy|Poule is feminine, so contente gets an -e."]},
+    {n: "petit=small (m)=🐭|petite=small (f)=🐭|grand=big (m)=🐘",
+      s: ["Le hérisson est petit.|The hedgehog is small.", "Le cheval est grand.|The horse is big.", "La poule est petite.|The hen is small. ~ The chicken is small|Feminine: petite."]},
+    {n: "les=the (plural)|chats=cats=🐈|hérissons=hedgehogs=🦔|sont=are (they)|petits=small (plural)",
+      s: ["Les chats sont petits.|The cats are small.", "Les hérissons sont petits.|Hedgehogs are small. ~ The hedgehogs are small"]},
+  ],
+  story: {t: "In the garden", who: {A: "Anna", B: "Lucas"}, gl: "regarde=look",
+    l: ["A: Regarde, un hérisson !|Look, a hedgehog!", "B: Le hérisson est petit !|The hedgehog is small!", "A: Et un chat ! Le chat est grand.|And a cat! The cat is big.", "B: Le hérisson est content ?|Is the hedgehog happy?", "A: Oui, le hérisson est content.|Yes, the hedgehog is happy."],
+    q: ["What is small?|The hedgehog|The cat|The horse", "Is the hedgehog happy?|Yes|No|We don't know"]}},
+{title: "Food and drink", col: "#c9452f", can: "Say what you eat and drink, and whether it's good.",
+  notes: ["French needs 'some' with food you can't count: **du** (m), **de la** (f), **de l'** (before a vowel): _du pain_, _de l'eau_.",
+    "-er verbs like **manger**:", ["je mange|I eat", "tu manges|you eat", "il / elle mange|he / she eats"], "**Boire** (to drink) is irregular: _je bois, tu bois, il boit_."],
+  culture: "A French meal has its order: starter, main course, cheese, then dessert. And bread is on the table with everything.",
+  lessons: [
+    {g: ["'Some' with food: **du** for masculine words: _du pain_, _du fromage_."], n: "pomme=apple (f)=🍎|pain=bread (m)=🍞|fromage=cheese (m)=🧀|du=some (masculine)", s: ["Du pain et du fromage.|Bread and cheese. ~ Some bread and some cheese|French needs 'some': du pain."]},
+    {g: ["**Manger**: _je mange, tu manges, il mange_. **Boire**: _je bois, tu bois, il boit_."], n: "mange=eat (I / he / she)=🍴|manges=eat (you)|bois=drink (I / you)=🥤",
+      s: ["Je mange une pomme.|I eat an apple. ~ I'm eating an apple", "Le hérisson mange du fromage.|The hedgehog eats cheese. ~ The hedgehog is eating cheese"]},
+    {n: "café=coffee (m)=☕|eau=water (f)=💧|de=of / from / some|l'=the (le / la before a vowel)|boit=drinks",
+      s: ["Je bois du café.|I drink coffee.", "Tu bois de l'eau.|You drink water.|Some water: de l'eau (l' before a vowel).", "Le chat boit de l'eau.|The cat drinks water."]},
+    {n: "bon=good / tasty (m)=😋|bonne=good / tasty (f)=😋|très=very=⭐",
+      s: ["Le fromage est bon.|The cheese is good. ~ The cheese is tasty", "Le café est très bon.|The coffee is very good. ~ The coffee is really good ~ The coffee is very tasty", "La pomme n'est pas bonne.|The apple isn't good. ~ The apple is not good ~ The apple isn't tasty|Pomme is feminine: bonne."]},
+  ],
+  story: {t: "Lunch", who: {A: "Anna", B: "Lucas"}, gl: "quoi=what|avec=with|miam=yum",
+    l: ["A: Tu bois quoi ?|What are you drinking?", "B: De l'eau. Et toi ?|Water. And you?", "A: Du café. Le café est très bon.|Coffee. The coffee is really good.", "B: Je mange du pain avec du fromage.|I'm eating bread with cheese.", "A: Miam !|Yum!"],
+    q: ["What is Lucas drinking?|Water|Coffee|Tea", "What is Lucas eating?|Bread with cheese|An apple|Nothing"]}},
+{title: "Colours and numbers", col: "#3d82dc", can: "Use colours and count to five.",
+  notes: ["Colours come **after** the noun and agree: _une pomme verte_, _des pommes vertes_.", "Colours ending in -e stay the same for a woman: _rouge_, _jaune_."],
+  lessons: [
+    {n: "rouge=red|vert=green (m)|blanc=white (m)|noir=black (m)", s: ["La pomme est rouge.|The apple is red.", "Le chat est noir.|The cat is black.", "Le cheval est blanc.|The horse is white."]},
+    {n: "deux=two=2️⃣|trois=three=3️⃣|pommes=apples=🍎", s: ["Deux pommes.|Two apples.", "Trois hérissons.|Three hedgehogs.", "Je mange deux pommes.|I eat two apples. ~ I'm eating two apples"]},
+    {n: "bleu=blue (m)|jaune=yellow|quatre=four=4️⃣|cinq=five=5️⃣|vertes=green (feminine plural)", s: ["Cinq chats.|Five cats.", "Le fromage est jaune.|The cheese is yellow.", "Quatre pommes sont vertes.|Four apples are green.|Pommes is feminine plural: vertes."]},
+  ],
+  story: {t: "At the market", who: {A: "Anna", B: "Seller"}, gl: "rouges=red (plural)|ou=or|voilà=here you go",
+    l: ["A: Deux pommes, s'il vous plaît.|Two apples, please.", "B: Rouges ou vertes ?|Red or green?", "A: Rouges, merci.|Red, thanks.", "B: Voilà. Deux pommes rouges.|Here you go. Two red apples.", "A: Merci ! Au revoir !|Thanks! Goodbye!"],
+    q: ["How many apples does Anna buy?|Two|Three|Five", "Which colour?|Red|Green|Yellow"]}},
+{title: "Going shopping", col: "#8a5ad0", can: "Say where you're going and what you'd like to buy.",
+  notes: ["_à_ + _le_ = **au**: _je vais au supermarché_.", "Plans: **aller** + infinitive = going to…: _je vais acheter du pain_.", "_Je veux_ = I want (blunt), _je voudrais_ = I'd like (polite)."],
+  lessons: [
+    {g: ["_à_ (to) + _le_ (the) melt into **au**: _je vais au supermarché_."], n: "vais=go / am going (I)=🚶|au=to the (masculine)=➡️|supermarché=supermarket (m)=🏪", s: ["Je vais au supermarché.|I'm going to the supermarket. ~ I go to the supermarket|à + le = au."]},
+    {g: ["Plans: **je vais** + infinitive = I'm going to…: _je vais acheter du pain_."], n: "acheter=to buy=🛒|veux=want (I / you)=🙋|voudrais=would like (I)=😊",
+      s: ["Je vais acheter du pain.|I'm going to buy bread. ~ I'm going to buy some bread|aller + verb = going to.", "Je veux une pomme.|I want an apple.", "Je voudrais un café.|I'd like a coffee. ~ I would like a coffee"]},
+    {n: "aujourd'hui=today=📅|demain=tomorrow=⏭️", s: ["Demain, je vais au supermarché.|Tomorrow I'm going to the supermarket. ~ I'm going to the supermarket tomorrow ~ Tomorrow I go to the supermarket", "Aujourd'hui, je voudrais du café.|Today I'd like coffee. ~ Today I would like some coffee ~ Today I'd like some coffee"]},
+  ],
+  story: {t: "Shopping list", who: {A: "Anna", B: "Lucas"}, gl: "d'accord=OK|à tout à l'heure=see you soon",
+    l: ["A: Je vais au supermarché.|I'm going to the supermarket.", "B: Aujourd'hui ?|Today?", "A: Oui. Je veux acheter du pain.|Yes. I want to buy bread.", "B: Et du fromage ! Et du café !|And cheese! And coffee!", "A: D'accord. À tout à l'heure !|OK. See you soon!"],
+    q: ["Where is Anna going?|To the supermarket|Home|To work", "What does Anna want to buy?|Bread|Apples|Coffee"]}},
+{title: "Love and home", col: "#d63a6a", can: "Say the sweet things: I love you, I miss you, sleep well.",
+  notes: ["_Je t'aime_ = I love you (_te_ becomes _t'_ before a vowel and comes before the verb). Careful: _je t'aime bien_ means only 'I like you'!",
+    "_J'aime le café_ = I love / like coffee.", "_Tu me manques_ = I miss you; literally 'you are missing to me'."],
+  lessons: [
+    {g: ["_te_ (you) goes **before** the verb and becomes **t'** before a vowel: _je t'aime_. _je_ becomes **j'**: _j'aime_."], n: "t'=you (te before a vowel)=👉|aime=love / like (I / he / she)=❤️|j'=I (je before a vowel)=🙋",
+      s: ["Je t'aime.|I love you.|te becomes t' before a vowel and comes before the verb.", "J'aime le café.|I love coffee. ~ I like coffee", "J'aime les hérissons.|I love hedgehogs. ~ I like hedgehogs"]},
+    {n: "tu me manques=I miss you=🥺|bisou=kiss (m)=😘|câlin=hug / cuddle (m)=🤗", s: ["Tu me manques.|I miss you.|Literally 'you are missing to me'.", "Un bisou et un câlin.|A kiss and a hug."]},
+    {n: "dors bien=sleep well=😴|à demain=see you tomorrow=👋", s: ["Bonne nuit et dors bien.|Good night and sleep well.", "À demain !|See you tomorrow!"]},
+  ],
+  story: {t: "Good night", who: {A: "Anna", B: "Lucas"}, gl: "aussi=too",
+    l: ["A: Bonne nuit !|Good night!", "B: Bonne nuit. Tu me manques.|Good night. I miss you.", "A: Toi aussi, tu me manques.|I miss you too.", "B: Je t'aime.|I love you.", "A: Je t'aime. Un bisou ! Dors bien.|I love you. A kiss! Sleep well.", "B: À demain !|See you tomorrow!"],
+    q: ["When are they talking?|At night|In the morning|At lunch", "What does Anna send?|A kiss|A hug|Coffee"]}},
+{title: "Questions", col: "#2f8a8f", can: "Ask where something is, what someone eats and how much it costs.",
+  notes: ["Spoken French often just raises the voice: _Tu es fatiguée ?_", "The question word can go at the end: _Tu manges quoi ?_ or at the start: _Où est le supermarché ?_", "_Ça coûte combien ?_ = how much is it?"],
+  lessons: [
+    {n: "quoi=what=❓|où=where=📍", s: ["Où est le supermarché ?|Where is the supermarket?", "Tu manges quoi ?|What are you eating? ~ What do you eat|Spoken French often puts the question word at the end.", "Où est le hérisson ?|Where is the hedgehog?"]},
+    {n: "combien=how much=💶|coûte=costs=🏷️|ça=that / it", s: ["Tu es fatiguée ?|Are you tired?|A rising voice makes it a question.", "Ça coûte combien ?|How much is it? ~ How much does it cost ~ How much is that", "Combien coûte le fromage ?|How much is the cheese? ~ How much does the cheese cost"]},
+  ],
+  story: {t: "Where's the supermarket?", who: {A: "Anna", B: "Man", C: "Seller"}, gl: "là-bas=over there|euros=euros",
+    l: ["A: Où est le supermarché ?|Where is the supermarket?", "B: Là-bas.|Over there.", "A: Merci !|Thanks!", "A: Combien coûte le fromage ?|How much is the cheese?", "C: Cinq euros.|Five euros.", "A: Et le pain ?|And the bread?", "C: Deux euros.|Two euros."],
+    q: ["How much is the cheese?|Five euros|Two euros|Three euros", "And the bread?|Two euros|Five euros|It's free"]}},
+{title: "About me", col: "#3f9e7a", can: "Say your name, where you live, where you're from and what you speak.",
+  notes: ["Your name: _je m'appelle_ (I call myself). Ask: _comment tu t'appelles ?_", "-er verbs (_habiter_, _parler_, _travailler_):", ["j'habite|I live", "tu habites|you live", "il / elle habite|he / she lives", "nous habitons|we live"],
+    "Cities take **à**: _j'habite à Paris_. Where from: _je viens de Bulgarie_.", "The -e, -es and -ent endings are silent: _habite_, _habites_ and _habitent_ sound the same."],
+  culture: "Use _tu_ with friends, family and children; _vous_ with strangers, shop staff and anyone older. When in doubt, start with _vous_.",
+  lessons: [
+    {g: ["Your name: _je m'appelle_ = I call myself. _Comment tu t'appelles ?_ = what's your name?"],
+      n: "je m'appelle=my name is=🏷️|comment=how=❓|tu t'appelles=you're called=🏷️|il=he=👦|elle=she=👧|s'appelle=is called (he / she)=🏷️",
+      s: ["Je m'appelle Anna.|My name is Anna. ~ I'm called Anna", "Comment tu t'appelles ?|What's your name? ~ What is your name|Literally 'how do you call yourself?'", "Il s'appelle Tom.|His name is Tom. ~ He is called Tom", "Elle est contente.|She is happy. ~ She's happy"]},
+    {g: ["-er verbs like **habiter** (to live):", ["j'habite|I live", "tu habites|you live", "il / elle habite|he / she lives", "nous habitons|we live"], "Cities take **à**."],
+      n: "habite=live (I / he / she)=🏠|habites=live (you)|habitons=live (we)|nous=we=👫|à=in / at / to (a city)=📍",
+      s: ["J'habite à Paris.|I live in Paris.|Cities take à: à Paris. And je becomes j' before a vowel.", "Tu habites où ?|Where do you live?", "Elle habite à Sofia.|She lives in Sofia.", "Nous habitons à Lyon.|We live in Lyon."]},
+    {n: "viens=come (I / you)=🧭|vient=comes|d'=of / from (de before a vowel)|France=France=🇫🇷|Bulgarie=Bulgaria=🇧🇬",
+      s: ["Je viens de Bulgarie.|I'm from Bulgaria. ~ I come from Bulgaria ~ I am from Bulgaria", "Tu viens d'où ?|Where are you from? ~ Where do you come from", "Il vient de France.|He's from France. ~ He comes from France ~ He is from France", "Tu viens de Paris ?|Are you from Paris? ~ Do you come from Paris"]},
+    {n: "parle=speak (I / he / she)=🗣️|parles=speak (you)|français=French (language)=💬|anglais=English=🇬🇧|bulgare=Bulgarian (language)=💬|un peu=a little=🤏",
+      s: ["Je parle un peu français.|I speak a little French.", "Tu parles anglais ?|Do you speak English?", "Elle parle bulgare et anglais.|She speaks Bulgarian and English."]},
+  ],
+  story: {t: "Nice to meet you", who: {A: "Tom", B: "Marie"}, gl: "moi=me",
+    l: ["A: Salut ! Je m'appelle Tom. Comment tu t'appelles ?|Hi! My name is Tom. What's yours?", "B: Je m'appelle Marie.|My name is Marie.", "A: Tu viens d'où ?|Where are you from?", "B: Je viens de Bulgarie. Et toi ?|I'm from Bulgaria. And you?",
+      "A: Je viens de France. J'habite à Lyon.|I'm from France. I live in Lyon.", "B: Moi, j'habite à Paris.|I live in Paris.", "A: Tu parles français ?|Do you speak French?", "B: Un peu !|A little!"],
+    q: ["Where is Marie from?|Bulgaria|France|Spain", "Where does Tom live?|Lyon|Paris|Sofia", "Does Marie speak French?|A little|Not at all|Perfectly"]}},
+{title: "Family", col: "#c2457a", can: "Introduce your family: who they are, their names and ages.",
+  notes: ["**My**: _mon_ (m), _ma_ (f), _mes_ (plural). **Your**: _ton_, _ta_, _tes_.", "_C'est…_ = this is / it is…", "**Avoir** (to have):", ["j'ai|I have", "tu as|you have", "il / elle a|he / she has", "nous avons|we have"],
+    "Age uses **avoir**: _j'ai 30 ans_ = I'm 30 (I have 30 years).", "After a negative, _un / des_ become **de / d'**: _je n'ai pas d'enfants_."],
+  culture: "French Sunday lunch with the family can easily last three hours, with several courses and plenty of conversation.",
+  lessons: [
+    {g: ["**My** follows the gender: _mon père_ (m), _ma mère_ (f)."],
+      n: "c'=it / this (ce before a vowel)=👇|mon=my (masculine)=🙋|ma=my (feminine)=🙋|mère=mother (f)=👩|père=father (m)=👨|frère=brother (m)=👦|sœur=sister (f)=👧",
+      s: ["C'est mon frère.|This is my brother. ~ That's my brother ~ It's my brother", "C'est ma sœur.|This is my sister. ~ That's my sister ~ It's my sister", "Ma mère s'appelle Marie.|My mother's name is Marie. ~ My mother is called Marie"]},
+    {g: ["**Avoir** (to have):", ["j'ai|I have", "tu as|you have", "il / elle a|he / she has"], "After a negative: **de / d'**: _je n'ai pas d'enfants_."],
+      n: "ai=have (j'ai = I have)=🤲|as=have (you)|a=has|des=some (plural)|enfants=children=🧒|ton=your (masculine)=👉|ta=your (feminine)=👉",
+      s: ["J'ai un frère et une sœur.|I have a brother and a sister.", "Tu as des enfants ?|Do you have children?", "Non, je n'ai pas d'enfants.|No, I don't have children. ~ No, I have no children|After a negative, des becomes de / d': pas d'enfants.", "Comment s'appelle ta sœur ?|What's your sister's name? ~ What is your sister's name"]},
+    {g: ["Age uses **avoir**: _j'ai 30 ans_ = I'm 30."],
+      n: "ans=years=📅|quel âge=how old=❓|six=six=6️⃣|sept=seven=7️⃣|huit=eight=8️⃣|dix=ten=🔟",
+      s: ["Tu as quel âge ?|How old are you?|French 'has' years: j'ai 30 ans.", "Ma sœur a dix ans.|My sister is ten. ~ My sister is ten years old", "Le chien a huit ans.|The dog is eight. ~ The dog is eight years old"]},
+    {n: "grand-mère=grandma (f)=👵|grand-père=grandpa (m)=👴|aussi=also / too=➕|famille=family (f)=👨‍👩‍👧",
+      s: ["Ma grand-mère habite à Marseille.|My grandma lives in Marseille.", "J'aime ma famille.|I love my family.", "Mon grand-père parle aussi anglais.|My grandpa also speaks English. ~ My grandpa speaks English too"]},
+  ],
+  story: {t: "Old photos", who: {A: "Tom", B: "Anna"}, gl: "qui=who|lui=him|vieux=old",
+    l: ["A: C'est qui ?|Who's that?", "B: C'est ma sœur. Elle s'appelle Lena.|That's my sister. Her name is Lena.", "A: Elle a quel âge ?|How old is she?", "B: Elle a dix ans.|She's ten.", "A: Et lui, c'est qui ?|And who's he?", "B: Mon grand-père. Il est très vieux !|My grandpa. He's very old!", "A: Tu as un frère aussi ?|Do you have a brother too?", "B: Non, je n'ai pas de frère.|No, I don't have a brother."],
+    q: ["Who is Lena?|Anna's sister|Anna's mother|Anna's grandma", "How old is Lena?|Ten|Eight|Six", "Does Anna have a brother?|No|Yes, one|Yes, two"]}},
+{title: "My day", col: "#d0703a", can: "Tell the time and talk about your daily routine.",
+  notes: ["_Quelle heure est-il ?_ = what time is it? _Il est huit heures._", "Half past counts **forward**: _onze heures et demie_ = 11:30. Noon is _midi_.",
+    "Reflexive verbs: _je me lève_ = I get up (I lift myself).", "Never wraps the verb like _pas_: **ne … jamais**: _je ne bois jamais de café_."],
+  culture: "Lunch is sacred in France: many shops close for an hour or two around noon, and dinner is usually around 8 pm.",
+  lessons: [
+    {g: ["Time: _il est huit heures_. Half past counts forward: _onze heures et demie_ = 11:30."],
+      n: "quelle heure est-il=what time is it=⏰|heures=o'clock / hours=🕐|et demie=half past=🕧|onze=eleven=🕚|midi=noon=🕛",
+      s: ["Quelle heure est-il ?|What time is it?", "Il est huit heures.|It's eight o'clock. ~ It is eight o'clock ~ It's eight", "Il est onze heures et demie.|It's half past eleven. ~ It is half past eleven ~ It's eleven thirty|French counts forward: onze heures et demie = 11:30.", "Il est midi.|It's noon. ~ It's twelve o'clock ~ It is noon"]},
+    {g: ["Reflexive: _je me lève_ = I get up (I lift myself)."],
+      n: "me=myself / me=🪞|lève=get up (je me lève)=⏰|travaille=work (I / he / she)=💼|travailles=work (you)",
+      s: ["Je me lève à sept heures.|I get up at seven. ~ I get up at seven o'clock|Reflexive: je me lève (I lift myself).", "Aujourd'hui, je travaille.|Today I work. ~ Today I'm working ~ I'm working today ~ I work today", "Tu travailles demain ?|Are you working tomorrow? ~ Do you work tomorrow", "Ma mère ne travaille pas aujourd'hui.|My mother isn't working today. ~ My mother doesn't work today ~ My mother is not working today"]},
+    {n: "le matin=in the morning=🌅|le soir=in the evening=🌆|petit-déjeuner=breakfast (m)=🥐|déjeuner=lunch (m)=🥪|dîner=dinner (m)=🍽️|pour=for=🎁",
+      s: ["Le matin, je bois du café.|In the morning I drink coffee. ~ I drink coffee in the morning", "Pour le petit-déjeuner, je mange du pain.|For breakfast I eat bread. ~ I eat bread for breakfast ~ I have bread for breakfast", "Le soir, je suis fatigué.|In the evening I'm tired. ~ I'm tired in the evening", "Le dîner est à huit heures.|Dinner is at eight. ~ Dinner is at eight o'clock"]},
+    {g: ["Never: **ne … jamais**, wrapped around the verb like _ne … pas_."],
+      n: "toujours=always=♾️|souvent=often=🔁|parfois=sometimes=🎲|jamais=never (ne … jamais)=🚫|tard=late=🌙|tôt=early=🐓",
+      s: ["Je me lève toujours tôt.|I always get up early.", "Parfois, je travaille tard.|Sometimes I work late.", "Je ne bois jamais de café le soir.|I never drink coffee in the evening.|Never wraps the verb like pas: ne … jamais, and du becomes de."]},
+  ],
+  story: {t: "Early bird", who: {A: "Tom", B: "Anna"}, gl: "te lèves=get up (you)|à quelle heure=at what time|dormir=to sleep|longtemps=a long time",
+    l: ["A: Tu te lèves à quelle heure ?|What time do you get up?", "B: À sept heures. Et toi ?|At seven. And you?", "A: Je me lève tôt, à six heures.|I get up early, at six.", "B: Six heures ! C'est très tôt.|Six! That's very early.", "A: Oui, je travaille à sept heures et demie.|Yes, I start work at half past seven.", "B: Aujourd'hui, je ne travaille pas. Je vais dormir longtemps !|I'm not working today. I'm going to sleep in!"],
+    q: ["When does Tom get up?|At six|At seven|At half past seven", "When does Tom start work?|7:30|8:30|6:00", "Is Anna working today?|No|Yes, early|Yes, late"]}},
+{title: "At the café", col: "#9a6a3a", can: "Order drinks and food politely, and pay.",
+  notes: ["Polite / plural you: **vous**: _vous voulez_, _vous avez_.", "_Je voudrais…_ = I'd like… (the classic way to order). Always start with _bonjour_ when you walk in!", "_L'addition, s'il vous plaît_ = the bill, please."],
+  culture: "Service is included in French bills (_service compris_); leaving small change is a kind extra, not a duty.",
+  lessons: [
+    {n: "thé=tea (m)=🍵|lait=milk (m)=🥛|avec=with=➕|sans=without=➖|sucre=sugar (m)=🍬",
+      s: ["Un thé, s'il vous plaît.|A tea, please.", "Un café au lait.|A coffee with milk. ~ A white coffee", "Un thé sans sucre, s'il vous plaît.|A tea without sugar, please. ~ Tea without sugar, please", "Tu bois ton café avec du sucre ?|Do you take sugar in your coffee? ~ Do you drink your coffee with sugar"]},
+    {g: ["Polite you: **vous**, verbs end in **-ez**: _vous voulez_, _vous avez_."],
+      n: "vous=you (polite / plural)=🎩|voulez=want (vous)|tasse=cup (f)=☕|boire=to drink=🥤|manger=to eat=🍴",
+      s: ["Je voudrais une tasse de thé.|I'd like a cup of tea. ~ I would like a cup of tea", "Vous voulez boire quoi ?|What would you like to drink? ~ What do you want to drink|With vous the verb ends in -ez.", "Vous voulez manger quoi ?|What would you like to eat? ~ What do you want to eat"]},
+    {n: "gâteau=cake (m)=🍰|morceau=piece (m)=🧩|croissant=croissant (m)=🥐|crêpe=crêpe / pancake (f)=🥞|chocolat=chocolate (m)=🍫",
+      s: ["Un morceau de gâteau, s'il vous plaît.|A piece of cake, please. ~ A slice of cake, please", "Je voudrais un croissant.|I'd like a croissant. ~ I would like a croissant", "Une crêpe au chocolat, s'il vous plaît.|A chocolate crêpe, please. ~ A crêpe with chocolate, please", "Le gâteau est très bon !|The cake is really good! ~ The cake is very good ~ The cake is very tasty"]},
+    {n: "addition=bill (f)=🧾|payer=to pay=💳|peux=can (I / you)=👍|par carte=by card=💳|ça fait=that comes to=🧮|douze=twelve=🔢|euros=euros=💶",
+      s: ["L'addition, s'il vous plaît.|The bill, please. ~ The check, please", "Je peux payer par carte ?|Can I pay by card?", "Ça fait douze euros.|That comes to twelve euros. ~ That's twelve euros ~ That is twelve euros", "Je voudrais payer.|I'd like to pay. ~ I would like to pay"]},
+  ],
+  story: {t: "Coffee and cake", who: {A: "Waiter", B: "Anna", C: "Tom"}, gl: "moi=me|quelque chose=something|morceaux=pieces|bien sûr=of course",
+    l: ["A: Bonjour ! Vous voulez boire quoi ?|Hello! What would you like to drink?", "B: Un café au lait, s'il vous plaît.|A coffee with milk, please.", "C: Et moi, je voudrais un thé.|And I'd like a tea.", "A: Vous voulez manger quelque chose ?|Would you like something to eat?",
+      "B: Oui. Deux morceaux de gâteau.|Yes. Two pieces of cake.", "C: L'addition, s'il vous plaît.|The bill, please.", "A: Ça fait douze euros.|That comes to twelve euros.", "C: Je peux payer par carte ?|Can I pay by card?", "A: Oui, bien sûr.|Yes, of course."],
+    q: ["What does Anna drink?|Coffee with milk|Tea|Water", "What do they eat?|Cake|Croissants|Crêpes", "How much is the bill?|12 euros|5 euros|10 euros", "How does Tom pay?|By card|In cash|He doesn't"]}},
+{title: "Getting around", col: "#3d82dc", can: "Ask the way, follow directions and buy a train ticket.",
+  notes: ["By train / bus: _en train_, _en bus_ (no article). But on foot and by bike: _à pied_, _à vélo_.", "Directions: _à gauche_ (left), _à droite_ (right), _tout droit_ (straight on). _Tournez à gauche_ = turn left.",
+    "_Excusez-moi_ = excuse me. _Pour aller à la gare ?_ = how do I get to the station?", "_Je ne sais pas_ = I don't know (in speech often just _je sais pas_)."],
+  culture: "France's TGV high-speed trains link Paris to Lyon in two hours. Tickets for the TER (regional trains) can be bought at the station machine.",
+  lessons: [
+    {g: ["By train: **en** train (no article). By bike: **à** vélo."], n: "gare=station (f)=🚉|train=train (m)=🚆|bus=bus (m)=🚌|vélo=bike (m)=🚲|en=by / in=🧭|allons=go (we)=👫",
+      s: ["Je vais en train.|I'm going by train. ~ I go by train|By train = en train (no article).", "Où est la gare ?|Where is the station?", "Nous allons à vélo.|We're going by bike. ~ We go by bike ~ We are going by bike|By bike = à vélo."]},
+    {n: "tournez=turn (vous)=↪️|à gauche=left / on the left=⬅️|à droite=right / on the right=➡️|tout droit=straight on=⬆️|ici=here=📍|là-bas=over there=👉|loin=far=🗺️",
+      s: ["Tournez à gauche ici.|Turn left here.", "La gare est là-bas, à droite.|The station is over there, on the right. ~ The station is there, on the right ~ The station is over there on the right", "C'est loin ?|Is it far?", "Non, tout droit.|No, straight on. ~ No, straight ahead"]},
+    {n: "excusez-moi=excuse me=🙋|pour aller à=how do I get to=🧭|savez=know (vous)=💡|près=close / near=📍|minutes=minutes=⏱️|je ne sais pas=I don't know=🤷",
+      s: ["Excusez-moi, pour aller à la gare ?|Excuse me, how do I get to the station?", "Vous savez où est le supermarché ?|Do you know where the supermarket is?", "C'est près, cinq minutes.|It's close, five minutes. ~ It is close, five minutes ~ It's near, five minutes", "Je ne sais pas.|I don't know."]},
+    {n: "billet=ticket (m)=🎫|aller simple=one way=➡️|aller-retour=return=🔁|ou=or=🔀|quelle=which / what (feminine)=❓|heure=hour / time (f)=🕐|part=leaves / departs=🚉",
+      s: ["Un billet pour Lyon, s'il vous plaît.|A ticket to Lyon, please. ~ One ticket to Lyon, please", "Aller simple ou aller-retour ?|One way or return? ~ Single or return", "Le train part à quelle heure ?|What time does the train leave? ~ When does the train leave", "Le train pour Lyon part à dix heures.|The train to Lyon leaves at ten. ~ The train to Lyon leaves at ten o'clock"]},
+  ],
+  story: {t: "Lost in Lyon", who: {A: "Anna", B: "Man"}, gl: "puis=then|beaucoup=a lot|de rien=you're welcome",
+    l: ["A: Excusez-moi, vous savez où est la gare ?|Excuse me, do you know where the station is?", "B: La gare ? Tout droit, et puis à gauche.|The station? Straight on, and then left.", "A: C'est loin ?|Is it far?", "B: Non, c'est près. Dix minutes.|No, it's close. Ten minutes.", "A: Merci beaucoup !|Thanks a lot!", "B: De rien !|You're welcome!"],
+    q: ["What is Anna looking for?|The station|The supermarket|A café", "Which way?|Straight on, then left|Left, then right|Straight on, then right", "How far is it?|Ten minutes|Five minutes|Very far"]}},
+{title: "Weather", col: "#4aa3c7", can: "Talk about the weather and the seasons, and what to take.",
+  notes: ["Weather uses **il fait** (it makes): _il fait froid_ (it's cold), _il fait chaud_ (it's hot), _il fait beau_ (it's nice).", "Rain and snow have their own verbs: _il pleut_, _il neige_.", "Seasons: _en hiver_, _en été_, _en automne_, but _au printemps_."],
+  culture: "In the south of France the _mistral_, a cold dry wind, can blow for days, while Brittany in the north-west is known for drizzle.",
+  lessons: [
+    {g: ["Weather with **il fait**: _il fait froid_, _il fait chaud_. Rain: _il pleut_."],
+      n: "pleut=rains (il pleut = it's raining)=🌧️|fait=makes / does (il fait froid = it's cold)=🌡️|froid=cold=🥶|chaud=hot / warm=🥵|quel=which / what (masculine)=❓|temps=weather / time (m)=🌦️",
+      s: ["Il pleut.|It's raining. ~ It is raining", "Aujourd'hui, il fait froid.|It's cold today. ~ Today it's cold ~ It is cold today", "Il fait quel temps ?|What's the weather like? ~ How is the weather", "Demain, il fait chaud.|Tomorrow it's hot. ~ It's hot tomorrow ~ Tomorrow it will be hot ~ It will be warm tomorrow"]},
+    {n: "hiver=winter (m)=❄️|été=summer (m)=🌞|neige=snows (il neige = it's snowing)=🌨️|beau=beautiful / nice (il fait beau = it's nice)=🌸",
+      s: ["En hiver, il fait froid.|In winter it's cold. ~ It's cold in winter ~ In the winter it is cold", "Il neige à Sofia.|It's snowing in Sofia. ~ It is snowing in Sofia", "Il fait beau.|The weather is nice. ~ It's nice weather ~ It's lovely ~ It's nice"]},
+    {n: "veste=jacket (f)=🧥|pull=jumper (m)=🧶|parapluie=umbrella (m)=☂️|prends=take (! / I / you)=🤲",
+      s: ["Prends une veste !|Take a jacket! ~ Bring a jacket", "Je prends un parapluie.|I'm taking an umbrella. ~ I take an umbrella ~ I'm bringing an umbrella", "Il fait froid, je veux un pull.|It's cold, I want a jumper. ~ It is cold, I want a sweater ~ It's cold, I want a sweater"]},
+  ],
+  story: {t: "Rain again", who: {A: "Tom", B: "Anna"}, gl: "chaude=warm (feminine)|d'accord=OK",
+    l: ["A: Il fait quel temps à Sofia ?|What's the weather like in Sofia?", "B: Il neige ! Il fait très froid.|It's snowing! It's very cold.", "A: Ici, il pleut. Il pleut toujours !|Here it's raining. It always rains!", "B: Toujours ? Prends un parapluie.|Always? Take an umbrella.",
+      "A: Oui, oui. Et toi, prends une veste chaude !|Yes, yes. And you, take a warm jacket!", "B: D'accord. J'aime l'hiver !|OK. I love winter!"],
+    q: ["What's the weather in Sofia?|Snow|Rain|Sun", "What should Tom take?|An umbrella|A jacket|A jumper", "Which season does Anna love?|Winter|Summer|Neither"]}},
+{title: "Feelings and plans", col: "#7a4fc9", can: "Say how you feel and why, make plans and invite someone.",
+  notes: ["_Pourquoi ?_ = why? _Parce que_ = because (_parce qu'_ before a vowel).", "Plans: **aller** + infinitive:", ["je vais cuisiner|I'm going to cook", "tu vas cuisiner|you're going to cook", "il / elle va cuisiner|he / she is going to cook", "nous allons cuisiner|we're going to cook"],
+    "_Avoir envie de_ = to feel like: _tu as envie d'un café ?_"],
+  culture: "The French take the evening _apéro_ seriously: a drink and some nibbles with friends before dinner, often the best part of the day.",
+  lessons: [
+    {n: "malade=ill / sick=🤒|triste=sad=😢|en colère=angry=😠|stressé=stressed (man)=😬|pourquoi=why=❓|parce que=because=🔗",
+      s: ["Je suis un peu malade.|I'm a bit ill. ~ I'm a little sick ~ I'm a bit sick ~ I am a little sick", "Pourquoi tu es en colère ?|Why are you angry?", "Je suis triste parce que tu n'es pas ici.|I'm sad because you aren't here. ~ I'm sad because you're not here ~ I am sad because you are not here", "Je suis stressé.|I'm stressed. ~ I am stressed"]},
+    {g: ["Plans: **aller** + infinitive:", ["je vais cuisiner|I'm going to cook", "tu vas cuisiner|you're going to cook", "il / elle va cuisiner|he / she is going to cook", "nous allons cuisiner|we're going to cook"]],
+      n: "vas=go (you)=🚶|va=goes|cuisiner=to cook=🍳|dormir=to sleep=💤|faire=to do / make=🛠️|ce=this (masculine)=👇|week-end=weekend (m)=🗓️",
+      s: ["Aujourd'hui, je vais cuisiner.|Today I'm going to cook. ~ I'm going to cook today", "Tu vas faire quoi ce week-end ?|What are you doing this weekend? ~ What are you going to do this weekend", "Elle va dormir tôt.|She's going to sleep early. ~ She is going to sleep early ~ She's going to bed early", "Demain, nous allons cuisiner avec ma grand-mère.|Tomorrow we're going to cook with my grandma. ~ We're going to cook with my grandma tomorrow"]},
+    {n: "envie=desire (avoir envie de = feel like)=😋|ensemble=together=👫|peut-être=maybe=🤔|génial=great=🎉|ce soir=tonight=🌙",
+      s: ["Tu as envie d'un café ?|Do you feel like a coffee? ~ Do you fancy a coffee|Avoir envie de = to feel like something.", "Nous allons cuisiner ensemble ?|Shall we cook together? ~ Are we going to cook together", "Peut-être demain.|Maybe tomorrow.", "Génial !|Great!", "Ce soir, je vais cuisiner avec mon frère.|Tonight I'm going to cook with my brother. ~ I'm going to cook with my brother tonight"]},
+  ],
+  story: {t: "Weekend plans", who: {A: "Anna", B: "Tom"}, gl: "d'accord=OK|apporte=bring (I)|le meilleur=the best|crêpes=crêpes",
+    l: ["A: Tu vas faire quoi ce week-end ?|What are you doing this weekend?", "B: Je ne sais pas. Peut-être dormir !|I don't know. Sleeping, maybe!", "A: Tu as envie de cuisiner ensemble ?|Do you feel like cooking together?", "B: Oui, génial ! Nous allons cuisiner quoi ?|Yes, great! What shall we cook?",
+      "A: Peut-être des crêpes.|Maybe crêpes.", "B: D'accord, j'apporte un gâteau !|OK, I'll bring a cake!", "A: Tu es le meilleur !|You're the best!"],
+    q: ["What do they plan?|Cooking together|Going to a café|Taking the train", "What is Tom bringing?|A cake|Crêpes|Coffee", "What might they cook?|Crêpes|Croissants|Cake"]}},
+{title: "Yesterday", col: "#2f6f4f", can: "Tell what you did: the past tense.",
+  notes: ["The everyday past is the **passé composé**: _avoir_ + participle: _j'ai travaillé_ = I worked.", "-er verbs: participle in **-é**: _travaillé_, _mangé_, _cuisiné_. Some are irregular: _bu_ (drunk), _vu_ (seen), _fait_ (done).",
+    "Movement verbs use **être**: _je suis allé_ (I went). A woman writes _allée_.", "'Was': _j'étais_ (I was), _c'était_ (it was)."],
+  lessons: [
+    {g: ["Past: **avoir** + participle: _j'ai travaillé_.", "-er verbs: participle in **-é**: _travailler_ → _travaillé_."],
+      n: "hier=yesterday=⏪|travaillé=worked=💼|cuisiné=cooked=🍳|habité=lived=🏠|longtemps=a long time=⏳",
+      s: ["Hier, j'ai travaillé.|Yesterday I worked. ~ I worked yesterday", "J'ai habité longtemps à Paris.|I lived in Paris for a long time. ~ For a long time I lived in Paris", "Tu as cuisiné ?|Did you cook? ~ Have you cooked", "Mon père a cuisiné.|My father cooked. ~ My father has cooked"]},
+    {n: "mangé=eaten=🍽️|bu=drunk (had a drink)=🥤|vu=seen=👀|film=film (m)=🎬|avons=have (we)",
+      s: ["Tu as fait quoi hier ?|What did you do yesterday?", "J'ai vu un film.|I saw a film. ~ I watched a film ~ I saw a movie ~ I watched a movie", "Nous avons mangé du gâteau.|We ate cake. ~ We had cake ~ We have eaten cake", "Tu as bu du café ?|Did you have coffee? ~ Did you drink coffee"]},
+    {g: ["Movement uses **être**: _je suis allé_ (a woman: _allée_).", ["j'ai cuisiné|I cooked", "je suis allé|I went"], "'Was': _j'étais_."],
+      n: "allé=gone / went=🚶|venu=come / came=🏁|à la maison=at home=🏠|étais=was (I / you)=⏪|hier soir=last night=🌙",
+      s: ["Je suis allé au supermarché.|I went to the supermarket.|Movement verbs use être: je suis allé (a woman writes allée).", "Hier soir, j'étais à la maison.|Last night I was at home. ~ I was at home last night ~ Last night I was home", "Mon frère est venu hier.|My brother came yesterday. ~ My brother arrived yesterday"]},
+    {n: "la semaine dernière=last week=⏮️|vacances=holiday (f, plural)=🏖️|Espagne=Spain=🇪🇸|était=was (it / he / she)=⏪|sympa=fun / nice=🎉",
+      s: ["La semaine dernière, j'étais malade.|Last week I was ill. ~ I was ill last week ~ Last week I was sick", "J'étais en Espagne.|I was in Spain. ~ I've been to Spain", "C'était sympa ?|Was it fun? ~ Was it nice"]},
+  ],
+  story: {t: "Back home", who: {A: "Anna", B: "Tom"}, gl: "tes=your (plural)|super=great|beaucoup=a lot|dormi=slept|plu=rained|toute la semaine=all week|évidemment=of course",
+    l: ["A: Tes vacances, c'était comment ?|How was your holiday?", "B: Génial ! J'étais en Espagne.|Great! I was in Spain.", "A: Super ! Tu as fait quoi ?|Great! What did you do?", "B: J'ai beaucoup mangé et j'ai dormi longtemps.|I ate a lot and slept late.",
+      "A: Et le temps ?|And the weather?", "B: Chaud ! Il a toujours fait beau.|Hot! It was always sunny.", "A: Ici, il a plu toute la semaine.|Here it rained all week.", "B: Évidemment !|Of course!"],
+    q: ["Where was Tom?|Spain|Bulgaria|Lyon", "What did Tom do?|Ate a lot and slept late|Worked a lot|Cooked every day", "What was the weather like where Anna was?|Rain all week|Sunny|Snow"]}},
+];
+window.SCHOOL_DATA = window.SCHOOL_DATA || {};
+window.SCHOOL_DATA.fr = {name: "French", flag: "i-fr", voice: "fr-FR", elide: true, cheer: ["Bravo !", "Très bien !", "Parfait !", "Super !", "Génial !", "Exactement !"],
+  names: ["Anna", "Tom", "Marie", "Lena", "Lucas", "Paris", "Lyon", "Marseille", "Sofia"],
+  alt: (w, j) => ({}[w[j]] || []),
+  phr: [["je ne sais pas", "je sais pas"], ["s'il vous plaît", "s'il te plaît"], ["s'il te plaît", "s'il vous plaît"]],
+  fams: ["suis|es|est|sommes|sont|ai|as|a|avons", "le|la|les|l'", "un|une", "fatigué|fatiguée", "content|contente", "petit|petite|petits", "bon|bonne", "mange|manges", "bois|boit", "veux|voudrais|voulez", "vais|vas|va|allons", "habite|habites|habitons", "viens|vient", "parle|parles", "mon|ma|ton|ta", "travaille|travailles", "toujours|souvent|parfois|jamais", "à gauche|à droite|tout droit", "ici|là-bas", "quel|quelle", "travaillé|cuisiné|habité|mangé|bu|vu|allé|venu", "étais|était"],
   units: UNITS};
 })();
 </script>
@@ -5443,6 +5726,7 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-bg" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><rect x="2" y="9.7" width="20" height="4.6" fill="#00966e"/><path d="M2 14.3h20v2.2a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5z" fill="#d62612"/></symbol>
 <symbol id="i-de" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#ffce00"/><path d="M4.5 5h15A2.5 2.5 0 0 1 22 7.5V9.7H2V7.5A2.5 2.5 0 0 1 4.5 5z" fill="#1a1a1a"/><rect x="2" y="9.7" width="20" height="4.6" fill="#dd0000"/></symbol>
 <symbol id="i-es" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#c60b1e"/><rect x="2" y="8.5" width="20" height="7" fill="#ffc400"/><rect x="6" y="10.5" width="2.6" height="3" rx=".6" fill="#c60b1e" opacity=".8"/></symbol>
+<symbol id="i-fr" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><path d="M4.5 5H8.7v14H4.5A2.5 2.5 0 0 1 2 16.5v-9A2.5 2.5 0 0 1 4.5 5z" fill="#002395"/><path d="M15.3 5h4.2A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-4.2z" fill="#ed2939"/></symbol>
 <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" fill="#2b2418"/><path d="M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4l-6 3z" fill="#3a2e1c"/><path d="M20 9.5v5" stroke="#f2b632" stroke-width="1.6"/><circle cx="20" cy="15" r="1.2" fill="#f2b632"/></symbol>`);
 document.head.insertAdjacentHTML("beforeend", `<style>
 .crs,.ls,.sc-ov{--pp:light-dark(#7a4fc9,#b28df0);--pp2:light-dark(#f1eafc,#2a2140);--pp3:light-dark(#5b37a0,#d2bcfa);--ok:#4f9a3a;--okbg:light-dark(#e5f2da,#1f3319);--badc:#cf4334;--badbg:light-dark(#fbe3df,#3a1f1b)}
@@ -5549,6 +5833,10 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 const DATA = window.SCHOOL_DATA || {};
 const COURSES = {};
 const tokNorm = s => s.toLowerCase().normalize("NFC").replace(/[.,!?¿¡;:"«»„“”()…–—]/g, " ").replace(/\s+/g, " ").trim();
+const ELIDE = /^(l|j|n|c|d|qu|m|t|s)['’](.+)$/i;   // French elision: l'eau → l' + eau (aujourd'hui stays whole)
+const words = (C, text, lower) => { const w = (lower ? tokNorm(text) : text.normalize("NFC").replace(/[.,!?¿¡;:"«»„“”()…–—]/g, " ").replace(/\s+/g, " ").trim()).split(" ").filter(Boolean);
+  return C.elide ? w.flatMap(x => { const m = x.replace("’", "'").match(ELIDE); return m ? [m[1] + "'", m[2]] : [x]; }) : w; };
+const keyOf = (C, t) => words(C, t, true).join(" ");
 const splitItems = s => s.split("|").map(x => x.trim()).filter(Boolean).map(x => x.split("=").map(y => y.trim()));
 function parseSentence(x) {   // "Target ~ alt | English ~ alt | why"  or the v0.5 form [[words], English, "Written."]
   if (Array.isArray(x)) return {w: x[0], en: x[1], t: x[2], alts: [], enAlts: []};
@@ -5556,15 +5844,15 @@ function parseSentence(x) {   // "Target ~ alt | English ~ alt | why"  or the v0
   return {t: ts[0], alts: ts.slice(1), en: es[0], enAlts: es.slice(1), why: why || ""};
 }
 function tokenize(C, text, upto, extra) {   // greedy: the longest taught item (or name) that fits at each spot
-  const words = tokNorm(text).split(" "), orig = text.normalize("NFC").replace(/[.,!?¿¡;:"«»„“”()…–—]/g, " ").replace(/\s+/g, " ").trim().split(" "), out = [], bad = [];
-  for (let i = 0; i < words.length;) {
+  const ws = words(C, text, true), orig = words(C, text, false), out = [], bad = [];
+  for (let i = 0; i < ws.length;) {
     let hit = null;
-    for (let k = Math.min(5, words.length - i); k >= 1 && !hit; k--) {
-      const key = words.slice(i, i + k).join(" "), it = C.byKey[key];
+    for (let k = Math.min(5, ws.length - i); k >= 1 && !hit; k--) {
+      const key = ws.slice(i, i + k).join(" "), it = C.byKey[key];
       if (it && (it.lesson <= upto || (extra && extra.has(it.t)))) hit = [it.t, k];
       else if (extra && extra.has("~" + key)) hit = [C.gloss[key].t, k];
     }
-    if (!hit && C.names.has(words[i])) hit = [orig[i], 1];
+    if (!hit && C.names.has(ws[i])) hit = [orig[i], 1];
     if (!hit) { bad.push(orig[i]); hit = [orig[i], 1]; }
     out.push(hit[0]); i += hit[1];
   }
@@ -5572,7 +5860,7 @@ function tokenize(C, text, upto, extra) {   // greedy: the longest taught item (
 }
 for (const code in DATA) {
   const D = DATA[code], C = COURSES[code] = {code, name: D.name, flag: D.flag, voice: D.voice, cheer: D.cheer, units: D.units, lessons: [], items: {}, byKey: {}, gloss: {},
-    names: new Set((D.names || []).map(n => n.toLowerCase())), fams: (D.fams || []).map(f => f.split("|").map(x => x.trim())), problems: [], tr: !!D.tr};
+    names: new Set((D.names || []).map(n => n.toLowerCase())), fams: (D.fams || []).map(f => f.split("|").map(x => x.trim())), problems: [], tr: !!D.tr, elide: !!D.elide, alt: D.alt || (() => []), opt: new Set(D.opt || []), clit: new Set(D.clit || []), variants: D.variants || (() => []), phr: D.phr || []};
   C.units.forEach((u, ui) => {
     u.lessons.forEach((l, li) => {
       const key = `${ui}-${li}`, n = Array.isArray(l.n) ? l.n : splitItems(l.n);
@@ -5580,7 +5868,7 @@ for (const code in DATA) {
       n.forEach(([t, en, pic, tr]) => {
         if (C.items[t]) { C.problems.push(`duplicate item "${t}" (unit ${ui + 1})`); return; }
         const it = C.items[t] = {t, en, pic: pic || "", tr: tr || "", lesson: L.idx, letter: !!u.letters && /^\S \S$/.test(t)};
-        if (!it.letter) C.byKey[tokNorm(t)] = it; L.n.push(t);
+        if (!it.letter) C.byKey[keyOf(C, t)] = it; L.n.push(t);
       });
       C.lessons.push(L); L._s = l.s || [];
     });
@@ -5598,10 +5886,10 @@ for (const code in DATA) {
     if (!u.story) return;
     const st = u.story, last = Math.max(...C.lessons.filter(L => L.ui === ui).map(L => L.idx)), extra = new Set();
     st.gmap = {};
-    if (st.gl) splitItems(st.gl).forEach(([t, en]) => { const k = tokNorm(t); C.gloss[k] = st.gmap[k] = {t, en, gloss: true}; extra.add("~" + k); });
+    if (st.gl) splitItems(st.gl).forEach(([t, en]) => { const k = keyOf(C, t); C.gloss[k] = st.gmap[k] = {t, en, gloss: true}; extra.add("~" + k); });
     st.lines = st.l.map(x => { const [sp, rest] = [x.slice(0, x.indexOf(":")), x.slice(x.indexOf(":") + 1)], [t, en] = rest.split("|").map(y => y.trim()), r = tokenize(C, t, last, extra);
       if (r.bad.length) C.problems.push(`story of unit ${ui + 1}: "${t}" uses untaught ${r.bad.join(", ")}`);
-      const gls = r.w.filter(w => { const k = tokNorm(w), it = C.byKey[k]; return st.gmap[k] && !(it && it.lesson <= last); });
+      const gls = r.w.filter(w => { const k = keyOf(C, w), it = C.byKey[k]; return st.gmap[k] && !(it && it.lesson <= last); });
       return {who: sp.trim(), t, en, w: r.w, gls}; });
     st.qs = (st.q || []).map(x => { const [q, ...o] = x.split("|").map(y => y.trim()); return {q, right: o[0], opts: o}; });
     st.ui = ui; st.last = last;
@@ -5838,7 +6126,7 @@ function story(code, ui) {
   const who = Object.keys(st.who || {}), first = st.lines[0] && st.lines[0].who;
   let shown = 0;
   const line = (l, k) => { const right = l.who !== first, ci = Math.max(0, who.indexOf(l.who)) % cols.length, nm = (st.who && st.who[l.who]) || l.who;
-    const gl = l.gls.map(t => `<b>${esc(t)}</b> = ${esc(st.gmap[tokNorm(t)].en)}`);
+    const gl = l.gls.map(t => `<b>${esc(t)}</b> = ${esc(st.gmap[keyOf(C, t)].en)}`);
     return `<div class="ls-line ${right ? "r" : ""}" style="animation-delay:${k ? 0 : 0}s"><span class="av" style="background:${cols[ci]}">${esc(nm.slice(0, 2))}</span><div class="bub" data-k="${k}" lang="${code}">${esc(l.t)}<small hidden>${esc(l.en)}${gl.length ? `<br>${gl.join(" · ")}` : ""}</small></div></div>`; };
   function draw() {
     body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" aria-label="Close">✕</button><div class="ls-bar"><i style="width:${shown / st.lines.length * 60}%"></i></div></div>
@@ -5913,12 +6201,32 @@ function run(code, L, steps) {
       const ok = b.dataset.v === "1"; if (!ok) b.classList.add("bad"); feedback(ok, correctText, st, its, extra);
     });
   }
-  function checkText(ans, targets) {   // exact, then accents, then a small typo; returns {ok, note}
+  function checkText(ans, targets, flex) {   // exact, then accents, then a small typo; returns {ok, note}
     const a = clean(ans); if (!a) return null;
     for (const t of targets) if (a === clean(t)) return {ok: true};
     for (const t of targets) if (norm(a) === norm(t)) return {ok: true, note: "Watch the accents and special letters: " + t};
-    for (const t of targets) { const d = lev(norm(a), norm(t)); if (d && d <= Math.max(1, Math.floor(norm(t).length / 14)) && norm(t).length > 4) return {ok: true, note: "Small typo. It's spelled: " + t}; }
+    for (const t of targets) {   // a typo is forgiven only inside a longer word (so 'suis' never passes for 'sais')
+      const x = norm(a).split(" "), y = norm(t).split(" "); if (x.length !== y.length) continue;
+      let typos = 0, okw = true; x.forEach((w, k) => { if (w === y[k]) return; if (y[k].length >= 5 && lev(w, y[k]) <= 1) typos++; else okw = false; });
+      if (okw && typos && typos <= 2) return {ok: true, note: "Small typo. It's spelled: " + t}; }
+    if (flex) for (const t of expand(targets)) if (flexMatch(a, clean(t))) return {ok: true, note: "Also correct! The lesson's version: " + targets[0]};
     return {ok: false};
+  }
+  function expand(targets) {   // other correct ways to say it: the course's phrase swaps and word-order variants
+    const out = new Set(targets.map(clean));
+    for (const t of targets) { for (const v of C.variants(t)) out.add(clean(v));
+      for (const [from, to] of C.phr) for (const x of [...out]) { const r = (" " + x + " ").replace(" " + from + " ", " " + to + " ").trim(); if (r !== x) out.add(r); } }
+    return [...out];
+  }
+  function flexMatch(ans, target) {   // word by word: each word may be a course-approved alternative; optional words (Spanish yo / tú…) may be left out or added
+    const a = ans.split(" ").filter(Boolean), t = target.split(" ").filter(Boolean), memo = new Map();
+    const same = (x, j) => { const y = t[j]; if (norm(x) === norm(y)) return true; if (C.alt(t.map(norm), j).includes(norm(x))) return true; return norm(y).length > 5 && lev(norm(x), norm(y)) <= 1; };
+    const drop = (arr, k) => C.opt.has(arr[k]) && !(k === 0 && C.clit.has(arr[k + 1]));
+    const go = (i, j) => { const key = i * 1000 + j; if (memo.has(key)) return memo.get(key); let r = false;
+      if (i === a.length && j === t.length) r = true;
+      else r = (i < a.length && j < t.length && same(a[i], j) && go(i + 1, j + 1)) || (j < t.length && drop(t, j) && go(i, j + 1)) || (i < a.length && drop(a, i) && go(i + 1, j));
+      memo.set(key, r); return r; };
+    return go(0, 0);
   }
   function diffHtml(ans, target) {   // the right answer, with the words she missed marked
     const got = new Set(norm(ans).split(" "));
@@ -5927,10 +6235,10 @@ function run(code, L, steps) {
   const latinOf = s => s.w.map(t => C.items[t] ? C.items[t].tr || t : t).join(" ");
   const sentTargets = s => [textOf(s)].concat(s.alts || []).concat(C.tr && s.w.every(t => !C.items[t] || C.items[t].tr) ? [latinOf(s)] : []);
   function orderHint(gotWords, s) { const a = gotWords.map(norm).sort().join("|"), b = s.w.map(norm).sort().join("|"); return a === b ? "All the right words; only the order is off." : ""; }
-  function inputStep(st, inner, q, targets, correct, its, say) {
+  function inputStep(st, inner, q, targets, correct, its, say, flex = true) {
     frame(`${inner}<input class="ls-in" id="ls-in" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" lang="${code}" placeholder="Type in ${esc(C.name)}${C.tr ? " (or Latin letters)" : ""}">`, true, q);
     const inp = $("#ls-in"), go = $("#ls-go"); inp.oninput = () => { go.disabled = !inp.value.trim(); }; setTimeout(() => inp.focus(), 60);
-    const check = () => { const r = checkText(inp.value, targets); if (!r) return; inp.classList.add(r.ok ? "ok" : "bad");
+    const check = () => { const r = checkText(inp.value, targets, flex); if (!r) return; inp.classList.add(r.ok ? "ok" : "bad");
       const ex = r.ok ? {note: r.note} : {html: diffHtml(inp.value, correct), hint: st.s ? orderHint(inp.value.split(/\s+/), st.s) : "", say};
       if (r.ok) ex.say = say; feedback(r.ok, correct, st, its, ex); };
     go.onclick = check; inp.onkeydown = e => { if (e.key === "Enter" && !go.disabled && go.textContent === "Check") check(); };
@@ -5993,7 +6301,7 @@ function run(code, L, steps) {
     if (st.k === "dictate") {
       const s = st.s;
       inputStep(st, `<div class="ls-card"><button class="ls-play" data-say="${esc(textOf(s))}" aria-label="Play">🔊</button> <button class="ls-play slow" data-say="${esc(textOf(s))}" data-slow="1" aria-label="Play slowly">🐢</button></div>`,
-        "Type what you hear" + rv, sentTargets(s), textOf(s), sentItems(C, s), textOf(s));
+        "Type what you hear" + rv, sentTargets(s), textOf(s), sentItems(C, s), textOf(s), false);
       setTimeout(() => speak(textOf(s), C), 300); return;
     }
     if (st.k === "speak") {
@@ -6129,8 +6437,8 @@ for (const code in COURSES) {
   EXT[code] = {title: `Learn ${C.name}`, noIntro: true, start: () => path(code), reward: () => 0};
 }
 window.SPENCER_COURSE = {COURSES, prog, buildSteps, known, curIdx, run, jumpSteps, dueList, tokenize, review, story};
-const ORDER = ["nl", "bg", "de", "es"].filter(c => COURSES[c]);
-SP.section({title: "School", note: () => "Learn each other's language properly, step by step. German and Spanish too.", items: () => ORDER.map(code => ({
+const ORDER = ["nl", "bg", "de", "es", "fr"].filter(c => COURSES[c]);
+SP.section({title: "School", note: () => "Learn each other's language properly, step by step. German, Spanish and French too.", items: () => ORDER.map(code => ({
   id: code, name: `Learn ${COURSES[code].name}`, icon: COURSES[code].flag,
   sub: () => { const c = curIdx(code), n = COURSES[code].lessons.length, d = dueList(code).length; return c >= n ? "path complete!" : `lesson ${c + 1} of ${n}${d ? ` · ${d} to review` : ""}`; }}))});
 })();
