@@ -178,6 +178,10 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/mqtt") return bridge(req, env, ctx);
     if (url.pathname === "/mqtt-last") return json({here: LASTLOG, saved: JSON.parse(await env.SUBS.get("bridge:last") || "null")});
+    // v0.6.11: the two diagnostics only answer with ?key=DIAG_KEY (a variable you choose); without it they don't exist
+    if (url.pathname === "/mqtt-test" || url.pathname === "/mqtt-last") {
+      if (!env.DIAG_KEY || url.searchParams.get("key") !== env.DIAG_KEY) return cors(env, json({error: "not found"}, 404));
+    }
     if (url.pathname === "/mqtt-test") return json(await bridgeTest(env));
     if (req.method === "OPTIONS") return cors(env, new Response(null, {status: 204}));
     if (url.pathname === "/" && req.method === "GET") return cors(env, json({ok: true, name: "spencer-push"}));

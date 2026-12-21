@@ -72,10 +72,19 @@ async function start() {
     try { await loadScript(MQTT_URL); } catch (e) { setStatus("error", "Could not load the connection library (no internet?)."); return false; }
     /* v0.6.9 owner: "the app only connects on 5G, not on our mesh Wi-Fi": that network blocks the relay's WebSocket port
        8084. After two failed tries the app switches to the bridge in the notification worker (port 443, see
-       worker/push-worker.js /mqtt) and back again if that fails too; whichever worked last is tried first next time. */
+       worker/push-worker.js /mqtt) and back again if that fails too. */
     const direct = LK.host.includes("://") ? LK.host : `wss://${LK.host}:8084/mqtt`;
     const bridge = LK.push && LK.push.url ? LK.push.url.replace(/^http/, "ws").replace(/\/$/, "") + "/mqtt" : "";
-    let useBridge = !!bridge && (() => { try { return localStorage.getItem("spencer-bridge") === "1"; } catch (e) { return false; } })();
+    /* v0.6.11 owner chose "direct first, bridge as backup" (direct is end-to-end encrypted with one hop less): every start
+       quickly checks whether the direct route opens at all (up to 3 s, no login); only when it doesn't, the bridge is used. */
+    let useBridge = false;
+    if (bridge) {
+      const ok = await new Promise(res => { let ws, t;
+        const fin = v => { clearTimeout(t); try { ws && ws.close(); } catch (e) {} res(v); };
+        try { ws = new WebSocket(direct, ["mqtt"]); } catch (e) { return res(false); }
+        t = setTimeout(() => fin(false), 3000); ws.onopen = () => fin(true); ws.onerror = () => fin(false); ws.onclose = () => fin(false); });
+      useBridge = !ok || !!NET.forceBridge_; NET.forceBridge_ = false; NET.probe_ = ok ? "direct opens" : "direct blocked, using the bridge";
+    }
     let fails = 0, upNow = false;
     NET.route_ = () => (useBridge ? "bridge" : "direct");
     NET.diag = {bridge: !!bridge, tries: {direct: 0, bridge: 0}, last: ""};
@@ -89,7 +98,7 @@ async function start() {
     } catch (e) { setStatus("error", "No connection (blocked here?)."); return false; }
     NET.client = c;
     c.on("connect", () => {
-      upNow = true; fails = 0; try { localStorage.setItem("spencer-bridge", useBridge ? "1" : "0"); } catch (e) {}
+      upNow = true; fails = 0;
       NET.connected = true; setStatus("on", useBridge ? "Connected (through the bridge)." : "Connected.");
       const b = NET.base();
       c.subscribe([b + "app/#", b + "+/event", b + "+/status", b + "+/live"]);
@@ -137,7 +146,7 @@ NET.testRoutes = async () => {
   out.bridge = bridge ? await testRoute(bridge) : {ok: false, why: "no bridge address on this phone (the setup link has no notification part)"};
   return out;
 };
-NET.useBridge = on => { try { localStorage.setItem("spencer-bridge", on ? "1" : "0"); } catch (e) {} stop(); start(); };
+NET.useBridge = () => { NET.forceBridge_ = true; stop(); start(); };
 
 function stop() {
   if (NET.client) { try { presence(false); NET.client.end(true); } catch (e) {} }

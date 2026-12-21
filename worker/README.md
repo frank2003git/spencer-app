@@ -30,3 +30,8 @@ paste `push-worker.js` again (**Edit code** → Deploy), then **Settings → Var
 `MQTT_HOST` = the relay host (the address the hedgehog prints at start-up, `xxxx.ala.eu-central-1.emqxsl.com`, without
 `:8883`). Deploy. Nothing changes on the phones: after two failed tries the app switches to the bridge by itself and keeps
 using whichever route worked last. The login still goes to the relay over TLS; the worker stores nothing.
+
+**Diagnostics (v0.6.11):** add a Text variable `DIAG_KEY` (any word you like). Then `/mqtt-test?key=WORD` checks the worker's
+own path to the relay (dummy login) and `/mqtt-last?key=WORD` shows the last bridge session (sizes and timings only).
+Without DIAG_KEY both pages answer "not found". The app itself prefers the direct route and only uses the bridge when the
+direct one doesn't open within 3 seconds.
