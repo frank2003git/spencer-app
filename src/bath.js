@@ -671,7 +671,7 @@ function sheet() {
     <button class="bt-full" data-ba="full">${ICON.full}<span>Full bath<small>Scrub, rinse, dry and spa, one after the other</small></span></button>
     <div class="bt-grid">${["scrub", "rinse", "dry", "spa", "teeth"].map(id => `<button class="bt-act" data-ba="${id}">${ICON[id]}${badge(id)}<b>${ACTS[id].name}</b><small>${sub[id]}</small></button>`).join("")}</div>
     <p class="bt-note">${live() ? "🦔 The hedgehog is ready: every step has its own trick with him." : "Every step works with the real hedgehog (pick him up) or with your finger."}</p>`}`;
-  SP.openSheet(html);
+  SP.openSheet(html, sheet);
   document.querySelectorAll("[data-ba]").forEach(el => el.onclick = () => { SP.closeSheet(); const id = el.dataset.ba; setTimeout(() => run(id === "full" ? ROUTINE.slice() : [id], id === "full"), 200); });
 }
 const bb = $("#b-bath"); if (bb) bb.onclick = sheet;

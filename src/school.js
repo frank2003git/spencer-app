@@ -282,7 +282,7 @@ function path(code) {
 }
 function overlay(title, html, onClose) {
   const o = document.createElement("div"); o.className = "sc-ov";
-  o.innerHTML = `<div class="hd"><b>${title}</b><button class="crs-ic" aria-label="Close">✕</button></div><div class="bd">${html}</div>`;
+  o.innerHTML = `<div class="hd"><b>${title}</b><button class="crs-ic" data-back aria-label="Close">✕</button></div><div class="bd">${html}</div>`;
   $("#g-body").appendChild(o); o.querySelector(".hd button").onclick = () => { o.remove(); if (onClose) onClose(); }; return o;
 }
 function settings(code) {
@@ -399,7 +399,7 @@ function jumpAsk(code, ui) {
     <p>Already know this? Take one test with the hardest bits of <b>${ui - fromUi === 1 ? `unit ${fromUi + 1}` : `units ${fromUi + 1}–${ui}`}</b> (${esc(C.units.slice(fromUi, ui).map(u => u.title).join(", "))}).</p>
     <p>${t.steps.length} questions, mostly typing and building sentences. Up to ${t.lives - 1} mistake${t.lives - 1 === 1 ? "" : "s"} is fine. Pass and you start at <b>unit ${ui + 1}: ${esc(C.units[ui].title)}</b>; the skipped lessons count as done and their words go into your reviews.</p>
     <p style="color:var(--soft);font-size:14px">Don't pass? Nothing is lost; you'll see what tripped you up.</p></div>
-    <button class="ls-go" id="jt-go" style="margin-top:14px">Start the test</button><button class="ls-ghost" id="jt-no">Not now</button>`);
+    <button class="ls-go" id="jt-go" style="margin-top:14px">Start the test</button><button class="ls-ghost" id="jt-no" data-back>Not now</button>`);
   $("#jt-go").onclick = () => { o.remove(); run(code, {key: "jump", idx: C.lessons.filter(L => L.ui < ui).slice(-1)[0].idx, n: [], s: [], test: true, toUi: ui, lives: t.lives}, t.steps); };
   $("#jt-no").onclick = () => o.remove();
 }
@@ -429,7 +429,7 @@ function story(code, ui) {
     const gl = l.gls.map(t => `<b>${esc(t)}</b> = ${esc(st.gmap[keyOf(C, t)].en)}`);
     return `<div class="ls-line ${right ? "r" : ""}" style="animation-delay:${k ? 0 : 0}s"><span class="av" style="background:${cols[ci]}">${esc(nm.slice(0, 2))}</span><div class="bub" data-k="${k}" lang="${code}">${esc(l.t)}<small hidden>${esc(l.en)}${gl.length ? `<br>${gl.join(" · ")}` : ""}</small></div></div>`; };
   function draw() {
-    body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" aria-label="Close">✕</button><div class="ls-bar"><i style="width:${shown / st.lines.length * 60}%"></i></div></div>
+    body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" data-back aria-label="Close">✕</button><div class="ls-bar"><i style="width:${shown / st.lines.length * 60}%"></i></div></div>
       <div class="ls-main"><p class="ls-q">📖 ${esc(st.t)} <span style="font-weight:400">· tap a line for its meaning</span></p><div class="ls-story" id="sty">${st.lines.slice(0, shown + 1).map(line).join("")}</div></div>
       <div class="ls-foot"><button class="ls-go" id="ls-go">${shown + 1 < st.lines.length ? "Next line" : "Questions"}</button></div></div>`;
     $("#ls-x").onclick = () => path(code);
@@ -458,7 +458,7 @@ function run(code, L, steps) {
   const textOf = s => s.t || s.w.join(" ");
   function frame(inner, canCheck, q) {
     const total = steps.length;
-    body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" aria-label="Stop">✕</button><div class="ls-bar"><i style="width:${Math.max(3, i / total * 100)}%"></i></div>
+    body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" data-back aria-label="Stop">✕</button><div class="ls-bar"><i style="width:${Math.max(3, i / total * 100)}%"></i></div>
       ${L.test ? `<span class="ls-lives" title="Mistakes left">${"●".repeat(Math.max(0, lives - 1))}<span style="opacity:.25">${"●".repeat(Math.max(0, (L.lives || 0) - Math.max(1, lives)))}</span></span>` : `<span class="ls-combo" id="ls-combo">${combo >= 3 ? `🔥${combo}` : ""}</span>`}</div>
       <div class="ls-main">${q ? `<p class="ls-q">${q}</p>` : ""}${inner}</div>
       <div class="ls-foot" id="ls-foot"><div id="ls-fb"></div><button class="ls-go" id="ls-go" ${canCheck ? "disabled" : ""}>${canCheck ? "Check" : "Continue"}</button></div></div>`;
@@ -724,7 +724,7 @@ function run(code, L, steps) {
       ${stars ? `<div class="ls-stars">${[0, 1, 2].map(k => `<span class="${k < stars ? "" : "off"}" style="animation-delay:${.2 + k * .18}s">★</span>`).join("")}</div>` : ""}
       <div class="ls-stats"><div>XP<b id="ls-xp">+${xp}</b></div><div>acorns<b>+${acorns}</b></div>${L.test ? `<div>right<b>${n - mistakes}/${n}</b></div>` : `<div>first try<b>${acc}%</b></div>`}${best >= 5 ? `<div>best run<b>🔥${best}</b></div>` : ""}</div>
       ${sn ? `<p class="ls-q">${sn}</p>` : ""}${extra}</div>
-      <div class="ls-foot"><button class="ls-go" id="ls-back">Continue</button></div></div>`;
+      <div class="ls-foot"><button class="ls-go" id="ls-back" data-back>Continue</button></div></div>`;
     countUp($("#ls-xp"), xp); if (!L.test || !failed) confetti($("#ls-done"));
     $("#ls-back").onclick = () => path(code);
     const ag = $("#ls-again"); if (ag) ag.onclick = () => lesson(code, L);

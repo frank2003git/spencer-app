@@ -460,7 +460,7 @@ function book(W, sel) {
   const body = $("#g-body") || document.body; let el = body.querySelector(".fb-book"); if (!el) { el = document.createElement("div"); el.className = "fb-book"; body.appendChild(el); }
   const Wd = WATERS[W], all = WATERS.reduce((a, _, wi) => a + kinds(wi), 0), dl = new Set(doneLines(W));
   if (sel == null) sel = Wd.fish.findIndex((_, i) => has(W, i)); if (sel < 0) sel = 0;
-  el.innerHTML = `<div class="fb-hd"><h2>Fish book</h2><button class="fb-x" aria-label="Close the book">✕</button></div>
+  el.innerHTML = `<div class="fb-hd"><h2>Fish book</h2><button class="fb-x" data-back aria-label="Close the book">✕</button></div>
     <div class="fb-tot">${all} of ${WATERS.length * 9} fish · three in a row on a page is a bingo</div>
     <div class="fb-tabs">${WATERS.map((x, i) => `<button data-w="${i}" aria-pressed="${i === W}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}"></i>${i < s.open ? esc(x.n) : "🔒 ???"}</button>`).join("")}</div>
     <div class="fb-page"><div class="fb-ban"><canvas width="680" height="192"></canvas><div><b>${esc(Wd.n)}</b><small>${esc(Wd.sub)}${Wd.lang ? ` · names in ${Wd.lang}` : ""}</small></div><span>${kinds(W)}/9 · ${dl.size}/8 lines${s.full[Wd.id] ? " · ★ full card" : ""}</span></div>

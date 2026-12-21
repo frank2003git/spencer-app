@@ -255,7 +255,7 @@ function play(li) {
   let open = [], moves = 0, found = 0, combo = 0, best = 0, busy = true, t = 0, done = false;
   box.innerHTML = `<div class="mm2-top"><span class="pill">${["🌱", "🌼", "🌳", "🌲"][li]} ${L.n}</span><span class="pill" id="mm2-mv">0 moves</span><span class="pill" id="mm2-t">0:00</span><span class="sp"></span><span class="pill combo" id="mm2-cb" style="visibility:hidden">combo ×2</span></div>
     <div class="mm2-mid" id="mm2-mid"><div class="mm2-grid" id="mm2-g"></div></div>
-    <div class="mm2-bar"><button id="mm2-back">‹ Levels</button><button id="mm2-re">↻ Restart</button></div>`;
+    <div class="mm2-bar"><button id="mm2-back" data-back>‹ Levels</button><button id="mm2-re">↻ Restart</button></div>`;
   const g = $("#mm2-g"), mid = $("#mm2-mid");
   const fitGrid = () => { const W = mid.clientWidth, H = mid.clientHeight, gap = 8, cw = Math.floor(Math.min((W - gap * (L.cols - 1)) / L.cols, ((H - gap * (L.rows - 1)) / L.rows) * .78, 110));
     g.style.gridTemplateColumns = `repeat(${L.cols},${cw}px)`; g.style.gridAutoRows = Math.round(cw / .78) + "px"; g.style.setProperty("--cw", cw + "px"); };

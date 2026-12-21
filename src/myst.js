@@ -114,7 +114,7 @@ function openCase(i, t) {
 function render() {
   const C = CASES[cur]; if (!C) return casebook();
   pill();
-  box().innerHTML = `<div class="qd-top"><button id="qd-back" aria-label="Back to the casebook">‹ Cases</button><span class="t">${esc(C.title)}</span>${wakeBtn()}</div>
+  box().innerHTML = `<div class="qd-top"><button id="qd-back" data-back aria-label="Back to the casebook">‹ Cases</button><span class="t">${esc(C.title)}</span>${wakeBtn()}</div>
     <div class="qd-tabs" role="tablist">${[["file", "Case file"], ["clues", "Clues"], ["grid", "Grid"]].map(([k, n]) => `<button role="tab" data-t="${k}" class="${tab === k ? "on" : ""}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>
     <div class="qd-scroll" id="qd-body"></div>
     <div class="qd-bar"><button id="qd-hint">💡 Hint</button><button class="go" id="qd-accuse">☝️ Accuse</button></div>`;
@@ -195,7 +195,7 @@ function keepScroll(f) { const b = $("#qd-body"), y = b ? b.scrollTop : 0; f(); 
 function modal(html) {
   closeModal();
   const o = document.createElement("div"); o.className = "qd-modal"; o.id = "qd-modal";
-  o.innerHTML = `<div class="qd-sheet" role="dialog" aria-modal="true">${html}<button class="qd-x" aria-label="Close">✕</button></div>`;
+  o.innerHTML = `<div class="qd-sheet" role="dialog" aria-modal="true">${html}<button class="qd-x" data-back aria-label="Close">✕</button></div>`;
   box().appendChild(o); modalOn = true;
   o.onclick = e => { if (e.target === o) closeModal(); }; o.querySelector(".qd-x").onclick = closeModal;
   if (!reduced()) o.querySelector(".qd-sheet").animate([{transform: "translateY(20px)", opacity: 0}, {transform: "none", opacity: 1}], {duration: 200, easing: "ease-out"});
@@ -214,7 +214,7 @@ function lockModal(C) {
 }
 function drawer(i) {
   const C = CASES[i]; closeModal();
-  box().innerHTML = `<div class="qd-top"><button id="qd-back">‹ Cases</button><span class="t">${esc(C.title)}</span></div>
+  box().innerHTML = `<div class="qd-top"><button id="qd-back" data-back>‹ Cases</button><span class="t">${esc(C.title)}</span></div>
     <div class="qd-stage"><h3>${esc(C.title)}</h3><p class="qd-lead" style="margin:0">${REG[C.region][1]} ${esc(C.place)} · ${esc(C.date)}</p><div class="qd-hio" style="margin-top:6px"></div></div>`;
   $("#qd-back").onclick = casebook;
   const w = $(".qd-stage .qd-hio"); HIO.cursor.pause(true);
@@ -296,7 +296,7 @@ function reveal(again) {
   lastAgain = again;
   const C = CASES[cur], r = rec(C.id), next = CASES.findIndex((X, i) => i > cur && !(ST().c[X.id] || {}).done && unlocked(i));
   pill();
-  box().innerHTML = `<div class="qd-top"><button id="qd-back">‹ Cases</button><span class="t">${esc(C.title)}</span></div><div class="qd-scroll">
+  box().innerHTML = `<div class="qd-top"><button id="qd-back" data-back>‹ Cases</button><span class="t">${esc(C.title)}</span></div><div class="qd-scroll">
     <div class="qd-closed"><div class="big">${again ? "📁" : "🦔"}</div><h2>Case closed${again ? "" : "!"}</h2>
       <div class="stars">${"★".repeat(r.done)}<i>${"★".repeat(3 - r.done)}</i></div>${!again && r.paid ? `<p class="qd-lead">+${r.paid} acorns for Spencer</p>` : ""}</div>
     <div class="qd-art"><span class="e">${r.safe || !HIO ? C.art.icon : "🔐"}</span><div><b>${esc(C.art.name)}</b><br><small>${esc(C.art.text)}</small>${!r.safe && HIO ? `<br><button class="crack" id="qd-crack">Crack the safe to polish it (+5 acorns)</button>` : ""}</div></div>

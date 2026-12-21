@@ -58,11 +58,22 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .dock svg{width:28px;height:28px}
 .dock .dot{position:absolute;margin:-4px 0 0 22px;width:10px;height:10px;border-radius:50%;background:var(--red);display:none}
 .sheet{position:fixed;left:50%;bottom:0;width:min(520px,100%);max-height:78dvh;overflow:auto;background:var(--panel);border-radius:26px 26px 0 0;
-transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0003;z-index:5}
+transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0003;z-index:8;overscroll-behavior:contain}
 .sheet.on{transform:translate(-50%,0)}
 .sheet h2{margin:0 0 4px;font-size:24px;font-weight:600}.sheet h3{margin:16px 0 8px;font-weight:500;font-size:18px}.sheet p{margin:4px 0 12px;color:var(--soft)}
-.sh-head{display:flex;align-items:center;gap:10px}.sh-head h2{flex:1}.x{width:44px;padding:0}
+.sh-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sh-head h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v0.6.7 the sheet header stays: a grab bar, ‹ · title · ✕ on the panel colour, a hairline + soft shadow once you scroll */
+.sheet .sh-head{position:sticky;top:-14px;z-index:4;margin:-14px -16px 6px;padding:20px 12px 10px 16px;background:var(--panel);border-radius:26px 26px 0 0;transition:box-shadow .2s}
+.sheet .sh-head::before{content:"";position:absolute;top:7px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--line)}
+.sheet.scrolled .sh-head{box-shadow:0 1px 0 var(--line),0 10px 14px -12px #0006}
+.x,.bk{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--btn);transition:transform .12s,background .15s}
+.x svg,.bk svg{width:20px;height:20px}.x:active,.bk:active{transform:scale(.92)}.bk{margin-left:-4px}.bk[hidden]{display:none}
+.sh-sub{margin-top:2px!important}
+.sh-jump{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;margin:6px -12px -2px -16px;padding:2px 12px 2px 16px;scrollbar-width:none;scroll-padding:0 16px}.sh-jump::-webkit-scrollbar{display:none}
+.sh-jump button{flex:none;min-height:32px;padding:0 12px;border-radius:99px;font-size:13.5px;font-weight:600;background:var(--btn);color:var(--soft);transition:background .15s,color .15s}
+.sh-jump button.on{background:var(--ink);color:var(--panel)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.card{transition:transform .12s,background .15s}.card:active{transform:scale(.96)}
 .card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:18px;background:var(--btn);border:2px solid transparent;min-height:110px;text-align:center;font-size:14px}
 .card svg{width:52px;height:52px}.card small{color:var(--soft)}
 .card.on{border-color:var(--red)}.card.lock{opacity:.5}.card.sil svg{filter:brightness(0);opacity:.22}.card.ex small{font-size:11.5px;line-height:1.25}.card.ex.lock{opacity:.62}
@@ -99,9 +110,9 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .game{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .game.on{display:flex;animation:gameIn .28s ease-out}
 @keyframes gameIn{from{opacity:0;transform:scale(.985)}}
-.sheet.swap > *{animation:swapIn .22s ease-out}@keyframes swapIn{from{opacity:0;transform:translateY(6px)}}
+.sheet.swap > *{animation:swapIn .22s ease-out}.sheet.swap.fwd > *:not(.sh-head){animation:pgFwd .24s ease-out}.sheet.swap.bwd > *:not(.sh-head){animation:pgBwd .24s ease-out}@keyframes pgFwd{from{opacity:0;transform:translateX(28px)}}@keyframes pgBwd{from{opacity:0;transform:translateX(-28px)}}@keyframes swapIn{from{opacity:0;transform:translateY(6px)}}
 .spane.on{animation:swapIn .2s ease-out}
-.g-head{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:520px;width:100%;margin:0 auto}.g-head h2{flex:1;margin:0;font-size:22px;font-weight:600}
+.g-head{display:flex;align-items:center;gap:8px;padding:10px 12px;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box}.g-head h2{flex:1;margin:0;font-size:22px;font-weight:600}
 .g-head .pill{font-size:18px}.g-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-body{position:relative;flex:1;max-width:520px;width:100%;margin:0 auto;padding:0 10px}
 #world{touch-action:none;-webkit-user-select:none;user-select:none}
@@ -178,7 +189,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 <section class="sheet" id="sheet" aria-live="polite"></section>
 <div class="toast" id="toast"></div>
 <div class="game" id="game">
-  <div class="g-head"><h2 id="g-title">Game</h2><div class="pill"><span id="g-score">0</span></div><button class="x" id="g-close" aria-label="Close">✕</button></div>
+  <div class="g-head"><button class="bk" id="g-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="g-title">Game</h2><div class="pill" id="g-pill"><span id="g-score">0</span></div><button class="x" id="g-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="g-body" id="g-body"></div>
   <div class="pad" id="pad"><div class="joy" id="joy" role="application" aria-label="Joystick: drag up, down, left or right"><i class="joy-ring"></i><b class="joy-knob" id="joyk"></b>
     <span class="joy-a u">▲</span><span class="joy-a d">▼</span><span class="joy-a l">◀</span><span class="joy-a r">▶</span></div></div>
@@ -713,15 +724,93 @@ function render() {
 }
 
 /* ---------------- sheets ---------------- */
+/* v0.6.7 navigation (owner: "the phone's back gesture should go back one menu, not close the whole app… a back button…
+   the X and back button should stay when you scroll"). One stack for everything above the home screen: every sheet page,
+   the game, and steps inside a game. Each entry is mirrored by a browser history entry, so Android's back gesture or
+   button (a popstate) goes back exactly one step. A button that closes something itself (✕, Done) trims its entries
+   without running them. On the home screen one back shows "swipe back again to close"; a second one closes the app.
+   ✕ = close to the home screen. ‹ (and the phone's back) = one step back. */
+const NAV = (() => {
+  const st = [], waiting = []; let skip = 0, atBase = false, exitT = 0;
+  const hpush = () => { try { history.pushState({sp: "nav"}, ""); } catch (e) {} };
+  try { history.replaceState({sp: "base"}, ""); history.pushState({sp: "top"}, ""); } catch (e) {}
+  const unbase = () => { if (atBase) { atBase = false; clearTimeout(exitT); try { history.pushState({sp: "top"}, ""); } catch (e) {} } };
+  function push(kind, back) { unbase(); st.push({kind, back}); if (skip) waiting.push(1); else hpush(); }
+  function trim(n) {      // remove the top n entries without running them (the app closed those layers itself)
+    n = Math.min(n, st.length); if (!n) return; st.length -= n;
+    const w = Math.min(n, waiting.length); waiting.length -= w; n -= w;
+    if (n > 0) { skip++; try { history.go(-n); } catch (e) { skip--; } }
+  }
+  const topRun = kind => { let n = 0; for (let i = st.length - 1; i >= 0 && st[i].kind === kind; i--) n++; return n; };
+  addEventListener("popstate", () => {
+    if (skip > 0) { skip--; if (!skip) while (waiting.length) { waiting.pop(); hpush(); } return; }
+    if (!st.length) {     // on the home screen: ask once, a second back within 2 s closes the app (nothing is pushed back)
+      atBase = true; toast("Swipe back again to close Spencer", 1900); clearTimeout(exitT); exitT = setTimeout(unbase, 2000); return;
+    }
+    const e = st.pop(); let r; try { r = e.back(); } catch (x) { console.warn("back", x); }
+    if (r === false) { st.push(e); hpush(); }     // the layer handled it itself (an in-game step, "tap again to stop")
+  });
+  return {push, trim, topRun, back: () => { try { history.back(); } catch (e) {} }, get depth() { return st.length; }, kinds: () => st.map(e => e.kind)};
+})();
+
+/* sheets: a stack of pages. Opening a sheet with a different title while one is open goes one page deeper (the page
+   below is kept as it was, with its handlers, and comes back on ‹). The same title again = the page redrawn (a toggle,
+   a purchase): no step. A title further down the stack (a "All letters" button) = back to that page. */
 const sheet = $("#sheet");
-function openSheet(html) { const was = sheet.classList.contains("on"); sheet.classList.remove("swap"); sheet.innerHTML = html; if (was) { void sheet.offsetWidth; sheet.classList.add("swap"); } sheet.classList.add("on"); const x = sheet.querySelector(".x"); if (x) x.onclick = closeSheet; }
-function closeSheet() { sheet.classList.remove("on"); }
-const head = (t, p) => `<div class="sh-head"><h2>${t}</h2><button class="x" aria-label="Close">✕</button></div>${p ? `<p>${p}</p>` : ""}`;
+const sheetPages = [];   // pages below the one shown: {title, refresh, frag, scroll}
+let sheetCur = null, sheetActive = false, sheetQuiet = false, sheetDorm = null;
+const titleOf = html => { const m = /<h2[^>]*>([\s\S]*?)<\/h2>/.exec(html); return m ? m[1].replace(/<[^>]+>/g, "").trim() : ""; };
+function sheetChrome() {    // the sticky header: ‹ (when there's a page below) · title · ✕
+  const hd = sheet.querySelector(".sh-head"); if (!hd) return;
+  let bk = hd.querySelector(".bk");
+  if (sheetPages.length && !bk) { bk = document.createElement("button"); bk.className = "bk"; bk.setAttribute("aria-label", "Back"); bk.innerHTML = `<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`; hd.prepend(bk); }
+  if (bk) { bk.hidden = !sheetPages.length; bk.onclick = NAV.back; }
+  const x = hd.querySelector(".x"); if (x) x.onclick = () => closeSheet();
+}
+function sheetAnim(dir) { sheet.classList.remove("swap", "fwd", "bwd"); void sheet.offsetWidth; sheet.classList.add("swap", dir === "back" ? "bwd" : "fwd"); }
+function openSheet(html, refresh) {
+  const title = titleOf(html), shown = sheet.classList.contains("on"); let dir = "";
+  if (sheetQuiet) {}      // restoring a page (‹ or coming back from a game): no steps
+  else if (!sheetActive) { sheetPages.length = 0; sheetActive = true; NAV.push("sheet", sheetBack); }
+  else if (sheetCur && title === sheetCur.title) {}
+  else {
+    const k = sheetPages.findIndex(p => p.title === title);
+    if (k >= 0) { NAV.trim(sheetPages.length - k); sheetPages.length = k; dir = "back"; }
+    else { const frag = document.createDocumentFragment(); while (sheet.firstChild) frag.appendChild(sheet.firstChild);
+      sheetPages.push(Object.assign({}, sheetCur, {frag, scroll: sheet.scrollTop})); NAV.push("sheet", sheetBack); dir = "fwd"; }
+  }
+  sheetCur = {title, refresh};
+  sheet.innerHTML = html; sheetChrome();
+  if (dir) { sheetAnim(dir); sheet.scrollTop = 0; } else if (!shown) sheet.scrollTop = 0;
+  sheet.classList.add("on");
+}
+function sheetBack() {
+  const p = sheetPages.pop();
+  if (!p) { closeSheet(); return; }
+  sheetQuiet = true;
+  try { if (p.refresh) p.refresh(); else { sheet.innerHTML = ""; sheet.appendChild(p.frag); sheetCur = {title: p.title, refresh: p.refresh}; } }
+  finally { sheetQuiet = false; }
+  sheetChrome(); sheetAnim("back"); sheet.scrollTop = p.scroll || 0; sheet.classList.add("on");
+}
+function closeSheet() {     // ✕, a tap outside, or the app moving on: close every page of it
+  if (sheetActive) sheetDorm = {pages: sheetPages.slice(), cur: sheetCur, t: Date.now()};
+  sheet.classList.remove("on"); sheetActive = false; sheetPages.length = 0; NAV.trim(NAV.topRun("sheet"));
+}
+function hideSheet() { sheet.classList.remove("on"); }   // out of the way for a moment (the letter envelope), pages kept
+function resumeSheet(d) {   // back from a game started from a menu: that menu again, fresh (only menus that can redraw themselves)
+  if (!d || !d.cur || !d.cur.refresh) return;
+  sheetPages.length = 0; sheetPages.push(...d.pages); sheetActive = true;
+  for (let i = 0; i <= d.pages.length; i++) NAV.push("sheet", sheetBack);
+  sheetQuiet = true;
+  try { d.cur.refresh(); } finally { sheetQuiet = false; }
+  sheetCur = d.cur; sheetChrome(); sheet.classList.add("on");
+}
+const head = (t, p) => `<div class="sh-head"><h2>${t}</h2><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>${p ? `<p class="sh-sub">${p}</p>` : ""}`;
 const ico = id => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
 
 function feedSheet() {
   if (S.asleep) return toast(`${S.name} is asleep. Wake him first.`);
-  openSheet(head("Snack time", "Tap a snack. Hedgehogs love mealworms.") + `<div class="grid">${FOOD.map(f => `<button class="card" data-f="${f.id}">${ico(f.icon)}${f.name}<small>${f.cost ? f.cost + " acorns" : "decoration"}</small></button>`).join("")}</div>`);
+  openSheet(head("Snack time", "Tap a snack. Hedgehogs love mealworms.") + `<div class="grid">${FOOD.map(f => `<button class="card" data-f="${f.id}">${ico(f.icon)}${f.name}<small>${f.cost ? f.cost + " acorns" : "decoration"}</small></button>`).join("")}</div>`, feedSheet);
   sheet.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
     const f = FOOD.find(x => x.id === b.dataset.f);
     // v0.6.3: the sheet covers Spencer, so close it first and let him answer once it's out of the way
@@ -740,7 +829,7 @@ function playSheet() {
     let html = head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the station first. These work meanwhile:");
     const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
     for (const sec of quiet) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
-    openSheet(html);
+    openSheet(html, playSheet);
     sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) x.open(); });
     return;
   }
@@ -748,9 +837,21 @@ function playSheet() {
   const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
   let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, EXT[id] && EXT[id].sub ? EXT[id].sub() : "best " + (S.best[id] || 0))).join("")}</div>`;
   for (const sec of [...SECTIONS].sort((a, b) => (a.order || 0) - (b.order || 0))) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
-  openSheet(html);
-  sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) return x.open(); closeSheet(); startGame(b.dataset.g); });
+  openSheet(html, playSheet); playJump();
+  sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) return x.open(); startGame(b.dataset.g); });
 }
+/* the Play menu is long: a row of section chips in the sticky header jumps to a section, and lights up the one you're in */
+function playJump() {
+  const hd = sheet.querySelector(".sh-head"), hs = [...sheet.querySelectorAll(":scope > h3")]; if (!hd || hs.length < 3) return;
+  const nav = document.createElement("nav"); nav.className = "sh-jump"; nav.setAttribute("aria-label", "Sections");
+  nav.innerHTML = hs.map((h, i) => `<button data-j="${i}">${esc(h.textContent.replace(/^The /, ""))}</button>`).join("");
+  hd.appendChild(nav);
+  nav.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { const h = hs[+b.dataset.j]; sheet.scrollTo({top: h.offsetTop - hd.offsetHeight + 6, behavior: "smooth"}); });
+  const spy = () => { if (!nav.isConnected) return; const y = sheet.scrollTop + hd.offsetHeight + 24; let k = 0; hs.forEach((h, i) => { if (h.offsetTop <= y) k = i; });
+    nav.querySelectorAll("[data-j]").forEach((b, i) => { const on = i === k; if (b.classList.contains("on") !== on) { b.classList.toggle("on", on); if (on) b.scrollIntoView({inline: "nearest", block: "nearest"}); } }); };
+  sheet.addEventListener("scroll", spy, {passive: true}); spy();
+}
+sheet.addEventListener("scroll", () => sheet.classList.toggle("scrolled", sheet.scrollTop > 6), {passive: true});
 function wearSheet() {
   const slotName = {hat: "Hats", neck: "Neck", face: "Face", pet: "Pets", bg: "Places"};
   const PL = {autumn: ["#c9893a", "#6f5426"], snow: ["#cfdbe6", "#fff"], starry: ["#1c2a4a", "#3f5528"], lavender: ["#e3d6f5", "#8456c8"], beach: ["#3aa0c8", "#f0d9a0"], tulips: ["#d6ecfa", "#d23a2c"], peaks: ["#8b9bb4", "#6f8b33"], sea: ["#3a8fc8", "#e8d29a"]};
@@ -770,7 +871,7 @@ function wearSheet() {
     }
     html += `</div>`;
   }
-  openSheet(html);
+  openSheet(html, wearSheet);
   sheet.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
     const id = b.dataset.w, slot = b.dataset.s, w = WEAR.find(x => x.id === id);
     if (w && w.excl && !S.owned.includes(id)) { SND.no(); return toast(w.egg ? `★ A secret: ${w.egg}` : `★ Earn it: ${w.ex}.`, 4200); }
@@ -793,7 +894,7 @@ function lettersSheet() {
   if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
   if (secret) html += `<p style="font-size:14px">${secret === 1 ? "One more letter is" : secret + " more letters are"} waiting for a special moment…</p>`;
   html += `<div id="mailbox"></div>`;
-  openSheet(html);
+  openSheet(html, lettersSheet);
   sheet.querySelectorAll("[data-l]").forEach(b => b.onclick = () => openLetter(got[+b.dataset.l]));
   renderMailbox();
 }
@@ -803,24 +904,24 @@ function openLetter(l) {   // the envelope: tap the seal, the flap opens, the le
   const showPaper = () => {
     if (!S.read.includes(letterId(l))) { S.read.push(letterId(l)); save(); }
     openSheet(head(esc(l.title)) + `<div class="paper"><span class="when">${esc(letterWhy(l))}</span>${esc(l.body)}<div class="sig">${esc(SIGN)}</div></div><div class="row" style="margin-top:14px"><button id="back">All letters</button></div>`);
-    $("#back").onclick = lettersSheet; blush(); setFace("happy", 1500);
+    $("#back").onclick = NAV.back; blush(); setFace("happy", 1500);
   };
   if (!first || matchMedia("(prefers-reduced-motion: reduce)").matches) return showPaper();
   const ov = document.createElement("div"); ov.className = "env-ov";
   ov.innerHTML = `<div class="env-box"><div class="env-back"></div><div class="env-paper"><i></i></div><div class="env-front"></div><div class="env-flap"></div><div class="env-seal">♥</div><div class="env-tip">tap to open</div></div>`;
-  document.body.appendChild(ov); closeSheet();
+  document.body.appendChild(ov); hideSheet();
   let opened = false;
   const open = () => { if (opened) return; opened = true; ov.querySelector(".env-box").classList.add("open"); ov.querySelector(".env-tip").textContent = ""; SND.pop && SND.pop();
     setTimeout(() => { ov.animate([{opacity: 1}, {opacity: 0}], {duration: 250}).onfinish = () => ov.remove(); showPaper(); }, 1500); };
   ov.onclick = open; setTimeout(open, 4000);
 }
 function setSheet() {
-  openSheet(head("Settings") + `<label for="s-name">Hedgehog's name</label><input id="s-name" type="text" maxlength="16" value="${esc(S.name)}">
+  openSheet(head("Settings", "") + `<label for="s-name">Hedgehog's name</label><input id="s-name" type="text" maxlength="16" value="${esc(S.name)}">
   <label for="s-me">Your name (for boop mail)</label><input id="s-me" type="text" maxlength="16" value="${esc(S.me)}">
   <div class="row" style="margin-top:14px"><button id="s-snd">Sound: ${S.sound ? "on" : "off"}</button><button id="s-reset">Start over…</button></div>
   <p style="margin-top:14px">Progress is saved on this phone. Boops so far: ${S.boops}.</p>
   <h3>Move progress</h3><p>Playing on another copy of Spencer (for example the one that talks to the real hedgehog)? Copy this code there.</p>
-  <div class="row"><button id="s-copy">Show my code</button></div><input id="s-code" type="text" placeholder="paste a code here to load it" style="margin-top:10px">`);
+  <div class="row"><button id="s-copy">Show my code</button></div><input id="s-code" type="text" placeholder="paste a code here to load it" style="margin-top:10px">`, setSheet);
   $("#s-copy").onclick = () => { const i = $("#s-code"); i.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); i.select(); try { navigator.clipboard.writeText(i.value); toast("Code copied."); } catch (e) {} };
   $("#s-code").onchange = e => { try { const v = e.target.value.trim(); if (!v || v === btoa(unescape(encodeURIComponent(JSON.stringify(S))))) return; const n = JSON.parse(decodeURIComponent(escape(atob(v)))); if (!n || typeof n.lvl !== "number") throw 0; S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); save(); drawWorld(); render(); closeSheet(); toast("Progress loaded."); } catch (x) { toast("That code didn't work."); } };
   $("#s-name").onchange = e => { S.name = e.target.value.trim() || "Spencer"; save(); render(); };
@@ -893,7 +994,19 @@ function renderMailbox() {
 /* ---------------- minigames ---------------- */
 const G = {on: false, id: "", score: 0, loop: 0, key: null};
 const gbody = $("#g-body"), pad = $("#pad");
+/* in-game steps: a game marks its own "back" control (‹ Cases, ‹ Gardens, a lesson's ✕, a pop-up's ✕) with data-back.
+   The phone's back and the header ‹ press the top visible one; when there is none, back leaves the game and returns to
+   the menu it was started from. */
+function innerBack() { const all = [...document.querySelectorAll("#game [data-back], .gm-modal [data-back]")].filter(b => b.offsetParent !== null && !b.disabled); return all.pop() || null; }
+let gameParent = null;
+function gameBack() { const b = innerBack(); if (b) { b.click(); return false; } leaveGame(); }
+function leaveGame() { const d = gameParent; closeGame(); if (d) setTimeout(() => resumeSheet(d), 30); }
 function startGame(id) {
+  if (!$("#game").classList.contains("on")) {   // a fresh game (not "Again"): one step on the stack; remember the menu it came from
+    if (sheetActive) closeSheet();
+    gameParent = sheetDorm && Date.now() - sheetDorm.t < 1500 ? sheetDorm : null; sheetDorm = null;
+    NAV.push("game", gameBack);
+  }
   G.on = true; G.id = id; G.score = 0; $("#game").classList.add("on"); $("#g-score").textContent = 0;
   for (const f of window.SP.gameStartHooks) try { f(id); } catch (e) {}
   const x = EXT[id];
@@ -929,11 +1042,13 @@ function endGame() {
   const o = document.createElement("div"); o.className = "over";
   o.innerHTML = `<h3>${best && sc ? "New best!" : "Well played"}</h3><p>Score ${sc} · +${acorns} acorns</p>${x && x.summary ? `<p>${x.summary(sc)}</p>` : ""}<div class="row" style="justify-content:center"><button id="g-again">Again</button><button id="g-done" style="background:#f1ecdd;color:#2b2418">Done</button></div>`;
   gbody.appendChild(o);
-  $("#g-again").onclick = () => startGame(id); $("#g-done").onclick = closeGame;
+  $("#g-again").onclick = () => startGame(id); $("#g-done").onclick = () => NAV.back();   // Done = back to the menu it came from
 }
 function closeGame() { for (const f of window.SP.gameCloseHooks) try { f(G.id); } catch (e) {} const x = EXT[G.id]; if (x && x.stop) x.stop(); G.key = G.keyup = null; if (G.on) { cancelAnimationFrame(G.loop); clearTimeout(G.loop);
-  if (G.score > 0) { const best = G.score > (S.best[G.id] || 0), sc = G.score, a = bank(G.id, sc, x); toast(`${best ? "New best! " : ""}Score ${sc} kept${a ? ` · +${a} acorns` : ""}`); } else G.on = false; } $("#game").classList.remove("on"); gbody.innerHTML = ""; render(); }
-$("#g-close").onclick = closeGame;
+  if (G.score > 0) { const best = G.score > (S.best[G.id] || 0), sc = G.score, a = bank(G.id, sc, x); toast(`${best ? "New best! " : ""}Score ${sc} kept${a ? ` · +${a} acorns` : ""}`); } else G.on = false; } $("#game").classList.remove("on"); gbody.innerHTML = ""; render();
+  NAV.trim(NAV.topRun("game")); }
+$("#g-close").onclick = () => { gameParent = null; closeGame(); };   // ✕ = home
+$("#g-back").onclick = NAV.back;
 function fitCanvas(cv) { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); return [c, r.width, r.height]; }
 function hogHead(c, x, y, r, dir) { // tiny hedgehog for the games, facing dir (angle)
   c.save(); c.translate(x, y); c.rotate(dir);
@@ -948,7 +1063,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;

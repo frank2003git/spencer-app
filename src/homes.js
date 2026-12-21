@@ -75,7 +75,7 @@ function how() {
     <p>Each <b>row</b>, <b>column</b> and coloured <b>garden</b> gets exactly one hoglet.</p>
     <p>Hoglets never touch, <b>not even diagonally</b>:</p><div class="hh-ex"><span>🦔</span><span style="background:#f2a7a0">✕</span><span>·</span><span style="background:#f2a7a0">✕</span><span style="background:#f2a7a0">✕</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
     <p class="hh-lead">Tap once for ✕ (no hoglet here), twice for a hoglet. Drag over squares to cross out many at once. Every garden can be solved by thinking, no guessing needed.</p>
-    <div class="row" style="justify-content:center"><button class="go" id="hh-ok">Let's go</button></div></div>`;
+    <div class="row" style="justify-content:center"><button class="go" id="hh-ok" data-back>Let's go</button></div></div>`;
   box().appendChild(o); $("#hh-ok").onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
 }
 
@@ -84,7 +84,7 @@ function play(k, puzzle) {
   P = puzzle; key = k; done = false; hintCell = -1; undo = [];
   const st = ST(); if (st.cur && st.cur.key === k) { m = Object.assign({}, st.cur.m); tm = st.cur.t || 0; } else { m = {}; tm = 0; }
   const isDay = k[0] === "d", lv = +k.slice(1);
-  box().innerHTML = `<div class="hh-top"><button id="hh-back">‹ Gardens</button><span class="t">${isDay ? "Today's garden" : `Level ${lv + 1}`} · ${P.N}×${P.N}</span><span class="tm" id="hh-tm">${fmt(tm)}</span></div>
+  box().innerHTML = `<div class="hh-top"><button id="hh-back" data-back>‹ Gardens</button><span class="t">${isDay ? "Today's garden" : `Level ${lv + 1}`} · ${P.N}×${P.N}</span><span class="tm" id="hh-tm">${fmt(tm)}</span></div>
     <div class="hh-mid" id="hh-mid"><div class="hh-board" id="hh-b"></div></div>
     <div class="hh-tools"><button id="hh-undo">↶ Undo</button><button id="hh-hint">💡 Hint</button><button id="hh-auto" class="${st.auto ? "on" : ""}">Auto ✕</button><button id="hh-clear">Clear</button></div>`;
   $("#hh-back").onclick = home;

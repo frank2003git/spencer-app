@@ -242,7 +242,7 @@ function toast(txt, ms = 1000) {
 function modal(html, name) {
   closeModal();
   const o = document.createElement("div"); o.className = "wh-modal"; o.id = "wh-modal";
-  o.innerHTML = `<div class="wh-card" role="dialog" aria-modal="true">${html}<button class="wh-x" aria-label="Close">✕</button></div>`;
+  o.innerHTML = `<div class="wh-card" role="dialog" aria-modal="true">${html}<button class="wh-x" data-back aria-label="Close">✕</button></div>`;
   $("#wh").appendChild(o); modalOpen = name || true;
   o.onclick = e => { if (e.target === o) closeModal(); }; o.querySelector(".wh-x").onclick = closeModal;
   if (!reduced()) o.querySelector(".wh-card").animate([{transform: "translateY(24px)", opacity: 0}, {transform: "none", opacity: 1}], {duration: 220, easing: "ease-out"});

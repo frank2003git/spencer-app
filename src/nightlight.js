@@ -154,7 +154,7 @@ function sheet() {
     <div class="nl-box"><h3>Lights out</h3><p style="margin:0 0 8px;font-size:13.5px">No light at all while he charges, with a timer. Or hold the mushroom on the home screen.</p><button id="nl-lo" style="width:100%;min-height:46px;border-radius:14px;background:#1b2440;color:#f1ecdd;font-weight:600">🌙 Lights out…</button></div>
     <div class="nl-go"><button id="nl-on">Light up</button><button id="nl-off">Turn off</button></div>`);
   { const b = $("#nl-lo"); if (b) b.onclick = () => window.SPENCER_LO && window.SPENCER_LO.open(); }
-  const lk = $("#nl-link"); if (lk) lk.onclick = () => { SP.closeSheet(); setTimeout(() => SP.EXT.link && SP.EXT.link.open(), 250); };
+  const lk = $("#nl-link"); if (lk) lk.onclick = () => SP.EXT.link && SP.EXT.link.open();   // one page deeper: ‹ comes back here
   const minis = [];
   const grid = () => {
     $("#nl-grid").innerHTML = MODES.map((m, i) => m[1] !== group ? "" : `<button class="nl-card" data-m="${m[0]}" aria-pressed="${i === sel.mode}" style="--mc:rgb(${m[3].join(",")})"><canvas width="240" height="116"></canvas><span><b>${m[4]}</b><small>${m[5]}</small></span></button>`).join("");
