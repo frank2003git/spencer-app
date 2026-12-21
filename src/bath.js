@@ -38,7 +38,11 @@ function B() {
   if (b.foam && now - (b.foamT || 0) > 2 * 3.6e6) b.foam = 0;      // bubbles pop after two hours
   return b;
 }
-const mudCount = () => clamp(Math.round((100 - SP.S.clean) / 11), 0, 8);
+/* v0.6.12 owner: "after the scrubbing is fully done it still says needs it at the scrubbing". The mud came only from the
+   clean %, which only reaches full after rinsing and drying. Scrubbing now earns a credit of spots that stay gone; the credit
+   shrinks as he gets cleaner anyway, and new mud (the clean % dropping again later) shows up as before. */
+const mudRaw = () => clamp(Math.round((100 - SP.S.clean) / 11), 0, 8);
+const mudCount = () => { const b = SP.S.bath || {}, raw = mudRaw(); if (b.mudCredit > raw) b.mudCredit = raw; return Math.max(0, raw - (b.mudCredit || 0)); };
 const teethDue = () => Date.now() - B().teethAt > 20 * 3.6e6;
 // mud spots on Spencer, in the units of his drawing (feet at 0,0, nose at about 87,-38)
 const MUD = [[-46, -64, 12], [-20, -88, 10], [6, -94, 9], [-6, -62, 13], [-38, -38, 10], [22, -76, 8], [34, -34, 7], [-58, -26, 9]];
@@ -262,7 +266,7 @@ ACTS.scrub = {
     c.fillStyle = "#e0b832"; for (const [dx, dy] of [[-10, 4], [4, 8], [12, 0], [-2, -1]]) { c.beginPath(); c.arc(dx, dy, 2.4, 0, TAU); c.fill(); } c.restore();
     if ((X.rub || 0) > .2) for (let i = 0; i < 3; i++) bubble(c, x - 20 + Math.random() * 40, y - 16 - Math.random() * 20, 2 + Math.random() * 3, .8);
   },
-  finish(X) { const b = B(), got = ACTS.scrub.progress(X); SP.S.clean = pc(SP.S.clean + Math.max(8, (100 - SP.S.clean) * .5) * got); b.foam = 1; b.foamT = Date.now(); X.carry.foam = X.foam; return Math.round(got * 100); },
+  finish(X) { const b = B(), got = ACTS.scrub.progress(X); SP.S.clean = pc(SP.S.clean + Math.max(8, (100 - SP.S.clean) * .5) * got); b.mudCredit = got >= .95 ? mudRaw() : Math.round(mudRaw() * got); b.foam = 1; b.foamT = Date.now(); X.carry.foam = X.foam; return Math.round(got * 100); },
 };
 ACTS.rinse = {
   name: "Rinse", icon: "rinse", scene: "tub",
