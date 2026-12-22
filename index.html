@@ -154,7 +154,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612220200";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612220300";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -731,26 +731,38 @@ function render() {
    without running them. On the home screen one back shows "swipe back again to close"; a second one closes the app.
    ✕ = close to the home screen. ‹ (and the phone's back) = one step back. */
 const NAV = (() => {
-  const st = [], waiting = []; let skip = 0, atBase = false, exitT = 0;
+  /* v0.6.8 (owner: "after going back out of a game menu, a side swipe suddenly closes the app"): Chrome on Android skips
+     history entries a page adds without a tap since the last back. So entries are only ever added right after a tap or a
+     key; anything that needs one at another moment (a layer that stays open after a back, the home-screen guard) is owed
+     and added on the next tap. L is the logical stack; the first inH of it have a history entry. */
+  const L = []; let inH = 0, skip = 0, atBase = true, acted = false;
   const hpush = () => { try { history.pushState({sp: "nav"}, ""); } catch (e) {} };
-  try { history.replaceState({sp: "base"}, ""); history.pushState({sp: "top"}, ""); } catch (e) {}
-  const unbase = () => { if (atBase) { atBase = false; clearTimeout(exitT); try { history.pushState({sp: "top"}, ""); } catch (e) {} } };
-  function push(kind, back) { unbase(); st.push({kind, back}); if (skip) waiting.push(1); else hpush(); }
-  function trim(n) {      // remove the top n entries without running them (the app closed those layers itself)
-    n = Math.min(n, st.length); if (!n) return; st.length -= n;
-    const w = Math.min(n, waiting.length); waiting.length -= w; n -= w;
-    if (n > 0) { skip++; try { history.go(-n); } catch (e) { skip--; } }
+  try { history.replaceState({sp: "base"}, ""); } catch (e) {}
+  function flush() {
+    if (skip || !acted) return;
+    if (atBase) { atBase = false; hpush(); }        // the guard: one back on the home screen asks before closing
+    while (inH < L.length) { hpush(); inH++; }
   }
-  const topRun = kind => { let n = 0; for (let i = st.length - 1; i >= 0 && st[i].kind === kind; i--) n++; return n; };
+  const act = () => { acted = true; flush(); };
+  addEventListener("pointerdown", act, true); addEventListener("keydown", act, true);
+  function push(kind, back) { L.push({kind, back}); flush(); }
+  function trim(n) {       // remove the top n entries without running them (the app closed those layers itself)
+    n = Math.min(n, L.length); if (!n) return; L.length -= n;
+    const h = Math.max(0, inH - L.length); inH -= h;
+    if (h > 0) { skip++; try { history.go(-h); } catch (e) { skip--; } }
+  }
+  const run = kind => { let n = 0; for (let i = L.length - 1; i >= 0 && L[i].kind === kind; i--) n++; return n; };
+  const trimTo = kind => { for (let i = L.length - 1; i >= 0; i--) if (L[i].kind === kind) return trim(L.length - i); };
   addEventListener("popstate", () => {
-    if (skip > 0) { skip--; if (!skip) while (waiting.length) { waiting.pop(); hpush(); } return; }
-    if (!st.length) {     // on the home screen: ask once, a second back within 2 s closes the app (nothing is pushed back)
-      atBase = true; toast("Swipe back again to close Spencer", 1900); clearTimeout(exitT); exitT = setTimeout(unbase, 2000); return;
-    }
-    const e = st.pop(); let r; try { r = e.back(); } catch (x) { console.warn("back", x); }
-    if (r === false) { st.push(e); hpush(); }     // the layer handled it itself (an in-game step, "tap again to stop")
+    if (skip > 0) { skip--; flush(); return; }
+    acted = false;                                   // from here on nothing goes into history until she taps again
+    if (inH > 0) inH--; else atBase = true;          // the entry the phone just took away
+    if (!L.length) { toast("Swipe back again to close Spencer", 1900); return; }
+    const e = L.pop(); if (inH > L.length) inH = L.length;
+    let r; try { r = e.back(); } catch (x) { console.warn("back", x); }
+    if (r === false) L.push(e);                      // it stayed: owed until the next tap
   });
-  return {push, trim, topRun, back: () => { try { history.back(); } catch (e) {} }, get depth() { return st.length; }, kinds: () => st.map(e => e.kind)};
+  return {push, trim, trimTo, run, back: () => { try { history.back(); } catch (e) {} }, get depth() { return L.length; }, kinds: () => L.map(e => e.kind), get inH() { return inH; }};
 })();
 
 /* sheets: a stack of pages. Opening a sheet with a different title while one is open goes one page deeper (the page
@@ -758,7 +770,7 @@ const NAV = (() => {
    a purchase): no step. A title further down the stack (a "All letters" button) = back to that page. */
 const sheet = $("#sheet");
 const sheetPages = [];   // pages below the one shown: {title, refresh, frag, scroll}
-let sheetCur = null, sheetActive = false, sheetQuiet = false, sheetDorm = null;
+let sheetCur = null, sheetActive = false, sheetQuiet = false, sheetSusp = false;   // sheetSusp: a menu waiting under the game it started
 const titleOf = html => { const m = /<h2[^>]*>([\s\S]*?)<\/h2>/.exec(html); return m ? m[1].replace(/<[^>]+>/g, "").trim() : ""; };
 function sheetChrome() {    // the sticky header: ‹ (when there's a page below) · title · ✕
   const hd = sheet.querySelector(".sh-head"); if (!hd) return;
@@ -771,7 +783,8 @@ function sheetAnim(dir) { sheet.classList.remove("swap", "fwd", "bwd"); void she
 function openSheet(html, refresh) {
   const title = titleOf(html), shown = sheet.classList.contains("on"); let dir = "";
   if (sheetQuiet) {}      // restoring a page (‹ or coming back from a game): no steps
-  else if (!sheetActive) { sheetPages.length = 0; sheetActive = true; NAV.push("sheet", sheetBack); }
+  else if (!sheetActive || (sheetSusp && $("#game").classList.contains("on"))) {   // (a sheet popping up during a game started from a menu replaces that menu)
+    sheetSusp = false; sheetPages.length = 0; sheetActive = true; NAV.push("sheet", sheetBack); }
   else if (sheetCur && title === sheetCur.title) {}
   else {
     const k = sheetPages.findIndex(p => p.title === title);
@@ -793,17 +806,13 @@ function sheetBack() {
   sheetChrome(); sheetAnim("back"); sheet.scrollTop = p.scroll || 0; sheet.classList.add("on");
 }
 function closeSheet() {     // ✕, a tap outside, or the app moving on: close every page of it
-  if (sheetActive) sheetDorm = {pages: sheetPages.slice(), cur: sheetCur, t: Date.now()};
-  sheet.classList.remove("on"); sheetActive = false; sheetPages.length = 0; NAV.trim(NAV.topRun("sheet"));
+  sheet.classList.remove("on"); sheetActive = false; sheetSusp = false; sheetPages.length = 0; NAV.trim(NAV.run("sheet"));
 }
 function hideSheet() { sheet.classList.remove("on"); }   // out of the way for a moment (the letter envelope), pages kept
-function resumeSheet(d) {   // back from a game started from a menu: that menu again, fresh (only menus that can redraw themselves)
-  if (!d || !d.cur || !d.cur.refresh) return;
-  sheetPages.length = 0; sheetPages.push(...d.pages); sheetActive = true;
-  for (let i = 0; i <= d.pages.length; i++) NAV.push("sheet", sheetBack);
-  sheetQuiet = true;
-  try { d.cur.refresh(); } finally { sheetQuiet = false; }
-  sheetCur = d.cur; sheetChrome(); sheet.classList.add("on");
+function unsuspendSheet() {   // back from a game started from a menu: the menu again, drawn fresh when it can (its entries never left)
+  if (!sheetSusp) return; sheetSusp = false;
+  if (sheetCur && sheetCur.refresh) { sheetQuiet = true; try { sheetCur.refresh(); } finally { sheetQuiet = false; } }
+  sheetChrome(); sheet.classList.add("on");
 }
 const head = (t, p) => `<div class="sh-head"><h2>${t}</h2><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>${p ? `<p class="sh-sub">${p}</p>` : ""}`;
 const ico = id => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
@@ -846,9 +855,15 @@ function playJump() {
   const nav = document.createElement("nav"); nav.className = "sh-jump"; nav.setAttribute("aria-label", "Sections");
   nav.innerHTML = hs.map((h, i) => `<button data-j="${i}">${esc(h.textContent.replace(/^The /, ""))}</button>`).join("");
   hd.appendChild(nav);
-  nav.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { const h = hs[+b.dataset.j]; sheet.scrollTo({top: h.offsetTop - hd.offsetHeight + 6, behavior: "smooth"}); });
-  const spy = () => { if (!nav.isConnected) return; const y = sheet.scrollTop + hd.offsetHeight + 24; let k = 0; hs.forEach((h, i) => { if (h.offsetTop <= y) k = i; });
-    nav.querySelectorAll("[data-j]").forEach((b, i) => { const on = i === k; if (b.classList.contains("on") !== on) { b.classList.toggle("on", on); if (on) b.scrollIntoView({inline: "nearest", block: "nearest"}); } }); };
+  let pick = -1;   // v0.6.8: a tapped chip stays lit until she scrolls herself (the last sections can't reach the top)
+  const light = k => nav.querySelectorAll("[data-j]").forEach((b, i) => { const on = i === k; if (b.classList.contains("on") === on) return; b.classList.toggle("on", on);
+    if (on) { const l = b.offsetLeft - 16, r = b.offsetLeft + b.offsetWidth - nav.clientWidth + 16; if (nav.scrollLeft > l) nav.scrollTo({left: l, behavior: "smooth"}); else if (nav.scrollLeft < r) nav.scrollTo({left: r, behavior: "smooth"}); } });
+  nav.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { const k = +b.dataset.j, h = hs[k]; pick = k; light(k);
+    sheet.scrollTo({top: Math.max(0, sheet.scrollTop + h.getBoundingClientRect().top - hd.getBoundingClientRect().bottom - 10), behavior: "smooth"}); });
+  const mine = () => { pick = -1; };
+  ["touchstart", "wheel"].forEach(ev => sheet.addEventListener(ev, e => { if (!nav.contains(e.target)) mine(); }, {passive: true}));
+  const spy = () => { if (!nav.isConnected || pick >= 0) return; const line = hd.getBoundingClientRect().bottom + 30; let k = 0; hs.forEach((h, i) => { if (h.getBoundingClientRect().top <= line) k = i; });
+    if (sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 4) k = hs.length - 1; light(k); };
   sheet.addEventListener("scroll", spy, {passive: true}); spy();
 }
 sheet.addEventListener("scroll", () => sheet.classList.toggle("scrolled", sheet.scrollTop > 6), {passive: true});
@@ -997,15 +1012,19 @@ const gbody = $("#g-body"), pad = $("#pad");
 /* in-game steps: a game marks its own "back" control (‹ Cases, ‹ Gardens, a lesson's ✕, a pop-up's ✕) with data-back.
    The phone's back and the header ‹ press the top visible one; when there is none, back leaves the game and returns to
    the menu it was started from. */
-function innerBack() { const all = [...document.querySelectorAll("#game [data-back], .gm-modal [data-back]")].filter(b => b.offsetParent !== null && !b.disabled); return all.pop() || null; }
-let gameParent = null;
-function gameBack() { const b = innerBack(); if (b) { b.click(); return false; } leaveGame(); }
-function leaveGame() { const d = gameParent; closeGame(); if (d) setTimeout(() => resumeSheet(d), 30); }
+const innerBacks = () => [...document.querySelectorAll("#game [data-back]")].filter(b => b.offsetParent !== null && !b.disabled);
+function syncSteps() {      // every visible data-back control is one step on the stack: added when it appears, taken off when it goes
+  if (!$("#game").classList.contains("on")) return;
+  const c = innerBacks().length, s = NAV.run("step");
+  if (c > s) for (let i = s; i < c; i++) NAV.push("step", stepBack); else if (c < s) NAV.trim(s - c);
+}
+function stepBack() { const b = innerBacks().pop(); if (b) b.click(); syncSteps(); }   // if the step stays ("tap again"), it is owed again until the next tap
+new MutationObserver(syncSteps).observe($("#game"), {childList: true, subtree: true});
+function leaveGame() { const sus = sheetSusp; closeGame(); if (sus) unsuspendSheet(); }
 function startGame(id) {
-  if (!$("#game").classList.contains("on")) {   // a fresh game (not "Again"): one step on the stack; remember the menu it came from
-    if (sheetActive) closeSheet();
-    gameParent = sheetDorm && Date.now() - sheetDorm.t < 1500 ? sheetDorm : null; sheetDorm = null;
-    NAV.push("game", gameBack);
+  if (!$("#game").classList.contains("on")) {   // a fresh game (not "Again"): one step on the stack, the menu waits under it
+    if (sheetActive) { sheetSusp = true; sheet.classList.remove("on"); }
+    NAV.push("game", leaveGame);
   }
   G.on = true; G.id = id; G.score = 0; $("#game").classList.add("on"); $("#g-score").textContent = 0;
   for (const f of window.SP.gameStartHooks) try { f(id); } catch (e) {}
@@ -1046,8 +1065,10 @@ function endGame() {
 }
 function closeGame() { for (const f of window.SP.gameCloseHooks) try { f(G.id); } catch (e) {} const x = EXT[G.id]; if (x && x.stop) x.stop(); G.key = G.keyup = null; if (G.on) { cancelAnimationFrame(G.loop); clearTimeout(G.loop);
   if (G.score > 0) { const best = G.score > (S.best[G.id] || 0), sc = G.score, a = bank(G.id, sc, x); toast(`${best ? "New best! " : ""}Score ${sc} kept${a ? ` · +${a} acorns` : ""}`); } else G.on = false; } $("#game").classList.remove("on"); gbody.innerHTML = ""; render();
-  NAV.trim(NAV.topRun("game")); }
-$("#g-close").onclick = () => { gameParent = null; closeGame(); };   // ✕ = home
+  NAV.trimTo("game"); }
+$("#g-close").onclick = () => {   // ✕ = home: the game, its steps and the menu under it, in one go
+  if (sheetSusp) { sheetSusp = false; sheetActive = false; sheetPages.length = 0; sheet.classList.remove("on"); NAV.trim(NAV.depth); }
+  closeGame(); };
 $("#g-back").onclick = NAV.back;
 function fitCanvas(cv) { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); return [c, r.width, r.height]; }
 function hogHead(c, x, y, r, dir) { // tiny hedgehog for the games, facing dir (angle)
@@ -7597,7 +7618,7 @@ function sheet() {
     <div class="bt-grid">${["scrub", "rinse", "dry", "spa", "teeth"].map(id => `<button class="bt-act" data-ba="${id}">${ICON[id]}${badge(id)}<b>${ACTS[id].name}</b><small>${sub[id]}</small></button>`).join("")}</div>
     <p class="bt-note">${live() ? "🦔 The hedgehog is ready: every step has its own trick with him." : "Every step works with the real hedgehog (pick him up) or with your finger."}</p>`}`;
   SP.openSheet(html, sheet);
-  document.querySelectorAll("[data-ba]").forEach(el => el.onclick = () => { SP.closeSheet(); const id = el.dataset.ba; setTimeout(() => run(id === "full" ? ROUTINE.slice() : [id], id === "full"), 200); });
+  document.querySelectorAll("[data-ba]").forEach(el => el.onclick = () => { const id = el.dataset.ba; run(id === "full" ? ROUTINE.slice() : [id], id === "full"); });   // the bath menu waits under the game (v0.6.8)
 }
 const bb = $("#b-bath"); if (bb) bb.onclick = sheet;
 
@@ -8938,7 +8959,7 @@ function sub() {
   if (D.done === 2) return "missed today's word";
   return D.g.length ? `playing: ${D.g.length}/6` : "today's word is waiting";
 }
-SP.EXT.word = {title: "Wordhog", noIntro: true, html: `<div class="wh" id="wh"></div>`, open: () => { SP.closeSheet(); SP.startGame("word"); },
+SP.EXT.word = {title: "Wordhog", noIntro: true, html: `<div class="wh" id="wh"></div>`, open: () => { SP.startGame("word"); },
   start, stop, reward: () => 0,
   _t: {score, hardProblem, dayNum, dailyWord, valid, ANS, enc, dec, shareText, game: () => game(), mode: () => mode, press, setMode}};   // for tests
 SP.section({title: "Word of the day", order: -2, sleepOk: true, note: () => linked() ? `A new word every day, the same one for you and ${nm()}.` : "A new word every day.",
@@ -9763,7 +9784,7 @@ function fall(C) {
 function start() { ST(); filter = "all"; casebook(); if (HIO) { HIO.begin("myst"); HIO.cursor.on(box()); setTimeout(() => { if (HIO.live() && !cur && box() && $(".qd-case")) casebook(); }, 2500); } }
 function stop() { closeModal(); cur = null; if (HIO) { HIO.cursor.off(); HIO.end(); } }
 function sub() { const n = solved(); return n >= CASES.length ? `all ${n} cases closed!` : n ? `${n} of ${CASES.length} closed · ★ ${stars()}` : `${CASES.length} real cases`; }
-SP.EXT.myst = {title: "Quill & Dagger", noIntro: true, html: `<div class="qd" id="qd"></div>`, open: () => { SP.closeSheet(); SP.startGame("myst"); },
+SP.EXT.myst = {title: "Quill & Dagger", noIntro: true, html: `<div class="qd" id="qd"></div>`, open: () => { SP.startGame("myst"); },
   start, stop, reward: () => 0, _t: {CASES, openCase, casebook, solve, truthOf, rec, accuse: () => accuseModal(), tab: t => { tab = t; render(); }, lock: i => lockModal(CASES[i]), safe: i => safeModal(CASES[i])}};
 SP.section({title: "History mysteries", order: -1.8, sleepOk: true, note: () => "Real cases from history, from Rome to Delft to the Balkans. Inspector Spencer needs you.",
   items: () => [{id: "myst", name: "Quill & Dagger", icon: "i-qd", sub}]});

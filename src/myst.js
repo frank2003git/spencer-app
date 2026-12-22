@@ -323,7 +323,7 @@ function fall(C) {
 function start() { ST(); filter = "all"; casebook(); if (HIO) { HIO.begin("myst"); HIO.cursor.on(box()); setTimeout(() => { if (HIO.live() && !cur && box() && $(".qd-case")) casebook(); }, 2500); } }
 function stop() { closeModal(); cur = null; if (HIO) { HIO.cursor.off(); HIO.end(); } }
 function sub() { const n = solved(); return n >= CASES.length ? `all ${n} cases closed!` : n ? `${n} of ${CASES.length} closed · ★ ${stars()}` : `${CASES.length} real cases`; }
-SP.EXT.myst = {title: "Quill & Dagger", noIntro: true, html: `<div class="qd" id="qd"></div>`, open: () => { SP.closeSheet(); SP.startGame("myst"); },
+SP.EXT.myst = {title: "Quill & Dagger", noIntro: true, html: `<div class="qd" id="qd"></div>`, open: () => { SP.startGame("myst"); },
   start, stop, reward: () => 0, _t: {CASES, openCase, casebook, solve, truthOf, rec, accuse: () => accuseModal(), tab: t => { tab = t; render(); }, lock: i => lockModal(CASES[i]), safe: i => safeModal(CASES[i])}};
 SP.section({title: "History mysteries", order: -1.8, sleepOk: true, note: () => "Real cases from history, from Rome to Delft to the Balkans. Inspector Spencer needs you.",
   items: () => [{id: "myst", name: "Quill & Dagger", icon: "i-qd", sub}]});

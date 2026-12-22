@@ -498,7 +498,7 @@ function sub() {
   if (D.done === 2) return "missed today's word";
   return D.g.length ? `playing: ${D.g.length}/6` : "today's word is waiting";
 }
-SP.EXT.word = {title: "Wordhog", noIntro: true, html: `<div class="wh" id="wh"></div>`, open: () => { SP.closeSheet(); SP.startGame("word"); },
+SP.EXT.word = {title: "Wordhog", noIntro: true, html: `<div class="wh" id="wh"></div>`, open: () => { SP.startGame("word"); },
   start, stop, reward: () => 0,
   _t: {score, hardProblem, dayNum, dailyWord, valid, ANS, enc, dec, shareText, game: () => game(), mode: () => mode, press, setMode}};   // for tests
 SP.section({title: "Word of the day", order: -2, sleepOk: true, note: () => linked() ? `A new word every day, the same one for you and ${nm()}.` : "A new word every day.",
