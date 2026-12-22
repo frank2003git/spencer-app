@@ -118,6 +118,8 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 #world{touch-action:none;-webkit-user-select:none;user-select:none}
 .g-body canvas{display:block;width:100%;height:100%;border-radius:22px;touch-action:none}
 .over{position:absolute;inset:0 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1b2418d9;color:#f1ecdd;border-radius:22px;text-align:center;padding:20px}
+/* v0.6.10 a start or end card taller than the screen scrolls inside its box (never out of it), and Start stays in view */
+.over{overflow-y:auto;overscroll-behavior:contain;justify-content:safe center}.over>*{flex-shrink:0}.over #g-go{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 6px #1b2418}
 .over h3{margin:0;font-size:30px;font-weight:600}.over p{margin:0;max-width:30ch}
 .over button{background:var(--red);color:#fff;font-weight:600;padding:0 26px}
 .pad{display:grid;place-items:center;padding:8px 10px 10px}
@@ -1085,7 +1087,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;

@@ -118,6 +118,8 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 #world{touch-action:none;-webkit-user-select:none;user-select:none}
 .g-body canvas{display:block;width:100%;height:100%;border-radius:22px;touch-action:none}
 .over{position:absolute;inset:0 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1b2418d9;color:#f1ecdd;border-radius:22px;text-align:center;padding:20px}
+/* v0.6.10 a start or end card taller than the screen scrolls inside its box (never out of it), and Start stays in view */
+.over{overflow-y:auto;overscroll-behavior:contain;justify-content:safe center}.over>*{flex-shrink:0}.over #g-go{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 6px #1b2418}
 .over h3{margin:0;font-size:30px;font-weight:600}.over p{margin:0;max-width:30ch}
 .over button{background:var(--red);color:#fff;font-weight:600;padding:0 26px}
 .pad{display:grid;place-items:center;padding:8px 10px 10px}
@@ -154,7 +156,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612221000";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612221100";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -1085,7 +1087,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
@@ -1468,6 +1470,12 @@ const MO = {src: "touch", q: [1, 0, 0, 0], init: false, roll: 0, pitch: 0, yaw: 
   aimX: 0, aimY: 0, lz: 0, nose: false, last: 0, pk: 0, h: {}, want: false, rawA: [], rawG: [], status: ""};
 const emit = (e, d) => { const f = MO.h[e]; if (f) f(d); };
 const live = () => MO.src === "hog" && performance.now() - MO.last < 1500;
+/* v0.6.10 is the hedgehog really there? (owner: "the hedgehog isn't connected", with his instructions and sliders on screen).
+   MO.src "hog" only says the app reached the relay; the hedgehog reports on:1 while awake, and the relay reports on:0 for him
+   when he's off or asleep. Everything the player reads (how to play, sliders, "connected") goes by this. */
+MO.here = () => live() || (MO.src === "hog" && !!(((NET.hogStatus || {})[LK.dev]) || {}).on);
+let introHere = null;   // he wakes up or goes off while a start card is open: draw the card again
+setInterval(() => { if (!document.querySelector("#g-body .over #g-go")) { introHere = null; return; } const h = MO.here(); if (introHere !== null && h !== introHere) SP.reIntro(); introHere = h; }, 700);
 function setEuler(r, p, y) { const e = euler(r, p, y); MO.F = e.F; MO.L = e.L; MO.U = e.U; MO.roll = r; MO.pitch = p; MO.yaw = y; aimFromPose(); }
 function aimFromPose() {
   const d = angDiff(MO.yaw, MO.yaw0);
@@ -1784,7 +1792,7 @@ function keySim(mode) {
   SP.G.keyup = e => { held[e.key] = false; upd(); };
 }
 function fit(cv) { return SP.fitCanvas(cv); }
-const how = (hog, touch) => live() || MO.src === "hog" ? hog : touch;
+const how = (hog, touch) => MO.here() ? hog : touch;
 function stopMotion() { MO.h = {}; MO.profile = ""; MO.reflex = undefined; want(false); if (!live()) setEuler(0, 0, 0); }
 /* v0.5.4 art pass: one look for every game's words. chip = a small dark pill for the status line (time, score, hole …);
    hint = the how-to line at the bottom, wrapped onto up to three lines in a soft dark pill instead of running off the screen. */
@@ -1860,7 +1868,7 @@ function linkSheet() {
   linkOpen = true; if (!SP.G || !SP.G.on) MO.profile = "link"; want(true);
   SP.openSheet(SP.head("Hedgehog link", "Move the real hedgehog and the motion games follow him.") + `
   <div id="lk-3d" style="height:230px;border-radius:20px;background:linear-gradient(#cfe8d2,#eef2d6);position:relative;overflow:hidden"><small id="lk-live" style="position:absolute;left:12px;top:10px;color:#3a2e1c;z-index:1"></small></div>
-  <p id="lk-msg" style="margin-top:10px">${SP.esc(MO.status || (MO.src === "hog" ? "Connected." : "Not connected: the games use touch. Drag the 3D Spencer to turn him."))}</p>
+  <p id="lk-msg" style="margin-top:10px">${SP.esc(MO.status || (MO.here() ? "Connected." : MO.src === "hog" ? "The app is online, but the hedgehog is off or asleep. Until he wakes up, the games use touch." : "Not connected: the games use touch. Drag the 3D Spencer to turn him."))}</p>
   <div class="row" id="lk-btns"></div>
   <h3>Relay settings</h3>
   <p style="font-size:14px">The same relay the hedgehogs use (EMQX). Saved only in this browser, never in the page. Easiest: scan the setup QR code once.</p>
@@ -2286,7 +2294,7 @@ function rider() {
   SP.G.loop = requestAnimationFrame(frame);
 }
 window.SPENCER_ARC = {drawRider, sprite, hud, CITIES, TRIP, journey, MO, fit, live, want, ping, westSky, westRoad, westSprite, westPal};
-EXT.rider = {title: "Ride to Sofia", icon: "i-horse", fx: () => live() || MO.src === "hog" ? MO.fxPanel("ride") : "", wireFx: () => MO.wireFx("ride"),
+EXT.rider = {title: "Ride to Sofia", icon: "i-horse", fx: () => MO.here() ? MO.fxPanel("ride") : "", wireFx: () => MO.wireFx("ride"),
   intro: () => `Spencer rides the frontier trail from Enschede to Sofia, a little further every game. ${how("Tilt the hedgehog left or right to steer, lift him up quickly (or press his nose) to jump, nose down to gallop faster.", "Drag left or right to steer, flick up or tap to jump. With the real hedgehog: tilt to steer, lift to jump.")} Jump the fences, dodge hay bales and tumbleweeds, keep off the cactus-lined edges and grab the apples. Keep your eyes open: the desert has a few secrets ${SP.S.eggs ? `(${Object.keys(SP.S.eggs).length} of 6 found)` : ""}.`,
   start: rider, stop: () => { MO.cue("stop"); stopMotion(); if (RIDE.on) { RIDE.on = false; RIDE.wind = null; RIDE.onEnd.forEach(f => { try { f(RIDE.s); } catch (e) {} }); } }, reward: s => s, summary: () => `${Math.round(TRIP - journey().km)} km left to Sofia.`, sub: () => `${Math.round(TRIP - journey().km)} km to Sofia`};
 
@@ -2415,7 +2423,7 @@ function roll() {
   EXT.roll.ctl = {warp: (x, y) => { bx = x; by = y; vx = vy = 0; }, level: n => { lv = n; load(); }};
   SP.G.loop = requestAnimationFrame(frame);
 }
-EXT.roll = {title: "Hoglet roll", icon: "i-ball", fx: () => live() || MO.src === "hog" ? MO.fxPanel("roll") : "", wireFx: () => MO.wireFx("roll"),
+EXT.roll = {title: "Hoglet roll", icon: "i-ball", fx: () => MO.here() ? MO.fxPanel("roll") : "", wireFx: () => MO.wireFx("roll"),
   intro: () => `Spencer curls into a ball. ${how("Tilt the real hedgehog and the garden tilts with him.", "Drag to tilt the garden (the real hedgehog tilts it for real).")} Eat every blueberry and the mushroom opens: roll onto it. Six gardens, mind the holes!`,
   start: roll, stop: () => { if (roll.off) roll.off(); stopMotion(); }, reward: s => Math.round(s / 4)};
 
@@ -2488,7 +2496,7 @@ function mirror() {
   }
   function show() { phase = "show"; step = 0; showT = -0.6; dots(); stats(); head("Watch Spencer…", `${seq.length} pose${seq.length > 1 ? "s" : ""}`); showPose(-1, false); }
   function play() { phase = "play"; step = 0; idle = 0; armed = true; dots(); showPose(-1, false);
-    head("Your turn!", live() || MO.src === "hog" ? "Strike each pose with the hedgehog and hold it, or tap the cards" : "Tap the poses in the same order"); }
+    head("Your turn!", MO.here() ? "Strike each pose with the hedgehog and hold it, or tap the cards" : "Tap the poses in the same order"); }
   function input(i) {
     if (phase !== "play") return;
     idle = 0; showPose(i);
@@ -2679,7 +2687,7 @@ function nuts() {
   }
   SP.G.loop = requestAnimationFrame(frame);
 }
-EXT.nuts = {title: "Nut sorter", icon: "i-nut", fx: () => live() || MO.src === "hog" ? MO.fxPanel("nuts") : "", wireFx: () => MO.wireFx("nuts"),
+EXT.nuts = {title: "Nut sorter", icon: "i-nut", fx: () => MO.here() ? MO.fxPanel("nuts") : "", wireFx: () => MO.wireFx("nuts"),
   intro: () => `Almonds, cashews and pistachios got all mixed up! ${how("Tilt the hedgehog to move Spencer's paw, hold his nose to grab a nut (his cheeks glow in its colour) and let go over the right bowl.", "Press on a nut, drag it to the right bowl and let go.")} 60 seconds: a streak of right ones scores more.`,
   start: nuts, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 5)};
 
@@ -2839,7 +2847,7 @@ function bowling() {
   EXT.bowl.throwFor = (p, a, x) => { aimX = x; throwBall(p, a); };
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.bowl = {title: "Hedgehog bowling", icon: "i-bowl", fx: () => live() || MO.src === "hog" ? MO.fxPanel("bowl") : "", wireFx: () => MO.wireFx("bowl"),
+EXT.bowl = {title: "Hedgehog bowling", icon: "i-bowl", fx: () => MO.here() ? MO.fxPanel("bowl") : "", wireFx: () => MO.wireFx("bowl"),
   intro: () => `Five frames, two balls each. ${how("With the hedgehog it's three nose presses: tilt to step left or right and press, tilt to angle the throw and press, then press again when the power bar is where you want it.", "Touch where Spencer stands, then flick up: the faster the flick, the harder the throw.")} A strike scores +10 extra, a spare +5.`,
   start: bowling, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 4)};
 
@@ -3075,7 +3083,7 @@ function golf() {
   EXT.golf.ctl = {go: n => { hole = n; load(); }, card: list => { cards = list; total = list.reduce((a, b) => a + b, 0); card = 3.4; banner = null; }};   // for tests
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => live() || MO.src === "hog" ? MO.fxPanel("golf") : "", wireFx: () => MO.wireFx("golf"),
+EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => MO.here() ? MO.fxPanel("golf") : "", wireFx: () => MO.wireFx("golf"),
   intro: () => `Five holes in Spencer's garden. ${how("Tilt the hedgehog to turn the arrow and press the nose; a power bar goes up and down, press again when it's right: low for a short putt, high for a long one.", "Pull back from the ball and let go, like a slingshot.")} Mind the sand and the ponds!`,
   start: golf, stop: () => { MO.cue("stop"); stopMotion(); golf.off && golf.off(); }, reward: s => Math.round(s / 5)};
 
@@ -3279,9 +3287,9 @@ function fishing() {
   EXT.fish.ctl = {cast, strike, reel: v => { reelF = v; }, land: (i, kg) => { const sp = Wd.fish[i]; fish = {sp, i, kg: kg || FB.rollKg(sp), n: sp.n, str: FB.strength(W, i), pts: 0}; fish.pts = FB.pts(W, i, fish.kg); land(); }, time: s => { clock = s; }, idle: s => { lastAct = t - s; }};
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => window.SPENCER_FISH.picker() + (live() || MO.src === "hog" ? MO.fxPanel("fish") : ""), wireFx: () => { window.SPENCER_FISH.wirePicker(); MO.wireFx("fish"); },
+EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => window.SPENCER_FISH.picker() + (MO.here() ? MO.fxPanel("fish") : ""), wireFx: () => { window.SPENCER_FISH.wirePicker(); MO.wireFx("fish"); },
   summary: () => { const n = EXT.fish.news || []; return `${n.length ? `New in your book: ${n.map(x => SP.esc(x)).join(", ")}.<br>` : ""}<button class="fb-open" data-fbook="" style="margin-top:8px">📖 Fish book</button>`; },
-  intro: () => `${window.SPENCER_FISH.mode() === "relax" ? "Fish as long as you like and tap Finish when you're done." : `90 seconds by the water: how many points can you catch? Best: ${SP.S.best.fish || 0}.`} Every fish goes into your fish book, three in a row is a bingo. ${how("Throw the hedgehog like a real fishing rod to cast (a small move won't). It taps when a fish nibbles and buzzes hard when one bites: press the nose right then! Then crank him round like a reel handle: your speed moves a dot, keep it in the green zone (the middle reels fastest) until the fish is in. Out of the zone too long and it gets away.", "Flick up to cast, tap when the bobber dips, then draw circles to reel: keep the dot in the green zone.")}`,
+  intro: () => `${window.SPENCER_FISH.mode() === "relax" ? "No clock: tap Finish when you're done." : `How many points in 90 seconds? Best: ${SP.S.best.fish || 0}.`} ${how("Throw him like a fishing rod to cast. A hard buzz is a bite: press his nose! Then turn him like a reel and keep the dot in the green.", "Flick up to cast, tap when the bobber dips, then draw circles to reel and keep the dot in the green.")}`,
   start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); window.SPENCER_FISH.closeBook(); },
   reward: s => EXT.fish.run && EXT.fish.run.relax ? EXT.fish.run.pot : Math.round(s / 2),
   noBest: () => !!(EXT.fish.run && EXT.fish.run.relax),   // a relaxed session never touches the challenge's high score
@@ -3377,7 +3385,7 @@ function balance() {
   EXT.balance.peek = () => ({th, dist, lives, fall});   // for tests
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.balance = {title: "Acorn balance", icon: "i-acorn2", fx: () => live() || MO.src === "hog" ? MO.fxPanel("balance") : "", wireFx: () => MO.wireFx("balance"),
+EXT.balance = {title: "Acorn balance", icon: "i-acorn2", fx: () => MO.here() ? MO.fxPanel("balance") : "", wireFx: () => MO.wireFx("balance"),
   intro: () => `Spencer carries an acorn on a stick on his head. ${how("Hold the hedgehog with its nose pointing away from you and tilt it toward the side the acorn leans: Spencer's head follows. It buzzes before a gust of wind. Press the nose to set \"straight\".", "Hold your finger on the side the acorn leans to.")} Three acorns: how far can he walk?`,
   start: balance, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 6)};
 
@@ -3574,7 +3582,7 @@ function nails() {
   EXT.nails.ctl = {pick: i => { pick = i; }, down: startPaint, up: stopPaint, dry};
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.nails = {title: "Nail salon", icon: "i-polish", fx: () => live() || MO.src === "hog" ? MO.fxPanel("nails") : "", wireFx: () => MO.wireFx("nails"),
+EXT.nails = {title: "Nail salon", icon: "i-polish", fx: () => MO.here() ? MO.fxPanel("nails") : "", wireFx: () => MO.wireFx("nails"),
   intro: () => `Spencer opens a nail salon! Each customer shows a colour above every nail. ${how("Tilt the hedgehog left or right to pick the polish (his cheeks glow in it), hold his nose to paint the next nail and let go when it's full. Then shake him to dry.", "Tap a bottle, hold your finger on the paw to paint the next nail and let go when it's full. Rub the fan to dry.")} Right colours, neat nails and a quick job = more stars.`,
   start: nails, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 6)};
 
@@ -3686,7 +3694,7 @@ function airLetters() {
   if (inbox() && inbox().t > (SP.S.airSeen || 0)) openInbox();
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.air = {title: "Air letters", icon: "i-quill", fx: () => live() || MO.src === "hog" ? MO.fxPanel("air") : "", wireFx: () => MO.wireFx("air"),
+EXT.air = {title: "Air letters", icon: "i-quill", fx: () => MO.here() ? MO.fxPanel("air") : "", wireFx: () => MO.wireFx("air"),
   intro: () => `Write a little letter in the air and send it. ${how("Tilt the hedgehog to move the pen and hold his nose down to write (let go between letters). Tap the screen to centre the pen.", "Draw with your finger.")} It pops up in the other one's app, and their hedgehog dings.`,
   start: airLetters, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => s};
 
@@ -3871,19 +3879,19 @@ function showdown() {
   EXT.draw.ctl = {aim: (x, y) => { ax = x; ay = y; }, fire, reload: () => MO.h.lift(), add: o => { T.length = 0; T.push(...o.map(q => Object.assign({born: t, life: 99, up: 1, r: 24, pts: 25, spot: "x"}, q, {cy: q.y}))); }, clearCool: () => { cool = 0; ammo = 6; reloadT = 0; }};
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.draw = {title: "Showdown", icon: "i-revolver", fx: () => live() || MO.src === "hog" ? MO.fxPanel("draw") : "", wireFx: () => MO.wireFx("draw"),
+EXT.draw = {title: "Showdown", icon: "i-revolver", fx: () => MO.here() ? MO.fxPanel("draw") : "", wireFx: () => MO.wireFx("draw"),
   intro: () => `High noon in front of the Prickly Pear. ${how("Hold the hedgehog nose forward and tilt it to aim, press the nose to shoot. Six shots: lift him to reload. A hit streak fills the focus meter: keep the nose pressed after a shot and time slows down.", "Tap a target to shoot it.")} Shoot the bottles, cans (twice!) and bandit cutouts, never the sheriff or grandma. 60 seconds.`,
   summary: s => "", start: showdown, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 8)};
 
 // v0.5: the real hedgehog's own things stay open while Spencer sleeps (he sleeps whenever it charges on the station,
 // which is exactly where the full light shows happen)
-SP.section({title: "The real hedgehog", sleepOk: true, note: () => live() || MO.src === "hog" ? "Connected." : "Link it once to play shows on it.",
+SP.section({title: "The real hedgehog", sleepOk: true, note: () => MO.here() ? "Connected." : MO.src === "hog" ? "Off or asleep right now." : "Link it once to play shows on it.",
   items: () => [
     {id: "shows", name: "Tricks & shows", icon: "i-show", sub: () => "police, disco, purple…"},
     {id: "night", name: "Nightlight", icon: "i-lamp", sub: () => { const g = ((NET.hogStatus || {})[LK.dev] || {}).gl; return g ? "on: " + g : "aurora, clock, party…"; }},
-    {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.src === "hog" ? "connected" : "touch for now"},
+    {id: "link", name: "Hedgehog link", icon: "i-link", sub: () => MO.here() ? "connected" : MO.src === "hog" ? "off or asleep" : "touch for now"},
   ]});
-SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
+SP.section({title: "Move your hedgehog", note: () => MO.here() ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
     {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
     {id: "draw", name: "Showdown", icon: "i-revolver", sub: () => "best " + (SP.S.best.draw || 0)},
