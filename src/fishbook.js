@@ -445,6 +445,7 @@ css.textContent = `
 .fb-det h3{margin:6px 0 0;font-size:20px;font-weight:600}.fb-det .fb-loc{font-size:13.5px;color:var(--soft)}.fb-det p{margin:4px 0 0;font-size:14px;line-height:1.4}
 .fb-tag{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;border-radius:99px;padding:2px 9px;margin-right:6px;vertical-align:2px}
 .fb-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.fb-stats span{background:var(--panel);border-radius:12px;padding:6px 10px;font-size:13px}.fb-stats b{display:block;font-size:16px}
+.fish-done{position:absolute;top:10px;right:22px;min-height:36px;padding:0 16px;border-radius:18px;background:#14201ecc;color:#fffdf6;font-weight:600;font-size:14.5px}
 .fb-pick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:340px}
 .fb-pick button{min-height:38px;border-radius:19px;padding:0 12px;font-size:13.5px;font-weight:600;background:#ffffff1f;color:#f1ecdd;display:flex;align-items:center;gap:6px}
 .fb-pick button[aria-pressed=true]{background:#f1ecdd;color:#1b2418}.fb-pick button:disabled{opacity:.45}
@@ -502,13 +503,19 @@ function closeBook() { const el = document.querySelector(".fb-book"); if (el) el
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-fbook]"); if (b) { e.preventDefault(); book(b.dataset.fbook === "" ? null : +b.dataset.fbook); } });
 
 /* ---------- the water picker on the game's start card ---------- */
+const mode = () => st().mode === "timed" ? "timed" : "relax";   // v0.6.9
+const total = () => WATERS.reduce((a, _, wi) => a + kinds(wi), 0);
 function picker() {
   const s = st(), nxt = s.open < WATERS.length ? WATERS[s.open] : null;
-  return `<div class="fb-pick" id="fb-pick">${WATERS.map((x, i) => `<button data-pw="${i}" aria-pressed="${i === s.w}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}"></i>${i < s.open ? esc(x.n) : "🔒"}</button>`).join("")}</div>
+  return `<div class="fb-pick" id="fb-mode">${[["relax", "🌿 Relaxed"], ["timed", "⏱ 90 seconds"]].map(([k, l]) => `<button data-fm="${k}" aria-pressed="${mode() === k}">${l}</button>`).join("")}</div>
+    <div class="fb-pick" id="fb-pick">${WATERS.map((x, i) => `<button data-pw="${i}" aria-pressed="${i === s.w}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}"></i>${i < s.open ? esc(x.n) : "🔒"}</button>`).join("")}</div>
     ${nxt ? `<div class="fb-note">Catch ${UNLOCK} kinds in ${esc(WATERS[s.open - 1].n)} to open the next water (${Math.min(UNLOCK, kinds(s.open - 1))}/${UNLOCK}).</div>` : ""}
     <button class="fb-open" data-fbook="">📖 Fish book · ${WATERS.reduce((a, _, wi) => a + kinds(wi), 0)}/${WATERS.length * 9}</button>`;
 }
-function wirePicker() { document.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { const s = st(); s.w = +b.dataset.pw; SP.save(); document.querySelectorAll("[data-pw]").forEach(x => x.setAttribute("aria-pressed", x === b)); SP.SND && SP.SND.pop && SP.SND.pop(); }); }
+function wirePicker() {
+  document.querySelectorAll("[data-fm]").forEach(b => b.onclick = () => { st().mode = b.dataset.fm; SP.save(); document.querySelectorAll("[data-fm]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    const p = document.querySelector("#g-body .over p"); if (p) p.innerHTML = SP.EXT.fish.intro(); SP.SND && SP.SND.pop && SP.SND.pop(); });
+  document.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { const s = st(); s.w = +b.dataset.pw; SP.save(); document.querySelectorAll("[data-pw]").forEach(x => x.setAttribute("aria-pressed", x === b)); SP.SND && SP.SND.pop && SP.SND.pop(); }); }
 
-window.SPENCER_FISH = {WATERS, RARITY, LINES, UNLOCK, st, has, kinds, pick, rollKg, strength, pts, record, drawFish, scene, fmtKg, book, closeBook, picker, wirePicker, lineBonus, fullBonus, cur: () => st().w};
+window.SPENCER_FISH = {WATERS, RARITY, LINES, UNLOCK, st, has, kinds, pick, rollKg, strength, pts, record, drawFish, scene, fmtKg, book, closeBook, picker, wirePicker, mode, total, lineBonus, fullBonus, cur: () => st().w};
 })();

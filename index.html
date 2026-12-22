@@ -154,7 +154,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612220300";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612221000";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -1046,7 +1046,7 @@ function intro() {
 /* the score so far counts: best, acorns, xp (v0.5.4: also when you quit with the ×, owner: "I beat two holes, quit,
    and my best still said 0") */
 function bank(id, sc, x) {
-  if (sc > (S.best[id] || 0)) S.best[id] = sc;
+  if (!(x && x.noBest && x.noBest()) && sc > (S.best[id] || 0)) S.best[id] = sc;
   const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
   S.fun = clamp(S.fun + 18); S.energy = clamp(S.energy - 6); S.tummy = clamp(S.tummy - 2);
   G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
@@ -1054,17 +1054,18 @@ function bank(id, sc, x) {
 }
 function endGame() {
   if (!G.on) return; cancelAnimationFrame(G.loop); clearTimeout(G.loop);
-  const sc = G.score, id = G.id, best = sc > (S.best[id] || 0);
+  const sc = G.score, id = G.id, x = EXT[id], best = !(x && x.noBest && x.noBest()) && sc > (S.best[id] || 0);
   if (best) S.best[id] = sc;
-  const x = EXT[id]; if (x && x.stop) x.stop();
+  if (x && x.stop) x.stop();
   const acorns = bank(id, sc, x);
+  const et = x && x.endText ? x.endText(acorns) : null;   // v0.6.9 a game's own closing words (relaxed fishing has no score)
   const o = document.createElement("div"); o.className = "over";
-  o.innerHTML = `<h3>${best && sc ? "New best!" : "Well played"}</h3><p>Score ${sc} · +${acorns} acorns</p>${x && x.summary ? `<p>${x.summary(sc)}</p>` : ""}<div class="row" style="justify-content:center"><button id="g-again">Again</button><button id="g-done" style="background:#f1ecdd;color:#2b2418">Done</button></div>`;
+  o.innerHTML = `<h3>${et ? et.t : best && sc ? "New best!" : "Well played"}</h3><p>${et ? et.p : `Score ${sc} · +${acorns} acorns`}</p>${x && x.summary ? `<p>${x.summary(sc)}</p>` : ""}<div class="row" style="justify-content:center"><button id="g-again">Again</button><button id="g-done" style="background:#f1ecdd;color:#2b2418">Done</button></div>`;
   gbody.appendChild(o);
   $("#g-again").onclick = () => startGame(id); $("#g-done").onclick = () => NAV.back();   // Done = back to the menu it came from
 }
 function closeGame() { for (const f of window.SP.gameCloseHooks) try { f(G.id); } catch (e) {} const x = EXT[G.id]; if (x && x.stop) x.stop(); G.key = G.keyup = null; if (G.on) { cancelAnimationFrame(G.loop); clearTimeout(G.loop);
-  if (G.score > 0) { const best = G.score > (S.best[G.id] || 0), sc = G.score, a = bank(G.id, sc, x); toast(`${best ? "New best! " : ""}Score ${sc} kept${a ? ` · +${a} acorns` : ""}`); } else G.on = false; } $("#game").classList.remove("on"); gbody.innerHTML = ""; render();
+  if (G.score > 0) { const best = G.score > (S.best[G.id] || 0), sc = G.score, a = bank(G.id, sc, x), et = x && x.endText ? x.endText(a) : null; toast(et ? et.s : `${best ? "New best! " : ""}Score ${sc} kept${a ? ` · +${a} acorns` : ""}`); } else G.on = false; } $("#game").classList.remove("on"); gbody.innerHTML = ""; render();
   NAV.trimTo("game"); }
 $("#g-close").onclick = () => {   // ✕ = home: the game, its steps and the menu under it, in one go
   if (sheetSusp) { sheetSusp = false; sheetActive = false; sheetPages.length = 0; sheet.classList.remove("on"); NAV.trim(NAV.depth); }
@@ -3145,6 +3146,14 @@ function fishing() {
   // v0.6.1: five waters (fishbook.js): each its own scene, its own nine fish, and a little harder than the one before
   const FB = window.SPENCER_FISH, W = FB.cur(), Wd = FB.WATERS[W], ESC = 4.5 - 0.3 * W;
   let card = null, clock = 0, parts = []; EXT.fish.news = [];
+  /* v0.6.9 two ways to fish (owner asked why there was a 90 s timer): relaxed (the default) has no clock and ends when she
+     taps Finish; the 90-second challenge is the old game with its high score. Relaxed acorns from ordinary fish stop at CAP
+     per session, about one good challenge round; legendary fish always pay, and the book, records and bingos always count.
+     After three minutes without a move a relaxed session packs up by itself, so the hedgehog doesn't stay awake for nothing. */
+  const relax = FB.mode() === "relax", CAP = Math.round(60 * (1 + .45 * W)), IDLE = 180;
+  const R = EXT.fish.run = {relax, n: 0, pot: 0, idle: false}; let ordinary = 0, lastAct = 0;
+  const act = () => { lastAct = t; };
+  if (relax) { const b = document.createElement("button"); b.className = "fish-done"; b.id = "fish-done"; b.textContent = "Finish"; b.onclick = () => { if (SP.G.on) { b.remove(); card = null; msgT = 0; draw(); MO.cue("stop"); SP.endGame(); } }; $("#g-body").appendChild(b); }
   const CAST_DPS = 700, RMAX = 9;   // a rod throw; cranking speed (rad/s) at the bar's right end
   let rz = 0.5, rzv = 0, rzT = 0.5, dot = 0, prog = 0, esc = 0, started = performance.now();
   const TIME = 90, WATER = h * 0.42;
@@ -3155,13 +3164,13 @@ function fishing() {
   let lastSt = "ready";   // the hedgehog's own cast whoosh only while a cast is possible, not while reeling
   const syncReflex = () => { if (st === lastSt) return; const r = st === "ready" ? undefined : "-"; lastSt = st; if (r !== MO.reflex) { MO.reflex = r; MO.ping(); } };
   function cast(p) {
-    if (st !== "ready" || !SP.G.on) return;
+    act(); if (st !== "ready" || !SP.G.on) return;
     if (card) { if (card.t > 0.6) card.t = Math.max(card.t, card.dur - 0.25); return; }   // a tap or throw closes the catch card
     power = clamp(p || 0.5, 0.15, 1); st = "cast"; castT = 0; dist = 0.25 + power * 0.7;
     if (!quiet()) SP.tone(900, 300, .35, "sine", .08);
   }
   function strike() {
-    if (st === "wait") { say("wait for the bobber to dip…", 1.1); return; }   // v0.5.4: no penalty, the line stays out
+    act(); if (st === "wait") { say("wait for the bobber to dip…", 1.1); return; }   // v0.5.4: no penalty, the line stays out
     if (st !== "bite") return;
     const i = FB.pick(W), sp = Wd.fish[i], kg = FB.rollKg(sp); fish = {sp, i, kg, n: sp.n, str: FB.strength(W, i), pts: FB.pts(W, i, kg)};
     st = "fight"; fd = dist; prog = 0; esc = 0; rz = 0.5; rzT = 0.5; rzv = 0; dot = 0; say("fish on! reel!", 1.2); MO.cue("bite");
@@ -3173,7 +3182,8 @@ function fishing() {
   SP.G.key = e => { if (e.key === " ") { e.preventDefault(); if (st === "ready") cast(0.6); else strike(); } if (e.key === "ArrowUp" && st === "fight") reelF = Math.min(9, reelF + 3); };
   const zoneW = () => fish ? (0.34 - fish.str * 0.12) * (1 - 0.05 * W) : 0.3;
   function land() {   // into the book: a catch card with the weight, a record, bingo lines, a new water
-    const f = fish, res = FB.record(W, f.i, f.kg); score += f.pts; catches.push(f.n); st = "ready"; fish = null;
+    act(); const f = fish, res = FB.record(W, f.i, f.kg); score += f.pts;
+    f.ac = f.pts / 2; if (relax && f.i !== 8) { f.ac = Math.min(f.ac, CAP - ordinary); ordinary += f.ac; } R.pot += f.ac; R.n++; catches.push(f.n); st = "ready"; fish = null;
     if (res.isNew) EXT.fish.news.push(f.n);
     const big = res.lines.length || res.full || res.unlocked != null; card = {f, res, t: 0, dur: big ? 3.6 : 2.5};
     MO.cue("splash"); setTimeout(() => MO.cue("catch"), 250); if (!quiet()) SP.SND.level();
@@ -3228,7 +3238,7 @@ function fishing() {
       c.font = "600 12px Fredoka, Nunito, sans-serif"; c.fillStyle = "#fffdf6"; c.textAlign = "left"; c.fillText("reeling in", bx, by - 32);
       c.textAlign = "right"; c.fillText(dot < rz - zw / 2 ? "crank faster ▶" : dot > rz + zw / 2 ? "◀ slower" : "keep it there!", bx + bw, by - 32);
     }
-    chip(c, `${Wd.n} · ${Math.max(0, Math.ceil(TIME - clock))} s · ${catches.length} caught`, 14, 28);
+    chip(c, `${Wd.n} · ${relax ? "" : Math.max(0, Math.ceil(TIME - clock)) + " s · "}${catches.length} caught`, 14, 28);
     if (card) catchCard(); for (const p of parts) { c.globalAlpha = clamp(p.life, 0, 1); c.fillStyle = p.col; c.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r * 1.6); } c.globalAlpha = 1;
     if (msgT > 0 && !card) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.25, "center", 24); c.globalAlpha = 1; }
     if (card) return;
@@ -3247,7 +3257,7 @@ function fishing() {
     if (res.isNew) { c.fillStyle = "#e0452c"; c.beginPath(); c.roundRect(x0 + 12, y0 + 12, 62, 24, 12); c.fill(); c.fillStyle = "#fff"; c.font = "700 13px Fredoka, Nunito, sans-serif"; c.textAlign = "center"; c.fillText("NEW!", x0 + 43, y0 + 28.5); }
     c.textAlign = "center"; c.fillStyle = "#f6f1e4"; c.font = "600 23px Fredoka, Nunito, sans-serif"; c.fillText(f.sp.n, w / 2, y0 + 150);
     c.font = "500 13.5px Fredoka, Nunito, sans-serif"; c.fillStyle = "#b9c4bc"; c.fillText(`${f.sp.loc ? f.sp.loc + " · " : ""}${f.i === 8 ? "Legendary" : FB.RARITY[Math.floor(f.i / 3)]}`, w / 2, y0 + 170);
-    c.font = "600 19px Fredoka, Nunito, sans-serif"; c.fillStyle = "#f6f1e4"; c.fillText(`${FB.fmtKg(f.kg)}  ·  +${f.pts / 2} 🌰`, w / 2, y0 + 198);
+    c.font = "600 19px Fredoka, Nunito, sans-serif"; c.fillStyle = "#f6f1e4"; c.fillText(`${FB.fmtKg(f.kg)}  ·  ${f.ac ? `+${f.ac} 🌰` : "acorn bag full"}`, w / 2, y0 + 198);
     c.font = "500 13px Fredoka, Nunito, sans-serif"; c.fillStyle = res.rec ? "#f8dc7a" : "#9aa8a0"; c.fillText(res.isNew ? "Added to your fish book" : res.rec ? `New record! (was ${FB.fmtKg(res.prev)})` : `Your record: ${FB.fmtKg(res.prev)}`, w / 2, y0 + 220);
     let y = y0 + 248; c.font = "700 16px Fredoka, Nunito, sans-serif";
     for (const li of res.lines) { c.fillStyle = "#f8dc7a"; c.fillText(`BINGO! ${li < 3 ? "Row" : li < 6 ? "Column" : "Diagonal"} +${FB.lineBonus(W)} 🌰`, w / 2, y); y += 26; }
@@ -3260,18 +3270,23 @@ function fishing() {
     const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
     if (card) { card.t += dt; if (card.t >= card.dur) card = null; } else clock += dt;   // the clock waits while you admire the fish
     for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; } parts = parts.filter(p => p.life > 0);
-    step(dt); syncReflex(); draw(); SP.G.score = score; $("#g-score").textContent = score;
-    if (clock >= TIME && !card) { MO.cue("stop"); return SP.endGame(); }
+    step(dt); syncReflex(); draw(); SP.G.score = relax ? catches.length : score; $("#g-score").textContent = SP.G.score;
+    if (relax && st !== "fight" && t - lastAct > IDLE) { R.idle = true; MO.cue("stop"); return SP.endGame(); }
+    if (!relax && clock >= TIME && !card) { MO.cue("stop"); return SP.endGame(); }
     SP.G.loop = requestAnimationFrame(loop);
   }
-  EXT.fish.peek = () => ({st, score, catches, prog, esc, dot, rz, fd, fish: fish && fish.n, W, card: card && {n: card.f.n, kg: card.f.kg, res: card.res}, clock});   // for tests
-  EXT.fish.ctl = {cast, strike, reel: v => { reelF = v; }, land: (i, kg) => { const sp = Wd.fish[i]; fish = {sp, i, kg: kg || FB.rollKg(sp), n: sp.n, str: FB.strength(W, i), pts: 0}; fish.pts = FB.pts(W, i, fish.kg); land(); }, time: s => { clock = s; }};
+  EXT.fish.peek = () => ({st, score, catches, prog, esc, dot, rz, fd, fish: fish && fish.n, W, card: card && {n: card.f.n, kg: card.f.kg, res: card.res, ac: card.f.ac}, clock, relax, pot: R.pot, cap: CAP});   // for tests
+  EXT.fish.ctl = {cast, strike, reel: v => { reelF = v; }, land: (i, kg) => { const sp = Wd.fish[i]; fish = {sp, i, kg: kg || FB.rollKg(sp), n: sp.n, str: FB.strength(W, i), pts: 0}; fish.pts = FB.pts(W, i, fish.kg); land(); }, time: s => { clock = s; }, idle: s => { lastAct = t - s; }};
   SP.G.loop = requestAnimationFrame(loop);
 }
 EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => window.SPENCER_FISH.picker() + (live() || MO.src === "hog" ? MO.fxPanel("fish") : ""), wireFx: () => { window.SPENCER_FISH.wirePicker(); MO.wireFx("fish"); },
   summary: () => { const n = EXT.fish.news || []; return `${n.length ? `New in your book: ${n.map(x => SP.esc(x)).join(", ")}.<br>` : ""}<button class="fb-open" data-fbook="" style="margin-top:8px">📖 Fish book</button>`; },
-  intro: () => `90 seconds by the water. Every fish goes into your fish book, three in a row is a bingo. ${how("Throw the hedgehog like a real fishing rod to cast (a small move won't). It taps when a fish nibbles and buzzes hard when one bites: press the nose right then! Then crank him round like a reel handle: your speed moves a dot, keep it in the green zone (the middle reels fastest) until the fish is in. Out of the zone too long and it gets away.", "Flick up to cast, tap when the bobber dips, then draw circles to reel: keep the dot in the green zone.")}`,
-  start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); window.SPENCER_FISH.closeBook(); }, reward: s => Math.round(s / 2)};
+  intro: () => `${window.SPENCER_FISH.mode() === "relax" ? "Fish as long as you like and tap Finish when you're done." : `90 seconds by the water: how many points can you catch? Best: ${SP.S.best.fish || 0}.`} Every fish goes into your fish book, three in a row is a bingo. ${how("Throw the hedgehog like a real fishing rod to cast (a small move won't). It taps when a fish nibbles and buzzes hard when one bites: press the nose right then! Then crank him round like a reel handle: your speed moves a dot, keep it in the green zone (the middle reels fastest) until the fish is in. Out of the zone too long and it gets away.", "Flick up to cast, tap when the bobber dips, then draw circles to reel: keep the dot in the green zone.")}`,
+  start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); window.SPENCER_FISH.closeBook(); },
+  reward: s => EXT.fish.run && EXT.fish.run.relax ? EXT.fish.run.pot : Math.round(s / 2),
+  noBest: () => !!(EXT.fish.run && EXT.fish.run.relax),   // a relaxed session never touches the challenge's high score
+  endText: a => { const r = EXT.fish.run; if (!r || !r.relax) return null; const k = `${r.n} fish`;
+    return {t: r.n ? "A good day's fishing" : "Nothing bit today", p: `${r.idle ? "It was quiet, so Spencer packed up. " : ""}${k} caught · +${a} acorns`, s: `${k} caught${a ? ` · +${a} acorns` : ""}`}; }};
 
 /* Balance v2 (owner: "impossible"): seen from BEHIND, so tilting the hedgehog right moves Spencer's head right on screen too
    (side view + roll was a mirror puzzle), and the head now follows the tilt directly (no momentum to fight).
@@ -3877,7 +3892,7 @@ SP.section({title: "Move your hedgehog", note: () => live() || MO.src === "hog" 
     {id: "nuts", name: "Nut sorter", icon: "i-nut", sub: () => "best " + (SP.S.best.nuts || 0)},
     {id: "bowl", name: "Bowling", icon: "i-bowl", sub: () => "best " + (SP.S.best.bowl || 0)},
     {id: "golf", name: "Mini golf", icon: "i-golf", sub: () => "best " + (SP.S.best.golf || 0)},
-    {id: "fish", name: "Fishing", icon: "i-fish", sub: () => "best " + (SP.S.best.fish || 0)},
+    {id: "fish", name: "Fishing", icon: "i-fish", sub: () => window.SPENCER_FISH.total() + " of 45 kinds"},
     {id: "balance", name: "Acorn balance", icon: "i-acorn2", sub: () => "best " + (SP.S.best.balance || 0) + " m"},
     {id: "nails", name: "Nail salon", icon: "i-polish", sub: () => "best " + (SP.S.best.nails || 0)},
     {id: "air", name: "Air letters", icon: "i-quill", sub: () => { const d = NET.air && NET.air[NET.partner]; return d && d.t > (SP.S.airSeen || 0) ? "new letter!" : "write + send"; }},
@@ -4332,6 +4347,7 @@ css.textContent = `
 .fb-det h3{margin:6px 0 0;font-size:20px;font-weight:600}.fb-det .fb-loc{font-size:13.5px;color:var(--soft)}.fb-det p{margin:4px 0 0;font-size:14px;line-height:1.4}
 .fb-tag{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;border-radius:99px;padding:2px 9px;margin-right:6px;vertical-align:2px}
 .fb-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.fb-stats span{background:var(--panel);border-radius:12px;padding:6px 10px;font-size:13px}.fb-stats b{display:block;font-size:16px}
+.fish-done{position:absolute;top:10px;right:22px;min-height:36px;padding:0 16px;border-radius:18px;background:#14201ecc;color:#fffdf6;font-weight:600;font-size:14.5px}
 .fb-pick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:340px}
 .fb-pick button{min-height:38px;border-radius:19px;padding:0 12px;font-size:13.5px;font-weight:600;background:#ffffff1f;color:#f1ecdd;display:flex;align-items:center;gap:6px}
 .fb-pick button[aria-pressed=true]{background:#f1ecdd;color:#1b2418}.fb-pick button:disabled{opacity:.45}
@@ -4389,15 +4405,21 @@ function closeBook() { const el = document.querySelector(".fb-book"); if (el) el
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-fbook]"); if (b) { e.preventDefault(); book(b.dataset.fbook === "" ? null : +b.dataset.fbook); } });
 
 /* ---------- the water picker on the game's start card ---------- */
+const mode = () => st().mode === "timed" ? "timed" : "relax";   // v0.6.9
+const total = () => WATERS.reduce((a, _, wi) => a + kinds(wi), 0);
 function picker() {
   const s = st(), nxt = s.open < WATERS.length ? WATERS[s.open] : null;
-  return `<div class="fb-pick" id="fb-pick">${WATERS.map((x, i) => `<button data-pw="${i}" aria-pressed="${i === s.w}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}"></i>${i < s.open ? esc(x.n) : "🔒"}</button>`).join("")}</div>
+  return `<div class="fb-pick" id="fb-mode">${[["relax", "🌿 Relaxed"], ["timed", "⏱ 90 seconds"]].map(([k, l]) => `<button data-fm="${k}" aria-pressed="${mode() === k}">${l}</button>`).join("")}</div>
+    <div class="fb-pick" id="fb-pick">${WATERS.map((x, i) => `<button data-pw="${i}" aria-pressed="${i === s.w}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}"></i>${i < s.open ? esc(x.n) : "🔒"}</button>`).join("")}</div>
     ${nxt ? `<div class="fb-note">Catch ${UNLOCK} kinds in ${esc(WATERS[s.open - 1].n)} to open the next water (${Math.min(UNLOCK, kinds(s.open - 1))}/${UNLOCK}).</div>` : ""}
     <button class="fb-open" data-fbook="">📖 Fish book · ${WATERS.reduce((a, _, wi) => a + kinds(wi), 0)}/${WATERS.length * 9}</button>`;
 }
-function wirePicker() { document.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { const s = st(); s.w = +b.dataset.pw; SP.save(); document.querySelectorAll("[data-pw]").forEach(x => x.setAttribute("aria-pressed", x === b)); SP.SND && SP.SND.pop && SP.SND.pop(); }); }
+function wirePicker() {
+  document.querySelectorAll("[data-fm]").forEach(b => b.onclick = () => { st().mode = b.dataset.fm; SP.save(); document.querySelectorAll("[data-fm]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    const p = document.querySelector("#g-body .over p"); if (p) p.innerHTML = SP.EXT.fish.intro(); SP.SND && SP.SND.pop && SP.SND.pop(); });
+  document.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { const s = st(); s.w = +b.dataset.pw; SP.save(); document.querySelectorAll("[data-pw]").forEach(x => x.setAttribute("aria-pressed", x === b)); SP.SND && SP.SND.pop && SP.SND.pop(); }); }
 
-window.SPENCER_FISH = {WATERS, RARITY, LINES, UNLOCK, st, has, kinds, pick, rollKg, strength, pts, record, drawFish, scene, fmtKg, book, closeBook, picker, wirePicker, lineBonus, fullBonus, cur: () => st().w};
+window.SPENCER_FISH = {WATERS, RARITY, LINES, UNLOCK, st, has, kinds, pick, rollKg, strength, pts, record, drawFish, scene, fmtKg, book, closeBook, picker, wirePicker, mode, total, lineBonus, fullBonus, cur: () => st().w};
 })();
 </script>
 <script>

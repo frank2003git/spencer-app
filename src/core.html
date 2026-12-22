@@ -1046,7 +1046,7 @@ function intro() {
 /* the score so far counts: best, acorns, xp (v0.5.4: also when you quit with the ×, owner: "I beat two holes, quit,
    and my best still said 0") */
 function bank(id, sc, x) {
-  if (sc > (S.best[id] || 0)) S.best[id] = sc;
+  if (!(x && x.noBest && x.noBest()) && sc > (S.best[id] || 0)) S.best[id] = sc;
   const acorns = Math.max(0, Math.round((x ? x.reward(sc) : {}[id]) || 0)), xp = Math.max(3, Math.round(acorns * .8));
   S.fun = clamp(S.fun + 18); S.energy = clamp(S.energy - 6); S.tummy = clamp(S.tummy - 2);
   G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
@@ -1054,17 +1054,18 @@ function bank(id, sc, x) {
 }
 function endGame() {
   if (!G.on) return; cancelAnimationFrame(G.loop); clearTimeout(G.loop);
-  const sc = G.score, id = G.id, best = sc > (S.best[id] || 0);
+  const sc = G.score, id = G.id, x = EXT[id], best = !(x && x.noBest && x.noBest()) && sc > (S.best[id] || 0);
   if (best) S.best[id] = sc;
-  const x = EXT[id]; if (x && x.stop) x.stop();
+  if (x && x.stop) x.stop();
   const acorns = bank(id, sc, x);
+  const et = x && x.endText ? x.endText(acorns) : null;   // v0.6.9 a game's own closing words (relaxed fishing has no score)
   const o = document.createElement("div"); o.className = "over";
-  o.innerHTML = `<h3>${best && sc ? "New best!" : "Well played"}</h3><p>Score ${sc} · +${acorns} acorns</p>${x && x.summary ? `<p>${x.summary(sc)}</p>` : ""}<div class="row" style="justify-content:center"><button id="g-again">Again</button><button id="g-done" style="background:#f1ecdd;color:#2b2418">Done</button></div>`;
+  o.innerHTML = `<h3>${et ? et.t : best && sc ? "New best!" : "Well played"}</h3><p>${et ? et.p : `Score ${sc} · +${acorns} acorns`}</p>${x && x.summary ? `<p>${x.summary(sc)}</p>` : ""}<div class="row" style="justify-content:center"><button id="g-again">Again</button><button id="g-done" style="background:#f1ecdd;color:#2b2418">Done</button></div>`;
   gbody.appendChild(o);
   $("#g-again").onclick = () => startGame(id); $("#g-done").onclick = () => NAV.back();   // Done = back to the menu it came from
 }
 function closeGame() { for (const f of window.SP.gameCloseHooks) try { f(G.id); } catch (e) {} const x = EXT[G.id]; if (x && x.stop) x.stop(); G.key = G.keyup = null; if (G.on) { cancelAnimationFrame(G.loop); clearTimeout(G.loop);
-  if (G.score > 0) { const best = G.score > (S.best[G.id] || 0), sc = G.score, a = bank(G.id, sc, x); toast(`${best ? "New best! " : ""}Score ${sc} kept${a ? ` · +${a} acorns` : ""}`); } else G.on = false; } $("#game").classList.remove("on"); gbody.innerHTML = ""; render();
+  if (G.score > 0) { const best = G.score > (S.best[G.id] || 0), sc = G.score, a = bank(G.id, sc, x), et = x && x.endText ? x.endText(a) : null; toast(et ? et.s : `${best ? "New best! " : ""}Score ${sc} kept${a ? ` · +${a} acorns` : ""}`); } else G.on = false; } $("#game").classList.remove("on"); gbody.innerHTML = ""; render();
   NAV.trimTo("game"); }
 $("#g-close").onclick = () => {   // ✕ = home: the game, its steps and the menu under it, in one go
   if (sheetSusp) { sheetSusp = false; sheetActive = false; sheetPages.length = 0; sheet.classList.remove("on"); NAV.trim(NAV.depth); }
