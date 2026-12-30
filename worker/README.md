@@ -35,3 +35,7 @@ using whichever route worked last. The login still goes to the relay over TLS; t
 own path to the relay (dummy login) and `/mqtt-last?key=WORD` shows the last bridge session (sizes and timings only).
 Without DIAG_KEY both pages answer "not found". The app itself prefers the direct route and only uses the bridge when the
 direct one doesn't open within 3 seconds.
+
+**Notifications per phone (v0.7.0):** paste `push-worker.js` once more. `POST /unsubscribe` forgets only the phone that asks, a
+phone that changes person moves along, and the old call that removed every phone of a person does nothing any more. The app
+also works with the older worker. This version also puts `/mqtt-last` behind DIAG_KEY for real (it answered before the check).

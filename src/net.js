@@ -46,7 +46,7 @@ const NET = window.NET = {
   },
   subscribeExtra(suffix) { if (NET.client && NET.connected) NET.client.subscribe(NET.base() + suffix); extra.add(suffix); },
   unsubscribeExtra(suffix) { extra.delete(suffix); if (NET.client && NET.connected) NET.client.unsubscribe(NET.base() + suffix); },
-  start, stop,
+  start, stop, get synced() { return sync.done; },
   partnerSave: null, partnerSaveT: 0, presence: {}, hogStatus: {}, pack: null, hogset: {},
 };
 const extra = new Set();
@@ -101,7 +101,8 @@ async function start() {
       upNow = true; fails = 0;
       NET.connected = true; setStatus("on", useBridge ? "Connected (through the bridge)." : "Connected.");
       const b = NET.base();
-      c.subscribe([b + "app/#", b + "+/event", b + "+/status", b + "+/live"]);
+      // v0.7.0: "app/+" and "app/+/+" instead of "app/#": the deeper app/<me>/bak/… and /diary/… are only fetched when needed (data quota)
+      c.subscribe([b + "app/+", b + "app/+/+", b + "+/event", b + "+/status", b + "+/live"]);
       for (const s of extra) c.subscribe(b + s);
       presence(true); sync.onConnect(); emit("connect");
     });
@@ -197,10 +198,10 @@ const sync = (() => {
       if (!NET.me) return;
       clearTimeout(waitT);
       if (synced) { if (dirty) pubNow(); return; }
-      waitT = setTimeout(() => { if (!synced) { synced = true; try { localStorage.setItem("aboop-synced-" + NET.me, "1"); } catch (e) {} pubNow(); emit("cloud", "first"); } }, 3500);   // no cloud save yet
+      waitT = setTimeout(() => { if (!synced) { synced = true; try { localStorage.setItem("aboop-synced-" + NET.me, "1"); } catch (e) {} pubNow(); emit("cloud", "first"); emit("synced"); } }, 3500);   // no cloud save yet
     },
     onSave(who, data) {
-      if (!data || !data.S) { if (who === NET.me && !synced) { synced = true; pubNow(); } return; }
+      if (!data || !data.S) { if (who === NET.me && !synced) { synced = true; pubNow(); emit("synced"); } return; }
       if (who !== NET.me) { NET.partnerSave = data.S; NET.partnerSaveT = data.t; emit("partner", data.S); return; }
       const localT = SP.S.t || 0, fk = "aboop-synced-" + NET.me;
       if (!synced) {
@@ -210,11 +211,12 @@ const sync = (() => {
         // afterwards the newest one wins
         if (first || data.t > localT + 1500) { SP.setS(data.S); emit("cloud", "loaded"); }
         else if (localT > data.t + 1500) pubNow();
-        return;
+        emit("synced"); return;
       }
       if (data.d !== DEVICE && data.t > localT + 1500) { SP.setS(data.S); emit("cloud", "loaded"); }   // same person, other device
     },
     flush() { if (dirty || timer) pubNow(); },
+    get done() { return synced; },
   };
 })();
 NET.flushSave = () => sync.flush();

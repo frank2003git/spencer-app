@@ -49,13 +49,26 @@ async function enablePush() {
   const res = await fetch(LK.push.url.replace(/\/$/, "") + "/subscribe", {method: "POST", headers: {"content-type": "application/json", "x-key": LK.push.key},
     body: JSON.stringify({who: NET.me, sub: sub.toJSON(), prefs: LK.pushPrefs || {}})});
   if (!res.ok) throw new Error("The notification server said no (" + res.status + ").");
-  LK.pushOn = true; NET.saveLK(); return true;
+  LK.pushOn = true; LK.pushWho = NET.me; LK.pushDay = new Date().toDateString(); NET.saveLK(); return true;
 }
 async function disablePush() {
-  try { const r = reg || await navigator.serviceWorker.ready, sub = await r.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
-  try { await fetch(LK.push.url.replace(/\/$/, "") + "/subscribe", {method: "DELETE", headers: {"content-type": "application/json", "x-key": LK.push.key}, body: JSON.stringify({who: NET.me})}); } catch (e) {}
+  // v0.7.0: only THIS phone. The old call (DELETE /subscribe with just the person) removed every phone of that person. The new
+  // address names this phone's own subscription; a worker that doesn't know it yet answers 404, and it then drops this phone
+  // by itself at the next notification (the browser has already cancelled the subscription).
+  let endpoint = "";
+  try { const r = reg || await navigator.serviceWorker.ready, sub = await r.pushManager.getSubscription(); if (sub) { endpoint = sub.endpoint; await sub.unsubscribe(); } } catch (e) {}
+  if (endpoint) try { await fetch(LK.push.url.replace(/\/$/, "") + "/unsubscribe", {method: "POST", headers: {"content-type": "application/json", "x-key": LK.push.key}, body: JSON.stringify({who: NET.me, endpoint})}); } catch (e) {}
   LK.pushOn = false; NET.saveLK();
 }
+/* v0.7.0 once a day a phone with notifications on registers itself again (and at once when another person logs in on it), so a
+   phone that got lost on the server comes back by itself. If the phone's own permission is gone, the button says "off". */
+async function healPush() {
+  if (!LK.pushOn || !pushReady()) return;
+  if (Notification.permission !== "granted") { LK.pushOn = false; NET.saveLK(); return; }
+  if (LK.pushDay === new Date().toDateString() && LK.pushWho === NET.me) return;
+  try { await enablePush(); } catch (e) { console.warn("[push]", e); }
+}
+NET.on("connect", () => setTimeout(healPush, 4000));
 const sentAt = {};
 /** ask the Worker to notify `who` (only if they enabled notifications; the Worker skips it when they're online) */
 function notify(who, tag, title, body) {
@@ -64,7 +77,7 @@ function notify(who, tag, title, body) {
   fetch(LK.push.url.replace(/\/$/, "") + "/notify", {method: "POST", headers: {"content-type": "application/json", "x-key": LK.push.key},
     body: JSON.stringify({to: who, from: NET.me, tag, title, body})}).catch(() => {});
 }
-window.SPENCER_PUSH = {notify, enablePush, disablePush, pushReady};
+window.SPENCER_PUSH = {notify, enablePush, disablePush, pushReady, healPush};
 
 /* ---------------- Settings: "App" section, added below the existing settings ---------------- */
 const origSet = SP.EXT.__settingsWrapped ? null : true;
@@ -103,7 +116,7 @@ function addAppSection() {
   };
   $("#app-push").onclick = async e => {
     try {
-      if (LK.pushOn) { await disablePush(); e.target.textContent = "Notifications: off"; msg("Notifications are off on this phone."); }
+      if (LK.pushOn) { await disablePush(); e.target.textContent = "Notifications: off"; msg("Notifications are off on this phone. Your other devices keep theirs."); }
       else { await enablePush(); e.target.textContent = "Notifications: on"; msg("Notifications are on: rides, boops, heartbeats and hugs."); }
     } catch (err) { msg(err.message || String(err)); }
   };
@@ -140,6 +153,7 @@ function tabify(sh, appSec) {
     const f = document.createElement("div"); f.innerHTML = fold("move", "Move progress", "to another phone or copy", ""); const box = f.querySelector(".foldin");
     core.slice(mv + 1).forEach(n => box.appendChild(n)); pPet.appendChild(f.firstElementChild);
   }
+  for (const x of (SP.petSettings || []).slice().sort((a, b) => a.order - b.order)) pPet.appendChild(x.make(fold));   // v0.7.0 diary, earlier days
   if (hogSec) pHog.appendChild(hogSec);
   pApp.appendChild(appSec);
   const tabs = document.createElement("div"); tabs.className = "stabs"; tabs.setAttribute("role", "tablist");

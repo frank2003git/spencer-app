@@ -22,7 +22,7 @@
    Fixes after the first live test: wait for the TLS socket before writing, accept Blob frames (live Cloudflare), trim
    MQTT_HOST. Diagnostics: GET /mqtt-test (the worker's own path to the relay, dummy login) and GET /mqtt-last (the last
    bridge session: sizes and timings only, never content).
-   Routes: POST /subscribe · DELETE /subscribe · POST /notify · POST /emqx · GET /mqtt · GET /mqtt-test · GET /mqtt-last · GET /
+   Routes: POST /subscribe · DELETE /subscribe (old apps, does nothing) · POST /unsubscribe · POST /notify · POST /emqx · GET /mqtt · GET /mqtt-test · GET /mqtt-last · GET /
    ============================================================================================================ */
 import { connect } from "cloudflare:sockets";
 const enc = new TextEncoder();
@@ -77,6 +77,11 @@ async function sendOne(env, sub, msg, urgency = "high") {
     Authorization: await vapidAuth(env, sub.endpoint), Topic: (msg.tag || "spencer").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32)}});
 }
 async function subsOf(env, who) { try { return JSON.parse(await env.SUBS.get("sub:" + who) || "[]"); } catch (e) { return []; } }
+async function dropPhone(env, who, endpoint) {     // forget one phone of one person; the others stay
+  const list = await subsOf(env, who), keep = list.filter(s => s.endpoint !== endpoint);
+  if (keep.length !== list.length) await env.SUBS.put("sub:" + who, JSON.stringify(keep));
+  return keep.length;
+}
 async function notify(env, to, msg) {
   if (!PEOPLE[to]) return {sent: 0};
   const list = await subsOf(env, to); let sent = 0; const keep = [];
@@ -177,11 +182,11 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === "/mqtt") return bridge(req, env, ctx);
-    if (url.pathname === "/mqtt-last") return json({here: LASTLOG, saved: JSON.parse(await env.SUBS.get("bridge:last") || "null")});
     // v0.6.11: the two diagnostics only answer with ?key=DIAG_KEY (a variable you choose); without it they don't exist
     if (url.pathname === "/mqtt-test" || url.pathname === "/mqtt-last") {
       if (!env.DIAG_KEY || url.searchParams.get("key") !== env.DIAG_KEY) return cors(env, json({error: "not found"}, 404));
     }
+    if (url.pathname === "/mqtt-last") return json({here: LASTLOG, saved: JSON.parse(await env.SUBS.get("bridge:last") || "null")});   // v0.7.0: below the lock (it stood above it)
     if (url.pathname === "/mqtt-test") return json(await bridgeTest(env));
     if (req.method === "OPTIONS") return cors(env, new Response(null, {status: 204}));
     if (url.pathname === "/" && req.method === "GET") return cors(env, json({ok: true, name: "spencer-push"}));
@@ -226,11 +231,17 @@ export default {
       const list = (await subsOf(env, b.who)).filter(s => s.endpoint !== b.sub.endpoint);
       list.push({endpoint: b.sub.endpoint, keys: {p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth}, at: Date.now()});
       await env.SUBS.put("sub:" + b.who, JSON.stringify(list.slice(-4)));      // max 4 devices per person
+      await dropPhone(env, PEOPLE[b.who].other, b.sub.endpoint);                // v0.7.0: one phone belongs to one person (someone else logged in on it)
       return cors(env, json({ok: true, devices: list.length}));
     }
     if (url.pathname === "/subscribe" && req.method === "DELETE") {
-      if (!PEOPLE[b.who]) return cors(env, json({error: "bad"}, 400));
-      await env.SUBS.delete("sub:" + b.who); return cors(env, json({ok: true}));
+      // before v0.7.0 this removed every phone of that person. Old app versions still call it; the phone itself has already
+      // cancelled its subscription, so notify() forgets just that phone at the next try. Nothing to do here.
+      return cors(env, json({ok: true}));
+    }
+    if (url.pathname === "/unsubscribe" && req.method === "POST") {            // v0.7.0: only this phone
+      if (!PEOPLE[b.who] || !b.endpoint) return cors(env, json({error: "bad"}, 400));
+      return cors(env, json({ok: true, devices: await dropPhone(env, b.who, b.endpoint)}));
     }
     if (url.pathname === "/notify" && req.method === "POST") {
       if (!PEOPLE[b.to] || !PEOPLE[b.from] || b.to === b.from) return cors(env, json({error: "bad"}, 400));
