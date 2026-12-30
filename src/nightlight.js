@@ -239,7 +239,7 @@ function homeTick() {
   if (!gl) { if (cap.firstChild || pill.firstChild || (chk && chk.firstChild)) { clear(); pill.innerHTML = ""; } homeOff = 0; return; }
   if (!pill.firstChild || pill.dataset.gl !== gl + homeOff) {
     const name = (MODES.find(m => m[0] === gl) || [, , , , gl])[4]; pill.dataset.gl = gl + homeOff;
-    pill.innerHTML = `<g transform="translate(8 50)" style="cursor:pointer"><rect width="132" height="30" rx="15" fill="#1d1712" opacity=".78"/>
+    pill.innerHTML = `<g transform="translate(8 24)" style="cursor:pointer"><rect width="132" height="30" rx="15" fill="#1d1712" opacity=".78"/>
       <g id="nl-pill-open"><rect width="76" height="30" rx="15" fill="transparent"/><circle cx="15" cy="15" r="5.5" fill="#ffe7a8"/><circle cx="17.5" cy="13" r="4.6" fill="#1d1712" opacity=".78"/>
       <text x="25" y="12.5" font-size="7.5" fill="#d9cfbf" font-family="Nunito,system-ui">Nightlight on</text><text x="25" y="22.5" font-size="9" font-weight="700" fill="#fff" font-family="Nunito,system-ui">${SP.esc(name.length > 10 ? name.slice(0, 9) + "…" : name)}</text></g>
       <g id="nl-pill-off"><rect x="78" y="3" width="51" height="24" rx="12" fill="${homeOff ? "#6b625b" : "#c8201a"}"/><text x="103.5" y="18" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Nunito,system-ui">${homeOff ? "…" : "Turn off"}</text></g></g>`;

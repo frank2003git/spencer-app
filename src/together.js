@@ -69,13 +69,17 @@ function sheet() {
   SP.openSheet(html);
   wirePad(name);
   const w = $("#tg-watch"); if (w) w.onclick = () => window.SPENCER_LIVE && window.SPENCER_LIVE.watch(who);
-  $("#tg-hb").onclick = () => {
-    if (Date.now() - hbT < 4000) return SP.toast("One heartbeat at a time.");
-    if (!NET.connected) return SP.toast("Not connected right now.");
+  $("#tg-hb").onclick = heartbeat;
+}
+/** a heartbeat for the partner's hedgehog; true when it went out (also used by the hedgehog on the hill) */
+function heartbeat() {
+    const who = NET.partner, me = NET.me, name = NET.name(who);
+    if (Date.now() - hbT < 4000) return void SP.toast("One heartbeat at a time.");
+    if (!NET.connected) return void SP.toast("Not connected right now.");
     hbT = Date.now(); NET.cmd(NET.partnerHog, "vib heart"); SP.blush(1500); SP.tone(90, 70, .12, "sine", .3); SP.tone(90, 70, .12, "sine", .3, .22);
     SP.toast(`Heartbeat sent to ${name}'s hedgehog.`);
     if (window.SPENCER_PUSH) window.SPENCER_PUSH.notify(who, "heartbeat", `${NET.name(me)} sent you a heartbeat`, "Your hedgehog just buzzed.");
-  };
+    return true;
 }
 /* v0.5.2 tap talk. Phone → their hedgehog: "tap <on,off,on… ms>" on its cmd topic (public, ≥ 2 s apart in the firmware) and
    app/<me>/tap for their phone. Their hedgehog → this phone: <hog>/live {"k":"tap","p":…}. Same rules as the firmware
@@ -146,7 +150,7 @@ NET.on("presence", ({who}) => {
 });
 NET.on("partner", () => { if (SP.sheet.classList.contains("on") && $("#tg-hb")) sheet(); });
 
-window.SPENCER_TOGETHER = {open: sheet, online, playing};
+window.SPENCER_TOGETHER = {open: sheet, online, playing, heartbeat, gameName: id => gameName(id)};
 SP.EXT.together = {open: sheet, title: "Together"};
 SP.section({title: "Together", sleepOk: true, note: () => NET.me ? `You and ${SP.esc(NET.name(NET.partner))}.` : "Connect once to see each other.",
   items: () => [{id: "together", name: "Together", icon: "i-heart", sub: () => NET.me ? (online(NET.partner) ? (playing(NET.partner) === "rider" ? "riding now!" : "online") : "offline") : "not connected"}]});

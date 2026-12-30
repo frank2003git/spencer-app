@@ -66,7 +66,7 @@ function paint(force) {
   if (left === null || left < 0) { g.innerHTML = ""; return; }
   const day = left === 0, txt = day ? "Together today!" : left === 1 ? "Tomorrow!" : `${left} days`, sub = day ? "" : "until we meet";
   const fill = Math.max(0, Math.min(1, PACK.filter(p => left <= p[0]).length / PACK.length));
-  g.innerHTML = `<g transform="translate(220 50)" style="cursor:pointer"><rect width="132" height="30" rx="15" fill="${day ? "#d23a5c" : "#1d1712"}" opacity="${day ? ".95" : ".78"}"/>
+  g.innerHTML = `<g transform="translate(220 24)" style="cursor:pointer"><rect width="132" height="30" rx="15" fill="${day ? "#d23a5c" : "#1d1712"}" opacity="${day ? ".95" : ".78"}"/>
     <g transform="translate(9 7)"><rect x="0" y="4" width="20" height="13" rx="3" fill="#b0643a"/><rect x="7" y="1" width="6" height="4" rx="1.5" fill="none" stroke="#e8c9a8" stroke-width="1.5"/>
       <rect x="1.5" y="${(15.5 - 11 * fill).toFixed(1)}" width="17" height="${(11 * fill).toFixed(1)}" rx="1.5" fill="#ffd0dc" opacity=".85"/></g>
     <text x="36" y="${sub ? 12.5 : 19}" font-size="${sub ? 9 : 10}" font-weight="700" fill="#fff" font-family="Nunito,system-ui">${txt}</text>

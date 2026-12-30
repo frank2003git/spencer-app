@@ -449,6 +449,7 @@ function drawWorld() {
   ${deco}
   <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-390" width="360" height="780" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-390" width="360" height="780" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-150" r="15" fill="#fff6d2"/><circle cx="84" cy="-155" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
   <g id="night" opacity="0" style="pointer-events:none"><rect y="-390" width="360" height="780" fill="#0b1430" opacity=".72"/><circle cx="78" cy="-150" r="20" fill="#fff3c4"/><circle cx="86" cy="-156" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
+  <g id="far-hog"></g>
   <!-- the fly agaric station -->
   <g id="shroom">
     <circle id="glow" cx="72" cy="150" r="95" fill="url(#g-glow)" opacity="0"/>
@@ -473,6 +474,7 @@ function drawWorld() {
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
   <g id="pet" transform="translate(324 290) scale(1.3)"></g>
   <g id="nl-pill"></g>
+  <g id="far-top"></g>
   <g id="visit-pill"></g>
   <g id="q-tag"></g>
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
@@ -499,6 +501,9 @@ function hogSVG() {
   <circle id="nosehit" cx="85" cy="-38" r="20" fill="transparent"/>
   <g id="dirt" style="pointer-events:none"></g><g id="face2"></g><g id="hat"></g>`;
 }
+/** v0.8.1: the same hedgehog without ids, in any outfit: for the other one's Spencer on the hill (neighbour.js) */
+const miniHog = (w = {}, eyes = "open") => hogSVG().replace(/<circle id="nosehit"[^>]*>/, "").replace(/<ellipse id="blush"[^>]*>/, "")
+  .replace('<g id="neck"></g>', () => NECK[w.neck] || "").replace('<g id="eyes"></g>', () => EYES[eyes] || EYES.open).replace('<g id="face2"></g>', () => FACE2[w.face] || "").replace('<g id="hat"></g>', () => HATS[w.hat] || "").replace(/ id="[^"]*"/g, "");
 const EYES = {
   open: `<ellipse cx="48" cy="-50" rx="5.5" ry="6.8" fill="#1d1712"/><circle cx="50" cy="-53" r="2" fill="#fff"/>`,
   happy: `<path d="M42 -50 Q48 -58 54 -50" stroke="#1d1712" stroke-width="3" fill="none" stroke-linecap="round"/>`,
@@ -1088,7 +1093,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {miniHog, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
