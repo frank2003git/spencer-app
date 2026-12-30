@@ -501,6 +501,6 @@ function sub() {
 SP.EXT.word = {title: "Wordhog", noIntro: true, html: `<div class="wh" id="wh"></div>`, open: () => { SP.startGame("word"); },
   start, stop, reward: () => 0,
   _t: {score, hardProblem, dayNum, dailyWord, valid, ANS, enc, dec, shareText, game: () => game(), mode: () => mode, press, setMode}};   // for tests
-SP.section({title: "Word of the day", order: -2, sleepOk: true, note: () => linked() ? `A new word every day, the same one for you and ${nm()}.` : "A new word every day.",
-  items: () => [{id: "word", name: "Wordhog", icon: "i-wordhog", sub}]});
+SP.section({title: "Today", order: -2, sleepOk: true, note: () => linked() ? `A new word and a new question every day, the same for you and ${nm()}.` : "A new word and a new question every day.",   // v0.8.0: with the question of the day
+  items: () => [{id: "word", name: "Wordhog", icon: "i-wordhog", sub}, ...(window.SPENCER_QUESTION ? [SPENCER_QUESTION.card()] : [])]});
 })();

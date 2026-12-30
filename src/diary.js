@@ -10,7 +10,7 @@
    Day fields: b boops in the app · hm / hp boops + hugs with the real hedgehogs (mine / the other's) · ml [sent, received]
    letters · lv level reached · km ridden · g {game: times finished} · r {game: new record} · fc fish caught · fn new kinds ·
    fr {kind: record kg} · c cases solved · hh gardens solved · w word of the day found · ls {course: lessons} · bt full baths ·
-   o things earned or bought · d duels [won, lost] · x {e, s} weather [code, high] Enschede / Sofia · v 1 = together that day
+   o things earned or bought · qa 1 = both answered the question of the day · d duels [won, lost] · x {e, s} weather [code, high] Enschede / Sofia · v 1 = together that day
    ============================================================================================================ */
 (() => {
 const SP = window.SP, NET = window.NET;
@@ -140,7 +140,7 @@ function say(e) {
   const out = [], T = id => ((SP.EXT[id] || {}).title || id), hog = num(e.hm) + num(e.hp), ks = o => Object.keys(o || {});
   if (e.v) out.push("a day together"); if (e.b) out.push(pl(e.b, "boop")); if (hog) out.push(pl(hog, "boop with the real hedgehogs", "boops with the real hedgehogs"));
   if (e.ml && e.ml[0]) out.push(pl(e.ml[0], "letter") + " sent"); if (e.ml && e.ml[1]) out.push(pl(e.ml[1], "letter") + " received");
-  if (e.lv) out.push("level " + e.lv); ks(e.r).forEach(g => out.push(`a record in ${T(g)}`)); if (e.w) out.push("the word of the day");
+  if (e.lv) out.push("level " + e.lv); ks(e.r).forEach(g => out.push(`a record in ${T(g)}`)); if (e.w) out.push("the word of the day"); if (e.qa) out.push("the question of the day");
   if (e.fn) out.push(pl(e.fn.length, "new fish", "new fish")); else if (e.fc) out.push(pl(e.fc, "fish", "fish")); if (e.c) out.push(pl(e.c.length, "case") + " solved");
   if (e.hh) out.push(pl(e.hh, "garden") + " solved"); const n = ks(e.ls).reduce((s, k) => s + e.ls[k], 0); if (n) out.push(pl(n, "lesson")); if (e.bt) out.push("a full bath");
   if (Math.round(e.km) > 0) out.push(`${Math.round(e.km)} km ridden`); if (e.x) out.push(`${e.x.e[1]}° in Enschede, ${e.x.s[1]}° in Sofia`);
@@ -156,5 +156,6 @@ SP.petSettings.push({order: 1, make: () => {
     d.querySelector("#dy-on").onclick = () => { const S = SP.S; if (on()) S.diaryOff = 1; else delete S.diaryOff; rebase(); SP.save(); draw(); }; };
   draw(); return d;
 }});
-window.SPENCER_DIARY = {D: () => D, say, push, look, rebase, merge, grow, get ready() { return ready; }, around};
+window.SPENCER_DIARY = {D: () => D, say, push, look, rebase, merge, grow, get ready() { return ready; }, around,
+  mark: k => { if (!load() || !on()) return; const t = entry(new Date()); if (t && !t[k]) { t[k] = 1; changed(); } }};
 })();
