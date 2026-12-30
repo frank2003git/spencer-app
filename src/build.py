@@ -13,6 +13,8 @@ HEAD = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-colo
         '<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'
         '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">')
 core = (d / "core.html").read_text(encoding="utf-8")
+art = (d / "art.js").read_text(encoding="utf-8")      # v0.9.0: the drawings, before the core script that uses them
+assert core.count("<script>\n{\n") == 1; core = core.replace("<script>\n{\n", f"<script>\n{art}</script>\n<script>\n{{\n")
 js = "".join(f"<script>\n{(d / n).read_text(encoding='utf-8')}</script>\n" for n in ORDER if (d / n).exists())
 assert core.count("</body>") == 1 and core.count("</head>") == 1 and core.count("/*@PACK*/null/*@END*/") == 1
 # v0.5: the release (sw.js VERSION) goes into the page, so the app can say "updated" and show its version in Settings

@@ -131,7 +131,7 @@ SP.gameCloseHooks.push(id => { if (D.st === "play" && GAMES[D.g] && GAMES[D.g].i
 
 /* ---------- the Play menu ---------- */
 for (const [g, v] of Object.entries(GAMES)) EXT["duel" + g] = {title: v.name, open: () => invite(g)};
-SP.section({title: "Play together", order: -1, sleepOk: false, note: () => !NET.me ? "Connect once to play with each other." : SP.S.duelLast ? SP.esc(SP.S.duelLast.txt) : `Invite ${SP.esc(them())}: they get a notification, and the game starts when both of you are in.`,
+SP.section({title: "Play together", order: -1, sleepOk: false, note: () => !NET.me ? "Connect once to play with each other." : SP.S.duelLast ? SP.esc(SP.S.duelLast.txt) : `Invite ${SP.esc(them())}. The game starts when both of you are in.`,
   items: () => Object.entries(GAMES).map(([g, v]) => ({id: "duel" + g, name: v.name, icon: v.icon, sub: () => {
     if (D.pend && D.pend.g === g && Date.now() - D.pend.at < 180000) return `${them()} is waiting – join!`;
     const k = (SP.S.duels || {})[g]; return k ? `won ${k.w} · lost ${k.l}` : online() ? `${them()} is online` : "invite";

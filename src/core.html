@@ -26,7 +26,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .top{display:flex;align-items:center;gap:10px;margin:8px 10px 0;padding:8px 8px 8px 10px;border-radius:24px}
 .top .pill,.top .gear{background:color-mix(in srgb,var(--btn) 80%,transparent)}
 .lvl{position:relative;width:46px;height:46px;flex:none}.lvl svg{width:100%;height:100%}.lvl b{position:absolute;inset:0;display:grid;place-items:center;font-size:18px}
-.who{flex:1}.who h1{margin:0;font-size:24px;line-height:1.05;font-weight:600}.who small{color:var(--soft);font-size:13px}
+.who{flex:1;min-width:0}.who h1{margin:0;font-size:24px;line-height:1.15;font-weight:600}.who small{display:block;color:var(--soft);font-size:13px}.who h1,.who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:350px){.who h1{font-size:20px}#app .dock button{font-size:11px}}
 .pill{display:flex;align-items:center;gap:6px;background:var(--btn);border-radius:99px;padding:6px 12px;font-weight:600}
 .pill svg{width:20px;height:20px}
 .gear{width:44px;padding:0;display:grid;place-items:center}.gear svg{width:22px}
@@ -41,6 +41,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .pct.low{color:var(--red)}.needs.show .pct{opacity:1;transform:translateY(-50%) scale(1)}.needs.show .bar{opacity:0}
 .scene{position:fixed;inset:0;overflow:hidden;background:#cfe3c0;z-index:0}
 .scene>svg{position:absolute;inset:0;width:100%;height:100%}
+/* v0.9.0 three layers: sky, land, and everything that moves. The scenery has its own layer, so a breathing Spencer never repaints it */
+.scene{touch-action:none}.scene>.w-bg{will-change:transform}#w-sky{pointer-events:none}#world{pointer-events:none}#world>*{pointer-events:auto}
 .bubble{position:absolute;left:50%;top:50%;transform:scale(.6);transform-origin:30% 100%;opacity:0;background:#fffdf6;color:#2b2418;border-radius:18px;padding:8px 14px;font-weight:600;font-size:20px;line-height:1.2;text-align:center;box-shadow:0 4px 0 #0002;transition:opacity .25s,transform .25s;pointer-events:none;width:max-content;max-width:calc(100% - 16px)}
 .bubble.on{opacity:1;transform:scale(1)}
 .float{position:absolute;pointer-events:none;animation:up 1.3s ease-out forwards;width:26px;height:26px}
@@ -67,14 +69,21 @@ transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px c
 .x,.bk{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--btn);transition:transform .12s,background .15s}
 .x svg,.bk svg{width:20px;height:20px}.x:active,.bk:active{transform:scale(.92)}.bk{margin-left:-4px}.bk[hidden]{display:none}
 .sh-sub{margin-top:2px!important}
-.sh-jump{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;margin:6px -12px -2px -16px;padding:2px 12px 2px 16px;scrollbar-width:none;scroll-padding:0 16px}.sh-jump::-webkit-scrollbar{display:none}
-.sh-jump button{flex:none;min-height:32px;padding:0 12px;border-radius:99px;font-size:13.5px;font-weight:600;background:var(--btn);color:var(--soft);transition:background .15s,color .15s}
-.sh-jump button.on{background:var(--ink);color:var(--panel)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
 .card{transition:transform .12s,background .15s}.card:active{transform:scale(.96)}
 .card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:18px;background:var(--btn);border:2px solid transparent;min-height:110px;text-align:center;font-size:14px}
 .card svg{width:52px;height:52px}.card small{color:var(--soft)}
-.card.on{border-color:var(--red)}.card.lock{opacity:.5}.card.sil svg{filter:brightness(0);opacity:.22}.card.ex small{font-size:11.5px;line-height:1.25}.card.ex.lock{opacity:.62}
+.card.on{border-color:var(--red)}.card.ex small{font-size:11.5px;line-height:1.25}
+.card svg.fit{width:58px;height:58px;overflow:visible}.card svg.fit *{animation:none!important}.card svg.fit .pet-blink{display:none}.card.place{padding:7px 7px 10px}.card img.pl{display:block;width:100%;height:66px;object-fit:cover;border-radius:12px}
+.card>svg.fit,.card>img.pl{transition:filter .5s,opacity .5s}.card.grey{background:color-mix(in srgb,var(--btn) 55%,transparent);color:var(--soft)}.card.grey>svg.fit,.card.grey>img.pl{filter:grayscale(1);opacity:.4}.card.sil>svg.fit{filter:brightness(0);opacity:.2}@media (prefers-color-scheme:dark){.card.grey:not(.sil)>svg.fit{filter:grayscale(1) brightness(1.45);opacity:.5}}
+.tagx{display:inline-flex;align-items:center;gap:3px;font-weight:600}.card svg.mini{width:14px;height:14px}.tagx.price{padding:2px 9px 2px 6px;margin-top:1px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}.tagx.price.far{background:none;color:var(--soft);padding-left:0;padding-right:0}
+.ask{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:#0009;animation:fadeIn .18s}.ask.out{opacity:0;transition:opacity .17s}.ask-box{width:min(340px,100%);background:var(--panel);color:var(--ink);border-radius:26px;padding:12px 12px 16px;text-align:center;box-shadow:0 14px 50px #0007;outline:none;animation:askIn .26s cubic-bezier(.2,1.2,.4,1)}@keyframes askIn{from{opacity:0;transform:translateY(16px) scale(.96)}}
+.ask-pic{position:relative;aspect-ratio:252/168;border-radius:18px;background-size:cover;background-position:center;overflow:hidden}.ask-pic svg{position:absolute;inset:0;width:100%;height:100%}.ask-pic .q{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;color:#fff;background:#0006}
+.ask-box h3{margin:14px 0 4px;font-size:22px;font-weight:600}.ask-box p{margin:0 10px 16px;color:var(--soft);font-size:16px}.ask-box p b{color:var(--ink)}.ask-box .row{flex-wrap:nowrap}.ask-box .row button{flex:1;min-height:50px;font-size:17px;font-weight:600}.ask-box #ask-yes{background:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){.ask,.ask-box{animation:none}}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.goon{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;padding:9px 12px;min-height:60px;border-radius:18px}.goon svg{width:36px;height:36px;flex:none}.goon span{flex:1;min-width:0}.goon b{display:block;font-weight:500}.goon small{color:var(--soft)}.goon i{font-style:normal;font-weight:600;font-size:14px;padding:6px 13px;border-radius:99px;background:var(--red);color:#fff}
+.play h3{margin:12px 0 7px}.play h3:first-child{margin-top:4px}.play .card{min-height:0;padding:9px 5px 9px;gap:3px}.play .card svg{width:46px;height:46px}
+.door{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 2px 4px;background:none;border-radius:18px;transition:transform .14s}.door:active{transform:scale(.96)}.door svg{width:100%;display:block}.door b{font-weight:500;font-size:15px;line-height:1.2;text-align:center;text-wrap:balance}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .letter{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin-bottom:8px;min-height:60px}
 .letter svg{width:36px;height:36px;flex:none}
@@ -178,6 +187,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
     <button id="wx" class="glass" aria-label="Weather"></button>
   </div>
   <main class="scene" id="scene">
+    <svg id="w-sky" class="w-bg" viewBox="0 -390 360 780" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id="w-land" class="w-bg" viewBox="0 -390 360 780" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
     <svg id="world" viewBox="0 -390 360 780" preserveAspectRatio="xMidYMax slice" aria-label="Spencer the hedgehog on the moss"></svg>
     <div class="bubble" id="bubble">aboop!</div>
     <div class="charge" id="charge">charging 0%</div>
@@ -202,6 +212,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><clipPath id="cp-head"><path d="M14 -70 Q46 -82 62 -56 Q72 -50 86 -42 Q92 -37 86 -32 Q72 -24 54 -20 Q28 -14 14 -26 Q2 -46 14 -70z"/><path d="M-60 -60L-20 -92L40 -96L44 -78L14 -70L10 -20z"/></clipPath></defs>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.4 3.6 5 7 5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 16.4 12 21 12 21z" fill="#e0475f"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#f2b632"/></symbol>
   <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12 7c-2-1.6-6.5-1.2-7 3.2C4.4 15.6 8 21 10 21c1 0 1.2-.6 2-.6s1 .6 2 .6c2 0 5.6-5.4 5-10.8C18.5 5.8 14 5.4 12 7z" fill="#d23a2c"/><path d="M12 7c0-2 1-3.6 3-4" stroke="#6b4a2e" stroke-width="1.6" fill="none"/><path d="M13 5c2-2 4-1.6 5-1-1 2-3 2.4-5 1z" fill="#5f7a2c"/></symbol>
@@ -209,17 +220,17 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
   <symbol id="i-bath" viewBox="0 0 24 24"><circle cx="8" cy="6" r="2.6" fill="#bfe3f6" stroke="#7cb8d8" stroke-width=".8"/><circle cx="13" cy="4" r="1.7" fill="#d8f0fb" stroke="#7cb8d8" stroke-width=".7"/><circle cx="16.5" cy="7.5" r="2.1" fill="#bfe3f6" stroke="#7cb8d8" stroke-width=".8"/><path d="M2.5 11h19l-1.6 6.2a3 3 0 0 1-2.9 2.3H7a3 3 0 0 1-2.9-2.3z" fill="#a8693a"/><path d="M2 10h20v2.4H2z" rx="1" fill="#c98a52"/><path d="M5 13.5l2 2M9 13.5l2 2M13 13.5l2 2M17 13.5l2 2" stroke="#8a5328" stroke-width="1"/><path d="M6.5 19.5l-1 2M17.5 19.5l1 2" stroke="#8a5328" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-bubbles" viewBox="0 0 24 24"><circle cx="9" cy="14" r="6" fill="#bfe3f6" stroke="#5aa7d6" stroke-width="1.3"/><circle cx="17" cy="8" r="4" fill="#d8f0fb" stroke="#5aa7d6" stroke-width="1.2"/><circle cx="18" cy="17" r="2.4" fill="#d8f0fb" stroke="#5aa7d6" stroke-width="1"/><path d="M6 12a3.5 3.5 0 0 1 3-2.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="16" cy="6.6" r=".9" fill="#fff"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 15A8 8 0 0 1 15 3z" fill="#4b5a8a"/><circle cx="18" cy="6" r="1.2" fill="#f2b632"/></symbol>
-  <symbol id="i-hat" viewBox="0 0 24 24"><path d="M3 15c0-6 4-10 9-10s9 4 9 10z" fill="#d23a2c"/><rect x="2" y="15" width="20" height="4" rx="2" fill="#f1ecdd"/><circle cx="9" cy="10" r="1.6" fill="#fff"/><circle cx="15" cy="9" r="1.3" fill="#fff"/><circle cx="12" cy="13" r="1.1" fill="#fff"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 24 24"><path d="M2.700 15.700C2.800 8.500 6.800 4 12 4C17.200 4 21.200 8.500 21.300 15.700Q12 18.500 2.700 15.700z" fill="#d23a2c"/><path d="M21.300 15.700C21.200 10.500 19.200 6.700 16 5C18.200 8 18.800 12 18.200 16.500Q20 16.200 21.300 15.700z" fill="#9c2419" opacity=".45"/><g fill="#fffaf0"><ellipse cx="7.800" cy="10.200" rx="1.900" ry="1.700"/><ellipse cx="13.300" cy="7.300" rx="1.900" ry="1.400"/><ellipse cx="16.300" cy="12" rx="1.600" ry="1.500"/><ellipse cx="11.500" cy="13.300" rx="1.300" ry="1"/></g><path d="M1.700 15.200C1.700 14.700 2.200 14.400 2.700 14.600Q12 17.700 21.300 14.600C21.800 14.400 22.300 14.700 22.300 15.200V17.800C22.300 18.500 21.900 19 21.200 19.200Q12 21.700 2.800 19.200C2.100 19 1.700 18.500 1.700 17.800z" fill="#f3e6cf" stroke="#c3b08a" stroke-width=".5"/><path d="M5 16.300v2.300M8.500 17v2.500M12 17.200v2.600M15.500 17v2.500M19 16.300v2.300" stroke="#cbb488" stroke-width=".8" stroke-linecap="round"/></symbol>
   <symbol id="i-letter" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="#f6e0a8"/><path d="m2.5 6.5 9.5 7 9.5-7" stroke="#c9a35c" stroke-width="1.6" fill="none"/><path d="M12 15.6s-2.6-1.5-3-3c-.3-1 .4-2 1.4-2 .7 0 1.2.4 1.6 1 .4-.6.9-1 1.6-1 1 0 1.7 1 1.4 2-.4 1.5-3 3-3 3z" fill="#e0475f"/></symbol>
-  <symbol id="i-acorn" viewBox="0 0 24 24"><path d="M6 11h12c0 6-3 10-6 11-3-1-6-5-6-11z" fill="#d9a45b"/><path d="M4 11c0-4 3.6-6 8-6s8 2 8 6z" fill="#7b5536"/><path d="M12 5V2" stroke="#7b5536" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-hazel" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8" fill="#b9793e"/><path d="M6.5 9.5c2-3.5 9-3.5 11 0" stroke="#e7c48d" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="9.5" cy="15" rx="2" ry="3" fill="#cf9457" opacity=".8"/><path d="M12 6V3" stroke="#6f8a3a" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-acorn" viewBox="0 0 24 24"><path d="M6 10.500C5.600 16 8.700 20 12 22C15.300 20 18.400 16 18 10.500z" fill="#dda052"/><path d="M14.500 10.500H18C18.400 16 15.300 20 12 22C14.300 18.700 15 14.500 14.500 10.500z" fill="#ad6f2d" opacity=".6"/><path d="M4.300 10.600C3.900 6 7.600 4 12 4C16.400 4 20.100 6 19.700 10.600Q12 13.300 4.300 10.600z" fill="#7a4e2c"/><path d="M19.700 10.600Q12 13.300 4.300 10.600L4.300 9.300Q12 12 19.700 9.300z" fill="#573418" opacity=".7"/><path d="M7 8.200l1.700 1.300M10.500 6.500l1.500 1.700M14.800 6.700l1.500 1.600M9 6l.9 .9M12.900 5.300l.9 .9" stroke="#a87a50" stroke-width="1" stroke-linecap="round"/><path d="M12 4.200C12 2.900 12.300 2.200 13.200 1.500" stroke="#573418" stroke-width="1.700" fill="none" stroke-linecap="round"/><path d="M8.300 13.200C8.400 15 9 16.700 10 18" stroke="#f6d09a" stroke-width="1.300" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-hazel" viewBox="0 0 24 24"><path d="M12 4C17.500 4 21 8 21 12.800C21 17.700 17.500 21.500 12 22.300C6.500 21.500 3 17.700 3 12.800C3 8 6.500 4 12 4z" fill="#c07c3e"/><path d="M17.500 6C19.700 7.500 21 10 21 12.800C21 17.700 17.500 21.500 12 22.300C16.500 19 18.700 12.500 17.500 6z" fill="#8a5024" opacity=".55"/><path d="M4.500 8.500C6 5.500 8.800 4 12 4C15.200 4 18 5.500 19.500 8.500C17.500 9.800 16 8.700 14.500 9.700C13 10.700 11 10.700 9.500 9.700C8 8.700 6.500 9.800 4.500 8.500z" fill="#e3bd86"/><path d="M12 4.500C12 3 12.500 2 13.500 1.300" stroke="#6b8f3a" stroke-width="1.700" fill="none" stroke-linecap="round"/><path d="M12.500 4C9.500 1.700 6.500 1.700 4.500 3.300C6.500 5.300 9.700 5.500 12.500 4z" fill="#7cab48"/><path d="M6.300 12.500C6.300 14.800 7.200 16.700 8.700 18" stroke="#e8b27c" stroke-width="1.400" fill="none" stroke-linecap="round"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm9 4.6v-2.2l-2.3-.5a7 7 0 0 0-.7-1.7l1.3-2-1.6-1.6-2 1.3a7 7 0 0 0-1.7-.7L13.5 3h-2.2l-.5 2.3a7 7 0 0 0-1.7.7l-2-1.3-1.6 1.6 1.3 2a7 7 0 0 0-.7 1.7L3 10.9v2.2l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.6 1.6 2-1.3c.5.3 1.1.5 1.7.7l.5 2.3h2.2l.5-2.3c.6-.2 1.2-.4 1.7-.7l2 1.3 1.6-1.6-1.3-2c.3-.5.5-1.1.7-1.7z" fill="currentColor"/></symbol>
-  <symbol id="i-worm" viewBox="0 0 24 24"><path d="M4 15c2-4 5-4 7-1s5 3 7-1" stroke="#e8c98a" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="18.5" cy="12.5" r=".9" fill="#2b2418"/></symbol>
+  <symbol id="i-worm" viewBox="0 0 24 24"><path d="M3 17C5.500 17.500 6 11 9.500 11.200C13 11.400 12.500 16.500 16 15.500" stroke="#c99a55" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M3 16.600C5.500 17 6 10.600 9.500 10.800C13 11 12.500 16 16 15" stroke="#ecc98a" stroke-width="4.300" fill="none" stroke-linecap="round"/><path d="M4.200 14.300l1.600 3.700M6.300 11.300l2.700 2.800M10.700 8.700l-.7 4M13.600 11.700l-3 1.700M14.500 12.800l.7 4" stroke="#c99a55" stroke-width=".9" stroke-linecap="round" opacity=".8"/><circle cx="18" cy="12.700" r="4" fill="#f3d69c"/><path d="M21.900 13.500A4 4 0 0 1 14.600 14.800C16.800 16 20 15.700 21.900 13.500z" fill="#c99a55" opacity=".5"/><circle cx="17.300" cy="11.900" r=".85" fill="#1d1712"/><circle cx="20.200" cy="11.900" r=".85" fill="#1d1712"/><path d="M17.900 14q.9 .8 1.800 0" stroke="#7a4e2c" stroke-width=".8" fill="none" stroke-linecap="round"/><circle cx="16" cy="13.500" r=".8" fill="#ff9f8f" opacity=".6"/></symbol>
   <symbol id="i-berry" viewBox="0 0 24 24"><circle cx="9" cy="14" r="5" fill="#3d4f9e"/><circle cx="15.5" cy="12" r="4.5" fill="#4b5fb5"/><circle cx="15.5" cy="10.5" r="1" fill="#9fb0f0"/><path d="M12 8c0-2 1-3 3-4" stroke="#5f7a2c" stroke-width="1.6" fill="none"/></symbol>
-  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 12h18c-.5 5-4 8-9 8s-8.5-3-9-8z" fill="#8c95a3"/><ellipse cx="12" cy="12" rx="9" ry="2.4" fill="#7b5536"/><circle cx="9" cy="11.4" r="1" fill="#a36f3f"/><circle cx="13" cy="11" r="1" fill="#a36f3f"/><circle cx="15.5" cy="12" r="1" fill="#a36f3f"/></symbol>
-  <symbol id="i-toad" viewBox="0 0 24 24"><path d="M3 12c0-5 4-8 9-8s9 3 9 8z" fill="#d23a2c"/><circle cx="8" cy="8" r="1.5" fill="#fff"/><circle cx="14" cy="7" r="1.3" fill="#fff"/><circle cx="17" cy="10" r="1" fill="#fff"/><path d="M10 12h4l.6 8h-5.2z" fill="#f1ecdd"/></symbol>
-  <symbol id="i-bug" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7" fill="#d23a2c"/><path d="M12 6v14" stroke="#2b2418" stroke-width="1.4"/><circle cx="12" cy="6" r="3" fill="#2b2418"/><circle cx="8.5" cy="12" r="1.4" fill="#2b2418"/><circle cx="15.5" cy="12" r="1.4" fill="#2b2418"/><circle cx="9.5" cy="16" r="1.2" fill="#2b2418"/><circle cx="14.5" cy="16" r="1.2" fill="#2b2418"/></symbol>
-  <symbol id="i-hog" viewBox="0 0 24 24"><path d="M3 17c0-6 3-10 8-10 4 0 6 2 8 5l3 2-3 2c-1 1-3 1-5 1z" fill="#6b4a2e"/><path d="M13 9c3 0 5 2 6 3l3 2-3 2c-1 1-3 1-6 1z" fill="#e6c9a0"/><circle cx="22" cy="14" r="1.2" fill="#2b2418"/><circle cx="16.5" cy="12" r="1" fill="#2b2418"/></symbol>
+  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M17.500 2C19 2 20 3.200 19.800 4.800C19.600 6.300 19 7 19.200 8.300C19.500 10.500 21.800 12.500 21.500 16.500C21.300 19 20.300 20.800 19.300 21.800H15.700C14.700 20.800 13.700 19 13.500 16.500C13.200 12.500 15.500 10.500 15.800 8.300C16 7 15.400 6.300 15.200 4.800C15 3.200 16 2 17.500 2z" fill="#fffaf0" stroke="#c3b08a" stroke-width=".8"/><path d="M15.900 6.900Q17.500 7.600 19.100 6.900L19.300 8.900Q17.500 9.700 15.700 8.900z" fill="#d23a2c"/><circle cx="8.700" cy="14.500" r="7.300" fill="#5a3b9c"/><path d="M15.300 17.400A7.300 7.300 0 1 1 5.200 8.100C2 13 6 20 15.300 17.400z" fill="#3b2470" opacity=".75"/><g fill="#1f1140"><circle cx="8.800" cy="11.200" r="1"/><circle cx="11.700" cy="12" r="1"/><circle cx="9.600" cy="14" r="1.100"/></g><path d="M4.300 11.300C4.900 9.900 5.900 9 7.200 8.600" stroke="#a88ae0" stroke-width="1.100" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-toad" viewBox="0 0 24 24"><path d="M9.300 12H14.700C15.700 15.500 15.900 18.500 15.500 21.300Q12 22.700 8.500 21.300C8.100 18.500 8.300 15.500 9.300 12z" fill="#f3ead5" stroke="#c3b08a" stroke-width=".7"/><path d="M13 12H14.700C15.700 15.500 15.900 18.500 15.500 21.300L13.500 21.900C14.200 18.500 14 15 13 12z" fill="#d6c6a0"/><path d="M1.800 12.300C2.200 6 6.500 2 12 2C17.500 2 21.800 6 22.200 12.300Q12 15 1.800 12.300z" fill="#d23a2c"/><path d="M22.200 12.300C21.800 7.500 19.300 4 15.700 2.600C18.300 5.300 19.300 9 18.500 13.100Q20.800 12.800 22.200 12.300z" fill="#9c2419" opacity=".45"/><path d="M1.800 12.300Q12 15 22.200 12.300Q12 17 1.800 12.300z" fill="#f3e6cf" stroke="#c3b08a" stroke-width=".4"/><g fill="#fffaf0"><ellipse cx="7.300" cy="7.900" rx="2" ry="1.700"/><ellipse cx="13" cy="5" rx="2" ry="1.400"/><ellipse cx="16.500" cy="9.500" rx="1.700" ry="1.500"/><ellipse cx="11" cy="10.900" rx="1.400" ry="1"/><ellipse cx="4.300" cy="11" rx=".9" ry=".8"/></g></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><path d="M8.700 4.500C8 3.200 7 2.500 5.800 2.500M15.300 4.500C16 3.200 17 2.500 18.200 2.500" stroke="#2b2418" stroke-width="1.200" fill="none" stroke-linecap="round"/><path d="M4.500 10L2.300 8.700M4 14.300H1.700M5 18L3 19.700M19.500 10L21.700 8.700M20 14.300H22.300M19 18L21 19.700" stroke="#2b2418" stroke-width="1.300" stroke-linecap="round"/><path d="M7.300 8C7.300 5 9 3.300 12 3.300C15 3.300 16.700 5 16.700 8z" fill="#2b2418"/><path d="M12 6.700C17 6.700 20.200 10 20.200 14.300C20.200 18.800 16.700 22 12 22C7.300 22 3.800 18.800 3.800 14.300C3.800 10 7 6.700 12 6.700z" fill="#d23a2c"/><path d="M17 8C19 9.300 20.200 11.600 20.200 14.300C20.200 18.800 16.700 22 12 22C16.300 19.500 18.300 13.500 17 8z" fill="#9c2419" opacity=".45"/><path d="M12 6.900V22" stroke="#2b2418" stroke-width="1.300"/><g fill="#2b2418"><circle cx="8" cy="11.300" r="1.600"/><circle cx="16" cy="11.300" r="1.600"/><circle cx="7.200" cy="16.200" r="1.500"/><circle cx="16.800" cy="16.200" r="1.500"/><circle cx="9.700" cy="19.300" r="1"/><circle cx="14.300" cy="19.300" r="1"/></g><circle cx="10" cy="5.300" r=".7" fill="#fff"/><circle cx="14" cy="5.300" r=".7" fill="#fff"/></symbol>
+  <symbol id="i-hog" viewBox="0 0 24 24"><path d="M14.300 18.500C9 19.500 4 19.300 2.300 17.500L3.800 16.800L1.200 14.900L3.500 14.500L1.500 12L4 12.200L2.800 9.300L5.300 10.200L5 7.200L7.300 8.800L7.900 5.800L9.800 8L11.200 5.300L12.500 7.800L14.700 6L15 9L16.800 8.300L16 11z" fill="#5a3d25"/><path d="M12.500 17.500C9.500 18 6.300 17.700 5 16.700L6.300 15.700L4.500 14L6.700 13.700L5.800 11.500L8 12L8.200 9.700L10 11.200L11.300 9.200L12.500 11z" fill="#7d5838"/><path d="M4.500 17.500C7.500 19.700 12.500 19.700 16 18.300L14 15.500C11 17.500 7.500 17.700 4.500 17.500z" fill="#e6c9a0"/><path d="M12.300 14C12 11.300 13.800 9.800 16 10.300C18.500 11 20 13.300 22 14.200C22.500 14.900 22 15.600 21 16C18.700 17.300 15.500 18.500 13.700 17.700C12.800 17 12.500 15.500 12.300 14z" fill="#e6c9a0"/><circle cx="13.800" cy="11.300" r="1.500" fill="#dcb98c"/><circle cx="13.800" cy="11.400" r=".8" fill="#f0a3a3"/><circle cx="17.300" cy="13.200" r=".95" fill="#1d1712"/><circle cx="17.600" cy="12.900" r=".3" fill="#fff"/><circle cx="22.200" cy="14.700" r="1.200" fill="#1d1712"/><path d="M6.500 18.800h2.700M13 18.800h2.700" stroke="#5a3f28" stroke-width="1.700" stroke-linecap="round"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 2.9 6.5 7.1.6-5.4 4.7 1.6 7L12 17l-6.2 3.8 1.6-7L2 9.1l7.1-.6z" fill="#f2b632"/></symbol>
 </svg>
 
@@ -401,83 +412,36 @@ const SND = {
 
 /* ---------------- the world (SVG) ---------------- */
 const W = $("#world");
-function quills(cx, cy, rx, ry, n, len, a0, a1, shift = 0) {
-  let d = "";
-  for (let i = 0; i <= n; i++) {
-    const a = a0 + (a1 - a0) * (i + shift) / n, am = a0 + (a1 - a0) * (i + shift + .5) / n;
-    d += (i ? "L" : "M") + (cx + rx * Math.cos(a)).toFixed(1) + "," + (cy - ry * Math.sin(a)).toFixed(1);
-    if (i < n) d += "L" + (cx + (rx + len) * Math.cos(am)).toFixed(1) + "," + (cy - (ry + len) * Math.sin(am)).toFixed(1);
-  }
-  return d + "Z";
-}
-const spots = (cx, cy, list) => list.map(([x, y, r]) => `<ellipse cx="${cx + x}" cy="${cy + y}" rx="${r}" ry="${r * .8}" fill="#fffaf0"/>`).join("");
+/* v0.9.0: all drawings live in art.js (Spencer, wardrobe, pets, the nine places) */
+const ART = window.SP_ART, {HATS, NECK, FACE2, PETS} = ART, hogSVG = () => ART.hog();
 function drawWorld() {
-  const bg = S.wear.bg || "station";
-  const sky = {station: ["#cfe8d2", "#eef2d6"], autumn: ["#f3d9b0", "#f8ecd2"], snow: ["#d9e6f2", "#f4f7fb"], starry: ["#1c2a4a", "#33406a"],
-    lavender: ["#e3d6f5", "#f6effb"], beach: ["#bfe6f5", "#eaf7fb"], tulips: ["#d6ecfa", "#f2f8fc"], peaks: ["#c9dcee", "#eef3f6"], sea: ["#1f6fa8", "#7cc6e6"]}[bg] || ["#cfe8d2", "#eef2d6"];
-  const ground = {station: ["#6f8b33", "#4a6223"], autumn: ["#9a7a3a", "#6f5426"], snow: ["#eef3f8", "#cfdbe6"], starry: ["#3f5528", "#2c3d1c"],
-    lavender: ["#6f8a3a", "#4f6a2a"], beach: ["#f0d9a0", "#d9bd7a"], tulips: ["#6f9a3a", "#4f7428"], peaks: ["#6f8b33", "#4a6223"], sea: ["#ead59e", "#cdb070"]}[bg] || ["#6f8b33", "#4a6223"];
-  let deco = "", far = "";
-  if (bg === "lavender") for (let r = 0; r < 5; r++) for (let i = 0; i < 16; i++) { const x = (i * 24 + r * 11) % 372 - 6, y = 214 + r * 18, h = 9 + r * 2.4; deco += `<path d="M${x} ${y} v-${h}" stroke="#5f7a2c" stroke-width="${1 + r * .3}"/><ellipse cx="${x}" cy="${y - h - 3 - r}" rx="${2 + r * .5}" ry="${4.5 + r * 1.2}" fill="${["#9b6ad8", "#8456c8", "#b088e6"][(i + r) % 3]}"/>`; }
-  if (bg === "beach") { far = `<path d="M0 196 Q90 188 180 194 T360 192 V214 H0z" fill="#3aa0c8"/><path d="M0 204 Q30 200 60 204 T120 204 T180 204 T240 204 T300 204 T360 204" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`;
-    for (let i = 0; i < 6; i++) deco += `<path d="M${30 + i * 61} ${262 + (i * 23) % 40} a6 6 0 0 1 12 0z" fill="${["#f6c6b0", "#fff3e0", "#e8b4c8"][i % 3]}"/>`; }
-  if (bg === "tulips") { far = `<g transform="translate(336 206)"><path d="M-9 0 L-6 -44 L6 -44 L9 0z" fill="#8a6a4a"/><path d="M-8 -44 L0 -56 L8 -44z" fill="#6a4a30"/><g class="mill"><path d="M0 -46 L-4 -82 L4 -82z M0 -46 L-4 -10 L4 -10z M0 -46 L-36 -42 L-36 -50z M0 -46 L36 -50 L36 -42z" fill="#f3e6cf" stroke="#8a6a4a" stroke-width="1"/></g><circle cx="0" cy="-46" r="2.5" fill="#3a2a1a"/></g>`;
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 14; i++) { const x = (i * 27 + r * 13) % 372 - 6, y = 218 + r * 22, c = ["#d23a2c", "#f2b632", "#ff7fae", "#9b5de5"][r]; deco += `<path d="M${x} ${y} v-${10 + r * 3}" stroke="#4f7428" stroke-width="1.6"/><path d="M${x - 3.5 - r * .6} ${y - 10 - r * 3} q0 -${7 + r} ${3.5 + r * .6} -${7 + r * 1.4} q${3.5 + r * .6} ${r * .4} ${3.5 + r * .6} ${7 + r * 1.4}z" fill="${c}"/>`; } }
-  if (bg === "peaks") far = `<path d="M-10 210 L40 150 L70 176 L120 118 L170 172 L205 140 L250 182 L300 126 L370 204 V214 H-10z" fill="#8b9bb4"/><path d="M120 118 L107 134 L116 132 L124 138 L132 131 Z M300 126 L289 139 L298 137 L306 142 L312 138 Z M40 150 L33 160 L42 158 L47 160 Z" fill="#fff"/><path d="M-10 214 L60 178 L110 196 L180 170 L240 196 L320 176 L370 200 V220 H-10z" fill="#5f7a4a" opacity=".8"/>`;
-  if (bg === "autumn") for (let i = 0; i < 14; i++) deco += `<use href="#i-leaf" x="${(i * 53) % 350}" y="${215 + (i * 37) % 70}" width="16" height="16" transform="rotate(${i * 40} ${(i * 53) % 350 + 8} ${215 + (i * 37) % 70 + 8})" style="filter:hue-rotate(${-60 - i * 9}deg) saturate(1.4)"/>`;
-  if (bg === "sea") {   // v0.6.8 earned with a full fish-book page: light rays, seaweed, coral, bubbles and a few fish
-    for (let i = 0; i < 4; i++) far += `<path d="M${40 + i * 90} -390 L${70 + i * 90} -390 L${120 + i * 90} 210 L${60 + i * 90} 210z" fill="#fff" opacity=".07"/>`;
-    for (let i = 0; i < 9; i++) { const x = 14 + i * 42 + (i % 2) * 9, hh = 34 + (i * 13) % 30; far += `<path d="M${x} 214 q-8 -${hh / 3} 0 -${hh / 1.6} t0 -${hh / 1.6}" stroke="${i % 3 ? "#2f8a5a" : "#4fa86a"}" stroke-width="5" fill="none" stroke-linecap="round"/>`; }
-    far += `<g transform="translate(300 214)"><path d="M0 0 v-22 M0 -12 l-10 -10 M0 -16 l9 -12 M-10 -22 v-8 M9 -28 l5 -6" stroke="#ff7a7a" stroke-width="5" stroke-linecap="round" fill="none"/></g><g transform="translate(40 216)"><path d="M0 0 v-14 M0 -8 l8 -9 M0 -10 l-7 -8" stroke="#ffa64d" stroke-width="4" stroke-linecap="round" fill="none"/></g>`;
-    for (let i = 0; i < 3; i++) far += `<g transform="translate(${60 + i * 110} ${-150 + i * 55}) scale(${i % 2 ? -1 : 1} 1)"><ellipse cx="0" cy="0" rx="9" ry="4.5" fill="${["#ffb347", "#ff7fae", "#ffe066"][i]}"/><path d="M8 0 l7 -5 v10z" fill="${["#ffb347", "#ff7fae", "#ffe066"][i]}"/><circle cx="-5" cy="-1" r="1" fill="#1d1712"/></g>`;
-    for (let i = 0; i < 26; i++) deco += `<circle class="flake" cx="${(i * 71) % 360}" cy="${(i * 53) % 480 - 290}" r="${1.4 + (i % 3) * .8}" fill="none" stroke="#e8f8ff" stroke-width="1" opacity=".75"/>`;
-    for (let i = 0; i < 7; i++) deco += `<ellipse cx="${(i * 59 + 20) % 350}" cy="${236 + (i * 29) % 60}" rx="5" ry="2.4" fill="#f6efd8" opacity=".8"/>`; }
-  if (bg === "snow") for (let i = 0; i < 40; i++) deco += `<circle class="flake" cx="${(i * 89) % 360}" cy="${(i * 47) % 500 - 290}" r="${1.5 + (i % 3)}" fill="#fff" opacity=".9"/>`;
-  if (bg === "starry") for (let i = 0; i < 40; i++) deco += `<circle cx="${(i * 97) % 360}" cy="${(i * 31) % 420 - 280}" r="${.8 + (i % 3) * .5}" fill="#fff8d6"/>`;
+  const bg = S.wear.bg || "station"; $("#w-sky").innerHTML = ART.sky(bg) + `<g id="wx-back"></g>`; $("#w-land").innerHTML = ART.land(bg);
   W.innerHTML = `
   <defs>
-    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
-    <linearGradient id="g-gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ground[0]}"/><stop offset="1" stop-color="${ground[1]}"/></linearGradient>
     <linearGradient id="g-tod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1230"/><stop offset=".6" stop-color="#1c2650"/><stop offset="1" stop-color="#2a3560"/></linearGradient>
     <linearGradient id="g-todw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6fd0" stop-opacity=".55"/><stop offset=".45" stop-color="#ff8e6e"/><stop offset=".75" stop-color="#ffc07a"/><stop offset="1" stop-color="#ffd9a0" stop-opacity=".4"/></linearGradient>
     <radialGradient id="g-glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
     <radialGradient id="g-halo"><stop offset="0" stop-color="#ff6fae" stop-opacity=".8"/><stop offset=".6" stop-color="#6f8cff" stop-opacity=".35"/><stop offset="1" stop-color="#6f8cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-moon"><stop offset=".3" stop-color="#fff6d2" stop-opacity=".5"/><stop offset="1" stop-color="#fff6d2" stop-opacity="0"/></radialGradient>
     <linearGradient id="g-pud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f9aa8"/><stop offset="1" stop-color="#b4cbd6"/></linearGradient>
     <linearGradient id="g-snw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5e1ec"/></linearGradient>
     <radialGradient id="g-fog"><stop offset="0" stop-color="#f4f7f8" stop-opacity=".8"/><stop offset="1" stop-color="#f4f7f8" stop-opacity="0"/></radialGradient>
     <filter id="f-blush" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
   </defs>
-  <rect y="-390" width="360" height="780" fill="url(#g-sky)"/>
-  ${bg === "starry" || bg === "sea" ? "" : `<circle id="sun" cx="300" cy="-190" r="26" fill="#ffe9a8" opacity=".9"/><g id="clouds" fill="#fff" opacity=".85"><ellipse cx="80" cy="-150" rx="38" ry="13"/><ellipse cx="104" cy="-160" rx="24" ry="14"/><ellipse cx="250" cy="-60" rx="34" ry="11"/><ellipse cx="270" cy="-68" rx="20" ry="11"/></g>`}
-<g id="wx-back" style="pointer-events:none"></g><g id="branch"><path id="branch-wood" d="M360 -210 Q300 -160 240 -172 Q200 -178 170 -150" stroke="#6b4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>${[[300,-172],[262,-180],[220,-168],[186,-156],[330,-190]].map(([x,y],i)=>`<ellipse class="leaf" data-x="${x}" data-y="${y+8}" data-r="${i*35-40}" cx="${x}" cy="${y+8}" rx="14" ry="7" fill="#5f7a2c" transform="rotate(${i*35-40} ${x} ${y+8})"/>`).join("")}<path id="branch-hit" d="M360 -210 Q300 -160 240 -172 Q200 -178 170 -150" stroke="transparent" stroke-width="44" fill="none" stroke-linecap="round" style="cursor:grab"/></g><g id="fallen"></g>
-  <g fill="${bg === "snow" ? "#9fb3a5" : "#7d9a5a"}" opacity=".55"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g><g id="wx-hills"></g>
-  ${far}
-  <path d="M0 212 Q90 196 180 206 T360 204 V390 H0z" fill="url(#g-gr)"/><g id="wx-ground"></g>
-  ${deco}
-  <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-390" width="360" height="780" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-390" width="360" height="780" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-150" r="15" fill="#fff6d2"/><circle cx="84" cy="-155" r="13" fill="#2a3560" opacity=".0"/></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
-  <g id="night" opacity="0" style="pointer-events:none"><rect y="-390" width="360" height="780" fill="#0b1430" opacity=".72"/><circle cx="78" cy="-150" r="20" fill="#fff3c4"/><circle cx="86" cy="-156" r="18" fill="#1a2440"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
+  <g id="branch">${ART.branch(bg)}</g><g id="fallen"></g>
+  <g id="tod" style="pointer-events:none"><rect id="tod-warm" y="-390" width="360" height="780" fill="url(#g-todw)" opacity="0"/><rect id="tod-tint" y="-390" width="360" height="780" fill="url(#g-tod)" opacity="0"/><g id="tod-moon" opacity="0"><circle cx="78" cy="-150" r="40" fill="url(#g-moon)"/><circle cx="78" cy="-150" r="16" fill="#fff6d2"/><g fill="#e6d8a4" opacity=".75"><circle cx="72" cy="-155" r="3.4"/><circle cx="83" cy="-147" r="2.6"/><circle cx="76" cy="-142" r="1.700"/><circle cx="84" cy="-157" r="1.500"/></g></g><g id="tod-stars" opacity="0">${Array.from({length: 34}, (_, i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37) % 3}s" cx="${(i * 83 + 17) % 360}" cy="${(i * 37) % 380 - 290}" r="${.7 + (i % 3) * .45}" fill="#fff8de"/>`).join("")}</g></g>
+  <g id="night" opacity="0" style="pointer-events:none"><rect y="-390" width="360" height="780" fill="#0b1430" opacity=".72"/><circle cx="80" cy="-152" r="46" fill="url(#g-moon)"/><path d="M90 -169.500A20 20 0 1 0 97 -141A17 17 0 1 1 90 -169.500z" fill="#fff3c4"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 71) % 360}" cy="${(i * 29) % 420 - 280}" r="${.8 + (i % 3) * .4}" fill="#fff8d6"/>`).join("")}</g>
   <g id="far-hog"></g><g id="wx-fog" style="pointer-events:none"></g>
   <!-- the fly agaric station -->
-  <g id="shroom">
-    <circle id="glow" cx="72" cy="150" r="95" fill="url(#g-glow)" opacity="0"/>
-    <path d="M58 236 Q54 200 62 164 L84 164 Q90 200 88 236 Z" fill="#f6f1e4"/>
-    <path d="M52 236 Q60 226 74 228 Q90 226 96 236 Z" fill="#eae2cf"/>
-    <path d="M66 214 q8 -4 14 0" stroke="#d8cdb6" stroke-width="2" fill="none"/>
-    <ellipse cx="73" cy="172" rx="16" ry="5" fill="#f1ead8" stroke="#d8cdb6"/>
-    <path d="M12 160 Q16 98 73 94 Q132 98 136 160 Q73 172 12 160z" fill="#d23a2c"/>
-    <path d="M12 160 Q73 176 136 160 Q73 168 12 160z" fill="#f3e6cf"/>
-    ${spots(73, 128, [[-38, 14, 6], [-20, -14, 7], [4, -22, 6], [26, -10, 7], [44, 12, 5], [-4, 6, 8], [18, 20, 5], [-30, -2, 4]])}
-    <circle cx="88" cy="105" r="5" fill="#d23a2c"/><g id="wx-cap" style="pointer-events:none"></g><use id="c-bug" class="critter" href="#i-bug" x="94" y="97" width="13" height="13"/>
-    <g id="c-baby" class="critter" transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
-  </g>
+  <g id="shroom">${ART.shroom()}</g>
   <g id="nl-cap" style="pointer-events:none"></g>
   <use id="c-acorn" class="critter" href="#i-acorn" x="128" y="250" width="16" height="16"/>
   <!-- dock stone + halo -->
   <ellipse id="halo" cx="222" cy="244" rx="110" ry="28" fill="url(#g-halo)" opacity="0" pointer-events="none"/>
-  <ellipse cx="222" cy="240" rx="84" ry="17" fill="#8e8f91"/><ellipse cx="222" cy="236" rx="72" ry="12" fill="#a7a8aa"/>
-  <ellipse cx="222" cy="238" rx="62" ry="8" fill="#000" opacity=".18"/>
+  <g id="stone">${ART.stone(bg)}</g>
   <g id="nl-base" style="pointer-events:none"></g>
   <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
+  ${ART.front(bg)}
   <g id="pet" transform="translate(324 290) scale(1.3)"></g>
   <g id="nl-pill"></g>
   <g id="far-top"></g>
@@ -486,30 +450,10 @@ function drawWorld() {
   <g id="zz" opacity="0" font-size="20" font-weight="600" fill="#fff8d6"><text x="250" y="150">z</text><text x="262" y="132" font-size="15">z</text><text x="272" y="118" font-size="11">z</text></g>`;
   bindHog(); $("#pet").onclick = petTap; setNight(S.asleep); setFace(); drawWear(); if (window.SPENCER_CLOCK) window.SPENCER_CLOCK.paint(); if (window.SPENCER_NATURE) window.SPENCER_NATURE.bind(); if (window.SPENCER_SKY) window.SPENCER_SKY.paint();
 }
-function hogSVG() {
-  return `
-  <ellipse cx="6" cy="2" rx="72" ry="8" fill="#000" opacity=".22"/>
-  <ellipse cx="-34" cy="-5" rx="11" ry="6" fill="#4a3220"/><ellipse cx="30" cy="-4" rx="11" ry="6" fill="#4a3220"/>
-  <ellipse id="body" cx="-8" cy="-50" rx="60" ry="46" fill="#5a3d24"/>
-  <path d="${quills(-8, -50, 60, 46, 22, 20, Math.PI * 1.08, Math.PI * .2)}" fill="#5a3d24" stroke="#3e2a18" stroke-width="1.2" stroke-linejoin="round"/>
-  <path d="${quills(-8, -50, 52, 39, 20, 15, Math.PI * 1.04, Math.PI * .24, .5)}" fill="#7b5536" stroke="#c9a676" stroke-width="1.1" stroke-linejoin="round"/>
-  <ellipse cx="2" cy="-18" rx="50" ry="18" fill="#e6c9a0"/>
-  <g id="neck"></g>
-  <path id="face" d="M14 -70 Q46 -82 62 -56 Q72 -50 86 -42 Q92 -37 86 -32 Q72 -24 54 -20 Q28 -14 14 -26 Q2 -46 14 -70z" fill="#e6c9a0"/>
-  <path d="M86 -42 Q92 -37 86 -32" fill="none" stroke="#d4b080" stroke-width="2"/>
-  <circle cx="26" cy="-70" r="10" fill="#e6c9a0"/><circle cx="26" cy="-70" r="5.5" fill="#f3a7a7"/>
-  <ellipse id="cheek" cx="52" cy="-33" rx="10" ry="6.5" fill="#ff9fb0" opacity=".45"/>
-  <ellipse id="blush" cx="52" cy="-33" rx="14" ry="10" fill="#ff5c8a" opacity="0" filter="url(#f-blush)"/>
-  <g id="nl-cheek" style="pointer-events:none"></g>
-  <g id="eyes"></g>
-  <path id="mouth" d="M64 -28 Q69 -24 74 -28" stroke="#3a2a1a" stroke-width="2" fill="none" stroke-linecap="round"/>
-  <circle id="nose" cx="87" cy="-38" r="7.5" fill="#1d1712"/><circle cx="85" cy="-41" r="2.2" fill="#fff" opacity=".7"/>
-  <circle id="nosehit" cx="85" cy="-38" r="20" fill="transparent"/>
-  <g id="wx-hog" style="pointer-events:none"></g><g id="dirt" style="pointer-events:none"></g><g id="face2"></g><g id="hat"></g>`;
-}
-/** v0.8.1: the same hedgehog without ids, in any outfit: for the other one's Spencer on the hill (neighbour.js) */
-const miniHog = (w = {}, eyes = "open") => hogSVG().replace(/<circle id="nosehit"[^>]*>/, "").replace(/<ellipse id="blush"[^>]*>/, "")
-  .replace('<g id="neck"></g>', () => NECK[w.neck] || "").replace('<g id="eyes"></g>', () => EYES[eyes] || EYES.open).replace('<g id="face2"></g>', () => FACE2[w.face] || "").replace('<g id="hat"></g>', () => HATS[w.hat] || "").replace(/ id="[^"]*"/g, "");
+/** v0.8.1: the same hedgehog without ids, in any outfit: for the other one's Spencer on the hill (neighbour.js), the shop and small pictures.
+    small = the simpler coat with fewer, bigger spines; it also leaves out his shadow */
+const miniHog = (w = {}, eyes = "open", small = false) => { const h = ART.hog(small).replace(/<circle id="nosehit"[^>]*>/, "").replace(/<ellipse id="blush"[^>]*>/, "");
+  return (small ? h.replace(/<ellipse cx="4" cy="2.500"[^>]*>/, "") : h).replace('<g id="neck"></g>', () => NECK[w.neck] || "").replace('<g id="eyes"></g>', () => EYES[eyes] || EYES.open).replace('<g id="face2"></g>', () => FACE2[w.face] || "").replace('<g id="hat"></g>', () => HATS[w.hat] || "").replace(/ id="[^"]*"/g, ""); };
 const EYES = {
   open: `<ellipse cx="48" cy="-50" rx="5.5" ry="6.8" fill="#1d1712"/><circle cx="50" cy="-53" r="2" fill="#fff"/>`,
   happy: `<path d="M42 -50 Q48 -58 54 -50" stroke="#1d1712" stroke-width="3" fill="none" stroke-linecap="round"/>`,
@@ -518,73 +462,6 @@ const EYES = {
   dizzy: `<path d="M48 -50 m-5 0 a5 5 0 1 1 5 5 a3 3 0 1 1 -3 -3" stroke="#1d1712" stroke-width="2.2" fill="none"/>`,
   sleepy: `<path d="M42 -50 h12" stroke="#1d1712" stroke-width="3" stroke-linecap="round"/><path d="M43 -50 q5 4 10 0" fill="#1d1712"/>`,
 };
-const HATS = {
-  toadstool: `<g transform="translate(30 -84)"><path d="M-26 6 Q-24 -24 2 -26 Q28 -24 30 6 Q2 12 -26 6z" fill="#d23a2c"/><path d="M-26 6 Q2 14 30 6 Q2 9 -26 6z" fill="#f3e6cf"/>${spots(2, -10, [[-12, 2, 3.5], [0, -10, 4], [12, 0, 3.5], [3, 4, 2.5]])}</g>`,
-  beanie: `<g transform="translate(28 -82)"><path d="M-24 8 Q-24 -22 2 -22 Q28 -22 28 8z" fill="#3f6fb5"/><rect x="-26" y="2" width="56" height="10" rx="5" fill="#2e558f"/><circle cx="2" cy="-24" r="7" fill="#f1ecdd"/></g>`,
-  party: `<g transform="translate(26 -86) rotate(14)"><path d="M-14 10 L2 -34 L18 10z" fill="#f2b632"/><path d="M-9 -4 L13 -4 M-5 -16 L9 -16" stroke="#d23a2c" stroke-width="3"/><circle cx="2" cy="-36" r="5" fill="#e0475f"/></g>`,
-  flowers: `<g transform="translate(24 -80)">${[-22, -10, 2, 14, 26].map((x, i) => `<circle cx="${x}" cy="${Math.abs(x - 2) * .25 - 6}" r="6" fill="${["#f2b632", "#ff9fb0", "#fffaf0", "#ff9fb0", "#f2b632"][i]}"/><circle cx="${x}" cy="${Math.abs(x - 2) * .25 - 6}" r="2.2" fill="#d27a2c"/>`).join("")}</g>`,
-  beret: `<g transform="translate(30 -82) rotate(-8)"><ellipse cx="0" cy="2" rx="27" ry="8" fill="#6a34bf"/><ellipse cx="3" cy="-4" rx="23" ry="10" fill="#8e52e0"/><circle cx="6" cy="-14" r="2.6" fill="#5a2aa0"/></g>`,
-  witch: `<g transform="translate(30 -84) rotate(10)"><ellipse cx="0" cy="4" rx="32" ry="7" fill="#43237d"/><path d="M-16 4 Q-8 -18 6 -46 Q4 -30 18 4z" fill="#5f35a8"/><path d="M-15 0 Q1 5 17 0 L17 -5 Q1 0 -14 -5z" fill="#f2c94c"/><path d="M2 -20 l1.6 3.2 3.4 .5 -2.5 2.4 .6 3.4 -3.1 -1.6 -3.1 1.6 .6 -3.4 -2.5 -2.4 3.4 -.5z" fill="#ffe9a8"/><circle cx="-4" cy="-8" r="1.2" fill="#ffe9a8"/><circle cx="9" cy="-30" r="1" fill="#ffe9a8"/></g>`,
-  phones: `<g><path d="M16 -74 Q26 -102 52 -80 Q60 -72 58 -62" stroke="#3a2f45" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="-70" rx="10" ry="12" fill="#9b5de5" stroke="#5a2aa0" stroke-width="2.2"/><ellipse cx="26" cy="-70" rx="4" ry="5" fill="#c9a7f5"/></g>`,
-  tiara: `<g transform="translate(30 -82)"><path d="M-17 4 L-15 -7 L-7 -1 L0 -14 L7 -1 L15 -7 L17 4z" fill="#e4e4f0" stroke="#a9a9c0" stroke-width="1.2"/><path d="M0 -10 l4 5 -4 6 -4 -6z" fill="#9b5de5" stroke="#6a34bf" stroke-width=".8"/><circle cx="-10" cy="-1" r="2" fill="#c77dff"/><circle cx="10" cy="-1" r="2" fill="#c77dff"/></g>`,
-  gradcap: `<g transform="translate(28 -84) rotate(-6)"><path d="M-14 2 Q2 8 18 2 L18 -7 L-14 -7z" fill="#2b2418"/><path d="M-28 -9 L2 -19 L32 -9 L2 1z" fill="#3a3330"/><path d="M2 -9 L24 -5 L25 10" stroke="#f2c94c" stroke-width="1.8" fill="none"/><circle cx="25" cy="12" r="2.6" fill="#f2c94c"/></g>`,
-  crown: `<g transform="translate(26 -84)"><path d="M-18 6 L-20 -16 L-8 -6 L2 -22 L12 -6 L24 -16 L22 6z" fill="#f2c94c" stroke="#c99a2e" stroke-width="1.5"/><circle cx="2" cy="-4" r="3" fill="#e0475f"/></g>`,
-};
-const NECK = {
-  scarf: `<path d="M8 -36 Q34 -16 62 -22 L64 -12 Q34 -4 6 -26z" fill="#d23a2c"/><path d="M40 -14 l6 22 l-9 1 l-4 -21z" fill="#b8301f"/>`,
-  bowtie: `<g transform="translate(40 -16)"><path d="M0 0 L-12 -7 L-12 7z M0 0 L12 -7 L12 7z" fill="#3f6fb5"/><circle r="3" fill="#2e558f"/></g>`,
-  locket: `<path d="M14 -30 Q38 -10 60 -20" stroke="#c99a2e" stroke-width="1.8" fill="none"/><use href="#i-heart" x="32" y="-20" width="16" height="16"/>`,
-  bandana: `<path d="M8 -36 Q34 -16 62 -22 L64 -12 Q34 -4 6 -26z" fill="#7b3fd0"/><path d="M28 -12 l12 19 l8 -16z" fill="#6a2fc0"/>${[[18, -26], [30, -18], [44, -16], [56, -18], [38, -6]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="#f3e6cf"/>`).join("")}`,
-  bigbow: `<g transform="translate(42 -18)"><path d="M-2 3 l-6 13 M2 3 l6 13" stroke="#8e52e0" stroke-width="3.2" stroke-linecap="round"/><path d="M0 0 C-8 -13 -21 -10 -19 0 C-21 10 -8 13 0 0z M0 0 C8 -13 21 -10 19 0 C21 10 8 13 0 0z" fill="#9b5de5"/><circle r="4.2" fill="#6a34bf"/></g>`,
-  lei: [...Array(10)].map((_, i) => { const t = i / 9, x = (1 - t) ** 2 * 12 + 2 * (1 - t) * t * 38 + t * t * 62, y = (1 - t) ** 2 * -32 + 2 * (1 - t) * t * -6 + t * t * -20; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.6" fill="${["#c77dff", "#ff9fb0", "#fff3a8", "#9b5de5"][i % 4]}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="#d27a2c"/>`; }).join(""),
-  pearls: [...Array(13)].map((_, i) => { const t = i / 12, x = (1 - t) ** 2 * 14 + 2 * (1 - t) * t * 38 + t * t * 60, y = (1 - t) ** 2 * -30 + 2 * (1 - t) * t * -8 + t * t * -20; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#fbf7ee" stroke="#d9cfbd" stroke-width=".6"/>`; }).join(""),
-  pendant: `<path d="M14 -30 Q38 -10 60 -20" stroke="#c4c4d4" stroke-width="1.6" fill="none"/><path d="M38 -17 l6 7 -6 11 -6 -11z" fill="#9b5de5" stroke="#5a2aa0" stroke-width="1"/><path d="M36 -12 l2 -3" stroke="#e8d6ff" stroke-width="1.2"/>`,
-};
-const FACE2 = {glasses: `<circle cx="48" cy="-50" r="11" fill="#bfe3ff" fill-opacity=".25" stroke="#2b2418" stroke-width="2.4"/><path d="M37 -52 L22 -60" stroke="#2b2418" stroke-width="2.2"/>`,
-  shades: `<path d="M36 -57 Q48 -61 61 -57 L59 -46 Q48 -40 38 -46z" fill="#1d1712"/><path d="M37 -54 L22 -60" stroke="#1d1712" stroke-width="2.2"/><path d="M42 -55 l7 -1.5" stroke="#fff" stroke-width="1.4" opacity=".55"/>`,
-  hearts: `<path d="M48 -40 C35 -49 37 -63 48 -56 C59 -63 61 -49 48 -40z" fill="#9b5de5" fill-opacity=".7" stroke="#6a34bf" stroke-width="2.2"/><path d="M38 -54 L22 -60" stroke="#6a34bf" stroke-width="2.2"/>`,
-  tash: `<path d="M76 -31 C70 -38 61 -34 60 -27 C65 -31 70 -30 76 -28 C82 -30 87 -31 92 -27 C91 -34 82 -38 76 -31z" fill="#3a2a1a"/>`,
-  monocle: `<circle cx="48" cy="-50" r="10" fill="#bfe3ff" fill-opacity=".2" stroke="#c99a2e" stroke-width="2.4"/><path d="M48 -40 Q43 -24 52 -10" stroke="#c99a2e" stroke-width="1.2" fill="none"/>`};
-/* v0.5.4 pets: one stands on the grass in front of Spencer's nose, facing him, and does a little idle thing.
-   Drawn with the feet at 0,0, about 14–44 units tall. */
-const PETS = {
-  ladybird: `<g class="pet-crawl"><ellipse cx="0" cy="-6" rx="9" ry="7" fill="#d23a2c"/><path d="M0 -13 V1" stroke="#1d1712" stroke-width="1.2"/><circle cx="-8.5" cy="-6" r="4" fill="#1d1712"/>${[[-3, -9], [4, -9], [-3, -3], [4, -3]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#1d1712"/>`).join("")}<circle cx="-10" cy="-7.5" r="1" fill="#fff"/></g>`,
-  butterfly: `<g class="pet-flutter"><g transform="translate(0 -46)"><g class="pet-wings"><ellipse cx="-7" cy="-5" rx="8" ry="10" fill="#8e52e0" transform="rotate(-25 -7 -5)"/><ellipse cx="7" cy="-5" rx="8" ry="10" fill="#8e52e0" transform="rotate(25 7 -5)"/><ellipse cx="-5" cy="6" rx="5" ry="6" fill="#c77dff" transform="rotate(20 -5 6)"/><ellipse cx="5" cy="6" rx="5" ry="6" fill="#c77dff" transform="rotate(-20 5 6)"/><circle cx="-8" cy="-7" r="2.2" fill="#f3e6ff"/><circle cx="8" cy="-7" r="2.2" fill="#f3e6ff"/></g><ellipse cx="0" cy="0" rx="1.8" ry="8" fill="#2b2418"/><path d="M-1 -7 Q-4 -14 -6 -15 M1 -7 Q4 -14 6 -15" stroke="#2b2418" stroke-width="1" fill="none"/></g><ellipse cx="0" cy="0" rx="7" ry="2" fill="#000" opacity=".12"/></g>`,
-  mouse: `<g><path class="pet-tail" d="M10 -5 Q22 -2 24 -12 Q25 -18 30 -17" stroke="#d9a8a0" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-8" rx="12" ry="8" fill="#9a8f86"/><ellipse cx="-2" cy="-5" rx="7" ry="4" fill="#c9bfb6"/><circle cx="-11" cy="-11" r="6.5" fill="#a2978e"/><circle cx="-9" cy="-18" r="4.6" fill="#b5a89e"/><circle cx="-9" cy="-18" r="2.6" fill="#f3b0b0"/><circle cx="-13.5" cy="-12.5" r="1.4" fill="#1d1712"/><circle cx="-17.5" cy="-10" r="1.4" fill="#f08a9a"/><path d="M-17 -10 l-5 -2 M-17 -9 l-5 1" stroke="#6b625b" stroke-width=".6"/><ellipse cx="-6" cy="0" rx="3" ry="1.4" fill="#d9a8a0"/><ellipse cx="5" cy="0" rx="3" ry="1.4" fill="#d9a8a0"/></g>`,
-  bunny: `<g class="pet-hop"><ellipse cx="0" cy="0" rx="12" ry="2.5" fill="#000" opacity=".12"/><circle cx="14" cy="-9" r="4.5" fill="#fff"/><ellipse cx="3" cy="-11" rx="13" ry="11" fill="#f6f1e4"/><ellipse cx="-12" cy="-34" rx="3.2" ry="10" fill="#f6f1e4" transform="rotate(-12 -12 -34)"/><ellipse cx="-12" cy="-34" rx="1.5" ry="7" fill="#f3b0b0" transform="rotate(-12 -12 -34)"/><ellipse cx="-5" cy="-35" rx="3.2" ry="10" fill="#f6f1e4" transform="rotate(10 -5 -35)"/><ellipse cx="-5" cy="-35" rx="1.5" ry="7" fill="#f3b0b0" transform="rotate(10 -5 -35)"/><circle cx="-9" cy="-20" r="8.5" fill="#f6f1e4"/><circle cx="-12.5" cy="-21.5" r="1.6" fill="#1d1712"/><circle cx="-17" cy="-18" r="1.3" fill="#f08a9a"/><ellipse cx="-4" cy="-1" rx="5" ry="2" fill="#eae2cf"/></g>`,
-  owlet: `<g><ellipse cx="0" cy="0" rx="10" ry="2.2" fill="#000" opacity=".12"/><path d="M-9 -26 l-2 -8 l7 5z M9 -26 l2 -8 l-7 5z" fill="#7a5a3c"/><ellipse cx="0" cy="-15" rx="11" ry="14" fill="#8a6a4a"/><ellipse cx="0" cy="-10" rx="7" ry="8" fill="#e6d3b3"/>${[[-3, -12], [3, -12], [0, -8], [-3, -5], [3, -5]].map(([x, y]) => `<path d="M${x - 1.5} ${y} q1.5 1.6 3 0" stroke="#b89a72" stroke-width=".8" fill="none"/>`).join("")}<circle cx="-5" cy="-21" r="5" fill="#fffaf0"/><circle cx="5" cy="-21" r="5" fill="#fffaf0"/><circle cx="-5.5" cy="-21" r="2.6" fill="#1d1712"/><circle cx="4.5" cy="-21" r="2.6" fill="#1d1712"/><g class="pet-blink"><ellipse cx="-5" cy="-21" rx="5.4" ry="5.4" fill="#8a6a4a"/><ellipse cx="5" cy="-21" rx="5.4" ry="5.4" fill="#8a6a4a"/></g><path d="M-2 -17 L0 -13 L2 -17z" fill="#e0a21a"/><path d="M-5 -1 l-1.5 2 M-3 -1 l0 2.2 M3 -1 l0 2.2 M5 -1 l1.5 2" stroke="#e0a21a" stroke-width="1.3" stroke-linecap="round"/></g>`,
-  fox: `<g><ellipse cx="2" cy="0" rx="14" ry="2.4" fill="#000" opacity=".12"/><g class="pet-wag"><ellipse cx="18" cy="-14" rx="11" ry="5.5" fill="#e07a2a" transform="rotate(-35 18 -14)"/><ellipse cx="25" cy="-20" rx="4" ry="3" fill="#fbf3e4" transform="rotate(-35 25 -20)"/></g><ellipse cx="3" cy="-10" rx="13" ry="8.5" fill="#e07a2a"/><ellipse cx="0" cy="-7" rx="6" ry="4" fill="#fbf3e4"/><path d="M-19 -15 Q-12 -27 -3 -19 Q-4 -9 -12 -9 Q-17 -10 -19 -15z" fill="#e88a3a"/><path d="M-12 -23 l-4 -9 l7 5z M-6 -22 l1 -9 l4 7z" fill="#e07a2a"/><path d="M-12 -24 l-2 -5 l3 3z" fill="#3a2a1a"/><path d="M-19 -15 Q-15 -11 -10 -11 Q-14 -15 -19 -15z" fill="#fbf3e4"/><circle cx="-20" cy="-15" r="1.4" fill="#1d1712"/><circle cx="-11" cy="-18" r="1.4" fill="#1d1712"/><path d="M-6 0 v-3 M2 0 v-3 M9 0 v-3" stroke="#3a2a1a" stroke-width="2.4" stroke-linecap="round"/></g>`,
-  dragon: `<g class="pet-hover"><ellipse cx="0" cy="0" rx="13" ry="2.4" fill="#000" opacity=".12"/><path d="M12 -8 Q26 -6 28 -16 Q29 -22 33 -21 l-2 -4 l5 1 l-2 4" fill="none" stroke="#7b46c9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g class="pet-wing"><path d="M4 -24 Q10 -42 24 -38 Q18 -34 20 -28 Q14 -30 12 -24z" fill="#b38cf0" stroke="#7b46c9" stroke-width="1.2"/></g><ellipse cx="2" cy="-14" rx="13" ry="11" fill="#8e5bd8"/><ellipse cx="-2" cy="-11" rx="8" ry="7" fill="#e3c8ff"/>${[[2, -25], [8, -23], [13, -19]].map(([x, y]) => `<path d="M${x - 2} ${y + 1} l2 -4 l2 4z" fill="#5f35a8"/>`).join("")}<circle cx="-11" cy="-24" r="8.5" fill="#8e5bd8"/><ellipse cx="-17" cy="-21" rx="5.5" ry="4.2" fill="#9d6be0"/><path d="M-9 -31 l-1 -6 l4 4z M-13 -31 l-3 -5 l5 2z" fill="#f2c94c"/><circle cx="-12" cy="-26" r="2.4" fill="#fffaf0"/><circle cx="-12.8" cy="-26" r="1.3" fill="#1d1712"/><circle cx="-20" cy="-22" r=".9" fill="#5f35a8"/><path d="M-6 0 v-4 M6 0 v-4" stroke="#7b46c9" stroke-width="3.4" stroke-linecap="round"/><g class="pet-puff"><circle cx="-26" cy="-23" r="2.4" fill="#ffc6f0"/><circle cx="-30" cy="-26" r="1.6" fill="#ffd9f5"/><circle cx="-31" cy="-21" r="1.2" fill="#fff"/></g></g>`,
-};
-/* v0.6.8 the exclusive wardrobe (earned in the games or found as secrets) */
-Object.assign(HATS, {
-  cowboy: `<g transform="translate(30 -84) rotate(-6)"><path d="M-36 5 Q-31 -3 -18 2 Q2 6 22 2 Q35 -3 40 5 Q31 13 2 12 Q-27 13 -36 5z" fill="#8a5a2e"/><path d="M-16 3 Q-19 -22 -6 -25 Q2 -19 10 -25 Q23 -22 20 3 Q2 7 -16 3z" fill="#a8703a"/><path d="M-16 -2 Q2 3 20 -2 L20 3 Q2 8 -16 3z" fill="#4a2f18"/><path d="M-6 -25 Q2 -19 10 -25" stroke="#7a4e26" stroke-width="1.6" fill="none"/></g>`,
-  bowler: `<g transform="translate(30 -82)"><ellipse cx="2" cy="4" rx="30" ry="6" fill="#1f1a17"/><path d="M-18 4 Q-19 -25 2 -25 Q23 -25 22 4z" fill="#2e2622"/><path d="M-18 -2 Q2 3 22 -2 V3 Q2 8 -18 3z" fill="#8a2236"/><path d="M-10 -18 Q-4 -22 4 -22" stroke="#5a4a42" stroke-width="2" fill="none" stroke-linecap="round"/></g>`,
-  golfcap: `<g transform="translate(30 -82) rotate(-4)"><path d="M18 1 Q40 -2 48 7 Q34 12 16 8z" fill="#2f8a4a"/><path d="M-23 5 Q-21 -18 3 -20 Q27 -18 26 5z" fill="#f6f3ec" stroke="#d6cfbf" stroke-width="1.2"/><path d="M-23 2 Q2 7 26 2 V6 Q2 11 -23 6z" fill="#2f8a4a"/><circle cx="2" cy="-7" r="5" fill="#fff" stroke="#bdb6a6" stroke-width="1"/><circle cx="0.5" cy="-8" r=".7" fill="#bdb6a6"/><circle cx="3.5" cy="-6.5" r=".7" fill="#bdb6a6"/><circle cx="1.5" cy="-5.5" r=".7" fill="#bdb6a6"/></g>`,
-  blueberry: `<g transform="translate(30 -88)"><circle cx="2" cy="-2" r="19" fill="#3d4fa6"/><circle cx="2" cy="-2" r="19" fill="#8fa0e8" opacity=".25"/><ellipse cx="-6" cy="-10" rx="6" ry="4" fill="#c9d3ff" opacity=".55" transform="rotate(-30 -6 -10)"/><path d="M2 -21 l3 -5 l2 5 l5 -2 l-3 5 l5 2 l-6 1 l1 5 l-4 -3 l-4 3 l1 -5 l-6 -1 l5 -2 l-3 -5 l5 2z" fill="#26306b"/><path d="M6 -24 q8 -8 14 -2 q-8 3 -14 2z" fill="#6fbf4a"/></g>`,
-  deerstalker: `<g transform="translate(30 -82)"><path d="M-22 4 Q-34 5 -38 11 Q-26 11 -18 7z M26 4 Q38 5 42 11 Q30 11 22 7z" fill="#8f6a40"/><path d="M-22 5 Q-22 -21 2 -22 Q26 -21 26 5z" fill="#b48c5c"/><path d="M-12 -19 V5 M2 -22 V6 M16 -19 V5 M-21 -8 H25 M-22 0 H26" stroke="#7a5a34" stroke-width="1.2" opacity=".75"/><path d="M-20 4 Q-24 12 -18 16 M24 4 Q28 12 22 16" stroke="#8f6a40" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="2" cy="-23" r="2.6" fill="#7a5a34"/></g>`,
-  showercap: `<g transform="translate(30 -84)"><path d="M-25 6 Q-28 -24 2 -25 Q32 -24 29 6z" fill="#ffb8d2"/>${[-22, -14, -6, 2, 10, 18, 26].map(x => `<circle cx="${x}" cy="6" r="4.4" fill="#ff9cc0"/>`).join("")}${[[-12, -12], [6, -16], [16, -6], [-2, -4], [-16, -2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#fff" opacity=".85"/>`).join("")}<g transform="translate(14 -24)"><ellipse cx="0" cy="0" rx="6" ry="4.2" fill="#ffd23a"/><circle cx="-4" cy="-4" r="3.2" fill="#ffd23a"/><path d="M-7 -4 l-3 1 l3 1z" fill="#f08a1e"/><circle cx="-4.6" cy="-4.6" r=".8" fill="#2b2418"/></g></g>`,
-  shell: `<g transform="translate(30 -88)"><circle r="18" fill="#d99a52"/><circle r="18" fill="none" stroke="#a8682e" stroke-width="2"/><path d="M1 -1 a2 2 0 1 0 -3 2 a5 5 0 1 0 8 -4 a9 9 0 1 0 -12 12 a13 13 0 1 0 18 -20" fill="none" stroke="#8a5424" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="-8" cy="-9" rx="5" ry="3" fill="#f6d2a0" opacity=".6" transform="rotate(-35 -8 -9)"/></g>`,
-  nightcap: `<g transform="translate(28 -84)"><path d="M-24 6 Q-22 -20 4 -23 Q28 -24 40 -8 Q48 2 54 15 Q42 7 30 3 L30 6z" fill="#34418c"/><path d="M-2 -21 l1 2.2 2.4.3 -1.8 1.6 .5 2.4 -2.1 -1.2 -2.1 1.2 .5 -2.4 -1.8 -1.6 2.4 -.3z M22 -14 l.8 1.6 1.8.2 -1.3 1.2 .4 1.8 -1.7 -.9 -1.6 .9 .3 -1.8 -1.3 -1.2 1.8 -.2z" fill="#ffe9a8"/><rect x="-26" y="1" width="58" height="9" rx="4.5" fill="#eae4f8"/><circle cx="55" cy="17" r="5.5" fill="#eae4f8"/></g>`,
-});
-Object.assign(NECK, {
-  sheriff: `<g transform="translate(40 -15)"><path d="M0 -10 L2.9 -5 L8.7 -5 L5.8 0 L8.7 5 L2.9 5 L0 10 L-2.9 5 L-8.7 5 L-5.8 0 L-8.7 -5 L-2.9 -5z" fill="#f2c94c" stroke="#b8862a" stroke-width="1.1"/>${[[0, -10], [8.7, -5], [8.7, 5], [0, 10], [-8.7, 5], [-8.7, -5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#d9a63a"/>`).join("")}<circle r="2.6" fill="#d9a63a"/></g>`,
-  acornchain: `<path d="M12 -31 Q38 -6 62 -20" stroke="#6b4a2e" stroke-width="1.3" fill="none"/>` + [0.18, 0.34, 0.5, 0.66, 0.82].map(t => { const x = (1 - t) ** 2 * 12 + 2 * (1 - t) * t * 38 + t * t * 62, y = (1 - t) ** 2 * -31 + 2 * (1 - t) * t * -6 + t * t * -20 + 4; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cx="0" cy="1.5" rx="3.2" ry="3.8" fill="#b9793a"/><path d="M-3.8 -1 Q0 -4.6 3.8 -1 Q0 0 -3.8 -1z" fill="#6b4a2e"/><path d="M0 -3.6 v-1.6" stroke="#6b4a2e" stroke-width="1"/></g>`; }).join(""),
-  tiles: `<path d="M12 -31 Q38 -6 62 -20" stroke="#8a6a4a" stroke-width="1.2" fill="none"/>` + ["B", "O", "O", "P"].map((ch, i) => { const t = 0.26 + i * 0.16, x = (1 - t) ** 2 * 12 + 2 * (1 - t) * t * 38 + t * t * 62, y = (1 - t) ** 2 * -31 + 2 * (1 - t) * t * -6 + t * t * -20 + 3; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(i - 1.5) * 7})"><rect x="-4.6" y="-4.6" width="9.2" height="9.2" rx="1.6" fill="#f3e2b8" stroke="#c9a86a" stroke-width=".9"/><text x="0" y="3" text-anchor="middle" font-size="7.2" font-weight="800" font-family="system-ui,sans-serif" fill="#5a3f22">${ch}</text></g>`; }).join(""),
-  daisy: [...Array(9)].map((_, i) => { const t = i / 8, x = (1 - t) ** 2 * 12 + 2 * (1 - t) * t * 38 + t * t * 62, y = (1 - t) ** 2 * -31 + 2 * (1 - t) * t * -7 + t * t * -20; return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-2.8" rx="1.7" ry="2.8" fill="#fffdf6" transform="rotate(${a + i * 20})"/>`).join("")}<circle r="1.8" fill="#f2b632"/></g>`; }).join(""),
-});
-Object.assign(FACE2, {
-  mirrorshades: `<path d="M36 -57 Q48 -61 61 -57 L59 -46 Q48 -40 38 -46z" fill="#8fb6d8" stroke="#c6ccd2" stroke-width="1.8"/><path d="M38 -51 Q48 -47 59 -50 L59 -46 Q48 -40 38 -46z" fill="#e88fc0" opacity=".55"/><path d="M41 -55 L55 -57 M42 -51 L50 -52" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/><path d="M37 -54 L22 -60" stroke="#c6ccd2" stroke-width="2.2"/>`,
-  stickers: `<path d="M64 -44 l1.6 3.3 3.6.5 -2.6 2.5 .6 3.6 -3.2 -1.7 -3.2 1.7 .6 -3.6 -2.6 -2.5 3.6 -.5z" fill="#f2c94c" stroke="#d9a63a" stroke-width=".6"/><path d="M54 -33 C50 -36 51 -40 54 -38 C57 -40 58 -36 54 -33z" fill="#ff6fa8"/><path d="M38 -64 l.9 2.4 2.4.9 -2.4.9 -.9 2.4 -.9 -2.4 -2.4 -.9 2.4 -.9z" fill="#b48cff"/>`,
-});
-Object.assign(PETS, {
-  squirrel: `<g class="pet-hop"><ellipse cx="2" cy="0" rx="12" ry="2.4" fill="#000" opacity=".12"/><path d="M6 -6 Q27 -4 25 -24 Q23 -40 9 -37 Q19 -31 16 -22 Q13 -14 4 -12z" fill="#c2662a"/><path d="M12 -30 Q18 -28 17 -22" stroke="#e8955a" stroke-width="2" fill="none" opacity=".7"/><ellipse cx="0" cy="-10" rx="9" ry="10" fill="#d97a34"/><ellipse cx="-2.5" cy="-7" rx="5" ry="6" fill="#f3d9b5"/><circle cx="-6" cy="-22" r="7" fill="#d97a34"/><path d="M-5 -28 l1 -6 l4 5z" fill="#c2662a"/><circle cx="-9" cy="-23" r="1.5" fill="#1d1712"/><circle cx="-13" cy="-20.5" r="1.2" fill="#3a2a1a"/><ellipse cx="-9" cy="-12" rx="3" ry="3.4" fill="#a06a36"/><path d="M-12 -14.5 q3 -3 6 0" fill="#6b4a2e"/></g>`,
-  inchworm: `<g class="pet-crawl"><ellipse cx="0" cy="0" rx="13" ry="2" fill="#000" opacity=".1"/><path d="M-11 -3 Q-8 -17 0 -17 Q8 -17 11 -2" stroke="#7ac043" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="M-11 -3 Q-8 -17 0 -17 Q8 -17 11 -2" stroke="#5a9a2c" stroke-width="7.5" fill="none" stroke-dasharray="1.2 3.8" opacity=".55"/><circle cx="-12" cy="-4" r="5" fill="#8ad04f"/><circle cx="-14" cy="-5" r="1.3" fill="#1d1712"/><path d="M-13 -8 l-2 -5 M-10 -8 l1 -5" stroke="#5a9a2c" stroke-width="1.1" stroke-linecap="round"/><circle cx="-15" cy="-13" r="1" fill="#5a9a2c"/><circle cx="-9" cy="-13" r="1" fill="#5a9a2c"/></g>`,
-  toad: `<g class="pet-hop"><ellipse cx="0" cy="0" rx="13" ry="2.4" fill="#000" opacity=".12"/><path d="M-12 -1 q-4 1 -5 -2 M12 -1 q4 1 5 -2" stroke="#5a7f2c" stroke-width="3" stroke-linecap="round"/><ellipse cx="0" cy="-8" rx="13" ry="8.5" fill="#6f9a3a"/><ellipse cx="-1" cy="-5" rx="8" ry="4.5" fill="#c9d98a"/><circle cx="-7" cy="-15" r="4.4" fill="#6f9a3a"/><circle cx="4" cy="-15" r="4.4" fill="#6f9a3a"/><circle cx="-7" cy="-15.5" r="2.4" fill="#f2e08a"/><circle cx="4" cy="-15.5" r="2.4" fill="#f2e08a"/><circle cx="-7.6" cy="-15.5" r="1.2" fill="#1d1712"/><circle cx="3.4" cy="-15.5" r="1.2" fill="#1d1712"/><path d="M-9 -9 Q-2 -6 6 -9" stroke="#3f5f1c" stroke-width="1.1" fill="none"/>${[[7, -10], [9, -5], [-10, -6]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#557a28"/>`).join("")}</g>`,
-  hoglet: `<g class="pet-hop"><ellipse cx="2" cy="0" rx="12" ry="2.4" fill="#000" opacity=".12"/><path d="M-4 -2 Q-6 -18 6 -20 L4 -25 L9 -21 L10 -27 L13 -21 L17 -25 L17 -19 L22 -21 L19 -15 L24 -13 L19 -10 L23 -6 L17 -5 Q14 -1 8 -1z" fill="#7a5638"/><path d="M-4 -2 Q-12 -4 -14 -8 Q-12 -14 -2 -14 Q4 -12 4 -4z" fill="#e6cfa8"/><circle cx="-14.6" cy="-8.4" r="1.9" fill="#2b2418"/><circle cx="-6" cy="-10" r="1.3" fill="#1d1712"/><circle cx="-4" cy="-6.6" r="1.7" fill="#ff9fb0" opacity=".7"/><path d="M-1 -1 v1.5 M5 -1 v1.5" stroke="#6b4a2e" stroke-width="1.6" stroke-linecap="round"/></g>`,
-  goldfish: `<g><ellipse cx="0" cy="0" rx="12" ry="2.2" fill="#000" opacity=".12"/><path d="M-13 -24 Q-17 -12 -10 -3 Q0 1 10 -3 Q17 -12 13 -24z" fill="#cfeaff" opacity=".55" stroke="#9fc8e8" stroke-width="1.3"/><path d="M-14 -17 Q0 -14 14 -17 Q15 -8 10 -3 Q0 1 -10 -3 Q-15 -8 -14 -17z" fill="#7fb8e0" opacity=".45"/><ellipse cx="0" cy="-25" rx="13" ry="2.6" fill="none" stroke="#9fc8e8" stroke-width="1.4"/><g class="pet-tail"><path d="M4 -11 l6 -4 l-1 4 l1 4z" fill="#f2a020"/></g><ellipse cx="-1" cy="-11" rx="5.5" ry="3.6" fill="#f29a1f"/><circle cx="-4" cy="-11.6" r=".9" fill="#1d1712"/><path d="M-7 -5 q1 -2 2 0" stroke="#e9f6ff" stroke-width=".8" fill="none"/><circle cx="-6" cy="-18" r="1.1" fill="none" stroke="#e9f6ff" stroke-width=".7"/><circle cx="-4" cy="-21" r=".7" fill="none" stroke="#e9f6ff" stroke-width=".6"/></g>`,
-  firefly: `<g class="pet-hover"><g transform="translate(0 -40)"><circle cx="6" cy="2" r="11" fill="#fff6a0" opacity=".28"/><circle cx="6" cy="2" r="6.5" fill="#fff6a0" opacity=".45"/><ellipse cx="6" cy="2" rx="5" ry="4" fill="#f6e85a"/><ellipse cx="-1" cy="0" rx="5.5" ry="3.8" fill="#3a3a52"/><circle cx="-7" cy="-1" r="2.8" fill="#2b2b3d"/><circle cx="-8" cy="-1.6" r=".8" fill="#fff"/><path d="M-8 -3 q-3 -4 -6 -3 M-6 -3.5 q-1 -4.5 -4 -5" stroke="#2b2b3d" stroke-width=".9" fill="none"/><g class="pet-wings"><ellipse cx="0" cy="-5" rx="5.5" ry="2.6" fill="#dbe9ff" opacity=".75" transform="rotate(-22 0 -5)"/><ellipse cx="3" cy="-4.5" rx="5" ry="2.3" fill="#dbe9ff" opacity=".6" transform="rotate(18 3 -4.5)"/></g></g></g>`,
-});
 function drawWear() {
   $("#hat").innerHTML = HATS[S.wear.hat] || ""; $("#neck").innerHTML = NECK[S.wear.neck] || ""; $("#face2").innerHTML = FACE2[S.wear.face] || "";
   const pet = $("#pet"); if (pet) { pet.innerHTML = PETS[S.wear.pet] ? `<g class="pet-in">${PETS[S.wear.pet]}</g>` : ""; pet.style.cursor = "pointer"; }
@@ -844,74 +721,102 @@ function feedSheet() {
     SND.eat(); anim("hop"); setFace("happy", 900); say(f.say); floaty(f.icon, 2); gain(3);
   });
 }
-function playSheet() {
-  if (S.asleep || S.energy < 10) {   // games need Spencer awake; the Empire and Together don't
-    const quiet = SECTIONS.filter(sec => sec.sleepOk);
-    if (!quiet.length) return toast(S.asleep ? `${S.name} is asleep. Wake him first.` : `${S.name} is too tired to play. Let him sleep on the station.`);
-    let html = head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the station first. These work meanwhile:");
-    const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
-    for (const sec of quiet) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
-    openSheet(html, playSheet);
-    sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) x.open(); });
-    return;
-  }
-  const g = [["snake", "Hoglet snake", "i-worm"], ["homes", "Hoglet Homes", "i-homes"], ["memory", "Mushroom memory", "i-toad"]];   // v0.5.6: Hoglet Homes replaced Apple catch
-  const card = (id, n, i, sub) => `<button class="card" data-g="${id}">${ico(i)}${n}<small>${sub}</small></button>`;
-  let html = head("Play with " + esc(S.name), "Games cost a little energy and earn acorns.") + `<h3>Classics</h3><div class="grid">${g.map(([id, n, i]) => card(id, n, i, EXT[id] && EXT[id].sub ? EXT[id].sub() : "best " + (S.best[id] || 0))).join("")}</div>`;
-  for (const sec of [...SECTIONS].sort((a, b) => (a.order || 0) - (b.order || 0))) html += `<h3>${sec.title}</h3>${sec.note ? `<p>${sec.note()}</p>` : ""}<div class="grid">${sec.items().map(x => card(x.id, x.name, x.icon, x.sub())).join("")}</div>`;
-  openSheet(html, playSheet); playJump();
-  sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const x = EXT[b.dataset.g]; if (x && x.open) return x.open(); startGame(b.dataset.g); });
+/* v0.9.0 the calmer Play menu (idea 46): it was nine sections over three screens. Now: Today (word, question, garden, the language you're
+   learning), your favourites (what you play most, it fills itself), and three doors: on your own, with him in your hand, together.
+   Behind a door everything is still there, in two short groups. Sections come from the modules (SP.section); an unknown one lands behind door 1. */
+const CLASSICS = {title: "Classics", items: () => [["snake", "Hoglet snake", "i-worm"], ["homes", "Hoglet Homes", "i-homes"], ["memory", "Mushroom memory", "i-toad"]].map(([id, name, icon]) => ({id, name, icon, sub: () => EXT[id] && EXT[id].sub ? EXT[id].sub() : "best " + (S.best[id] || 0)}))};   // v0.5.6: Hoglet Homes replaced Apple catch
+const DOORS = {
+  own: {name: "On your own", sub: "Puzzles, mysteries, a forest business and five languages.", groups: [["Games", ["Classics", "History mysteries", "Hazelnut Empire"]], ["School", ["School"]]]},
+  hand: {name: "With him in your hand", sub: "", groups: [["Games", ["Move your hedgehog"]], ["Lights and shows", ["The real hedgehog"]]]},
+  both: {name: "Together", sub: "", groups: [["For the two of you", ["Play together", "Together"]]]},
+};
+const sectionOf = t => t === "Classics" ? CLASSICS : SECTIONS.find(x => x.title === t);
+const playCard = x => `<button class="card" data-g="${x.id}">${ico(x.icon)}${x.name}<small>${x.sub()}</small></button>`, playGrid = L => `<div class="grid three">${L.map(playCard).join("")}</div>`;
+function playGo(id) { const x = EXT[id]; if (x && x.open) { played(id); return x.open(); } startGame(id); }
+function played(id) { S.plays = S.plays || {}; S.plays[id] = (S.plays[id] || 0) + 1; save(); }
+const wirePlay = () => { sheet.querySelectorAll("[data-g]").forEach(b => b.onclick = () => playGo(b.dataset.g)); sheet.querySelectorAll("[data-door]").forEach(b => b.onclick = () => doorSheet(b.dataset.door)); };
+/** the three you play most; until there are three, a few good ones to start with */
+function favourites() {
+  const skip = ["word", "homes", "question", "shows", "night", "link", "together"], all = [CLASSICS, ...SECTIONS].filter(x => x.title !== "Today" && x.title !== "School" && x.title !== "Play together").flatMap(x => x.items()).filter(x => !skip.includes(x.id)), n = {};
+  for (const x of all) n[x.id] = ((S.plays || {})[x.id] || 0) + ((S.best || {})[x.id] > 0 ? .5 : 0);
+  const known = all.filter(x => n[x.id] > 0).sort((a, b) => n[b.id] - n[a.id]).slice(0, 3), first = ["rider", "fish", "memory", "myst"].map(i => all.find(x => x.id === i)).filter(x => x && !known.includes(x));
+  return {title: known.length >= 2 ? "Your favourites" : "Good to start with", items: known.concat(first).slice(0, 3)};
 }
-/* the Play menu is long: a row of section chips in the sticky header jumps to a section, and lights up the one you're in */
-function playJump() {
-  const hd = sheet.querySelector(".sh-head"), hs = [...sheet.querySelectorAll(":scope > h3")]; if (!hd || hs.length < 3) return;
-  const nav = document.createElement("nav"); nav.className = "sh-jump"; nav.setAttribute("aria-label", "Sections");
-  nav.innerHTML = hs.map((h, i) => `<button data-j="${i}">${esc(h.textContent.replace(/^The /, ""))}</button>`).join("");
-  hd.appendChild(nav);
-  let pick = -1;   // v0.6.8: a tapped chip stays lit until she scrolls herself (the last sections can't reach the top)
-  const light = k => nav.querySelectorAll("[data-j]").forEach((b, i) => { const on = i === k; if (b.classList.contains("on") === on) return; b.classList.toggle("on", on);
-    if (on) { const l = b.offsetLeft - 16, r = b.offsetLeft + b.offsetWidth - nav.clientWidth + 16; if (nav.scrollLeft > l) nav.scrollTo({left: l, behavior: "smooth"}); else if (nav.scrollLeft < r) nav.scrollTo({left: r, behavior: "smooth"}); } });
-  nav.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { const k = +b.dataset.j, h = hs[k]; pick = k; light(k);
-    sheet.scrollTo({top: Math.max(0, sheet.scrollTop + h.getBoundingClientRect().top - hd.getBoundingClientRect().bottom - 10), behavior: "smooth"}); });
-  const mine = () => { pick = -1; };
-  ["touchstart", "wheel"].forEach(ev => sheet.addEventListener(ev, e => { if (!nav.contains(e.target)) mine(); }, {passive: true}));
-  const spy = () => { if (!nav.isConnected || pick >= 0) return; const line = hd.getBoundingClientRect().bottom + 30; let k = 0; hs.forEach((h, i) => { if (h.getBoundingClientRect().top <= line) k = i; });
-    if (sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 4) k = hs.length - 1; light(k); };
-  sheet.addEventListener("scroll", spy, {passive: true}); spy();
+const DOORPIC = {      // three little pictures behind the arches
+  own: () => `<path d="M-60 40H60V60H-60z" fill="#86a759"/><g transform="translate(-6 36) scale(.52)">${miniHog({face: "glasses"}, "open", true)}</g><g transform="translate(41 33)"><path d="M0 0C-5 -3 -12 -3 -17 0V-15C-12 -18 -5 -18 0 -15C5 -18 12 -18 17 -15V0C12 -3 5 -3 0 0z" fill="#fffaf0" stroke="#b5522e" stroke-width="2.400" stroke-linejoin="round"/><path d="M0 -15V0M-13 -12.500q5 -1.500 9.500 .5M-13 -8q5 -1.500 9.500 .5M4 -12q4.500 -2 9.500 -.5M4 -7.500q4.500 -2 9.500 -.5" stroke="#c9b28a" stroke-width="1.300" fill="none" stroke-linecap="round"/></g>`,
+  hand: () => `<g transform="translate(0 24) scale(.46)">${miniHog({}, "happy", true)}</g><path d="M-58 25C-50 20 -44 22 -38 26C-20 32 18 32 30 25C38 20 47 15 53 18C57 21 53 26 47 31C36 43 20 50 0 50C-16 50 -26 56 -34 64H-66V32C-64 28 -61 26 -58 25z" fill="#f0c39a"/><path d="M-38 26C-20 32 18 32 30 25M-30 38C-14 43 10 43 24 38" stroke="#d39c6e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M53 18C57 21 53 26 47 31C36 43 20 50 0 50C-16 50 -26 56 -34 64H-42C-34 52 -20 45 0 44C20 43 38 34 53 18z" fill="#d39c6e" opacity=".5"/>`,
+  both: () => `<path d="M-60 40H60V60H-60z" fill="#86a759"/><g transform="translate(-31 37) scale(.35)">${miniHog({hat: "beanie"}, "happy", true)}</g><g transform="translate(31 37) scale(-.35 .35)">${miniHog({hat: "flowers"}, "happy", true)}</g><path d="M0 -4C-13 -13 -10 -24 -4.500 -24C-1.500 -24 0 -21 0 -19.500C0 -21 1.500 -24 4.500 -24C10 -24 13 -13 0 -4z" fill="#e0475f"/><path d="M-7 -18.500C-7 -20.500 -5.500 -21.500 -4 -21.300" stroke="#ffd0d8" stroke-width="1.700" fill="none" stroke-linecap="round"/>`,
+};
+const DOORSKY = {own: ["#d7ebc9", "#f4f6dc"], hand: ["#ffe2b8", "#fff3dc"], both: ["#f7cfe0", "#fdeef0"]};
+const door = k => `<button class="door" data-door="${k}"><svg viewBox="-60 -62 120 116" aria-hidden="true"><defs><linearGradient id="dr-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${DOORSKY[k][0]}"/><stop offset="1" stop-color="${DOORSKY[k][1]}"/></linearGradient><clipPath id="dc-${k}"><path d="M-56 54V-2C-56 -36 -30 -58 0 -58C30 -58 56 -36 56 -2V54z"/></clipPath></defs><g clip-path="url(#dc-${k})"><rect x="-60" y="-62" width="120" height="120" fill="url(#dr-${k})"/>${DOORPIC[k]()}</g><path d="M-56 54V-2C-56 -36 -30 -58 0 -58C30 -58 56 -36 56 -2V54" fill="none" stroke="#8a5a34" stroke-width="5" stroke-linejoin="round"/><path d="M-60 54H60" stroke="#8a5a34" stroke-width="5" stroke-linecap="round"/></svg><b>${DOORS[k].name}</b></button>`;
+function playSheet() {
+  if (S.asleep || S.energy < 10) {   // games need Spencer awake; the word, the Empire and Together don't
+    const quiet = SECTIONS.filter(sec => sec.sleepOk).sort((a, b) => (a.order || 0) - (b.order || 0));
+    if (!quiet.length) return toast(S.asleep ? `${S.name} is asleep. Wake him first.` : `${S.name} is too tired to play. Let him sleep on the station.`);
+    openSheet(head(S.asleep ? `${esc(S.name)} is asleep` : `${esc(S.name)} is too tired`, S.asleep ? "The games wait until he wakes up. These work while he sleeps:" : "Let him sleep on the station first. These work meanwhile:") + playGrid(quiet.flatMap(x => x.items())), playSheet);
+    return wirePlay();
+  }
+  const day = sectionOf("Today"), today = day ? day.items() : [], hm = EXT.homes, fav = favourites(), c = window.SPENCER_COURSE && SPENCER_COURSE.now ? SPENCER_COURSE.now() : null;
+  if (hm && hm.today) today.push({id: "homes", name: "Today's garden", icon: "i-homes", sub: hm.today});
+  openSheet(head("Play with " + esc(S.name)) + `<div class="play"><h3>Today</h3>${playGrid(today)}${c ? `<button class="goon" data-g="${c.id}">${ico(c.icon)}<span><b>${c.name}</b><small>${c.sub}</small></span><i>Go on</i></button>` : ""}
+    <h3>${fav.title}</h3>${playGrid(fav.items)}<h3>Everything</h3><div class="grid three doors">${["own", "hand", "both"].map(door).join("")}</div></div>`, playSheet); wirePlay();
+}
+function doorSheet(k) {
+  const D = DOORS[k], used = Object.values(DOORS).flatMap(d => d.groups.flatMap(g => g[1])).concat("Today"), groups = D.groups.map(([t, L]) => [t, L.map(sectionOf).filter(Boolean)]).filter(g => g[1].length);
+  if (k === "own") for (const x of SECTIONS) if (!used.includes(x.title)) groups.push([x.title, [x]]);
+  const first = groups[0] && groups[0][1][0], note = D.sub || (first && first.note ? first.note() : "");
+  openSheet(head(D.name, note) + groups.map(([t, L]) => `<h3>${t}</h3>` + playGrid(L.flatMap(x => x.items()))).join(""), () => doorSheet(k)); wirePlay();
 }
 sheet.addEventListener("scroll", () => sheet.classList.toggle("scrolled", sheet.scrollTop > 6), {passive: true});
+/* v0.9.0 the wardrobe. Owner: "not only the quest or mystery locked items are greyed out, but also the ones not yet bought… clicking them
+   gives a 'want to spend .... acorns' type yes/no prompt". So: in colour = yours, grey = not yours yet (price, level, ★ or a secret under it).
+   Tapping a grey one shows Spencer with it on and asks. The pictures are measured, so nothing is cut off; the page isn't rebuilt after a tap. */
+const THUMB = {}, thumb = id => THUMB[id] || (THUMB[id] = "data:image/svg+xml," + encodeURIComponent(ART.thumb(id)));
+const wearState = w => S.owned.includes(w.id) ? "own" : w.excl ? (w.egg ? "egg" : "quest") : S.lvl < w.lvl ? "level" : "buy";
+const LOCK = `<svg class="mini" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><rect x="5" y="10.500" width="14" height="10" rx="3" fill="currentColor"/></svg>`, NUT = `<svg class="mini" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-acorn"/></svg>`;
+function wearSub(w, st = wearState(w)) {
+  return st === "own" ? (S.wear[w.slot] === w.id ? "wearing" : w.excl ? "★ earned" : "yours") : st === "egg" ? "★ a secret" : st === "quest" ? "★ " + w.ex : st === "level" ? `<span class="tagx">${LOCK}level ${w.lvl}</span>` : `<span class="tagx price ${S.acorns >= w.cost ? "" : "far"}">${NUT}${w.cost}</span>`;
+}
 function wearSheet() {
   const slotName = {hat: "Hats", neck: "Neck", face: "Face", pet: "Pets", bg: "Places"};
-  const PL = {autumn: ["#c9893a", "#6f5426"], snow: ["#cfdbe6", "#fff"], starry: ["#1c2a4a", "#3f5528"], lavender: ["#e3d6f5", "#8456c8"], beach: ["#3aa0c8", "#f0d9a0"], tulips: ["#d6ecfa", "#d23a2c"], peaks: ["#8b9bb4", "#6f8b33"], sea: ["#3a8fc8", "#e8d29a"]};
-  const iconFor = w => w.slot === "bg" ? `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="${PL[w.id][0]}"/><path d="M0 17 Q12 13 24 17 V24 H0z" fill="${PL[w.id][1]}"/></svg>` :
-    w.slot === "pet" ? `<svg viewBox="-34 -52 68 58">${PETS[w.id]}</svg>` :
-    `<svg viewBox="${w.vb || {hat: "-2 -130 66 66", neck: "0 -45 70 70", face: "12 -76 54 54"}[w.slot]}">${(HATS[w.id] || NECK[w.id] || FACE2[w.id])}</svg>`;
-  let html = head("Wardrobe", "Buy with acorns, tap again to take it off. New things unlock as Spencer levels up. ★ things can't be bought: win them in the games, or find the secrets.");
+  const pic = w => w.slot === "bg" ? `<img class="pl" alt="" src="${thumb(w.id)}">` : `<svg class="fit" viewBox="0 0 60 60" aria-hidden="true"><g>${{hat: HATS, neck: NECK, face: FACE2, pet: PETS}[w.slot][w.id]}</g></svg>`;
+  let html = head("Wardrobe", "Tap what's yours to wear it, tap again to take it off. Grey isn't yours yet: tap it to see it on him. ★ things can't be bought.");
   const nEx = WEAR.filter(w => w.excl).length, nGot = WEAR.filter(w => w.excl && S.owned.includes(w.id)).length;
   html += `<p style="margin:-6px 0 4px;font-size:14px">★ Earned ${nGot} of ${nEx}</p>`;
   for (const slot of ["hat", "neck", "face", "pet", "bg"]) {
     html += `<h3 style="margin:14px 0 8px;font-weight:500">${slotName[slot]}</h3>${slot === "pet" ? `<p style="margin:-4px 0 8px;font-size:14px">One pet at a time stands next to ${esc(S.name)}. Tap it on the home screen.</p>` : ""}<div class="grid">`;
-    if (slot === "bg") html += `<button class="card ${!S.wear.bg ? "on" : ""}" data-w="" data-s="bg"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#cfe8d2"/><path d="M0 17 Q12 13 24 17 V24 H0z" fill="#5f7a2c"/></svg>Mushroom meadow<small>home</small></button>`;
-    for (const w of WEAR.filter(x => x.slot === slot).sort((a, b) => (a.excl || 0) - (b.excl || 0) || a.lvl - b.lvl)) {
-      const own = S.owned.includes(w.id), lock = w.excl ? !own : S.lvl < w.lvl, secret = w.egg && !own;
-      const sub = own ? (S.wear[slot] === w.id ? "wearing" : w.excl ? "★ earned" : "owned") : secret ? "★ a secret" : w.excl ? "★ " + w.ex : lock ? "level " + w.lvl : w.cost + " acorns";
-      html += `<button class="card ${S.wear[slot] === w.id ? "on" : ""} ${lock ? "lock" : ""} ${secret ? "sil" : ""} ${w.excl ? "ex" : ""}" data-w="${w.id}" data-s="${slot}">${iconFor(w)}${secret ? "Secret" : w.name}<small>${sub}</small></button>`;
-    }
+    if (slot === "bg") html += `<button class="card place" data-w="" data-s="bg"><img class="pl" alt="" src="${thumb("")}">Mushroom meadow<small>home</small></button>`;
+    for (const w of WEAR.filter(x => x.slot === slot).sort((a, b) => (a.excl || 0) - (b.excl || 0) || a.lvl - b.lvl)) html += `<button class="card ${slot === "bg" ? "place" : ""} ${w.excl ? "ex" : ""}" data-w="${w.id}" data-s="${slot}">${pic(w)}<span class="nm"></span><small></small></button>`;
     html += `</div>`;
   }
   openSheet(html, wearSheet);
-  sheet.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
-    const id = b.dataset.w, slot = b.dataset.s, w = WEAR.find(x => x.id === id);
-    if (w && w.excl && !S.owned.includes(id)) { SND.no(); return toast(w.egg ? `★ A secret: ${w.egg}` : `★ Earn it: ${w.ex}.`, 4200); }
-    if (w && !S.owned.includes(id)) {
-      if (S.lvl < w.lvl) { SND.no(); return toast(`Unlocks at level ${w.lvl}.`); }
-      if (S.acorns < w.cost) { SND.no(); return toast("Not enough acorns yet."); }
-      S.acorns -= w.cost; S.owned.push(id); SND.coin();
-    }
-    S.wear[slot] = S.wear[slot] === id && slot !== "bg" ? "" : id;
-    if (slot === "bg") drawWorld(); else { drawWear(); if (slot === "pet" && S.wear.pet) setTimeout(petTap, 350); else { anim("hop"); setFace("happy", 800); } }
-    save(); render(); wearSheet();
-  });
+  sheet.querySelectorAll("svg.fit").forEach(v => {      // measure the drawing (without its shadow) and fit the picture around it
+    v.querySelectorAll(".sh").forEach(x => x.remove()); let b; try { b = v.firstChild.getBBox(); } catch (e) { return; } if (!b.width) return;
+    const z = Math.max(b.width, b.height, 26) * 1.08; v.setAttribute("viewBox", `${(b.x + b.width / 2 - z / 2).toFixed(1)} ${(b.y + b.height / 2 - z / 2).toFixed(1)} ${z.toFixed(1)} ${z.toFixed(1)}`); });
+  wearMarks();
+  sheet.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const w = WEAR.find(x => x.id === b.dataset.w); w && wearState(w) !== "own" ? wearAsk(w) : putOn(b.dataset.s, b.dataset.w); });
+}
+function wearMarks() {      // what's on, what's yours, what it costs: only the texts and colours change
+  sheet.querySelectorAll("[data-s]").forEach(b => { const w = WEAR.find(x => x.id === b.dataset.w), on = (S.wear[b.dataset.s] || "") === b.dataset.w; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); if (!w) return;
+    const st = wearState(w); b.classList.toggle("grey", st !== "own"); b.classList.toggle("sil", st === "egg"); b.querySelector(".nm").textContent = st === "egg" ? "Secret" : w.name; b.querySelector("small").innerHTML = wearSub(w, st); });
+}
+function putOn(slot, id) {
+  S.wear[slot] = S.wear[slot] === id && slot !== "bg" ? "" : id;
+  if (slot === "bg") drawWorld(); else { drawWear(); if (slot === "pet" && S.wear.pet) setTimeout(petTap, 350); else { anim("hop"); setFace("happy", 800); } }
+  save(); render(); if (sheet.querySelector("[data-s]")) wearMarks();
+}
+function wearAsk(w) {      // Spencer with it on, and a yes / no
+  const st = wearState(w), can = st === "buy" && S.acorns >= w.cost, egg = st === "egg", wear = Object.assign({}, S.wear), place = w.slot === "bg" ? w.id : S.wear.bg || ""; if (w.slot !== "bg") wear[w.slot] = w.id;
+  if (!can) SND.no();
+  const txt = can ? `Want to spend <b>${w.cost} acorns</b> on this?<br>You have ${S.acorns}.` : st === "buy" ? `This costs <b>${w.cost} acorns</b>. You have ${S.acorns}: ${w.cost - S.acorns} to go.` : st === "level" ? `This unlocks at <b>level ${w.lvl}</b>. You're at level ${S.lvl}.` : egg ? esc(w.egg) : `You can't buy this one. Earn it: ${esc(w.ex)}.`;
+  const o = document.createElement("div"); o.className = "ask"; o.innerHTML = `<div class="ask-box" role="alertdialog" aria-modal="true" aria-labelledby="ask-t" tabindex="-1">
+    <div class="ask-pic" style="background-image:url('${thumb(place).replace(/'/g, "%27")}')">${egg ? `<b class="q">?</b>` : `<svg viewBox="96 52 252 168" aria-hidden="true"><g transform="translate(${w.slot === "pet" ? 196 : 214} 206) scale(.86)">${miniHog(wear, "happy")}</g>${PETS[wear.pet] ? `<g transform="translate(322 212) scale(1.050)">${PETS[wear.pet]}</g>` : ""}</svg>`}</div>
+    <h3 id="ask-t">${egg ? "A secret" : esc(w.name)}</h3><p>${txt}</p><div class="row">${can ? `<button id="ask-no">No</button><button id="ask-yes">Yes</button>` : `<button id="ask-no">OK</button>`}</div></div>`;
+  document.body.appendChild(o); let gone = false; const shut = () => { if (gone) return; gone = true; o.classList.add("out"); setTimeout(() => o.remove(), 180); }; const close = () => { if (!gone) { shut(); NAV.trimTo("ask"); } };
+  NAV.push("ask", shut); o.onclick = e => { if (e.target === o) close(); }; o.onkeydown = e => { if (e.key === "Escape") close(); };
+  $("#ask-no").onclick = close; const yes = $("#ask-yes"); (yes || $("#ask-no")).focus({preventScroll: true});
+  if (yes) yes.onclick = () => { if (gone) return; close(); if (S.owned.includes(w.id) || S.acorns < w.cost) return; S.acorns -= w.cost; S.owned.push(w.id); S.wear[w.slot] = ""; SND.coin(); putOn(w.slot, w.id); toast(`${w.name}: it's yours!`);
+    const c = sheet.querySelector(`[data-w="${w.id}"]`); if (c && !matchMedia("(prefers-reduced-motion: reduce)").matches) c.animate([{transform: "scale(1)"}, {transform: "scale(1.07)"}, {transform: "scale(1)"}], {duration: 420, easing: "ease-out"}); };
 }
 function lettersSheet() {
   $("#maildot").style.display = "none";
@@ -1046,6 +951,7 @@ function startGame(id) {
   }
   G.on = true; G.id = id; G.score = 0; $("#game").classList.add("on"); $("#g-score").textContent = 0;
   for (const f of window.SP.gameStartHooks) try { f(id); } catch (e) {}
+  played(id);
   const x = EXT[id];
   $("#g-title").textContent = x ? x.title : {snake: "Hoglet snake", memory: "Mushroom memory"}[id];
   pad.style.display = "none";   // v0.5.6: the new snake (classics.js) has its own pad

@@ -49,33 +49,32 @@ const MUD = [[-46, -64, 12], [-20, -88, 10], [6, -94, 9], [-6, -62, 13], [-38, -
 const SLOTS = [0.92, 0.8, 0.68, 0.56, 0.44, 0.36];               // where leaves sit along his back (angles × π)
 
 /* ---------- Spencer on canvas (same shapes as the home screen; spines flatten when wet, puff up when dry) ---------- */
-const FACE = typeof Path2D !== "undefined" ? new Path2D("M14 -70 Q46 -82 62 -56 Q72 -50 86 -42 Q92 -37 86 -32 Q72 -24 54 -20 Q28 -14 14 -26 Q2 -46 14 -70z") : null;
-function quillPath(c, cx, cy, rx, ry, n, len, a0, a1, shift, droop, t, wob) {
-  c.beginPath();
-  for (let i = 0; i <= n; i++) {
-    const a = a0 + (a1 - a0) * (i + shift) / n, am = a0 + (a1 - a0) * (i + shift + .5) / n;
-    const bx = cx + rx * Math.cos(a), by = cy - ry * Math.sin(a); i ? c.lineTo(bx, by) : c.moveTo(bx, by);
-    if (i < n) { const l = len * (1 + wob * .16 * Math.sin(t * 11 + i * 1.9)), ad = am + droop; c.lineTo(cx + (rx + l) * Math.cos(ad), cy - (ry + l) * Math.sin(ad)); }
-  }
-  c.closePath();
-}
 const tip = (a, out = 1) => [-8 + (60 + 20 * out) * Math.cos(a * PI), -50 - (46 + 20 * out) * Math.sin(a * PI)];
+/* v0.9.0: the same Spencer as at home (art.js): the same rows of spines, only longer when he's fluffy, short and dark when he's wet,
+   and up on end when he bristles. The flat shapes are made once. */
+const ART = window.SP_ART, P2 = {}, shape = k => P2[k] || (P2[k] = new Path2D(ART[k])), EARS = () => P2.ears || (P2.ears = ART.EAR.map(([d, f]) => [new Path2D(d), f]));
+function spines(c, row, wet, fl, br, t, D) {
+  const S = wet * -.42 + fl * .42, body = new Path2D(), tip = new Path2D();
+  for (let i = 0; i < row.list.length; i++) { const [bx, by, a0, L0, w0] = row.list[i], L = L0 * (1 + S), w = w0 * (1 - wet * .28 + fl * .12), a = a0 + wet * .22 + (fl * .05 + br * .06) * Math.sin(t * 5 + i * 1.7) - br * .05, x = Math.cos(a), y = Math.sin(a), p = (u, v) => [bx + x * u - y * v, by + y * u + x * v];
+    body.moveTo(...p(-6, w * .5)); body.quadraticCurveTo(...p(0, w * 1.15), ...p(L * .3, w * .95)); body.quadraticCurveTo(...p(L * .7, w * .5), ...p(L, -w * .25)); body.quadraticCurveTo(...p(L * .62, -w * .95), ...p(L * .25, -w)); body.quadraticCurveTo(...p(0, -w * 1.1), ...p(-6, -w * .5)); body.closePath();
+    tip.moveTo(...p(L * .56, 0)); tip.lineTo(...p(L * .7, w * .42)); tip.lineTo(...p(L, -w * .25)); tip.lineTo(...p(L * .7, -w * .74)); tip.closePath(); }
+  c.fillStyle = D(row.col); c.fill(body); c.fillStyle = D(row.tip); c.globalAlpha = .88 - wet * .3; c.fill(tip); c.globalAlpha = 1;
+}
 function drawHog(c, x, y, k, o = {}) {
-  const wet = o.wet || 0, fl = o.fluff || 0, t = o.t || 0, D = v => wet ? mix(v, "#140d06", wet * .38) : v;
+  const wet = o.wet || 0, fl = o.fluff || 0, t = o.t || 0, D = v => wet ? mix(v, "#140d06", wet * .38) : v, W = v => wet ? mix(v, "#7a5836", wet * .3) : v, paw = (px, py, s, f) => { c.save(); c.translate(px, py); c.scale(s, s); c.fillStyle = D(f); c.fill(shape("PAW")); c.restore(); };
   c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale(k, k); c.lineJoin = "round"; c.lineCap = "round";
-  if (!o.noShadow) { c.fillStyle = "#00000038"; c.beginPath(); c.ellipse(6, 2, 72, 8, 0, 0, TAU); c.fill(); }
-  c.fillStyle = D("#4a3220"); c.beginPath(); c.ellipse(-34, -5, 11, 6, 0, 0, TAU); c.ellipse(30, -4, 11, 6, 0, 0, TAU); c.fill();
-  c.fillStyle = D("#5a3d24"); c.beginPath(); c.ellipse(-8, -50, 60, 46, 0, 0, TAU); c.fill();
-  const L1 = lerp(20, 8, wet) + fl * 9, L2 = lerp(15, 6, wet) + fl * 7, dr = wet * .2 + (o.bristle || 0) * -.05, wob = fl * .9 + (o.bristle || 0) * 1.5;
-  quillPath(c, -8, -50, 60, 46, 22, L1, PI * 1.08, PI * .2, 0, dr, t, wob); c.fillStyle = D("#5a3d24"); c.fill(); c.strokeStyle = D("#3e2a18"); c.lineWidth = 1.2; c.stroke();
-  quillPath(c, -8, -50, 52, 39, 20, L2, PI * 1.04, PI * .24, .5, dr, t + 1, wob); c.fillStyle = D("#7b5536"); c.fill(); c.strokeStyle = D("#c9a676"); c.lineWidth = 1.1; c.stroke();
-  if (fl > .25) { c.strokeStyle = `rgba(232,206,160,${(fl - .25) * .6})`; c.lineWidth = 1.2; for (let i = 0; i < 26; i++) { const a = PI * (1.06 - i * .033), [px, py] = tip(a / PI, .8 + .25 * fl); c.beginPath(); c.arc(px, py, 2.4 + Math.sin(t * 3 + i) * .4, 0, PI * 1.3); c.stroke(); } }
+  if (!o.noShadow) { c.fillStyle = "#00000033"; c.beginPath(); c.ellipse(4, 2.5, 66, 6.5, 0, 0, TAU); c.fill(); }
+  paw(-24, -2, .9, "#3d2917"); paw(38, -2, .85, "#3d2917");
+  c.fillStyle = D("#432c1a"); c.beginPath(); c.ellipse(-8, -50, 58, 44.5, 0, 0, TAU); c.fill();
+  c.fillStyle = W("#e6c9a0"); c.fill(shape("BELLY")); c.globalAlpha = .55; c.fillStyle = W("#d2ad7d"); c.fill(shape("BELLY2")); c.globalAlpha = 1;
+  const R = ART.COAT.rows, N = R.length; if (!P2.under) P2.under = new Path2D(ART.COAT.under);
+  R.forEach((row, i) => { if (i === N - 2) { c.fillStyle = D("#75522f"); c.fill(P2.under); } spines(c, row, wet, fl, o.bristle || 0, t, D); });
+  if (fl > .25) { c.strokeStyle = `rgba(232,206,160,${(fl - .25) * .6})`; c.lineWidth = 1.2; for (let i = 0; i < 26; i++) { const a = PI * (1.06 - i * .033), [px, py] = tip(a / PI, .8 + .25 * fl); c.beginPath(); c.arc(px, py, 2.4 + Math.sin(t * 3 + i) * .4, 0, PI); c.stroke(); } }
   if (o.sheen) { c.strokeStyle = `rgba(255,255,255,${.4 * o.sheen})`; c.lineWidth = 4; c.beginPath(); c.ellipse(-8, -50, 50, 37, 0, PI * 1.12, PI * 1.62); c.stroke(); c.lineWidth = 2.4; c.beginPath(); c.ellipse(-8, -50, 42, 30, 0, PI * 1.18, PI * 1.5); c.stroke(); }
   if (wet > .05) { c.strokeStyle = `rgba(200,230,255,${.45 * wet})`; c.lineWidth = 2.2; for (const [a0, a1, r] of [[1.1, 1.35, 44], [1.4, 1.62, 50], [1.25, 1.45, 30]]) { c.beginPath(); c.ellipse(-8, -50, r, r * .78, 0, PI * a0, PI * a1); c.stroke(); } }
-  c.fillStyle = D("#e6c9a0"); c.beginPath(); c.ellipse(2, -18, 50, 18, 0, 0, TAU); c.fill();
-  if (FACE) { c.fillStyle = D("#e6c9a0"); c.fill(FACE); }
-  c.strokeStyle = "#d4b080"; c.lineWidth = 2; c.beginPath(); c.moveTo(86, -42); c.quadraticCurveTo(92, -37, 86, -32); c.stroke();
-  c.fillStyle = D("#e6c9a0"); c.beginPath(); c.arc(26, -70, 10, 0, TAU); c.fill(); c.fillStyle = "#f3a7a7"; c.beginPath(); c.arc(26, -70, 5.5, 0, TAU); c.fill();
+  c.globalAlpha = .36; c.fillStyle = W("#b98f5e"); c.fill(shape("CHIN")); c.globalAlpha = 1; paw(-37, -2, 1, "#5a3f28"); paw(27, -2, 1, "#5a3f28");
+  if (!P2.fur) P2.fur = new Path2D(ART.COAT.fur); c.fillStyle = W("#dfc096"); c.fill(P2.fur); c.fillStyle = W("#e6c9a0"); c.fill(shape("FACE")); c.globalAlpha = .5; c.fillStyle = W("#cfa877"); c.fill(shape("JAW")); c.globalAlpha = .55; c.strokeStyle = W("#f6e4c8"); c.lineWidth = 2.2; c.stroke(shape("BROW")); c.globalAlpha = 1;
+  c.save(); c.translate(-2.5, 5.5); for (const [d, f] of EARS()) { c.fillStyle = f === "#dcb98c" ? W(f) : f; c.fill(d); } c.restore();
   c.fillStyle = `rgba(255,140,165,${.45 + (o.blush || 0) * .45})`; c.beginPath(); c.ellipse(52, -33, 10 + (o.blush || 0) * 3, 6.5 + (o.blush || 0) * 2, 0, 0, TAU); c.fill();
   c.strokeStyle = "#1d1712"; c.fillStyle = "#1d1712"; c.lineWidth = 3;
   const eye = o.eye || "open";
@@ -87,14 +86,14 @@ function drawHog(c, x, y, k, o = {}) {
   c.fillStyle = "#1d1712"; c.beginPath(); c.arc(87, -38, 7.5, 0, TAU); c.fill(); c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.arc(85, -41, 2.2, 0, TAU); c.fill();
   c.restore();
 }
-function blob(c, x, y, r, col, seed) { c.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU, rr = r * (.78 + .3 * Math.sin(seed * 7.1 + i * 2.3) * Math.cos(seed * 3.3 + i)); i ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fillStyle = col; c.fill(); }
-function mud(c, x, y, r, a, seed) { if (a <= .01) return; c.globalAlpha = Math.min(1, a * 1.1); blob(c, x, y, r, "#6b4a28", seed); blob(c, x + r * .15, y - r * .12, r * .62, "#7d5a34", seed + 1); c.fillStyle = "#4a3218"; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x + Math.cos(seed + i * 1.7) * r * .55, y + Math.sin(seed * 2 + i) * r * .5, r * .1, 0, TAU); c.fill(); } c.globalAlpha = 1; }
+const smoothC = (c, pts, x, y) => { const N = pts.length, m = (a, b) => [(a[0] + b[0]) / 2 + x, (a[1] + b[1]) / 2 + y]; c.beginPath(); c.moveTo(...m(pts[N - 1], pts[0])); pts.forEach((p, k) => c.quadraticCurveTo(p[0] + x, p[1] + y, ...m(p, pts[(k + 1) % N]))); c.closePath(); };
+function mud(c, x, y, r, a, seed) { if (a <= .01) return; const [out, inn, dr] = ART.splash(Math.round(seed * 3) % 40, r); c.globalAlpha = Math.min(1, a * 1.1); c.fillStyle = "#3f2812"; smoothC(c, out, x, y); c.fill(); for (const [u, v, q] of dr) { c.beginPath(); c.arc(x + u, y + v, q, 0, TAU); c.fill(); } c.fillStyle = "#5e3f20"; smoothC(c, inn, x, y); c.fill(); c.strokeStyle = "#9a7850"; c.lineWidth = Math.max(1, r * .1); c.lineCap = "round"; c.beginPath(); c.moveTo(x - r * .4, y - r * .28); c.quadraticCurveTo(x - r * .15, y - r * .5, x + r * .15, y - r * .4); c.stroke(); c.globalAlpha = 1; }
 function bubble(c, x, y, r, a = 1) { c.globalAlpha = a; c.fillStyle = "rgba(255,255,255,.82)"; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = "rgba(150,200,230,.7)"; c.lineWidth = 1; c.stroke(); c.fillStyle = "#fff"; c.beginPath(); c.arc(x - r * .35, y - r * .35, r * .22, 0, TAU); c.fill(); c.globalAlpha = 1; }
 function leafItem(c, it, x, y, s, t) {
   c.save(); c.translate(x, y); c.rotate((it.rot || 0) + Math.sin(t * 9) * (it.wig || 0) * .25); c.scale(s, s);
   if (it.k === "leaf" || it.k === "maple") {
     c.fillStyle = it.k === "leaf" ? "#e08a2a" : "#c8402a"; c.beginPath();
-    if (it.k === "leaf") { c.moveTo(-12, 0); c.quadraticCurveTo(-2, -9, 12, 0); c.quadraticCurveTo(-2, 9, -12, 0); }
+    if (it.k === "leaf") { c.moveTo(-13, 0); c.bezierCurveTo(-9, -1, -7, -7, -.5, -8); c.bezierCurveTo(6, -8.500, 11, -4.500, 14, 0); c.bezierCurveTo(10, 4.500, 5, 7.500, -1, 7); c.bezierCurveTo(-7, 6, -9, 1, -13, 0); }
     else { for (let i = 0; i < 5; i++) { const a = -PI / 2 + (i - 2) * .62, r = i % 2 ? 8 : 12; c.lineTo(Math.cos(a) * r, Math.sin(a) * r + 3); c.lineTo(Math.cos(a + .31) * 5, Math.sin(a + .31) * 5 + 3); } }
     c.fill(); c.strokeStyle = "#7a3a14"; c.lineWidth = 1; c.beginPath(); c.moveTo(-12, 0); c.lineTo(10, 0); c.stroke();
   } else if (it.k === "twig") { c.strokeStyle = "#7a5a3a"; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-13, 3); c.lineTo(13, -3); c.moveTo(2, 0); c.lineTo(8, -8); c.stroke(); c.fillStyle = "#6a9a3a"; c.beginPath(); c.ellipse(9, -9, 3, 1.6, -.6, 0, TAU); c.fill(); }
@@ -185,12 +184,13 @@ function duck(c, x, y, s, rot) {
   c.restore();
 }
 function can(c, x, y, s, a, dir = 1) {   // a toadstool watering can; returns the spout tip
-  c.save(); c.translate(x, y); c.scale(dir, 1); c.rotate(a); c.scale(s, s);
-  c.strokeStyle = "#a82418"; c.lineWidth = 6; c.beginPath(); c.arc(-6, -24, 16, PI * 1.05, PI * 1.95); c.stroke();
-  c.fillStyle = "#c8342a"; c.beginPath(); c.moveTo(16, 8); c.lineTo(52, -16); c.lineTo(56, -10); c.lineTo(20, 16); c.fill();
-  c.fillStyle = "#e8d8c0"; c.beginPath(); c.ellipse(56, -14, 4, 8, .6, 0, TAU); c.fill(); c.fillStyle = "#9a8a7a"; for (let i = -1; i <= 1; i++) { c.beginPath(); c.arc(57 + i * .6, -14 + i * 4, 1, 0, TAU); c.fill(); }
-  c.fillStyle = "#d23a2c"; c.beginPath(); c.roundRect(-26, -18, 48, 40, 12); c.fill(); c.fillStyle = "#f6f1e4"; for (const [dx, dy, r] of [[-12, -6, 5], [6, 4, 6], [-8, 12, 3.5], [12, -10, 3]]) { c.beginPath(); c.arc(dx, dy, r, 0, TAU); c.fill(); }
-  c.fillStyle = "#ffffff30"; c.fillRect(-22, -14, 6, 30);
+  c.save(); c.translate(x, y); c.scale(dir, 1); c.rotate(a); c.scale(s, s); c.lineCap = "round"; c.lineJoin = "round";
+  c.strokeStyle = "#9c2015"; c.lineWidth = 5; c.beginPath(); c.moveTo(-14, -15); c.bezierCurveTo(-18, -44, 16, -44, 12, -15); c.stroke(); c.beginPath(); c.moveTo(-24, -8); c.bezierCurveTo(-44, -8, -42, 16, -23, 13); c.stroke();
+  c.fillStyle = "#b92d20"; c.beginPath(); c.moveTo(16, 4); c.quadraticCurveTo(36, 0, 50, -18); c.lineTo(56, -12); c.quadraticCurveTo(42, 10, 18, 17); c.closePath(); c.fill();
+  c.save(); c.translate(56, -17); c.rotate(-.75); c.fillStyle = "#d9c5a4"; c.beginPath(); c.moveTo(-6, -4); c.lineTo(3, -9); c.lineTo(3, 9); c.lineTo(-6, 4); c.closePath(); c.fill(); c.fillStyle = "#efe2c8"; c.beginPath(); c.ellipse(3, 0, 3, 9, 0, 0, TAU); c.fill(); c.fillStyle = "#8d7c66"; for (let i = -1; i <= 1; i++) { c.beginPath(); c.arc(3.4, i * 4.6, 1, 0, TAU); c.fill(); } c.restore();
+  const body = new Path2D("M-20 -17C-12 -20.500 10 -20.500 18 -17C22 -6 24 8 23 17C22 23 -24 23 -26 17C-27 8 -24 -6 -20 -17z"); c.fillStyle = "#d23a2c"; c.fill(body); c.save(); c.clip(body); c.fillStyle = "#a92619"; c.globalAlpha = .45; c.beginPath(); c.ellipse(-2, 25, 28, 9, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = "#f6f1e4"; for (const [dx, dy, u, v] of [[-13, -5, 5, 5.4], [6, 5, 6.4, 6.2], [-9, 13, 3.6, 3.2], [13, -9, 3.2, 3.6], [20, 14, 3.4, 4]]) { c.beginPath(); c.ellipse(dx, dy, u, v, 0, 0, TAU); c.fill(); } c.restore();
+  c.fillStyle = "#a92619"; c.beginPath(); c.ellipse(-1, -17.500, 19, 3.4, 0, 0, TAU); c.fill(); c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 3; c.beginPath(); c.moveTo(-19.500, -10); c.quadraticCurveTo(-22, 2, -21.500, 11); c.stroke();
   c.restore();
   const cs = Math.cos(a), sn = Math.sin(a); return [x + dir * (58 * cs + 14 * sn) * s, y + (58 * sn - 14 * cs) * s];
 }
@@ -497,7 +497,7 @@ css.textContent = `
 document.head.appendChild(css);
 const ICON = {
   scrub: `<svg viewBox="0 0 34 34"><rect x="5" y="12" width="24" height="16" rx="5" fill="#f6d24a"/><rect x="5" y="12" width="24" height="5" rx="3" fill="#6ab04a"/><circle cx="12" cy="22" r="1.6" fill="#e0b832"/><circle cx="20" cy="24" r="1.6" fill="#e0b832"/><circle cx="24" cy="8" r="3.4" fill="#fff" stroke="#7cb8d8"/><circle cx="16" cy="6" r="2.2" fill="#fff" stroke="#7cb8d8"/></svg>`,
-  rinse: `<svg viewBox="0 0 34 34"><path d="M6 12h14v14H6z" rx="3" fill="#d23a2c"/><circle cx="10" cy="17" r="2" fill="#f6f1e4"/><circle cx="16" cy="22" r="2.4" fill="#f6f1e4"/><path d="M19 22l9-9 2 2-9 9z" fill="#c8342a"/><path d="M8 12a6 6 0 0 1 10 0" stroke="#a82418" stroke-width="2.4" fill="none"/><path d="M29 18v4M26 20v4M31 22v3" stroke="#7cc0e8" stroke-width="2" stroke-linecap="round"/></svg>`,
+  rinse: `<svg viewBox="0 0 34 34"><path d="M7.500 12.500C11 11.500 15 11.500 18.500 12.500C20 17 20.500 21 20 25C19 27 7 27 6 25C5.500 21 6 17 7.500 12.500z" fill="#d23a2c"/><circle cx="10" cy="17" r="2" fill="#f6f1e4"/><circle cx="16" cy="22" r="2.4" fill="#f6f1e4"/><path d="M19 22l9-9 2 2-9 9z" fill="#c8342a"/><path d="M8 12a6 6 0 0 1 10 0" stroke="#a82418" stroke-width="2.4" fill="none"/><path d="M29 18v4M26 20v4M31 22v3" stroke="#7cc0e8" stroke-width="2" stroke-linecap="round"/></svg>`,
   dry: `<svg viewBox="0 0 34 34"><ellipse cx="12" cy="14" rx="9" ry="8" fill="#8ad0c0"/><rect x="17" y="10" width="11" height="8" rx="3" fill="#6ab0a0"/><rect x="9" y="18" width="6" height="12" rx="3" fill="#7ac0b0"/><circle cx="11" cy="14" r="3.6" fill="#3a5a52"/><path d="M29 11q3 3 0 6M31 9q4 5 0 10" stroke="#9ab" stroke-width="1.6" fill="none"/></svg>`,
   spa: `<svg viewBox="0 0 34 34"><path d="M4 20q13-14 26 0z" fill="#7b5536"/><path d="M6 20l2-6 2 5 2-7 2 6 2-7 2 6 2-6 2 5 2-6 2 5 2-4" stroke="#3e2a18" stroke-width="1.2" fill="#5a3d24"/><path d="M14 10q4-5 9-1q-5 4-9 1z" fill="#e08a2a"/><rect x="5" y="24" width="24" height="4" rx="2" fill="#e8b86a"/><path d="M7 28v3M11 28v3M15 28v3M19 28v3M23 28v3M27 28v3" stroke="#d8a050" stroke-width="1.6"/></svg>`,
   teeth: `<svg viewBox="0 0 34 34"><rect x="2" y="20" width="22" height="5" rx="2.5" fill="#5aa8d8" transform="rotate(-25 13 22)"/><rect x="20" y="8" width="10" height="6" rx="2" fill="#f6f1e4" transform="rotate(-25 25 11)"/><path d="M20 6l1-4M23 6l1-4M26 5l1-4" stroke="#cfe6f6" stroke-width="2" transform="rotate(-25 25 5)"/><circle cx="8" cy="9" r="2.6" fill="#fff" stroke="#7cb8d8"/><path d="M27 22l1.5 3 3 .5-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.5z" fill="#f2c94c"/></svg>`,
@@ -682,10 +682,12 @@ function paint() {
   const key = [n, b.leaves, b.foam, b.wet, S.clean < 30, S.clean < 15, shine].join(",");
   if (g.dataset.k === key) return; g.dataset.k = key;
   let s = "";
-  for (let i = 0; i < n; i++) { const [u, v, r] = MUD[i]; let d = ""; for (let j = 0; j <= 10; j++) { const a = j / 10 * TAU, rr = r * (.78 + .3 * Math.sin((i * 1.3 + 1) * 7.1 + j * 2.3) * Math.cos((i * 1.3 + 1) * 3.3 + j)); d += (j ? "L" : "M") + (u + Math.cos(a) * rr).toFixed(1) + "," + (v + Math.sin(a) * rr).toFixed(1); }
-    s += `<path d="${d}Z" fill="#6b4a28" opacity=".9"/><circle cx="${u + r * .2}" cy="${v - r * .15}" r="${r * .5}" fill="#7d5a34" opacity=".9"/><circle cx="${u - r * .3}" cy="${v + r * .2}" r="${r * .12}" fill="#4a3218"/>`; }
-  const LEAF = ["#e08a2a", "#c8402a", "#7a5a3a", "#8a7a3a", "#4a4a9a"];
-  for (let i = 0; i < b.leaves; i++) { const [u, v] = tip(SLOTS[i], .55), col = LEAF[(i + b.leaves * 3) % 5]; s += `<g transform="translate(${u.toFixed(1)} ${v.toFixed(1)}) rotate(${i % 2 ? 30 : -28})"><path d="M-9 0Q-1 -7 9 0Q-1 7 -9 0z" fill="${col}"/><path d="M-9 0H8" stroke="#00000040" stroke-width="1"/></g>`; }
+  // v0.9.0: real splashes that run along his spines (round lobes, a wet shine, a few drops around them) and real leaves
+  const smooth = (pts, u, v) => { const m = (a, b) => [(a[0] + b[0]) / 2 + u, (a[1] + b[1]) / 2 + v], N = pts.length; let d = "M" + ART.P(...m(pts[N - 1], pts[0])); pts.forEach((p, k) => { d += "Q" + ART.P(p[0] + u, p[1] + v) + " " + ART.P(...m(p, pts[(k + 1) % N])); }); return d + "z"; };
+  for (let i = 0; i < n; i++) { const [u, v, r] = MUD[i], [out, inn, dr] = ART.splash(i, r, v < -30 ? Math.atan2(v + 34, u - 6) : 0);
+    s += `<path d="${smooth(out, u, v)}" fill="#3f2812" opacity=".92"/><path d="${smooth(inn, u, v)}" fill="#5e3f20" opacity=".9"/><path d="M${ART.P(u - r * .4, v - r * .28)}q${ART.f(r * .25)} ${ART.f(-r * .22)} ${ART.f(r * .55)} ${ART.f(-r * .12)}" stroke="#9a7850" stroke-width="1.100" fill="none" stroke-linecap="round" opacity=".75"/>${dr.map(([a, b, q]) => `<circle cx="${ART.f(u + a)}" cy="${ART.f(v + b)}" r="${ART.f(q)}" fill="#3f2812" opacity=".9"/>`).join("")}`; }
+  const LEAF = ["#e08a2a", "#c8402a", "#a9772e", "#8f9a3a", "#d9632a"];
+  for (let i = 0; i < b.leaves; i++) { const [u, v] = tip(SLOTS[i], .55), col = LEAF[(i + b.leaves * 3) % 5]; s += `<g transform="translate(${u.toFixed(1)} ${v.toFixed(1)}) rotate(${i % 2 ? 24 : -34}) scale(.68)"><g transform="translate(-15 0)">${ART.leaf(col)}</g></g>`; }
   if (b.foam) for (let i = 0; i < 12; i++) { const a = PI * (1 - i * .065), [u, v] = tip(a / PI, .2 + (i % 3) * .2); s += `<circle cx="${u.toFixed(1)}" cy="${v.toFixed(1)}" r="${4 + (i % 3) * 2}" fill="#fff" opacity=".9" stroke="#9cc8e0" stroke-width="1"/>`; }
   if (b.wet) for (let i = 0; i < 6; i++) { const [u, v] = tip(.95 - i * .13, 1); s += `<path d="M${u.toFixed(1)} ${v.toFixed(1)}q-2.6 4.5 0 7q2.6-2.5 0-7z" fill="#8ac8f0"><animate attributeName="opacity" values="1;.3;1" dur="${1.4 + i * .2}s" repeatCount="indefinite"/></path>`; }
   if (S.clean < 30) for (let i = 0; i < 3; i++) s += `<path d="M${-30 + i * 18} -126 q-5 -7 0 -14 q5 -7 0 -14" stroke="#9aa86a" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".7"><animate attributeName="opacity" values=".1;.75;.1" dur="${2.4 + i * .4}s" begin="${i * .5}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -6" dur="${2.4 + i * .4}s" begin="${i * .5}s" repeatCount="indefinite"/></path>`;

@@ -39,16 +39,29 @@ function paint() {
   if (sun) {
     const t = clamp01((h - 6.3) / 13.7), x = lerp(-10, 370, t), y = 160 - Math.sin(t * Math.PI) * 360;
     sun.setAttribute("cx", x.toFixed(1)); sun.setAttribute("cy", y.toFixed(1));
-    sun.setAttribute("fill", mix("#ffe9a8", "#ff8b4a", warm)); sun.setAttribute("opacity", h > 6 && h < 20.3 ? 0.9 : 0);
+    sun.setAttribute("fill", mix("#ffe9a8", "#ff8b4a", warm)); sun.setAttribute("opacity", h > 6 && h < 20.3 ? 0.95 : 0);
+    const halo = $("#sun-halo"); if (halo) { halo.setAttribute("cx", x.toFixed(1)); halo.setAttribute("cy", y.toFixed(1)); halo.setAttribute("opacity", h > 6 && h < 20.3 ? 1 : 0); }
   }
   if (clouds) clouds.setAttribute("opacity", (0.85 - 0.55 * dark).toFixed(2));
   // nightlight: the mushroom glows at night (and always while Spencer sleeps)
   const glow = $("#glow"); if (glow && !S.asleep) glow.setAttribute("opacity", clamp01((dark - 0.35) / 0.5).toFixed(2));
   $("#scene").classList.toggle("dusk", dark > 0.6 && !S.asleep);
 }
+/* v0.9.0 the phone's status bar takes the colour of the top of the sky (it was black or cream, whatever the sky did); during a game the
+   colour of the game's own header. The bar at the bottom comes from the manifest and is moss green now (it was red). */
+const HEX = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), over = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+let barCol = "";
+function bar() {
+  if (document.hidden) return; const S = SP.S, sc = $("#scene").classList, h = forced !== null ? forced : sofiaHour(new Date()), {dark, warm} = phase(h); let c;
+  if ($("#game").classList.contains("on")) { const m = getComputedStyle($("#game")).backgroundColor.match(/[\d.]+/g) || [16, 23, 15]; c = m.slice(0, 3).map(Number); }
+  else { c = HEX(window.SP_ART.place(S.wear.bg).sky[0]); if (sc.contains("wx-grey")) c = over(c, HEX(sc.contains("wx-rain") ? "#8398a6" : "#c8d3db"), .34);
+    c = over(c, HEX("#8f6fd0"), .55 * .58 * warm * (1 - .4 * dark)); c = over(c, HEX("#0a1230"), .66 * Math.pow(dark, 1.7)); if (S.asleep) c = over(c, HEX("#0b1430"), .72); }
+  const s = "#" + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join(""); if (s === barCol) return; barCol = s; document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", s));
+}
+setInterval(bar, 700);
 setInterval(paint, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) paint(); });
-window.SPENCER_CLOCK = {paint, at: h => { forced = h; paint(); }, phase, sofiaHour};
+window.SPENCER_CLOCK = {bar, paint, at: h => { forced = h; paint(); }, phase, sofiaHour};
 paint();
 
 /* ---------------- 2. sleeping with the real hedgehog ---------------- */

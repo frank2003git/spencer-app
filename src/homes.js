@@ -171,5 +171,6 @@ function stop() { stopTimer(); if (P && !done) persist(); P = null; window.remov
 const onResize = () => { if (P) draw(); };
 SP.EXT.homes = {title: "Hoglet Homes", noIntro: true, html: `<div class="hh" id="hh"></div>`, start, stop, reward: () => 0,
   sub: () => { const n = solvedCount(); return n ? `${n} of ${DATA.levels.length} gardens` : "a brain puzzle"; },
+  today: () => { const t = ST().day[String(dayNum())]; return t !== undefined ? `done in ${fmt(t)}` : "a new one is ready"; },      // for "Today" in the Play menu
   _t: {parse, play, home, get m() { return m; }, set m(v) { m = v; }, checkWin, hint, get P() { return P; }, DATA}};
 })();

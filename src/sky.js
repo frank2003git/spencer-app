@@ -17,7 +17,7 @@ const css = document.createElement("style"); css.textContent = `
 .wx-cl{animation:wxCl 46s ease-in-out infinite alternate}.wx-cl.b{animation-duration:61s;animation-direction:alternate-reverse}@keyframes wxCl{from{transform:translateX(-16px)}to{transform:translateX(18px)}}
 .wx-rg{transform-box:fill-box;transform-origin:50% 50%;opacity:0;animation:wxRg 2.6s ease-out infinite}@keyframes wxRg{0%{opacity:0;transform:scale(.08)}12%{opacity:.85}70%,100%{opacity:0;transform:scale(1)}}
 .wx-fg{animation:wxFg 38s ease-in-out infinite alternate}.wx-fg.b{animation-duration:52s;animation-direction:alternate-reverse}@keyframes wxFg{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
-.scene.wx-grey #sun,.scene.wx-wet #tod-moon,.scene.wx-wet #tod-stars{visibility:hidden}.wx-th{opacity:0;transition:opacity .5s ease-out}.wx-th.on{opacity:.5}#wx-fog{transition:opacity .6s}.scene.dusk #wx-fog,.scene.night #wx-fog{opacity:.35}
+.scene.wx-grey #sun,.scene.wx-grey #sun-halo,.scene.wx-wet #tod-moon,.scene.wx-wet #tod-stars,.scene.under #tod-moon,.scene.under #tod-stars{visibility:hidden}#w-land{transition:filter 1.6s}.scene.wx-rain #w-land{filter:saturate(.82) brightness(.93)}.wx-th{opacity:0;transition:opacity .5s ease-out}.wx-th.on{opacity:.5}#wx-fog{transition:opacity .6s}.scene.dusk #wx-fog,.scene.night #wx-fog{opacity:.35}
 #wx-hog,#wx-hog>*{transition:opacity .5s}.wx-seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}.wx-seg button{min-height:44px;padding:4px 14px;font-size:15px}.wx-seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 @media (prefers-reduced-motion:reduce){.wx-cl,.wx-fg,.wx-in{animation:none}.wx-rg{animation:none;opacity:.5;transform:scale(.7)}}`; document.head.appendChild(css);
 
@@ -37,7 +37,7 @@ let cur = null;        // what's painted
 const rains = s => !!s && (s.k === "rain" || s.k === "drizzle" || s.k === "storm");
 
 /* ---------- what stands still (SVG) ---------- */
-const cloud = (x, y, s, f) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${f}"><ellipse rx="40" ry="12"/><ellipse cx="-14" cy="-9" rx="19" ry="13"/><ellipse cx="13" cy="-13" rx="23" ry="17"/></g>`;
+const cloud = (x, y, s, f, d) => window.SP_ART.cloud(x, y, s * 1.080, f, d || "#9dafbb");
 const PUD = [[58, 278, 42, 10], [196, 288, 52, 10.5], [325, 263, 27, 6.5]];
 function puddle([x, y, rx, ry], i, rain, size) {
   const k = .45 + .55 * size, a = rx * k, b = ry * k, P = (u, v) => `${(a * u).toFixed(1)} ${(b * v).toFixed(1)}`;
@@ -52,21 +52,22 @@ const SNOWHOG = (() => { const at = (a, q) => [-8 + Math.cos(a * PI) * 60 * q, -
   for (let i = 0; i <= N; i++) { const a = 1.13 + i / N * .56, e = Math.sin(i / N * PI); up.push(at(a, 1.200 + .13 * Math.sqrt(e) + (i % 2 ? .015 : -.01))); dn.unshift(at(a, 1.190 - .075 * Math.sqrt(e) + (i % 2 ? -.065 : .045) * Math.sqrt(e))); }
   const L = up.concat(dn), M = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], f = p => p[0].toFixed(1) + " " + p[1].toFixed(1); let d = "M" + f(M(L[L.length - 1], L[0])); L.forEach((p, i) => { d += "Q" + f(p) + " " + f(M(p, L[(i + 1) % L.length])); });
   let o = `<path d="${d}z" fill="#fff"/>`; for (const [x, y, r] of [[-46, -72, 2.1], [-28, -80, 1.6], [-8, -78, 2.1], [-36, -60, 1.5], [6, -82, 1.5], [-56, -56, 1.7], [-18, -66, 1.3]]) o += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".9"/>`; return o; })();
+const HL = window.SP_ART.HILL;
 let shook = 0;         // when the snow last fell off his back
 function paint() {
   if (!$("#wx-back")) return; const s = cur = now(), kind = s ? s.k : "", same = kind === faded; faded = kind; const rain = rains(s), snow = !!s && s.k === "snow", grey = rain || snow || !!s && (s.k === "cloudy" || s.k === "fog"), set = (id, h) => { const g = $(id); if (g && g.dataset.h !== h) { g.dataset.h = h; g.innerHTML = same ? h.replace(/ class="wx-in"/g, "") : h; } };
-  const sc = $("#scene").classList; sc.toggle("wx-grey", grey && s.k !== "fog"); sc.toggle("wx-wet", grey && s.k !== "cloudy");
+  const sc = $("#scene").classList; sc.toggle("wx-grey", grey && s.k !== "fog"); sc.toggle("wx-wet", grey && s.k !== "cloudy"); sc.toggle("wx-rain", rain); sc.toggle("under", SP.S.wear.bg === "sea");
   if (rain) try { localStorage.setItem(wetKey(), Date.now()); } catch (e) {}
   const w = !s ? 0 : rain ? 1 : snow ? 0 : wet(), size = rain ? .35 + s.lv * .65 : w * .8, f = snow ? "#f2f6fa" : rain ? "#b9c6cf" : "#dbe3e8";
-  set("#wx-back", grey ? `<g class="wx-in"><rect y="-390" width="360" height="606" fill="${snow ? "#dde6ee" : rain ? "#8398a6" : "#a9b7bf"}" opacity="${snow ? .5 : rain ? (.24 + s.lv * .16).toFixed(2) : .3}"/><g opacity="${rain ? .8 : .9}"><g class="wx-cl">${cloud(64, -196, 1.25, f)}${cloud(286, -112, 1, f)}</g><g class="wx-cl b">${cloud(190, -212, 1.05, f)}${cloud(40, -92, .8, f)}</g></g>${s.k === "storm" ? `<g class="wx-th" id="wx-th">${cloud(64, -196, 1.25, "#efe9ff")}${cloud(190, -212, 1.05, "#efe9ff")}<rect y="-390" width="360" height="606" fill="#d9d2ff" opacity=".25"/></g>` : ""}</g>` : "");
-  set("#wx-hills", snow && SP.S.wear.bg !== "snow" ? `<g class="wx-in" fill="#fff" opacity="${(.35 + s.lv * .3).toFixed(2)}"><circle cx="20" cy="190" r="46"/><circle cx="95" cy="180" r="40"/><circle cx="300" cy="186" r="50"/><circle cx="350" cy="196" r="38"/><circle cx="215" cy="196" r="30"/></g>` : "");
-  set("#wx-ground", snow && SP.S.wear.bg !== "snow" ? `<g class="wx-in"><path d="M0 212 Q90 196 180 206 T360 204 V390 H0z" fill="url(#g-snw)" opacity="${(.7 + s.lv * .25).toFixed(2)}"/><path d="M20 252q34-9 70 0M236 282q40-9 82 1M96 300q30-7 58 0" stroke="#c4d4e2" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/></g>`
+  set("#wx-back", grey ? `<g class="wx-in"><rect y="-390" width="360" height="606" fill="${snow ? "#dde6ee" : rain ? "#8398a6" : "#a9b7bf"}" opacity="${snow ? .5 : rain ? (.24 + s.lv * .16).toFixed(2) : .3}"/><g opacity="${rain ? .8 : .9}"><g class="wx-cl">${cloud(64, -196, 1.25, f)}${cloud(286, -112, 1, f)}</g><g class="wx-cl b">${cloud(190, -212, 1.05, f)}${cloud(40, -92, .8, f)}</g></g>${s.k === "storm" ? `<g class="wx-th" id="wx-th">${cloud(64, -196, 1.25, "#efe9ff", "#d9d2ff")}${cloud(190, -212, 1.05, "#efe9ff", "#d9d2ff")}<rect y="-390" width="360" height="606" fill="#d9d2ff" opacity=".25"/></g>` : ""}</g>` : "");
+  set("#wx-hills", snow && SP.S.wear.bg !== "snow" ? `<g class="wx-in" fill="#fff"><path d="${HL.left}" opacity="${(.45 + s.lv * .3).toFixed(2)}"/><path d="${HL.right}" opacity="${(.5 + s.lv * .3).toFixed(2)}"/></g>` : "");
+  set("#wx-ground", snow && SP.S.wear.bg !== "snow" ? `<g class="wx-in"><path d="${HL.ground}" fill="url(#g-snw)" opacity="${(.7 + s.lv * .25).toFixed(2)}"/><path d="M20 252q34-9 70 0M236 282q40-9 82 1M96 300q30-7 58 0" stroke="#c4d4e2" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/></g>`
     : w > .02 ? `<g class="wx-in">${PUD.map((p, i) => puddle(p, i, rain, size)).join("")}</g>` : "");
   document.querySelectorAll("#wx-ground .wx-pd").forEach(p => p.onpointerdown = e => { e.stopPropagation(); splash(PUD[+p.dataset.p]); });
   set("#wx-fog", s && s.k === "fog" ? `<g class="wx-in" fill="url(#g-fog)"><g class="wx-fg"><ellipse cx="90" cy="176" rx="190" ry="26"/><ellipse cx="300" cy="150" rx="150" ry="20"/></g><g class="wx-fg b"><ellipse cx="240" cy="204" rx="220" ry="22"/><ellipse cx="60" cy="140" rx="130" ry="16"/></g></g>` : "");
   set("#wx-cap", snow ? `<g class="wx-in">${SNOWCAP}</g>` : ""); set("#wx-hog", snow ? SNOWHOG : ""); const h = $("#wx-hog"); if (h) h.setAttribute("opacity", Date.now() - shook < 12e4 ? 0 : 1);
   let bs = $("#branch-snow"); const wood = $("#branch-wood");
-  if (snow && wood && !bs) { bs = document.createElementNS("http://www.w3.org/2000/svg", "path"); bs.id = "branch-snow"; for (const [k, v] of Object.entries({stroke: "#fff", "stroke-width": 4.5, fill: "none", "stroke-linecap": "round", transform: "translate(0 -4)", d: wood.getAttribute("d"), "pointer-events": "none"})) bs.setAttribute(k, v); wood.after(bs); }
+  if (snow && wood && !bs) { bs = document.createElementNS("http://www.w3.org/2000/svg", "path"); bs.id = "branch-snow"; for (const [k, v] of Object.entries({stroke: "#fff", "stroke-width": 4.5, fill: "none", "stroke-linecap": "round", transform: "translate(0 -1)", d: $("#branch-hit").getAttribute("d"), "pointer-events": "none"})) bs.setAttribute(k, v); wood.after(bs); }
   else if (!snow && bs) bs.remove();
   if (window.SPENCER_NATURE) SPENCER_NATURE.B.wind = s ? s.wind : 0;
   run();

@@ -40,11 +40,11 @@ function words(s) {
     : s.k === "dock" ? `${n}'s hedgehog is asleep on the station.` : s.k === "lost" ? "You're not connected right now." : `${n}'s hedgehog is asleep.`;
 }
 const wear = () => (NET.partnerSave && NET.partnerSave.wear) || {};
-const drawing = s => SP.miniHog(wear(), asleep(s.k) ? "closed" : s.k === "play" ? "happy" : "open");
-const lamp = on => `<g><path d="M-5 0Q-6 -12 -3.500 -20H3.500Q6 -12 5 0z" fill="#f6f1e4"/><path d="M-17 -19Q-15 -38 0 -39 15 -38 17 -19 0 -15 -17 -19z" fill="#d23a2c"/><g fill="#fffaf0"><circle cx="-8" cy="-26" r="2.600"/><circle cx="1" cy="-32" r="2.800"/><circle cx="9" cy="-25" r="2.300"/></g></g>`;
+const ART = window.SP_ART, drawing = (s, small) => SP.miniHog(wear(), asleep(s.k) ? "closed" : s.k === "play" ? "happy" : "open", small);
+const lamp = () => `<path d="M-5 1Q-6.500 -10 -3.500 -21H3.500Q6.500 -10 5 1Q0 2.500 -5 1z" fill="#f6f1e4"/><path d="M1.500 -21H3.500Q6.500 -10 5 1L2 1.700Q4.500 -10 1.500 -21z" fill="#d9ccae"/><path d="M-6 -15.500C-5 -18 5 -18 6 -15.500C5 -13.500 -5 -13.500 -6 -15.500z" fill="#fbf7ec"/><path d="M-17.500 -20Q-16 -39 0 -40 16 -39 17.500 -20 0 -16 -17.500 -20z" fill="#d23a2c"/><path d="M17.500 -20Q16 -35 5 -39Q13 -30 11.500 -17.800z" fill="#9c2419" opacity=".35"/><g fill="#fffaf0"><path d="M-11 -26c0 -3 5 -4 6 -1c0 3 -5 4 -6 1zM-3 -34c1 -2.500 7 -2 6.500 .8c-1 2.500 -7 2 -6.500 -.8zM6 -25c0 -3 5.500 -3 5.500 0c-.5 2.500 -5 2.700 -5.500 0zM-3.500 -23c1 -1.800 4 -1.500 4 .3c-1 1.500 -4 1.500 -4 -.3z"/></g><path d="M-17.500 -20Q0 -16 17.500 -20Q16 -16.500 0 -15.500Q-16 -16.500 -17.500 -20z" fill="#f3e6cf"/>`;
 
 /* ---------- on the hill ---------- */
-const spot = () => SP.S.wear.bg === "tulips" ? "translate(284 139)" : "translate(307 138)";   // left of the windmill in the tulip field
+const at = () => ART.spot(SP.S.wear.bg), spot = () => { const [x, y] = at().hog; return `translate(${x} ${y})`; };   // the flat spot of the hill (v0.9.0)
 let painted = "";
 function paint(force) {
   const g = document.getElementById("far-hog"), top = document.getElementById("far-top"); if (!g || !top) return;
@@ -52,9 +52,11 @@ function paint(force) {
   if (!force && key === painted && !!g.firstChild === !!key) return; painted = key;
   if (!s) { g.innerHTML = top.innerHTML = ""; return; }
   const zz = asleep(s.k);
-  g.innerHTML = `<g transform="${spot()}">${s.k === "dock" ? `<g transform="translate(31 15) scale(.78)">${lamp()}</g>` : ""}<g class="${zz ? "br" : "hop"}"><g transform="scale(-.34 .34)">${drawing(s)}</g></g></g>`;
+  // v0.9.0: the shadow hugs the hill, his feet and the mushroom stand in the grass
+  const [hx, hy] = at().hog, [lx, ly] = at().lamp, dx = lx - hx, dy = ly - hy, dock = s.k === "dock";
+  g.innerHTML = `<g transform="${spot()}"><path d="M-23 1.500C-18 -1 16 -1.500 22 1.200C20 3.600 -18 4.200 -23 1.500z" fill="#1d2a0c" opacity=".28"/>${dock ? `<g transform="translate(${dx} ${dy})"><path d="M-9 1C-6 -1 9 -1 12 1.200C9 3.200 -7 3.200 -9 1z" fill="#1d2a0c" opacity=".28"/><g transform="scale(.74)">${lamp()}</g></g>` : ""}<g class="${zz ? "br" : "hop"}"><g transform="scale(-.33 .33)">${drawing(s, true)}</g></g></g>${ART.farGrass(SP.S.wear.bg)}`;
   // above the night tint: the lamp's glow, the bubble, the z's, and the part you tap
-  top.innerHTML = `<g transform="${spot()}">${s.k === "dock" ? `<circle cx="31" cy="-6" r="29" fill="url(#g-glow)" opacity=".8" pointer-events="none"/>` : ""}
+  top.innerHTML = `<g transform="${spot()}">${s.k === "dock" ? `<circle cx="${dx}" cy="${dy - 18}" r="27" fill="url(#g-glow)" opacity=".75" pointer-events="none"/>` : ""}
     ${s.k === "play" ? `<g transform="translate(-14 -62)" pointer-events="none"><circle cx="0" cy="0" r="14" fill="#fffdf6"/><circle cx="7" cy="17" r="3" fill="#fffdf6"/><circle cx="10" cy="24" r="1.700" fill="#fffdf6"/><use href="#${icon(s.g)}" x="-9.500" y="-9.500" width="19" height="19"/></g>` : ""}
     ${zz ? `<g class="zs" font-weight="700" pointer-events="none"><text class="z" x="-26" y="-32" font-size="11">z</text><text class="z" x="-33" y="-41" font-size="8">z</text></g>` : ""}
     <g id="far-fly"></g><rect id="far-tap" x="-36" y="-46" width="${s.k === "dock" ? 84 : 72}" height="54" rx="12" fill="transparent" style="cursor:pointer" role="button" tabindex="0" aria-label="${SP.esc(words(s))}"/></g>`;

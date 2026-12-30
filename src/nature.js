@@ -22,6 +22,9 @@ for (let i = 0; i <= N; i++) {
 }
 const bendAt = s => Math.pow(s, 1.25);                 // anchor stiff, tip floppy
 const rot = (p, a) => { const dx = p[0] - ANCHOR[0], dy = p[1] - ANCHOR[1], c = Math.cos(a), s = Math.sin(a); return [ANCHOR[0] + dx * c - dy * s, ANCHOR[1] + dx * s + dy * c]; };
+/* v0.9.0 the branch is a real shape: thick at the trunk, thin at the tip, with a light edge on top and a few twigs */
+const half = i => 6.2 - 4.6 * Math.pow(i / N, .8) + (i % 7 === 3 ? .35 : 0), TWIGS = [[8, 150, 24, 2.2], [15, 118, 17, 1.7], [19, -152, 15, 1.500]];      // twig: place, direction, length, thickness
+const pt = p => p[0].toFixed(1) + " " + p[1].toFixed(1);
 const nearestS = (x, y) => { let best = 0, bd = 1e9; rest.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } }); return best / N; };
 
 const B = {th: 0, v: 0, drag: null, target: 0, leaves: [], fallen: [], grow: 0, t: 0, windT: 0, wind: 0}   // wind 0..1: the real weather, set by sky.js;
@@ -29,7 +32,8 @@ function svgPoint(e) { const m = W.getScreenCTM(); if (!m) return [0, 0]; const 
 
 function bind() {
   const wood = $("#branch-wood"), hit = $("#branch-hit"); if (!wood || !hit) return;
-  B.leaves = [...document.querySelectorAll("#branch .leaf")].map(el => ({el, x: +el.dataset.x, y: +el.dataset.y, r: +el.dataset.r, s: nearestS(+el.dataset.x, +el.dataset.y), on: true, ph: Math.random() * TAU, grow: 1}));
+  B.leaves = [...document.querySelectorAll("#branch .leaf")].map(el => { const i = +el.dataset.i, [x, y] = rest[i]; return {el, x, y, r: +el.dataset.r, k: +el.dataset.s, s: i / N, on: true, ph: Math.random() * TAU, grow: 1}; });
+  $("#branch-twigs").innerHTML = TWIGS.map(t => `<path stroke-width="${t[3]}"/>`).join(""); shape();
   // fallen leaves live above the ground but under the mushroom and Spencer
   let f = $("#fallen"); const tod = $("#tod"); if (f && tod) W.insertBefore(f, tod);
   B.fallen = [];
@@ -63,17 +67,22 @@ function shed(n, chance) {
     if (n <= 0) break; if (Math.random() > chance) continue; n--;
     l.on = false; l.el.setAttribute("opacity", 0); l.grow = 0;
     const p = rot([l.x, l.y], B.th * bendAt(l.s)), f = $("#fallen"); if (!f) return;
-    const el = document.createElementNS(NS, "ellipse");
-    el.setAttribute("rx", 14); el.setAttribute("ry", 7); el.setAttribute("fill", Math.random() < 0.35 ? "#8a9a3a" : "#5f7a2c");
+    const el = document.createElementNS(NS, "g"), fill = l.el.querySelector("path").getAttribute("fill"); el.innerHTML = `<g transform="translate(-14 0)">${window.SP_ART.leaf(fill)}</g>`;
     f.appendChild(el);
-    B.fallen.push({el, x: p[0], y: p[1], vx: (Math.random() - 0.5) * 30 + B.v * 18, vy: 0, r: l.r + B.th * 57, vr: (Math.random() - 0.5) * 120, ph: Math.random() * TAU, landed: 0, age: 0});
+    B.fallen.push({el, x: p[0], y: p[1], vx: (Math.random() - 0.5) * 30 + B.v * 18, vy: 0, r: l.r + B.th * 57, vr: (Math.random() - 0.5) * 120, ph: Math.random() * TAU, k: l.k, landed: 0, age: 0});
     SP.tone(1100 + Math.random() * 300, 500, .18, "sine", .015);
   }
 }
-function groundY(x) {    // the moss edge: M0 212 Q90 196 180 206 T360 204, plus a little depth so they spread out
-  const t = Math.max(0, Math.min(1, x / 180));
-  const y1 = x <= 180 ? (1 - t) * (1 - t) * 212 + 2 * (1 - t) * t * 196 + t * t * 206 : (() => { const u = (x - 180) / 180; return (1 - u) * (1 - u) * 206 + 2 * (1 - u) * u * 216 + u * u * 204; })();
-  return y1 + 6;
+const groundY = x => window.SP_ART.groundY(x) + 6;      // the edge of the grass, plus a little depth so they spread out
+
+function shape() {      // draw the branch as it is bent now
+  const wood = $("#branch-wood"); if (!wood) return; const pts = rest.map((p, i) => rot(p, B.th * bendAt(i / N))), up = [], dn = [];
+  pts.forEach((p, i) => { const q = pts[Math.min(N, i + 1)], o = pts[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], d = Math.hypot(dx, dy) || 1, h = half(i), nx = dy / d, ny = -dx / d, k = ny < 0 ? 1 : -1; up.push([p[0] + nx * h * k, p[1] + ny * h * k]); dn.push([p[0] - nx * h * k, p[1] - ny * h * k]); });
+  const tip = pts[N], e = [tip[0] + (tip[0] - pts[N - 1][0]) * .5, tip[1] + (tip[1] - pts[N - 1][1]) * .5];
+  wood.setAttribute("d", "M" + up.map(pt).join("L") + `Q${pt(e)} ` + pt(dn[N]) + "L" + dn.slice(0, N).reverse().map(pt).join("L") + "z");
+  $("#branch-light").setAttribute("d", "M" + up.slice(0, N - 1).map((p, i) => pt([p[0] * .7 + pts[i][0] * .3, p[1] * .7 + pts[i][1] * .3])).join("L"));
+  $("#branch-hit").setAttribute("d", "M" + pts.map(pt).join("L")); const sn = $("#branch-snow"); if (sn) sn.setAttribute("d", "M" + up.map(p => pt([p[0], p[1] - .5])).join("L"));
+  [...$("#branch-twigs").children].forEach((t, k) => { const [i, a, l] = TWIGS[k], p = pts[i], q = (a + B.th * bendAt(i / N) * 57.3) / 57.3, c = Math.cos(q), n = Math.sin(q); t.setAttribute("d", `M${pt(p)}Q${pt([p[0] + c * l * .55 - n * 2.5, p[1] + n * l * .55 + c * 2.5])} ${pt([p[0] + c * l, p[1] + n * l])}`); });
 }
 
 /* ---------------- the loop ---------------- */
@@ -81,7 +90,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; B.t += dt;
   const wood = $("#branch-wood");
-  if (wood && !document.hidden) {
+  if (wood && !document.hidden && !$("#game").classList.contains("on")) {
     // spring: stiffer while held; a soft breeze when left alone
     const breeze = (0.025 * Math.sin(B.t * 0.7) + 0.012 * Math.sin(B.t * 1.9 + 1)) * (1 + B.wind * 2.2) + 0.03 * B.wind * Math.sin(B.t * 3.1);
     const tgt = B.drag ? B.target : breeze, k = B.drag ? 140 : 55, c = B.drag ? 14 : 2.6;
@@ -89,20 +98,16 @@ function frame(now) {
     if (!B.drag && Math.abs(B.v) > 3.2) shed(1, Math.min(0.5, (Math.abs(B.v) - 3.2) * 0.25));
     if (B.drag) B.drag.maxV = Math.max(B.drag.maxV, Math.abs(B.v));
     if (B.drag && Math.abs(B.v) > 4.5) shed(1, 0.12);                       // shaking it while holding
-    // shape
-    const pts = rest.map((p, i) => rot(p, B.th * bendAt(i / N)));
-    const d = "M" + pts.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
-    wood.setAttribute("d", d); const hit = $("#branch-hit"); if (hit) hit.setAttribute("d", d); const sn = $("#branch-snow"); if (sn) sn.setAttribute("d", d);
+    shape();
     for (const l of B.leaves) {
       if (!l.on) {                                                           // regrow slowly (40 s)
         l.grow = Math.min(1, l.grow + dt / 40);
         if (l.grow >= 1) l.on = true;
       }
       if (l.on) l.el.removeAttribute("opacity"); else l.el.setAttribute("opacity", l.grow < 0.05 ? 0 : (l.grow * 0.9).toFixed(2));
-      const a = B.th * bendAt(l.s), p = rot([l.x, l.y], a), flutter = Math.sin(B.t * 3 + l.ph) * (3 + Math.abs(B.v) * 6);
-      const sc = l.on ? 1 : 0.4 + 0.6 * l.grow;
-      l.el.setAttribute("cx", p[0].toFixed(1)); l.el.setAttribute("cy", p[1].toFixed(1));
-      l.el.setAttribute("transform", `rotate(${(l.r + a * 57.3 + flutter).toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}) translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) scale(${sc.toFixed(2)}) translate(${(-p[0]).toFixed(1)} ${(-p[1]).toFixed(1)})`);
+      const a = B.th * bendAt(l.s), p = rot([l.x, l.y], a), flutter = Math.sin(B.t * 1.7 + l.ph) * (3.5 + B.wind * 9) + Math.sin(B.t * 3.1 + l.ph) * Math.min(14, Math.abs(B.v) * 7);
+      const sc = (l.on ? 1 : 0.4 + 0.6 * l.grow) * l.k, hang = a * 57.3 * .45;       // the stalk stays on the branch, the leaf swings under it
+      l.el.setAttribute("transform", `translate(${pt(p)}) rotate(${(l.r + hang + flutter).toFixed(1)}) scale(${sc.toFixed(2)})`);
     }
     // falling leaves: gravity, air drag, side-to-side flutter
     for (let i = B.fallen.length - 1; i >= 0; i--) {
@@ -115,9 +120,7 @@ function frame(now) {
         if (f.y >= gy) { f.y = gy; f.landed = f.age; f.r = (f.r % 180) * 0.15; }
       }
       const fade = f.landed ? Math.max(0, 1 - Math.max(0, f.age - f.landed - 25) / 3) : 1;
-      f.el.setAttribute("cx", f.x.toFixed(1)); f.el.setAttribute("cy", f.y.toFixed(1));
-      f.el.setAttribute("transform", `rotate(${f.r.toFixed(1)} ${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
-      if (f.landed) { f.el.setAttribute("ry", 4.5); }
+      f.el.setAttribute("transform", `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) rotate(${f.r.toFixed(1)}) scale(${f.k.toFixed(2)} ${(f.k * (f.landed ? .55 : .55 + .45 * Math.abs(Math.cos(f.age * 2.1 + f.ph)))).toFixed(2)})`);
       f.el.setAttribute("opacity", fade.toFixed(2));
       if (fade <= 0 || f.x < -40 || f.x > 400) { f.el.remove(); B.fallen.splice(i, 1); }
     }

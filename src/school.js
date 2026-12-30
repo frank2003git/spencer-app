@@ -27,7 +27,7 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-de" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#ffce00"/><path d="M4.5 5h15A2.5 2.5 0 0 1 22 7.5V9.7H2V7.5A2.5 2.5 0 0 1 4.5 5z" fill="#1a1a1a"/><rect x="2" y="9.7" width="20" height="4.6" fill="#dd0000"/></symbol>
 <symbol id="i-es" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#c60b1e"/><rect x="2" y="8.5" width="20" height="7" fill="#ffc400"/><rect x="6" y="10.5" width="2.6" height="3" rx=".6" fill="#c60b1e" opacity=".8"/></symbol>
 <symbol id="i-fr" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><path d="M4.5 5H8.7v14H4.5A2.5 2.5 0 0 1 2 16.5v-9A2.5 2.5 0 0 1 4.5 5z" fill="#002395"/><path d="M15.3 5h4.2A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-4.2z" fill="#ed2939"/></symbol>
-<symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" fill="#2b2418"/><path d="M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4l-6 3z" fill="#3a2e1c"/><path d="M20 9.5v5" stroke="#f2b632" stroke-width="1.6"/><circle cx="20" cy="15" r="1.2" fill="#f2b632"/></symbol>`);
+<symbol id="i-cap" viewBox="0 0 24 24"><path d="M6 10.800V16C6 17.700 9 18.800 12 18.800C15 18.800 18 17.700 18 16V10.800z" fill="#3a3236"/><path d="M1.500 9.300L12 4.500L22.500 9.300V10.300L12 15L1.500 10.300z" fill="#2a2326"/><path d="M1.500 9.300L12 4.500L22.500 9.300L12 14z" fill="#5d5257"/><path d="M4.500 9.200L12 5.800L16.500 7.900" stroke="#8d8086" stroke-width=".7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9.300C15 8.900 18.500 9.500 20 10.600V15" stroke="#f2c04a" stroke-width="1.200" fill="none" stroke-linecap="round"/><path d="M19 15H21L21.600 19.300Q20 20 18.400 19.300z" fill="#f2c04a"/></symbol>`);
 document.head.insertAdjacentHTML("beforeend", `<style>
 .crs,.ls,.sc-ov{--pp:light-dark(#7a4fc9,#b28df0);--pp2:light-dark(#f1eafc,#2a2140);--pp3:light-dark(#5b37a0,#d2bcfa);--ok:#4f9a3a;--okbg:light-dark(#e5f2da,#1f3319);--badc:#cf4334;--badbg:light-dark(#fbe3df,#3a1f1b)}
 .crs{position:absolute;inset:0;overflow:auto;padding:0 12px 40px;scroll-behavior:smooth}
@@ -736,7 +736,13 @@ for (const code in COURSES) {
   const C = COURSES[code];
   EXT[code] = {title: `Learn ${C.name}`, noIntro: true, start: () => path(code), reward: () => 0};
 }
-window.SPENCER_COURSE = {COURSES, prog, buildSteps, known, curIdx, run, jumpSteps, dueList, tokenize, review, story};
+/** the language you did last, for "Today" in the Play menu (nothing until a first lesson is done) */
+function nowCourse() {
+  const S = SP.S, last = code => Object.keys(((S.course || {})[code] || {}).days || {}).sort().pop() || "", code = ORDER.filter(last).sort((a, b) => last(b).localeCompare(last(a)))[0]; if (!code) return null;
+  const C = COURSES[code], c = curIdx(code), n = C.lessons.length, d = dueList(code).length; if (c >= n && !d) return null;
+  return {id: code, name: C.name, icon: C.flag, sub: (c >= n ? "path complete" : `lesson ${c + 1} of ${n}`) + (d ? ` · ${d} to review` : "")};
+}
+window.SPENCER_COURSE = {now: nowCourse, COURSES, prog, buildSteps, known, curIdx, run, jumpSteps, dueList, tokenize, review, story};
 const ORDER = ["nl", "bg", "de", "es", "fr"].filter(c => COURSES[c]);
 SP.section({title: "School", note: () => "Learn each other's language properly, step by step. German, Spanish and French too.", items: () => ORDER.map(code => ({
   id: code, name: `Learn ${COURSES[code].name}`, icon: COURSES[code].flag,
