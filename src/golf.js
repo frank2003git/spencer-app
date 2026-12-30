@@ -201,5 +201,5 @@ const how = (hog, touch) => MO.here() ? hog : touch;
 EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => MO.here() ? MO.fxPanel("golf") : "", wireFx: () => MO.wireFx("golf"),
   html: `<div class="gf"><div id="gf-3d"></div><div class="gf-cur on" id="gf-cur"></div><div class="gf-top"><span id="gf-h"></span><span id="gf-p"></span><span id="gf-s"></span></div><svg id="gf-ring" viewBox="0 0 96 96"></svg><div class="gf-ban" id="gf-ban"></div><div class="gf-pow" id="gf-pow"><i></i></div><div class="gf-hint" id="gf-hint"></div><div class="gf-card" id="gf-card"></div></div>`,
   intro: () => `Nine holes in Spencer's garden. ${how("Tilt the hedgehog to turn, press the nose, and press again when the power bar is right.", "Pull back and let go, like a slingshot. Keep a finger still to look from above.")} Mind the sand, the ponds and the mill.`,
-  start: golf, stop: () => { MO.cue("stop"); window.SPENCER_ARC.stopMotion(); golf.off && golf.off(); }, reward: s => Math.round(s / 5), dev: golf};
+  preview: () => K.load().catch(() => {}), start: golf, stop: () => { MO.cue("stop"); window.SPENCER_ARC.stopMotion(); golf.off && golf.off(); }, reward: s => Math.round(s / 5), dev: golf};
 }

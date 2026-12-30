@@ -446,12 +446,10 @@ css.textContent = `
 .fb-tag{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;border-radius:99px;padding:2px 9px;margin-right:6px;vertical-align:2px}
 .fb-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.fb-stats span{background:var(--panel);border-radius:12px;padding:6px 10px;font-size:13px}.fb-stats b{display:block;font-size:16px}
 .fish-done{position:absolute;top:10px;right:22px;min-height:36px;padding:0 16px;border-radius:18px;background:#14201ecc;color:#fffdf6;font-weight:600;font-size:14.5px}
-.fb-pick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:340px}
-.fb-pick button{min-height:38px;border-radius:19px;padding:0 12px;font-size:13.5px;font-weight:600;background:#ffffff1f;color:#f1ecdd;display:flex;align-items:center;gap:6px}
-.fb-pick button[aria-pressed=true]{background:#f1ecdd;color:#1b2418}.fb-pick button:disabled{opacity:.45}
-.fb-pick i{width:9px;height:9px;border-radius:50%;display:inline-block}
-.over .fb-open{background:#ffffff1f;color:#f1ecdd;min-height:40px;padding:0 16px;font-size:14px;border-radius:20px}
-.fb-note{font-size:12.5px;opacity:.8;max-width:32ch}
+.fb-pick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}.fb-pick button,.over .st-b .fb-pick button{min-height:42px;border-radius:14px;padding:4px 6px;font-size:14px;line-height:1.15;font-weight:600;background:var(--btn);color:var(--soft);display:flex;align-items:center;justify-content:center;gap:7px}.over .st-b .fb-pick button[aria-pressed=true]{background:var(--ink);color:var(--panel)}.fb-pick svg{width:18px;height:18px;flex:none}
+.over .st-b #fb-pick button{flex-direction:column;gap:5px;min-height:62px;font-size:12px;font-weight:600;padding:7px 2px}#fb-pick{grid-auto-columns:minmax(74px,1fr);overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}#fb-pick i{width:26px;height:17px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 -4px 5px #0003,inset 0 2px 2px #fff6}#fb-pick button:disabled i{filter:grayscale(.75);opacity:.55}#fb-pick i svg{width:13px;height:13px;color:#fff}
+.over .fb-open{background:var(--btn);color:var(--ink);min-height:42px;padding:0 16px;font-size:14.5px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}.fb-open svg{width:20px;height:20px}
+.fb-note{font-size:13px;color:var(--soft);line-height:1.35}
 `;
 document.head.appendChild(css);
 const DOT = ["#5aa7c8", "#c98aa0", "#f2a85a", "#1f7ab8", "#5ff2ff"];
@@ -505,17 +503,19 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 /* ---------- the water picker on the game's start card ---------- */
 const mode = () => st().mode === "timed" ? "timed" : "relax";   // v0.6.9
 const total = () => WATERS.reduce((a, _, wi) => a + kinds(wi), 0);
+const BOOKI = `<svg viewBox="0 0 24 24"><path d="M12 6C9.500 4 6 3.500 2.500 4V19C6 18.500 9.500 19 12 21C14.500 19 18 18.500 21.500 19V4C18 3.500 14.500 4 12 6z" fill="#4f8aa8"/><path d="M12 7C10 5.500 7 5 4.500 5.300V17C7 16.800 10 17.300 12 18.800C14 17.300 17 16.800 19.500 17V5.300C17 5 14 5.500 12 7z" fill="#fffaf0"/><path d="M12 7V18.800" stroke="#4f8aa8" stroke-width="1.200"/><path d="M14.500 11.500C15.500 10 17.500 10 18.300 11.500C17.500 13 15.500 13 14.500 11.500L13.400 10.500V12.500z" fill="#e88a4a"/></svg>`;
 function picker() {
   const s = st(), nxt = s.open < WATERS.length ? WATERS[s.open] : null;
-  return `<div class="fb-pick" id="fb-mode">${[["relax", "🌿 Relaxed"], ["timed", "⏱ 90 seconds"]].map(([k, l]) => `<button data-fm="${k}" aria-pressed="${mode() === k}">${l}</button>`).join("")}</div>
-    <div class="fb-pick" id="fb-pick">${WATERS.map((x, i) => `<button data-pw="${i}" aria-pressed="${i === s.w}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}"></i>${i < s.open ? esc(x.n) : "🔒"}</button>`).join("")}</div>
-    ${nxt ? `<div class="fb-note">Catch ${UNLOCK} kinds in ${esc(WATERS[s.open - 1].n)} to open the next water (${Math.min(UNLOCK, kinds(s.open - 1))}/${UNLOCK}).</div>` : ""}
-    <button class="fb-open" data-fbook="">📖 Fish book · ${WATERS.reduce((a, _, wi) => a + kinds(wi), 0)}/${WATERS.length * 9}</button>`;
+  const LEAF = `<svg viewBox="0 0 24 24"><use href="#i-leaf"/></svg>`, CLK = `<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.500" fill="#fffdf6" stroke="#d23a2c" stroke-width="2.400"/><path d="M12 8.500V13L15 15M9.500 2.500H14.500" stroke="#3a2a1a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`, LOCK = `<svg viewBox="0 0 24 24"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="5" y="10.500" width="14" height="10" rx="3" fill="currentColor"/></svg>`;
+  return `<div class="fb-pick" id="fb-mode">${[["relax", "Relaxed", LEAF], ["timed", "90 seconds", CLK]].map(([k, l, i]) => `<button data-fm="${k}" aria-pressed="${mode() === k}">${i}${l}</button>`).join("")}</div>
+    <div class="fb-pick" id="fb-pick">${WATERS.map((x, i) => `<button data-pw="${i}" aria-pressed="${i === s.w}" aria-label="${esc(x.n)}${i < s.open ? "" : ", locked"}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}">${i < s.open ? "" : LOCK}</i>${esc(x.n)}</button>`).join("")}</div>
+    ${nxt ? `<div class="fb-note">${Math.min(UNLOCK, kinds(s.open - 1))} of ${UNLOCK} kinds caught in ${esc(WATERS[s.open - 1].n)}. Then ${esc(nxt.n)} opens.</div>` : ""}
+    <button class="fb-open" data-fbook="">${BOOKI}Fish book · ${WATERS.reduce((a, _, wi) => a + kinds(wi), 0)}/${WATERS.length * 9}</button>`;
 }
 function wirePicker() {
   document.querySelectorAll("[data-fm]").forEach(b => b.onclick = () => { st().mode = b.dataset.fm; SP.save(); document.querySelectorAll("[data-fm]").forEach(x => x.setAttribute("aria-pressed", x === b));
-    const p = document.querySelector("#g-body .over p"); if (p) p.innerHTML = SP.EXT.fish.intro(); SP.SND && SP.SND.pop && SP.SND.pop(); });
+    SP.reIntro(); SP.SND && SP.SND.pop && SP.SND.pop(); });
   document.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { const s = st(); s.w = +b.dataset.pw; SP.save(); document.querySelectorAll("[data-pw]").forEach(x => x.setAttribute("aria-pressed", x === b)); SP.SND && SP.SND.pop && SP.SND.pop(); }); }
 
-window.SPENCER_FISH = {WATERS, RARITY, LINES, UNLOCK, st, has, kinds, pick, rollKg, strength, pts, record, drawFish, scene, fmtKg, book, closeBook, picker, wirePicker, mode, total, lineBonus, fullBonus, cur: () => st().w};
+window.SPENCER_FISH = {WATERS, RARITY, LINES, UNLOCK, st, has, kinds, pick, rollKg, strength, pts, record, drawFish, scene, fmtKg, book, closeBook, picker, wirePicker, BOOKI, mode, total, lineBonus, fullBonus, cur: () => st().w};
 })();

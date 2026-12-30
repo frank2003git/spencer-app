@@ -103,7 +103,7 @@ function startWatch() {
   const box = $("#rd-3d"); hogStream(true); phoneShake(true); const H = window.SPENCER_RIDEHUD.hud(), on = () => SP.G.on && SP.G.id === "watch" && box.isConnected;
   const btn = document.createElement("button"); btn.id = "lv-gust"; btn.textContent = "Send a gust"; btn.style.cssText = "position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:600;padding:0 24px;z-index:3;white-space:nowrap"; btn.onclick = () => sendGust("button"); $("#g-body").appendChild(btn); NET.presence_(true, "watch"); H.txt("waiting for the ride…");
   // v0.9.3: the same road as the rider's (the land follows from the distance, so both see the same trees)
-  window.SP3.load().then(() => { if (!on()) return; const ps = NET.partnerSave || {}, R = window.SP_RIDE.World(box, {km0: W.s ? W.s.km : ps.rideKm || 0, wear: ps.wear || {hat: "cowboy"}}); let last = performance.now(), t = 0, gait = 0, objs = []; W.off = () => { try { R.dispose(); } catch (e) {} W.off = null; };
+  window.SP3.load().then(() => { if (!on()) return; const ps = NET.partnerSave || {}, R = window.SPENCER_RIDEHUD.take(box) || window.SP_RIDE.World(box, {km0: W.s ? W.s.km : ps.rideKm || 0, wear: ps.wear || {hat: "cowboy"}}); let last = performance.now(), t = 0, gait = 0, objs = []; W.off = () => { try { R.dispose(); } catch (e) {} W.off = null; };
     box.parentNode.classList.add("go"); const frame = now => { if (!on()) { W.off && W.off(); return; } const ms = now - last, dt = Math.min(.05, ms / 1000), s = W.s; last = now; t += dt; R.st.pace(ms); gait += (s && s.spd || 20) * .42 * dt; if (s) { W.z += s.spd * dt; if (W.z < s.z - 8 || W.z > s.z + 25) W.z = s.z; W.px += (s.px - W.px) * Math.min(1, dt * 8); W.jy = (W.jy || 0) + ((s.jy || 0) - (W.jy || 0)) * Math.min(1, dt * 11); if (W.jy < .03) W.jy = 0; if (s !== W.last) { W.last = s; objs = seenObjs(s.o || [], objs); } for (const o of objs) if (o.vx) o.x += o.vx * dt; }
       const stale = performance.now() - W.rx; if (stale > 30000 && !W.ended) { W.ended = {k: "lost"}; W.off && W.off(); return finish(); } const km = s ? s.km + (W.z - s.z) * .011 : ps.rideKm || 0;
       R.draw(dt, {z: W.z, px: W.px, jy: W.jy || 0, spd: s ? s.spd : 14, gait, steer: s ? clamp(s.r || 0, -.8, .8) : 0, pitch: s ? clamp(s.p || 0, -.6, .8) : 0, km, t, wind: s && s.w || 0, objs});
@@ -115,7 +115,7 @@ function finish() { if (SP.G.on && SP.G.id === "watch") SP.endGame(); }
 
 SP.EXT.watch = {title: "Watching the ride", icon: "i-horse", html: window.SPENCER_RIDEHUD.HTML,
   intro: () => `${SP.esc(NET.name(W.who))} is riding to Sofia right now. Shake your hedgehog (or this phone) to send a gust: it pushes the horse sideways and makes ${SP.esc(NET.name(W.who))}'s hedgehog shiver. Three gusts per ride. Every gust survived gives ${SP.esc(NET.name(W.who))} 3 apples.`,
-  start: startWatch, stop: stopWatch, reward: n => n,
+  preview: () => { const ps = NET.partnerSave || {}; window.SPENCER_RIDEHUD.preview(W.s ? W.s.km : ps.rideKm || 0, ps.wear || {hat: "cowboy"}); }, start: startWatch, stop: stopWatch, reward: n => n,
   summary: () => {
     const e = W.ended || {};
     if (e.k === "lost") return "The ride went quiet (connection lost).";

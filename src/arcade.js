@@ -1228,14 +1228,14 @@ function fishing() {
   EXT.fish.ctl = {cast, strike, reel: v => { reelF = v; }, land: (i, kg) => { const sp = Wd.fish[i]; fish = {sp, i, kg: kg || FB.rollKg(sp), n: sp.n, str: FB.strength(W, i), pts: 0}; fish.pts = FB.pts(W, i, fish.kg); land(); }, time: s => { clock = s; }, idle: s => { lastAct = t - s; }};
   SP.G.loop = requestAnimationFrame(loop);
 }
-EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => window.SPENCER_FISH.picker() + (MO.here() ? MO.fxPanel("fish") : ""), wireFx: () => { window.SPENCER_FISH.wirePicker(); MO.wireFx("fish"); },
-  summary: () => { const n = EXT.fish.news || []; return `${n.length ? `New in your book: ${n.map(x => SP.esc(x)).join(", ")}.<br>` : ""}<button class="fb-open" data-fbook="" style="margin-top:8px">📖 Fish book</button>`; },
+EXT.fish = {title: "Fishing", icon: "i-fish", pick: () => window.SPENCER_FISH.picker(), fx: () => MO.here() ? MO.fxPanel("fish") : "", wireFx: () => { window.SPENCER_FISH.wirePicker(); MO.wireFx("fish"); },
+  summary: () => { const n = EXT.fish.news || []; return `${n.length ? `New in your book: ${n.map(x => SP.esc(x)).join(", ")}.<br>` : ""}<button class="fb-open" data-fbook="" style="margin-top:8px">${window.SPENCER_FISH.BOOKI}Fish book</button>`; },
   intro: () => `${window.SPENCER_FISH.mode() === "relax" ? "No clock: tap Finish when you're done." : `How many points in 90 seconds? Best: ${SP.S.best.fish || 0}.`} ${how("Throw him like a fishing rod to cast. A hard buzz is a bite: press his nose! Then turn him like a reel and keep the dot in the green.", "Flick up to cast, tap when the bobber dips, then draw circles to reel and keep the dot in the green.")}`,
   start: fishing, stop: () => { MO.reflex = undefined; MO.cue("stop"); stopMotion(); window.SPENCER_FISH.closeBook(); },
   reward: s => EXT.fish.run && EXT.fish.run.relax ? EXT.fish.run.pot : Math.round(s / 2),
   noBest: () => !!(EXT.fish.run && EXT.fish.run.relax),   // a relaxed session never touches the challenge's high score
   endText: a => { const r = EXT.fish.run; if (!r || !r.relax) return null; const k = `${r.n} fish`;
-    return {t: r.n ? "A good day's fishing" : "Nothing bit today", p: `${r.idle ? "It was quiet, so Spencer packed up. " : ""}${k} caught · +${a} acorns`, s: `${k} caught${a ? ` · +${a} acorns` : ""}`}; }};
+    return {t: r.n ? "A good day's fishing" : "Nothing bit today", p: `${r.idle ? "It was quiet, so Spencer packed up. " : ""}${k} caught.`, s: `${k} caught${a ? ` · +${a} acorns` : ""}`}; }};
 
 /* Balance v2 (owner: "impossible"): seen from BEHIND, so tilting the hedgehog right moves Spencer's head right on screen too
    (side view + roll was a mirror puzzle), and the head now follows the tilt directly (no momentum to fight).
