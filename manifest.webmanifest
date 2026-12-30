@@ -11,6 +11,33 @@
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/mono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome"}
+  ],
+  "shortcuts": [
+    {
+      "name": "Send a heartbeat",
+      "short_name": "Heartbeat",
+      "url": "./?do=heartbeat",
+      "icons": [
+        {"src": "icons/go-heart.png", "sizes": "192x192", "type": "image/png"}
+      ]
+    },
+    {
+      "name": "Word of the day",
+      "short_name": "Word",
+      "url": "./?do=word",
+      "icons": [
+        {"src": "icons/go-word.png", "sizes": "192x192", "type": "image/png"}
+      ]
+    },
+    {
+      "name": "Nightlight",
+      "short_name": "Nightlight",
+      "url": "./?do=glow",
+      "icons": [
+        {"src": "icons/go-lamp.png", "sizes": "192x192", "type": "image/png"}
+      ]
+    }
   ]
 }

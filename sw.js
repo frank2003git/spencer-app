@@ -1,5 +1,5 @@
 /* Spencer service worker: offline app shell + libraries, and notifications from the Cloudflare Worker. */
-const VERSION = "spencer-202612310200";            // bump on every release so phones update
+const VERSION = "spencer-202612310300";            // bump on every release so phones update
 const SHELL = ["./", "index.html", "hog3d.bin", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 const FIXED = ["lib/mqtt-5.10.1.min.js", "lib/three-r128.min.js", "fonts/caveat-latin-400-normal.woff2", "fonts/caveat-latin-ext-400-normal.woff2", "fonts/caveat-cyrillic-400-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2", "fonts/fredoka-latin-ext-wght-normal.woff2", "fonts/nunito-latin-wght-normal.woff2", "fonts/nunito-latin-ext-wght-normal.woff2", "fonts/nunito-cyrillic-wght-normal.woff2"];   // never change (a new version gets a new name): an update takes them from the old cache
 self.addEventListener("install", e => {
@@ -39,7 +39,8 @@ self.addEventListener("push", e => {
     const wins = await self.clients.matchAll({type: "window", includeUncontrolled: true});
     if (wins.some(w => w.visibilityState === "visible") && d.tag !== "ride") return;     // app open: it shows its own toast
     await self.registration.showNotification(d.title || "Spencer", {body: d.body || "", tag: d.tag || "spencer", renotify: true,
-      icon: "icons/icon-192.png", badge: "icons/badge-96.png", data: {tag: d.tag, who: d.from || ""}, vibrate: d.tag === "heartbeat" ? [90, 120, 90] : [60, 40, 60]});
+      icon: "icons/icon-192.png", badge: "icons/badge-96.png", data: {tag: d.tag, who: d.from || ""}, actions: ["boop", "hug", "heartbeat"].includes(d.tag) ? [{action: "boop", title: "Boop back"}] : [],   // v0.8.7 (Android; an iPhone leaves it out)
+      vibrate: d.tag === "heartbeat" ? [90, 120, 90] : [60, 40, 60]});
   })());
 });
 self.addEventListener("notificationclick", e => {
@@ -47,7 +48,9 @@ self.addEventListener("notificationclick", e => {
   const data = e.notification.data || {};
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({type: "window", includeUncontrolled: true});
+    if (e.action === "boop" && !wins[0]) return self.clients.openWindow("./?do=boop");
     const w = wins[0] || await self.clients.openWindow("./");
+    if (w && e.action === "boop") { try { await w.focus(); } catch (err) {} return w.postMessage({type: "do", what: "boop"}); }
     if (w) { try { await w.focus(); } catch (err) {} w.postMessage({type: "open", tag: data.tag, who: data.who}); }
   })());
 });

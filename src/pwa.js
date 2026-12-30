@@ -32,8 +32,31 @@ if (canSW) {
     // v0.5: also look for an update whenever the app comes back to the front (a phone often resumes it instead of reloading)
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") r.update().catch(() => {}); });
   }).catch(() => {});
-  navigator.serviceWorker.addEventListener("message", e => { const d = e.data || {}; if (d.type === "open" && d.tag === "ride" && d.who && window.SPENCER_LIVE) setTimeout(() => window.SPENCER_LIVE.watch(d.who), 1200); });
+  navigator.serviceWorker.addEventListener("message", e => { const d = e.data || {}; if (d.type === "do") return later(d.what); if (d.type === "open" && d.tag === "ride" && d.who && window.SPENCER_LIVE) setTimeout(() => window.SPENCER_LIVE.watch(d.who), 1200); });
 }
+/* ---------- v0.8.7: one tap from outside ("Boop back" on a notification, the shortcuts under the app icon: ./?do=…) ----------
+   Kept for a minute, so it survives the reload of an update, and done once as soon as the relay is there. */
+const DO = {boop: 1, heartbeat: 1, word: 0, glow: 0};       // 1 = needs the connection
+let boopT = 0;
+/** a boop from the phone: their hedgehog dings, buzzes twice and blushes (the real "a-boop" can only come from a hedgehog) */
+function boop() {
+  if (!NET.connected || !NET.partner) return void SP.toast("Not connected right now."); if (Date.now() - boopT < 4000) return;
+  boopT = Date.now(); const who = NET.name(NET.partner); NET.cmd(NET.partnerHog, "cue letter 80 80"); NET.pub(`app/${NET.me}/boop`, {t: boopT});
+  notify(NET.partner, "boop", `${NET.name(NET.me)} booped you back`, "Your hedgehog blushed."); SP.toast(`Boop sent to ${who}.`); SP.blush(1500); SP.SND.boop(); if (window.SPENCER_NEIGHBOUR) SPENCER_NEIGHBOUR.heart(); return true;
+}
+NET.sub(/^app\/(kalina|frank)\/boop$/, (m, s, parts) => { if (parts[1] !== NET.partner) return; let d = null; try { d = JSON.parse(m.toString()); } catch (e) {} if (!d || Math.abs(Date.now() - d.t) > 6e4) return;
+  SP.toast(`${NET.name(NET.partner)} booped you back!`); SP.S.love = SP.clamp(SP.S.love + 8); SP.blush(2500); SP.SND.coin(); SP.render(); if (window.SPENCER_NEIGHBOUR) SPENCER_NEIGHBOUR.heart(); });
+const keep = v => { try { v ? sessionStorage.setItem("spencer-do", JSON.stringify(v)) : sessionStorage.removeItem("spencer-do"); } catch (e) {} };
+let doing = null;
+function later(what) { if (!(what in DO)) return; doing = {what, t: Date.now()}; keep(doing); go(); }
+function go() {
+  if (!doing) return; if (Date.now() - doing.t > 6e4) { doing = null; keep(); return; }
+  if (DO[doing.what] && !NET.connected) { if (!doing.said && Date.now() - doing.t > 12000) { doing.said = 1; SP.toast(NET.configured() ? "Waiting for the connection…" : "Link the app to your hedgehog first."); } setTimeout(go, 300); return; }
+  const w = doing.what; doing = null; keep();
+  if (w === "boop") boop(); else if (w === "heartbeat") SPENCER_TOGETHER.heartbeat(); else if (w === "word") SP.startGame("word"); else if (w === "glow") SPENCER_GLOW.open();
+}
+{ const u = new URL(location.href), w = u.searchParams.get("do"); if (w) { u.searchParams.delete("do"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); setTimeout(() => later(w), 900); }
+  else try { const k = JSON.parse(sessionStorage.getItem("spencer-do") || "null"); if (k && k.what in DO && Date.now() - k.t < 6e4) { doing = k; setTimeout(go, 900); } } catch (e) {} }
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
 const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 
@@ -77,7 +100,7 @@ function notify(who, tag, title, body) {
   fetch(LK.push.url.replace(/\/$/, "") + "/notify", {method: "POST", headers: {"content-type": "application/json", "x-key": LK.push.key},
     body: JSON.stringify({to: who, from: NET.me, tag, title, body})}).catch(() => {});
 }
-window.SPENCER_PUSH = {notify, enablePush, disablePush, pushReady, healPush};
+window.SPENCER_PUSH = {boop, later, notify, enablePush, disablePush, pushReady, healPush};
 
 /* ---------------- Settings: "App" section, added below the existing settings ---------------- */
 const origSet = SP.EXT.__settingsWrapped ? null : true;
