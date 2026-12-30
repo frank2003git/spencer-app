@@ -380,23 +380,8 @@ function chip(c, txt, x, y, al = "left", size = 14) {
   c.fillStyle = "rgba(29,23,18,.55)"; c.beginPath(); c.roundRect(x0, y - size - 3, pw, ph, ph / 2); c.fill();
   c.fillStyle = "#fffdf6"; c.textAlign = "left"; c.fillText(txt, x0 + 11, y + 1);
 }
-/* a side-view Spencer for the canvas games (same shape as the nightlight preview): feet at 0,0, facing right, ~100 wide at k = 1 */
-function hogSide(c, x, y, k, dir = 1) {
-  c.save(); c.translate(x, y); c.scale(k * dir, k);
-  c.fillStyle = "#00000033"; c.beginPath(); c.ellipse(4, 2, 56, 6, 0, 0, TAU); c.fill();
-  c.fillStyle = "#2c1f16"; for (const fx of [-26, 18]) { c.beginPath(); c.ellipse(fx, -2, 9, 5, 0, 0, TAU); c.fill(); }
-  c.beginPath(); for (let i = 0; i <= 22; i++) { const a = Math.PI * (1.02 + i / 22 * 0.86), r = i % 2 ? 50 : 41; c.lineTo(-6 + Math.cos(a) * r * 1.12, -6 + Math.sin(a) * r); } c.lineTo(30, -6); c.closePath();
-  const q = c.createLinearGradient(0, -56, 0, 0); q.addColorStop(0, "#6b4c34"); q.addColorStop(1, "#3e2b1e"); c.fillStyle = q; c.fill();
-  c.strokeStyle = "#8a6a4a66"; c.lineWidth = 1.4; for (let i = 1; i < 22; i += 2) { const a = Math.PI * (1.02 + i / 22 * 0.86); c.beginPath(); c.moveTo(-6 + Math.cos(a) * 18, -6 + Math.sin(a) * 16); c.lineTo(-6 + Math.cos(a) * 44, -6 + Math.sin(a) * 40); c.stroke(); }
-  c.fillStyle = "#c9ad86"; c.beginPath(); c.ellipse(-2, -9, 40, 9, 0, 0, TAU); c.fill();
-  c.beginPath(); c.moveTo(14, -40); c.quadraticCurveTo(40, -46, 52, -26); c.quadraticCurveTo(60, -21, 68, -17); c.quadraticCurveTo(72, -12, 66, -9); c.quadraticCurveTo(44, -4, 22, -8); c.quadraticCurveTo(8, -22, 14, -40); c.closePath();
-  const f = c.createLinearGradient(14, -44, 60, -6); f.addColorStop(0, "#d9bf98"); f.addColorStop(1, "#b89a72"); c.fillStyle = f; c.fill();
-  c.fillStyle = "#c9ad86"; c.beginPath(); c.arc(22, -40, 6.5, 0, TAU); c.fill(); c.fillStyle = "#9a7a5a"; c.beginPath(); c.arc(22, -40, 3.2, 0, TAU); c.fill();
-  c.fillStyle = "#ff8fa855"; c.beginPath(); c.ellipse(44, -18, 6, 4, 0, 0, TAU); c.fill();
-  c.fillStyle = "#1d1712"; c.beginPath(); c.ellipse(40, -29, 3, 3.6, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(68, -13, 4.2, 0, TAU); c.fill();
-  c.fillStyle = "#ffffffaa"; c.beginPath(); c.arc(41, -30.5, 1, 0, TAU); c.fill(); c.beginPath(); c.arc(66.8, -14.5, 1.3, 0, TAU); c.fill();
-  c.restore();
-}
+/* a side-view Spencer for the canvas games: feet at 0,0, facing right, ~100 wide at k = 1 (v0.9.2: the one from the home screen) */
+function hogSide(c, x, y, k, dir = 1, eyes = "") { c.fillStyle = "#00000033"; c.beginPath(); c.ellipse(x + 2 * k, y + 1.5 * k, 42 * k, 4.5 * k, 0, 0, TAU); c.fill(); window.SP3.hogAt(c, "side" + eyes, x, y, k * .62, 0, dir); }
 function hint(c, txt, w, y, size = 13) {
   if (!txt) return; c.font = `600 ${size}px Fredoka, Nunito, sans-serif`;
   const max = w - 44, lines = []; let cur = "";
@@ -643,7 +628,7 @@ function westRoad(c, w, h, HZ, RW, z, px, curve, pal) {
   return rows;
 }
 // western things by the road (units: the road's half width). Old keys (fence, hay, apple, shoe, mud …) are in sprite()
-const TX = (c, str, x, y, size, weight) => { c.save(); c.scale(0.01, 0.01); c.font = `${weight} ${size * 100}px Georgia, "Times New Roman", serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(str, x * 100, y * 100); c.restore(); };
+const TX = (c, str, x, y, size, weight, max) => { c.save(); c.scale(0.01, 0.01); c.font = `${weight} ${size * 100}px Georgia, "Times New Roman", serif`; c.textAlign = "center"; c.textBaseline = "middle"; const q = c.measureText(str).width / 100; if (max && q > max) { c.translate(x * 100, 0); c.scale(max / q, 1); c.translate(-x * 100, 0); } c.fillText(str, x * 100, y * 100); c.restore(); };
 function westSprite(c, k, x, y, s, t, o) {
   c.save(); c.translate(x, y); c.scale(s, s);
   const night = o && o.night;
@@ -675,7 +660,7 @@ function westSprite(c, k, x, y, s, t, o) {
     c.fillStyle = night ? "#ffd27a" : "#3b2a20"; c.fillRect(-W2 * 0.7, -H * 0.36, W2 * 0.45, H * 0.3); c.fillRect(W2 * 0.25, -H * 0.36, W2 * 0.45, H * 0.3);   // windows, lit at night
     c.fillStyle = night ? "#20171a" : "#5a3d28"; c.fillRect(-W2 * 0.18, -H * 0.36, W2 * 0.36, H * 0.36);                                                  // door
     c.fillStyle = "#f1e2c2"; c.fillRect(-W2 * 0.85, -H * 0.86, W2 * 1.7, H * 0.2);
-    c.fillStyle = "#3b2a20"; TX(c, ["SALOON", "GENERAL STORE", "SHERIFF", "HOTEL", "BLACKSMITH", "BANK", "BARBER"][o.v % 7], 0, -H * 0.76, H * 0.13, 600);
+    c.fillStyle = "#3b2a20"; TX(c, ["SALOON", "GENERAL STORE", "SHERIFF", "HOTEL", "BLACKSMITH", "BANK", "BARBER"][o.v % 7], 0, -H * 0.76, H * 0.13, 600, W2 * 1.52);
     c.fillStyle = night ? "#2a1f22" : "#6b4a33"; c.fillRect(-W2 - 0.05, -H * 0.4, W2 * 2 + 0.1, 0.035);   // porch roof
   }
   else if (k === "sign") {   // the town sign: "WELCOME TO …"
@@ -732,7 +717,7 @@ function rider() {
   const bits = [];                                                                                   // splinters, straw, dust
   RIDE.dbg = {objs, st, get z() { return z; }, get px() { return px; }, set px(v) { px = v; }, jump: () => MO.h.lift(), get jy() { return jy; }, get lives() { return lives; }};
   const burst = (x, y, col, n, up = 1) => { for (let i = 0; i < n; i++) bits.push({x, y, vx: (Math.random() - 0.5) * 260, vy: -(80 + Math.random() * 220) * up, life: 0.7 + Math.random() * 0.4, col, r: 2 + Math.random() * 3}); };
-  const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); MO.cue(lives <= 0 ? "lose" : "oops"); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) { if (DU && !DU.done) { DU.done = true; DU.out(z, t); } setTimeout(() => SP.endGame(), 250); } };
+  const hurt = () => { if (inv > 0) return; lives--; inv = 1.6; flash = .35; SP.SND.no(); MO.cue(lives <= 0 ? "lose" : "oops"); if (RIDE.wind) RIDE.wind.hit = true; if (lives <= 0) { if (DU && !DU.done) { DU.done = true; DU.out(z, t); } SP.endSoon(250); } };
   RIDE.on = true; RIDE.gusts = 0; RIDE.survived = 0; RIDE.wind = null; RIDE.onStart.forEach(f => { try { f(); } catch (e) {} });
   function spawn() {
     const r = rnd(), lane = [-0.55, 0, 0.55][Math.floor(rnd() * 3)], at = (DU ? nextO : z) + 300;   // a race: on the exact same spot for both
@@ -848,7 +833,7 @@ function rider() {
     if (flash) { c.fillStyle = `rgba(210,58,44,${flash})`; c.fillRect(0, 0, w, h); }
     if (RIDE.wind) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = HZ + ((i * 53 + t * 90) % (h - HZ)), xx = ((i * 97 + t * 420 * RIDE.wind.dir) % (w + 80) + w + 80) % (w + 80) - 40; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 38 * RIDE.wind.dir, yy - 2); c.stroke(); } }
     RIDE.s = {km: SP.S.rideKm || 0, z, px, spd, lives, apples, jy, roll: MO.roll, pitch: MO.pitch, t, wind: RIDE.wind ? RIDE.wind.dir : 0, gusts: RIDE.gusts, survived: RIDE.survived};
-    if (DU) { DU.frame(z, px, jy, lives, t); if (!DU.done && z >= DU.finishZ) { DU.done = true; DU.finished(t, z); SP.tone(660, 990, .3, "triangle", .1); MO.cue("win"); setTimeout(() => SP.G.on && SP.endGame(), 1600); } }
+    if (DU) { DU.frame(z, px, jy, lives, t); if (!DU.done && z >= DU.finishZ) { DU.done = true; DU.finished(t, z); SP.tone(660, 990, .3, "triangle", .1); MO.cue("win"); SP.endSoon(1600); } }
     for (const f of RIDE.onFrame) try { f(RIDE.s); } catch (e) {}
     // HUD + the long road to Sofia
     hud(c, "♥".repeat(lives), 14, 26, "left", 18, "#ff9fb0");
@@ -871,9 +856,9 @@ function rider() {
   }
   SP.G.loop = requestAnimationFrame(frame);
 }
-window.SPENCER_ARC = {drawRider, sprite, hud, CITIES, TRIP, journey, MO, fit, live, want, ping, westSky, westRoad, westSprite, westPal};
+window.SPENCER_ARC = {stopMotion, drawRider, sprite, hud, CITIES, TRIP, journey, MO, fit, live, want, ping, westSky, westRoad, westSprite, westPal};
 EXT.rider = {title: "Ride to Sofia", icon: "i-horse", fx: () => MO.here() ? MO.fxPanel("ride") : "", wireFx: () => MO.wireFx("ride"),
-  intro: () => `Spencer rides the frontier trail from Enschede to Sofia, a little further every game. ${how("Tilt the hedgehog left or right to steer, lift him up quickly (or press his nose) to jump, nose down to gallop faster.", "Drag left or right to steer, flick up or tap to jump. With the real hedgehog: tilt to steer, lift to jump.")} Jump the fences, dodge hay bales and tumbleweeds, keep off the cactus-lined edges and grab the apples. Keep your eyes open: the desert has a few secrets ${SP.S.eggs ? `(${Object.keys(SP.S.eggs).length} of 6 found)` : ""}.`,
+  intro: () => `Spencer rides the frontier trail from Enschede to Sofia, a little further every game. ${how("Tilt the hedgehog left or right to steer, lift him up quickly (or press his nose) to jump, nose down to gallop faster.", "Drag left or right to steer, flick up or tap to jump. With the real hedgehog: tilt to steer, lift to jump.")} Jump the fences, dodge hay bales and tumbleweeds, keep off the cactus-lined edges and grab the apples. Keep your eyes open: the desert has a few secrets${SP.S.eggs ? ` (${Object.keys(SP.S.eggs).length} of 6 found)` : ""}.`,
   start: rider, stop: () => { MO.cue("stop"); stopMotion(); if (RIDE.on) { RIDE.on = false; RIDE.wind = null; RIDE.onEnd.forEach(f => { try { f(RIDE.s); } catch (e) {} }); } }, reward: s => s, summary: () => `${Math.round(TRIP - journey().km)} km left to Sofia.`, sub: () => `${Math.round(TRIP - journey().km)} km to Sofia`};
 
 /* ===================== 3. Hoglet roll (tilt maze) ===================== */
@@ -978,10 +963,7 @@ function roll() {
     c.fillStyle = "#0004"; c.beginPath(); c.ellipse(X - tilt * ts * .12, Y + r * .55 - tiltY * ts * .08, r * 1.05, r * .55, 0, 0, TAU); c.fill();
     c.save(); c.translate(X, Y); if (fall > 0) c.rotate(t * 12); c.scale(1 / sq, sq);
     c.save(); c.rotate(spin);
-    c.fillStyle = "#4a3220"; c.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * TAU, rr2 = i % 2 ? r * 1.22 : r * .98; c.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } c.closePath(); c.fill();
-    c.fillStyle = "#6b4a2e"; c.beginPath(); for (let i = 0; i <= 20; i++) { const a = i / 20 * TAU + .15, rr2 = i % 2 ? r * 1.02 : r * .8; c.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } c.closePath(); c.fill();
-    c.fillStyle = "#ead2ab"; c.beginPath(); c.arc(r * .32, r * .1, r * .42, 0, TAU); c.fill();
-    c.fillStyle = "#1d1712"; c.beginPath(); c.arc(r * .64, r * .2, r * .12, 0, TAU); c.fill(); c.beginPath(); c.arc(r * .32, -r * .08, r * .07, 0, TAU); c.fill();
+    window.SP3.hogAt(c, "ball", 0, 0, r * 1.2 / 50);
     c.restore();
     const hl = c.createRadialGradient(-r * .35, -r * .45, 0, -r * .35, -r * .45, r * 1.1); hl.addColorStop(0, "#ffffff40"); hl.addColorStop(1, "#ffffff00"); c.fillStyle = hl; c.beginPath(); c.arc(0, 0, r * 1.15, 0, TAU); c.fill();
     c.restore();
@@ -1327,7 +1309,7 @@ function bowling() {
     if (roll === 0 && down < 10) { first = down; roll = 1; pins.forEach(p => { if (p.down) p.gone = true; }); }
     else { roll = 0; first = 0; frame++;
       if (BD) BD.turnDone(frame, score, rolls, frame >= FRAMES);   // the duel decides when the game ends (after both have bowled)
-      if (frame >= FRAMES) { wait = 99; if (!BD) setTimeout(() => SP.G.on && SP.endGame(), 1400); return; } wait = 1.2; setTimeout(rack, 900); }
+      if (frame >= FRAMES) { wait = 99; if (!BD) SP.endSoon(1400); return; } wait = 1.2; setTimeout(rack, 900); }
     wait = Math.max(wait, 0.9);
   }
   function step(dt) {
@@ -1420,241 +1402,7 @@ EXT.bowl = {title: "Hedgehog bowling", icon: "i-bowl", fx: () => MO.here() ? MO.
   intro: () => `Five frames, two balls each. ${how("With the hedgehog it's three nose presses: tilt to step left or right and press, tilt to angle the throw and press, then press again when the power bar is where you want it.", "Touch where Spencer stands, then flick up: the faster the flick, the harder the throw.")} A strike scores +10 extra, a spare +5.`,
   start: bowling, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 4)};
 
-const GOLF = [     // 10 × 16 grid; walls [x, y, w, h]; sand / water areas; tee, cup, par
-  {par: 2, tee: [5, 14], cup: [5, 3], walls: [], sand: [], water: []},
-  {par: 3, tee: [2, 14], cup: [8, 3], walls: [[0, 7, 6.5, 1]], sand: [[6.5, 10, 3.5, 2]], water: []},
-  {par: 3, tee: [5, 14.5], cup: [5, 2], walls: [[3, 8, 4, 0.8]], sand: [], water: [[0, 4.5, 3, 2.5], [7, 4.5, 3, 2.5]]},
-  {par: 4, tee: [1.5, 14.5], cup: [8.5, 1.5], walls: [[0, 11, 7.5, 0.8], [2.5, 6, 7.5, 0.8]], sand: [[0, 2, 3, 2]], water: []},
-  {par: 3, tee: [5, 14.5], cup: [5, 5], walls: [[2, 3, 6, 0.6], [2, 3, 0.6, 5], [7.4, 3, 0.6, 5]], sand: [], water: [[3.5, 9.5, 3, 2]]},
-];
-function golf() {
-  const cv = $("#cv"); let c, w, h, s, ox, oy; want(true); MO.profile = "";   // v0.5.4: no swing reflex on the hedgehog
-  const BR = 0.16, CUP = 0.3, MAXV = 13, NAMES = ["The lawn", "Dog-leg", "Twin ponds", "Zig-zag", "The fort"];
-  let hole = 0, L, bx, by, vx = 0, vy = 0, safe, strokes = 0, total = 0, score = 0, aim = -Math.PI / 2, last = performance.now(), sunk = 0, drag = null, dragAt = null, cards = [];
-  let power = false, meterT0 = 0, hogPutt = false;   // with the hedgehog: tilt turns the arrow → nose → power bar → nose = putt
-  const aimH = MO.track();
-  let layer = null, banner = null, parts = [], rings = [], trail = [], t = 0, inSand = false, drop = 0, card = 0;
-  const quiet = () => MO.hogSound(), dk = () => { const th = document.documentElement.dataset.theme; return th ? th === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
-  const X = x => ox + x * s, Y = y => oy + y * s;
-  function size() { [c, w, h] = fit(cv); s = Math.min(w / 10.8, (h - 70) / 16.6); ox = (w - s * 10) / 2; oy = Math.max(48, (h - s * 16) / 2 + 8); if (L) paint(); }
-  /* v0.6 makeover: the course is drawn once per hole: a garden around it, a wooden rail, a striped carpet with a soft
-     shadow under the rail, a tee mat, raked sand, ponds with a stone rim and lily pads, wooden walls, and a cup with a fringe. */
-  function paint() {
-    const d = Math.min(2, devicePixelRatio || 1); layer = document.createElement("canvas"); layer.width = w * d; layer.height = h * d;
-    const g = layer.getContext("2d"); g.scale(d, d); let seed = 7 + hole * 13; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const D = dk(), rr = (x, y, ww, hh, r) => { g.beginPath(); g.roundRect(x, y, ww, hh, r); };
-    g.fillStyle = D ? "#1c2f1a" : "#355c1e"; g.fillRect(0, 0, w, h);
-    const bush = D ? ["#28451f", "#36592a", "#4a7536"] : ["#3f6a22", "#4f7d2b", "#69a03a"];
-    for (let i = 0; i < 240; i++) { g.fillStyle = bush[rnd() * 3 | 0]; g.beginPath(); g.arc(rnd() * w, rnd() * h, 8 + rnd() * 16, 0, TAU); g.fill(); }
-    for (let i = 0; i < 46; i++) { const x = rnd() * w, y = rnd() * h, col = ["#fff6d6", "#ffd1e0", "#fff1a0", "#e8d0ff"][rnd() * 4 | 0];
-      if (x > X(-0.7) && x < X(10.7) && y > Y(-0.7) && y < Y(16.7)) continue;
-      g.fillStyle = D ? "#ffffff30" : col; for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; g.beginPath(); g.arc(x + Math.cos(a) * 2.4, y + Math.sin(a) * 2.4, 1.9, 0, TAU); g.fill(); }
-      g.fillStyle = D ? "#ffffff50" : "#f2b632"; g.beginPath(); g.arc(x, y, 1.4, 0, TAU); g.fill(); }
-    // the rail: a shadow, the wood, a light top edge
-    g.fillStyle = "#00000055"; rr(X(-0.36) + 3, Y(-0.36) + 7, s * 10.72, s * 16.72, s * 0.7); g.fill();
-    const wd = g.createLinearGradient(X(-0.4), 0, X(10.4), 0); wd.addColorStop(0, D ? "#5a3c23" : "#8f5e35"); wd.addColorStop(.5, D ? "#6a4729" : "#a06b3d"); wd.addColorStop(1, D ? "#523620" : "#85552f");
-    g.fillStyle = wd; rr(X(-0.36), Y(-0.36), s * 10.72, s * 16.72, s * 0.7); g.fill();
-    g.strokeStyle = D ? "#86603b" : "#c38c55"; g.lineWidth = 1.6; rr(X(-0.3), Y(-0.3), s * 10.6, s * 16.6, s * 0.64); g.stroke();
-    g.strokeStyle = "#00000022"; g.lineWidth = 1; for (let i = 0; i < 26; i++) { const yy = Y(-0.2 + rnd() * 16.4), side = rnd() < .5 ? X(-0.18) : X(10.18); g.beginPath(); g.moveTo(side - 2, yy); g.lineTo(side + 2, yy + 5); g.stroke(); }
-    // the carpet
-    g.save(); rr(X(0), Y(0), s * 10, s * 16, s * 0.42); g.clip();
-    g.fillStyle = D ? "#4f7a35" : "#7db649"; g.fillRect(X(0), Y(0), s * 10, s * 16);
-    g.fillStyle = D ? "#ffffff0d" : "#ffffff1f"; for (let i = 0; i < 16; i += 2) g.fillRect(X(0), Y(i), s * 10, s);
-    for (let i = 0; i < 1100; i++) { g.fillStyle = rnd() < .5 ? (D ? "#ffffff10" : "#ffffff30") : "#00000012"; g.fillRect(X(rnd() * 10), Y(rnd() * 16), 1.3, 1.3); }
-    g.shadowColor = "#000000aa"; g.shadowBlur = s * 0.45; g.shadowOffsetY = s * 0.08; g.strokeStyle = "#000"; g.lineWidth = s; rr(X(-0.5), Y(-0.5), s * 11, s * 17, s * 0.9); g.stroke();
-    g.shadowColor = "transparent";
-    // tee mat
-    const [tx, ty] = L.tee; g.fillStyle = D ? "#3d6129" : "#5e9636"; rr(X(tx - 0.7), Y(ty - 0.45), s * 1.4, s * 0.9, s * 0.2); g.fill();
-    g.strokeStyle = D ? "#ffffff22" : "#ffffff55"; g.lineWidth = 1.2; g.setLineDash([3, 3]); rr(X(tx - 0.62), Y(ty - 0.37), s * 1.24, s * 0.74, s * 0.16); g.stroke(); g.setLineDash([]);
-    for (const dx of [-0.48, 0.48]) { g.fillStyle = "#0003"; g.beginPath(); g.arc(X(tx + dx) + 1, Y(ty) + 2, s * .09, 0, TAU); g.fill(); g.fillStyle = "#fffdf6"; g.beginPath(); g.arc(X(tx + dx), Y(ty), s * .09, 0, TAU); g.fill(); }
-    // sand: a rounded bunker, raked lines, a darker lip
-    for (const r of L.sand) {
-      const sg = g.createRadialGradient(X(r[0] + r[2] / 2), Y(r[1] + r[3] / 2), 0, X(r[0] + r[2] / 2), Y(r[1] + r[3] / 2), s * Math.max(r[2], r[3]) * .7);
-      sg.addColorStop(0, D ? "#bda874" : "#f1dea6"); sg.addColorStop(1, D ? "#9c8758" : "#dcc185");
-      g.fillStyle = D ? "#3e5f2a" : "#6aa13e"; rr(X(r[0]) - 2, Y(r[1]) - 2, r[2] * s + 4, r[3] * s + 4, s * 0.62); g.fill();
-      g.fillStyle = sg; rr(X(r[0]), Y(r[1]), r[2] * s, r[3] * s, s * 0.55); g.fill();
-      g.save(); rr(X(r[0]), Y(r[1]), r[2] * s, r[3] * s, s * 0.55); g.clip(); g.strokeStyle = D ? "#00000020" : "#a8894f30"; g.lineWidth = 1.2;
-      for (let k = 0.3; k < r[3]; k += 0.28) { g.beginPath(); for (let xx = r[0]; xx <= r[0] + r[2] + .1; xx += 0.25) g.lineTo(X(xx), Y(r[1] + k + Math.sin(xx * 3 + k * 5) * 0.05)); g.stroke(); }
-      for (let k = 0; k < r[2] * r[3] * 40; k++) { g.fillStyle = rnd() < .5 ? "#ffffff50" : "#8a6d3a40"; g.fillRect(X(r[0] + rnd() * r[2]), Y(r[1] + rnd() * r[3]), 1.2, 1.2); }
-      g.restore();
-    }
-    // ponds: a stone rim, deep water, lily pads
-    for (const r of L.water) {
-      g.fillStyle = D ? "#6d6559" : "#b9ad98"; rr(X(r[0]) - 3, Y(r[1]) - 3, r[2] * s + 6, r[3] * s + 6, s * 0.62); g.fill();
-      for (let k = 0; k < (r[2] + r[3]) * 5; k++) { const per = rnd() * 2 * (r[2] + r[3]); let px, py;
-        if (per < r[2]) { px = r[0] + per; py = r[1]; } else if (per < r[2] + r[3]) { px = r[0] + r[2]; py = r[1] + per - r[2]; } else if (per < 2 * r[2] + r[3]) { px = r[0] + per - r[2] - r[3]; py = r[1] + r[3]; } else { px = r[0]; py = r[1] + per - 2 * r[2] - r[3]; }
-        g.fillStyle = rnd() < .5 ? (D ? "#857b6c" : "#d4c9b4") : (D ? "#5a5348" : "#9d917c"); g.beginPath(); g.ellipse(X(px), Y(py), s * (.12 + rnd() * .08), s * (.09 + rnd() * .05), rnd() * 3, 0, TAU); g.fill(); }
-      const wg = g.createLinearGradient(0, Y(r[1]), 0, Y(r[1] + r[3])); wg.addColorStop(0, D ? "#1f4f6e" : "#3d8fc4"); wg.addColorStop(1, D ? "#173c55" : "#2f74a8");
-      g.fillStyle = wg; rr(X(r[0]), Y(r[1]), r[2] * s, r[3] * s, s * 0.5); g.fill();
-      g.save(); rr(X(r[0]), Y(r[1]), r[2] * s, r[3] * s, s * 0.5); g.clip(); g.fillStyle = "#00000030"; g.fillRect(X(r[0]), Y(r[1]), r[2] * s, s * 0.16); g.restore();
-      for (let k = 0; k < Math.max(1, Math.round(r[2] * r[3] / 3)); k++) { const px = X(r[0] + .5 + rnd() * (r[2] - 1)), py = Y(r[1] + .5 + rnd() * (r[3] - 1)), pr = s * (.22 + rnd() * .1), a = rnd() * TAU;
-        g.fillStyle = D ? "#3d6b33" : "#5fa043"; g.beginPath(); g.moveTo(px, py); g.arc(px, py, pr, a + .35, a + TAU - .35); g.closePath(); g.fill();
-        g.strokeStyle = "#ffffff30"; g.lineWidth = 1; g.beginPath(); g.moveTo(px, py); g.lineTo(px - Math.cos(a) * pr * .8, py - Math.sin(a) * pr * .8); g.stroke();
-        if (rnd() < .5) { g.fillStyle = "#ffd1e0"; g.beginPath(); g.arc(px + pr * .3, py - pr * .2, s * .07, 0, TAU); g.fill(); } }
-    }
-    // walls: a shadow, the beam, a light top, grain
-    for (const r of L.walls) { g.fillStyle = "#00000040"; rr(X(r[0]) + s * .1, Y(r[1]) + s * .16, r[2] * s, r[3] * s, s * .12); g.fill(); }
-    for (const r of L.walls) {
-      const bg = g.createLinearGradient(0, Y(r[1]), 0, Y(r[1] + r[3])); bg.addColorStop(0, D ? "#7a5534" : "#ad7745"); bg.addColorStop(1, D ? "#523620" : "#7d4f2b");
-      g.fillStyle = bg; rr(X(r[0]), Y(r[1]), r[2] * s, r[3] * s, s * .12); g.fill();
-      g.fillStyle = D ? "#ffffff1a" : "#ffffff40"; rr(X(r[0]) + 1.5, Y(r[1]) + 1.5, r[2] * s - 3, Math.min(r[3] * s * .3, s * .2), s * .08); g.fill();
-      g.strokeStyle = "#0000001e"; g.lineWidth = 1; const long = r[2] > r[3];
-      for (let k = 0; k < (long ? r[2] : r[3]) * 1.6; k++) { const u = rnd(), v = .25 + rnd() * .5, len = .4 + rnd() * .8; g.beginPath();
-        if (long) { g.moveTo(X(r[0] + u * r[2]), Y(r[1] + v * r[3])); g.lineTo(X(r[0] + Math.min(r[2], u * r[2] + len)), Y(r[1] + v * r[3])); }
-        else { g.moveTo(X(r[0] + v * r[2]), Y(r[1] + u * r[3])); g.lineTo(X(r[0] + v * r[2]), Y(r[1] + Math.min(r[3], u * r[3] + len))); } g.stroke(); }
-    }
-    // the cup: a lighter fringe, the hole with depth, a thin rim
-    const [qx, qy] = L.cup, fr = g.createRadialGradient(X(qx), Y(qy), CUP * s, X(qx), Y(qy), CUP * s * 3);
-    fr.addColorStop(0, D ? "#6a9a48" : "#9bd166"); fr.addColorStop(1, D ? "#6a9a4800" : "#9bd16600"); g.fillStyle = fr; g.beginPath(); g.arc(X(qx), Y(qy), CUP * s * 3, 0, TAU); g.fill();
-    g.fillStyle = "#f6f1e4"; g.beginPath(); g.arc(X(qx), Y(qy), CUP * s + 1.6, 0, TAU); g.fill();
-    const cg = g.createRadialGradient(X(qx), Y(qy) + CUP * s * .35, 0, X(qx), Y(qy), CUP * s); cg.addColorStop(0, "#000"); cg.addColorStop(1, "#2a2219");
-    g.fillStyle = cg; g.beginPath(); g.arc(X(qx), Y(qy), CUP * s, 0, TAU); g.fill();
-    g.restore();
-  }
-  const load = () => { L = GOLF[hole]; [bx, by] = L.tee; vx = vy = 0; safe = [bx, by]; strokes = 0; aim = Math.atan2(L.cup[1] - by, L.cup[0] - bx); sunk = 0; drop = 0; trail = []; parts = []; rings = []; inSand = false;
-    paint(); banner = {txt: `Hole ${hole + 1}`, sub: `${NAMES[hole]} · par ${L.par}`, t: 1.8}; };
-  size(); load();
-  const onR = () => { if (SP.G.on && SP.G.id === "golf") size(); }; window.addEventListener("resize", onR); golf.off = () => window.removeEventListener("resize", onR);
-  const moving = () => Math.hypot(vx, vy) > 0.05;
-  const inRect = (x, y, r) => x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3];
-  function burst(x, y, cols, n, sp = 2.5, up = 0) { for (let k = 0; k < n; k++) { const a = Math.random() * TAU, v = (.4 + Math.random()) * sp; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, life: .5 + Math.random() * .4, col: cols[k % cols.length], r: .05 + Math.random() * .05}); } }
-  const clearTo = (x1, y1) => { const n = Math.ceil(Math.hypot(x1 - bx, y1 - by) / 0.1);   // nothing (wall, water) on the straight line to there
-    for (let i = 1; i < n; i++) { const x = bx + (x1 - bx) * i / n, y = by + (y1 - by) * i / n; if (L.walls.concat(L.water).some(r => x > r[0] - BR && x < r[0] + r[2] + BR && y > r[1] - BR && y < r[1] + r[3] + BR)) return false; } return true; };
-  function putt(power) {
-    if (moving() || sunk || !SP.G.on) return;
-    strokes++; safe = [bx, by]; hogPutt = live(); const v = power * MAXV * 2; vx = Math.cos(aim) * v; vy = Math.sin(aim) * v;   // v0.5.4: twice as strong at the top of the bar, in proportion below
-    burst(bx, by, ["#ffffffaa", "#d9f0b8"], 6, 1.2); if (!quiet()) SP.tone(900, 700, .05, "square", .08);
-  }
-  MO.h.noseDown = () => {
-    if (moving() || sunk) return;
-    if (!power) { aim = aimH.steady(performance.now() / 1000, aim); power = true; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }   // v0.6.6: no press wobble
-    else { power = false; putt(Math.max(0.03, meterP(Math.max(0, (performance.now() - meterT0) / 1000 - MO.lag())))); }   // the bar where it was when she pressed
-  };
-  // touch: pull back from the ball like a slingshot, let go to putt
-  const pull = (a, b) => { const dx = (a[0] - b[0]) / s, dy = (a[1] - b[1]) / s; return [Math.hypot(dx, dy), Math.atan2(dy, dx)]; };
-  swipeIn(cv, (a, b) => { const was = drag; drag = dragAt = null; if (live() || !was) return; const [d, an] = pull(a, b); if (d < 0.3) return; aim = an; putt(clamp(d / 5, 0.05, 1)); },
-    (a, p, down) => { if (live() || moving() || sunk) return; if (down) drag = a; if (drag) { dragAt = p; const dx = a[0] - p[0], dy = a[1] - p[1]; if (Math.hypot(dx, dy) > 8) aim = Math.atan2(dy, dx); } });
-  SP.G.key = e => { if (e.key === "ArrowLeft") aim -= 0.08; if (e.key === "ArrowRight") aim += 0.08; if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); putt(0.45); } };
-  function sink() {
-    sunk = 1; drop = 0.3; const d = strokes - L.par, name = strokes === 1 ? "Hole in one!" : d <= -2 ? "Eagle!" : d === -1 ? "Birdie!" : d === 0 ? "Par" : d === 1 ? "Bogey" : `+${d} over par`;
-    const pts = Math.max(0, (L.par + 2 - strokes) * 20) + (strokes === 1 ? 50 : 0); score += pts; total += strokes; cards.push(strokes);
-    banner = {txt: name, sub: `${strokes} stroke${strokes === 1 ? "" : "s"} · +${pts}`, t: 1.7, gold: d < 0};
-    burst(L.cup[0], L.cup[1], d <= 0 ? ["#f2c94c", "#e0452c", "#5b6fd6", "#6fbf4a", "#fffdf6"] : ["#fffdf6", "#d9f0b8"], d <= 0 ? 34 : 10, d <= 0 ? 4 : 1.5, d <= 0 ? 2 : 0);
-    rings.push({x: L.cup[0], y: L.cup[1], t: 0, col: "#fffdf6"});
-    MO.cue("hole"); if (strokes <= L.par) SP.blush(); if (!quiet()) SP.SND.level();
-    setTimeout(() => { if (!SP.G.on) return; if (hole + 1 >= GOLF.length) { card = 3.4; banner = null; return; } hole++; load(); }, 1800);
-  }
-  function step(dt) {
-    if (sunk || !moving()) return;
-    const sand = L.sand.some(r => inRect(bx, by, r)), fr = sand ? 4.5 : 1.25;
-    if (sand && !inSand && Math.hypot(vx, vy) > 1) { burst(bx, by, ["#f1dea6", "#d8bf86"], 10, 1.6, .6); if (!quiet()) SP.tone(160, 90, .12, "sine", .08); }
-    inSand = sand;
-    const k = Math.exp(-fr * dt); vx *= k; vy *= k; if (Math.hypot(vx, vy) < 0.12) { vx = vy = 0; }
-    bx += vx * dt; by += vy * dt;
-    const walls = [[-1, 0, 1, 16], [10, 0, 1, 16], [0, -1, 10, 1], [0, 16, 10, 1], ...L.walls];
-    for (const r of walls) {    // circle vs box: push out along the nearest side, bounce with a little loss
-      const cx = clamp(bx, r[0], r[0] + r[2]), cy = clamp(by, r[1], r[1] + r[3]), dx = bx - cx, dy = by - cy, d = Math.hypot(dx, dy);
-      if (d < BR && d > 1e-6) { const nx = dx / d, ny = dy / d, dot = vx * nx + vy * ny; bx = cx + nx * BR; by = cy + ny * BR; if (dot < 0) { vx -= 1.75 * dot * nx; vy -= 1.75 * dot * ny; if (Math.abs(dot) > 1.5) { MO.cue("tick"); burst(bx - nx * BR, by - ny * BR, ["#ffffffcc"], 4, .8); if (!quiet()) SP.tone(500, 400, .03, "square", .05); } } }
-    }
-    if (L.water.some(r => inRect(bx, by, r))) { burst(bx, by, ["#bfe3ff", "#ffffff", "#7cc0ec"], 16, 2.4, 1.5); rings.push({x: bx, y: by, t: 0, col: "#ffffffcc"}, {x: bx, y: by, t: -0.18, col: "#ffffff88"});
-      [bx, by] = safe; vx = vy = 0; strokes++; trail = []; banner = {txt: "Splash!", sub: "+1 stroke, back to where you were", t: 1.3}; MO.cue("splash"); if (!quiet()) SP.tone(400, 120, .35, "sine", .12); return; }
-    const dc = Math.hypot(bx - L.cup[0], by - L.cup[1]), sp = Math.hypot(vx, vy);
-    const cupR = hogPutt ? CUP * 1.3 : CUP, lipR = hogPutt ? CUP * 2.1 : CUP * 1.6, lipV = hogPutt ? 3.3 : 2.5;   // v0.6.6: a friendlier cup with the hedgehog
-    if (dc < cupR && sp < 7) { bx = L.cup[0]; by = L.cup[1]; vx = vy = 0; sink(); }
-    else if (dc < lipR && sp < lipV) { vx += (L.cup[0] - bx) * 6 * dt; vy += (L.cup[1] - by) * 6 * dt; }   // the lip pulls a slow ball in
-  }
-  function pill(txt, x, y, al) { c.font = "600 13px Fredoka, Nunito, sans-serif"; const tw = c.measureText(txt).width + 22, x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x;
-    c.fillStyle = "#1b2418cc"; c.beginPath(); c.roundRect(x0, y - 14, tw, 28, 14); c.fill(); c.fillStyle = "#f6f1e4"; c.textAlign = "center"; c.fillText(txt, x0 + tw / 2, y + 4.5); }
-  const powCol = p => p < .5 ? `rgb(${Math.round(111 + p * 2 * 131)},${Math.round(191 + p * 2 * 10)},${Math.round(74 + p * 2 * 2)})` : `rgb(${Math.round(242 - (p - .5) * 2 * 18)},${Math.round(201 - (p - .5) * 2 * 132)},${Math.round(76 - (p - .5) * 2 * 32)})`;
-  function draw(dt) {
-    c.drawImage(layer, 0, 0, w, h);
-    // water: little wavelets that come and go
-    L.water.forEach((r, wi) => { c.save(); c.beginPath(); c.roundRect(X(r[0]), Y(r[1]), r[2] * s, r[3] * s, s * .5); c.clip(); c.lineWidth = 1.4; c.lineCap = "round";
-      for (let k = 0; k < 5; k++) { const ph = t * .7 + k * 1.3 + wi, a = Math.max(0, Math.sin(ph)), px = r[0] + ((k * .37 + wi * .21) % 1) * (r[2] - .8) + .4 + Math.sin(ph * .5) * .15, py = r[1] + ((k * .61 + .2) % 1) * (r[3] - .6) + .3;
-        c.strokeStyle = `rgba(255,255,255,${.45 * a})`; c.beginPath(); c.moveTo(X(px - .3), Y(py)); c.quadraticCurveTo(X(px), Y(py - .12), X(px + .3), Y(py)); c.stroke(); }
-      c.restore(); });
-    for (const g of rings) { g.t += dt; if (g.t < 0) continue; const a = 1 - g.t / .7; if (a <= 0) continue; c.strokeStyle = g.col; c.globalAlpha = a; c.lineWidth = 2; c.beginPath(); c.ellipse(X(g.x), Y(g.y), s * (.15 + g.t * 1.4), s * (.12 + g.t * 1.1), 0, 0, TAU); c.stroke(); c.globalAlpha = 1; }
-    rings = rings.filter(g => g.t < .7);
-    const aiming = !moving() && !sunk && !card;
-    // the aim: dots that fade out, with an arrowhead; while pulling back, a power ring and a rubber band
-    if (aiming) {
-      let p = 0; if (dragAt && drag && !live()) p = clamp(pull(drag, dragAt)[0] / 5, 0, 1);
-      const len = dragAt && drag && !live() ? 1.2 + p * 4 : 3, col = dragAt && drag && !live() ? powCol(p) : "#fffdf6";
-      for (let k = 1; k <= 9; k++) { const f = k / 9, x = X(bx + Math.cos(aim) * len * f), y = Y(by + Math.sin(aim) * len * f); c.globalAlpha = 1 - f * .7; c.fillStyle = col; c.beginPath(); c.arc(x, y, Math.max(1.4, s * .07 * (1.15 - f * .5)), 0, TAU); c.fill(); }
-      c.globalAlpha = 1; const hx = X(bx + Math.cos(aim) * (len + .25)), hy = Y(by + Math.sin(aim) * (len + .25)), hs = s * .26;
-      c.fillStyle = col; c.globalAlpha = .85; c.beginPath(); c.moveTo(hx + Math.cos(aim) * hs, hy + Math.sin(aim) * hs); c.lineTo(hx + Math.cos(aim + 2.4) * hs, hy + Math.sin(aim + 2.4) * hs); c.lineTo(hx + Math.cos(aim - 2.4) * hs, hy + Math.sin(aim - 2.4) * hs); c.closePath(); c.fill(); c.globalAlpha = 1;
-      if (dragAt && drag && !live()) {
-        const back = Math.min(p * 5, 5);
-        c.strokeStyle = "#fffdf680"; c.lineWidth = 2; c.setLineDash([2, 5]); c.beginPath(); c.moveTo(X(bx), Y(by)); c.lineTo(X(bx - Math.cos(aim) * back * .5), Y(by - Math.sin(aim) * back * .5)); c.stroke(); c.setLineDash([]);
-        c.lineWidth = 4; c.strokeStyle = "#0000004d"; c.beginPath(); c.arc(X(bx), Y(by), s * .55, 0, TAU); c.stroke();
-        c.strokeStyle = col; c.lineCap = "round"; c.beginPath(); c.arc(X(bx), Y(by), s * .55, -Math.PI / 2, -Math.PI / 2 + p * TAU); c.stroke(); c.lineCap = "butt";
-        hud(c, `${Math.round(p * 100)}%`, X(bx), Y(by) - s * .8, "center", 13);
-      }
-    }
-    // the ball: a trail when it's quick, a shadow, a shaded sphere; it drops into the cup
-    if (moving()) { trail.push([bx, by]); if (trail.length > 10) trail.shift(); } else if (trail.length) trail.shift();
-    trail.forEach(([x, y], i) => { c.globalAlpha = (i / trail.length) * .35; c.fillStyle = "#fffdf6"; c.beginPath(); c.arc(X(x), Y(y), BR * s * (.4 + .6 * i / trail.length), 0, TAU); c.fill(); }); c.globalAlpha = 1;
-    if (!sunk || drop > 0) { const k = sunk ? Math.max(0, drop / .3) : 1, r = BR * s * 1.15 * k;
-      if (sunk) drop -= dt;
-      c.fillStyle = "#00000040"; c.beginPath(); c.ellipse(X(bx) + r * .35, Y(by) + r * .6, r * 1.05, r * .7, 0, 0, TAU); c.fill();
-      const bg = c.createRadialGradient(X(bx) - r * .4, Y(by) - r * .45, r * .1, X(bx), Y(by), r * 1.1); bg.addColorStop(0, "#ffffff"); bg.addColorStop(.7, "#f1ede3"); bg.addColorStop(1, "#c9c2b2");
-      c.fillStyle = bg; c.beginPath(); c.arc(X(bx), Y(by), r, 0, TAU); c.fill(); }
-    // the flag: a pole with a shadow and a cloth that waves; it lifts when the ball comes close
-    const qx = X(L.cup[0]), qy = Y(L.cup[1]), near = !sunk && Math.hypot(bx - L.cup[0], by - L.cup[1]) < 1.4 ? 1 : 0, lift = s * .5 * near;
-    c.strokeStyle = "#00000030"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(qx, qy); c.lineTo(qx + s * 1.1, qy + s * .45); c.stroke();
-    const top = qy - s * 2 - lift; c.strokeStyle = "#e9e2d2"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(qx, qy - lift); c.lineTo(qx, top); c.stroke();
-    c.fillStyle = "#c8201a"; c.beginPath(); c.moveTo(qx, top);
-    for (let k = 0; k <= 8; k++) { const u = k / 8; c.lineTo(qx + u * s * .95, top + u * s * .3 + Math.sin(t * 5 - u * 4) * s * .07 * u); }
-    for (let k = 8; k >= 0; k--) { const u = k / 8; c.lineTo(qx + u * s * .95, top + s * .62 - u * s * .3 + Math.sin(t * 5 - u * 4) * s * .07 * u); }
-    c.closePath(); c.fill(); c.fillStyle = "#fffdf6"; c.font = `700 ${Math.round(s * .36)}px Fredoka, Nunito, sans-serif`; c.textAlign = "center"; c.fillText(hole + 1, qx + s * .36, top + s * .44);
-    c.fillStyle = "#f2c94c"; c.beginPath(); c.arc(qx, top, 2.4, 0, TAU); c.fill();
-    // bits that fly
-    for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 5 * dt; p.vx *= .97; c.globalAlpha = clamp(p.life * 2, 0, 1); c.fillStyle = p.col; c.beginPath(); c.arc(X(p.x), Y(p.y), Math.max(1.2, p.r * s), 0, TAU); c.fill(); }
-    parts = parts.filter(p => p.life > 0); c.globalAlpha = 1;
-    // status line
-    pill(`hole ${hole + 1} of ${GOLF.length}`, ox, 24, "left"); pill(`par ${L.par}`, w / 2, 24, "center"); pill(`${strokes} stroke${strokes === 1 ? "" : "s"}`, ox + s * 10, 24, "right");
-    if (banner) { banner.t -= dt; const a = clamp(banner.t * 3, 0, 1), y = oy + s * 8; c.globalAlpha = a;
-      c.fillStyle = banner.gold ? "#3a2a0ae8" : "#1b2418e6"; const bw = Math.min(w - 40, 290), bh = banner.sub ? 76 : 52; c.beginPath(); c.roundRect(w / 2 - bw / 2, y - bh / 2, bw, bh, 18); c.fill();
-      if (banner.gold) { c.strokeStyle = "#f2c94c"; c.lineWidth = 2; c.stroke(); }
-      c.fillStyle = banner.gold ? "#f8dc7a" : "#f6f1e4"; c.textAlign = "center"; c.font = "600 24px Fredoka, Nunito, sans-serif"; c.fillText(banner.txt, w / 2, y + (banner.sub ? -5 : 8));
-      if (banner.sub) { c.font = "500 14px Fredoka, Nunito, sans-serif"; c.fillStyle = "#d8d2c2"; c.fillText(banner.sub, w / 2, y + 21); } c.globalAlpha = 1; if (banner.t <= 0) banner = null; }
-    if (card) scorecard();
-    if (live() && aiming) {
-      hint(c, power ? "Press the nose when the bar is right!" : "Tilt to turn the arrow, then press the nose.", w, h * 0.975);
-      if (power) drawMeter(c, w - 30, h * 0.35, h * 0.3, meterP((performance.now() - meterT0) / 1000), "power");
-    } else if (hole === 0 && strokes === 0 && aiming && !drag) hint(c, how("", "Pull back from the ball and let go, like a slingshot."), w, h * 0.975);
-  }
-  function scorecard() {   // after the last hole: every hole against its par, then the game ends
-    const a = clamp((3.4 - card) * 4, 0, 1), bw = Math.min(w - 32, 320), bh = 190, x0 = w / 2 - bw / 2, y0 = oy + s * 8 - bh / 2, cw = (bw - 84) / GOLF.length;
-    c.globalAlpha = a; c.fillStyle = "#1b2418f0"; c.beginPath(); c.roundRect(x0, y0, bw, bh, 20); c.fill();
-    c.textAlign = "center"; c.fillStyle = "#f6f1e4"; c.font = "600 21px Fredoka, Nunito, sans-serif"; c.fillText("Scorecard", w / 2, y0 + 34);
-    const par = GOLF.reduce((q, g) => q + g.par, 0), rows = [["hole", GOLF.map((g, i) => i + 1), ""], ["par", GOLF.map(g => g.par), par], ["you", cards, total]];
-    rows.forEach(([lab, vals, sum], ri) => { const y = y0 + 70 + ri * 30; c.font = `${ri ? 600 : 500} 15px Fredoka, Nunito, sans-serif`; c.textAlign = "left"; c.fillStyle = "#b9b3a3"; c.fillText(lab, x0 + 16, y);
-      vals.forEach((v, i) => { const x = x0 + 58 + cw * (i + .5); if (ri === 2) { const d = v - GOLF[i].par; if (d < 0) { c.fillStyle = "#f2c94c33"; c.beginPath(); c.arc(x, y - 5, 12, 0, TAU); c.fill(); } c.fillStyle = d < 0 ? "#f8dc7a" : d > 0 ? "#f0a090" : "#f6f1e4"; } else c.fillStyle = ri ? "#f6f1e4" : "#b9b3a3"; c.textAlign = "center"; c.fillText(v, x, y); });
-      if (sum !== "") { c.fillStyle = "#f6f1e4"; c.textAlign = "center"; c.fillText(sum, x0 + bw - 18, y); } });
-    const d = total - par; c.font = "500 14px Fredoka, Nunito, sans-serif"; c.fillStyle = "#d8d2c2"; c.textAlign = "center";
-    c.fillText(d < 0 ? `${-d} under par. Lovely putting!` : d === 0 ? "Right on par." : `${d} over par.`, w / 2, y0 + bh - 18); c.globalAlpha = 1;
-  }
-  function loop(now) {
-    if (!SP.G.on) return;
-    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt;
-    if (card) { card = Math.max(0, card - dt); if (!card) { SP.G.score = score; return SP.endGame(); } }
-    if (live() && !moving() && !sunk && !power) { const tl = MO.roll * MO.sens("golf"); if (Math.abs(tl) > 0.12) aim += Math.sign(tl) * Math.min(1, (Math.abs(tl) - 0.12) / 0.4) * 1.6 * dt;
-      // v0.6.6 aim detent: with a clear straight line to the cup, the arrow settles onto it once she's within ~5° and holds still
-      else { const ca = Math.atan2(L.cup[1] - by, L.cup[0] - bx); let d = ca - aim; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 0.09 && clearTo(L.cup[0], L.cup[1])) aim += d * Math.min(1, dt * 5); }
-      aimH.push(aim, performance.now() / 1000); }   // tilt = turn the arrow (no compass: rate, not angle)
-    for (let i = 0; i < 4; i++) step(dt / 4);
-    draw(dt); SP.G.score = score; $("#g-score").textContent = score;
-    SP.G.loop = requestAnimationFrame(loop);
-  }
-  EXT.golf.peek = () => ({hole, strokes, score, moving: moving(), sunk, bx, by, aim, cards, card});   // for tests
-  EXT.golf.puttFor = (p, a) => { aim = a; putt(p); };
-  EXT.golf.ctl = {go: n => { hole = n; load(); }, card: list => { cards = list; total = list.reduce((a, b) => a + b, 0); card = 3.4; banner = null; }};   // for tests
-  SP.G.loop = requestAnimationFrame(loop);
-}
-EXT.golf = {title: "Mini golf", icon: "i-golf", fx: () => MO.here() ? MO.fxPanel("golf") : "", wireFx: () => MO.wireFx("golf"),
-  intro: () => `Five holes in Spencer's garden. ${how("Tilt the hedgehog to turn the arrow and press the nose; a power bar goes up and down, press again when it's right: low for a short putt, high for a long one.", "Pull back from the ball and let go, like a slingshot.")} Mind the sand and the ponds!`,
-  start: golf, stop: () => { MO.cue("stop"); stopMotion(); golf.off && golf.off(); }, reward: s => Math.round(s / 5)};
+/* Mini golf lives in golf.js since v0.9.2 (3D garden) */
 
 /* ===================== Tricks & shows (v0.5, firmware 0.5.0) =====================
    Buttons that start a show on the linked hedgehog ("show <name> <sound> <vib>") or try one of its reactions
@@ -1834,11 +1582,11 @@ function fishing() {
     if (res.isNew) { c.fillStyle = "#e0452c"; c.beginPath(); c.roundRect(x0 + 12, y0 + 12, 62, 24, 12); c.fill(); c.fillStyle = "#fff"; c.font = "700 13px Fredoka, Nunito, sans-serif"; c.textAlign = "center"; c.fillText("NEW!", x0 + 43, y0 + 28.5); }
     c.textAlign = "center"; c.fillStyle = "#f6f1e4"; c.font = "600 23px Fredoka, Nunito, sans-serif"; c.fillText(f.sp.n, w / 2, y0 + 150);
     c.font = "500 13.5px Fredoka, Nunito, sans-serif"; c.fillStyle = "#b9c4bc"; c.fillText(`${f.sp.loc ? f.sp.loc + " · " : ""}${f.i === 8 ? "Legendary" : FB.RARITY[Math.floor(f.i / 3)]}`, w / 2, y0 + 170);
-    c.font = "600 19px Fredoka, Nunito, sans-serif"; c.fillStyle = "#f6f1e4"; c.fillText(`${FB.fmtKg(f.kg)}  ·  ${f.ac ? `+${f.ac} 🌰` : "acorn bag full"}`, w / 2, y0 + 198);
+    c.font = "600 19px Fredoka, Nunito, sans-serif"; c.fillStyle = "#f6f1e4"; c.fillText(`${FB.fmtKg(f.kg)}  ·  ${f.ac ? `+${f.ac} acorn${f.ac === 1 ? "" : "s"}` : "acorn bag full"}`, w / 2, y0 + 198);
     c.font = "500 13px Fredoka, Nunito, sans-serif"; c.fillStyle = res.rec ? "#f8dc7a" : "#9aa8a0"; c.fillText(res.isNew ? "Added to your fish book" : res.rec ? `New record! (was ${FB.fmtKg(res.prev)})` : `Your record: ${FB.fmtKg(res.prev)}`, w / 2, y0 + 220);
     let y = y0 + 248; c.font = "700 16px Fredoka, Nunito, sans-serif";
-    for (const li of res.lines) { c.fillStyle = "#f8dc7a"; c.fillText(`BINGO! ${li < 3 ? "Row" : li < 6 ? "Column" : "Diagonal"} +${FB.lineBonus(W)} 🌰`, w / 2, y); y += 26; }
-    if (res.full) { c.fillStyle = "#ffe9a0"; c.fillText(`FULL CARD! +${FB.fullBonus(W)} 🌰`, w / 2, y); y += 26; }
+    for (const li of res.lines) { c.fillStyle = "#f8dc7a"; c.fillText(`BINGO! ${li < 3 ? "Row" : li < 6 ? "Column" : "Diagonal"} +${FB.lineBonus(W)} acorns`, w / 2, y); y += 26; }
+    if (res.full) { c.fillStyle = "#ffe9a0"; c.fillText(`FULL CARD! +${FB.fullBonus(W)} acorns`, w / 2, y); y += 26; }
     if (res.unlocked != null) { c.fillStyle = "#9fe3ff"; c.fillText(`New water: ${FB.WATERS[res.unlocked].n}!`, w / 2, y); }
     c.globalAlpha = 1;
   }
@@ -1871,7 +1619,7 @@ EXT.fish = {title: "Fishing", icon: "i-fish", fx: () => window.SPENCER_FISH.pick
    over-correcting): even a sloppy player gets about a minute, a steady one much longer; it slowly gets harder. */
 function balance() {
   const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "balance";
-  let th = 0.03, dist = 0, t = 0, last = performance.now(), lives = 3, gust = 0, gustAt = 6, warn = false, fall = 0, msg = "", msgT = 0, lastWob = 0;
+  let th = 0.03, dist = 0, t = 0, last = performance.now(), lives = 3, gust = 0, gustAt = 6, warn = false, fall = 0, msg = "", msgT = 0, lastWob = 0, acornArt = () => {};
   let roll0 = MO.roll, keyX = 0, touchX = null, inS = 0, best = SP.S.best.balance || 0;
   const quiet = () => MO.hogSound();
   MO.h.noseDown = () => { roll0 = MO.roll; msg = "straight = here"; msgT = 1; };
@@ -1890,7 +1638,7 @@ function balance() {
     if (Math.abs(th) > 0.55 && t - lastWob > 0.6) { MO.cue("wobble"); lastWob = t; if (!quiet()) SP.tone(500, 420, .05, "triangle", .05); }
     if (Math.abs(th) > 1.0) {
       lives--; fall = 1.3; msg = lives > 0 ? "oops! the acorn fell" : "the last acorn fell!"; msgT = 1.4; MO.cue("drop"); MO.cue("oops"); if (!quiet()) SP.SND.no();
-      if (lives <= 0) setTimeout(() => SP.G.on && SP.endGame(), 1400);
+      if (lives <= 0) SP.endSoon(1400);
     }
   }
   function draw() {
@@ -1920,19 +1668,13 @@ function balance() {
     // Spencer from behind, leaning with your tilt
     const cx = w / 2, cy = h * 0.74, lean = inS * 0.28, bob = Math.sin(dist * 1.6) * 3;
     c.save(); c.translate(cx, cy + bob); c.rotate(lean);
-    c.fillStyle = "#3a2a1a"; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * 30, 52 + Math.sin(dist * 1.6 + (k > 0 ? 0 : Math.PI)) * 4, 13, 9, 0, 0, TAU); c.fill(); }
-    c.fillStyle = "#e9dcc4"; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * 46, -40, 14, 17, k * 0.4, 0, TAU); c.fill(); }   // ears peeking out
-    c.fillStyle = "#00000030"; c.beginPath(); c.ellipse(0, 60, 66, 12, 0, 0, TAU); c.fill();
-    { const qg = c.createRadialGradient(-14, -22, 6, 0, 0, 70); qg.addColorStop(0, "#7a573a"); qg.addColorStop(1, "#3e2b1e"); c.fillStyle = qg;
-      c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = i % 2 ? 66 : 56; c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.92 + (Math.sin(a) > 0.6 ? 4 : 0)); } c.closePath(); c.fill(); }
-    c.strokeStyle = "#3f2816"; c.lineWidth = 3; c.lineCap = "round";
-    for (let i = 0; i < 46; i++) { const a = (i * 2.4) % TAU, r = 14 + (i * 37 % 40); const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.9; c.beginPath(); c.moveTo(x, y); c.lineTo(x * 1.12, y * 1.12 + 9); c.stroke(); }
+    c.fillStyle = "#00000030"; c.beginPath(); c.ellipse(0, 60 - bob, 62, 11, 0, 0, TAU); c.fill(); c.save(); c.rotate(Math.sin(dist * 1.6) * .035); window.SP3.hogAt(c, "back", 0, 60, 1.28); c.restore();
     // the stick + acorn on his head (pivot on top of the head)
-    const px = 0, py = -50, L = 110;
+    const px = 0, py = -48 - (SP.S.wear.hat ? 14 : 0), L = 110; const acorn = () => { c.fillStyle = "#d9984a"; c.beginPath(); c.moveTo(-16, -12); c.bezierCurveTo(-18, 6, -7, 16, 0, 21); c.bezierCurveTo(7, 16, 18, 6, 16, -12); c.closePath(); c.fill(); c.fillStyle = "#b87630"; c.beginPath(); c.moveTo(6, -12); c.bezierCurveTo(9, 4, 5, 14, 0, 21); c.bezierCurveTo(7, 16, 18, 6, 16, -12); c.closePath(); c.fill(); c.fillStyle = "#f3c98a"; c.beginPath(); c.ellipse(-8, -1, 3, 8, .15, 0, TAU); c.fill(); c.fillStyle = "#6e4522"; c.beginPath(); c.moveTo(-20, -11); c.bezierCurveTo(-20, -25, -8, -29, 0, -29); c.bezierCurveTo(8, -29, 20, -25, 20, -11); c.quadraticCurveTo(0, -5, -20, -11); c.closePath(); c.fill(); c.strokeStyle = "#8f6236"; c.lineWidth = 1.4; for (let q = -2; q <= 2; q++) { c.beginPath(); c.moveTo(q * 7 - 4, -10); c.quadraticCurveTo(q * 6, -20, q * 4 + 3, -27); c.stroke(); } c.strokeStyle = "#6e4522"; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -28); c.quadraticCurveTo(1, -34, 4, -37); c.stroke(); }; acornArt = acorn;
     if (fall <= 0) {
       const ang = th - lean, ax = px + Math.sin(ang) * L, ay = py - Math.cos(ang) * L;
-      c.strokeStyle = "#7a5226"; c.lineWidth = 4; c.beginPath(); c.moveTo(px, py); c.lineTo(ax, ay); c.stroke();
-      c.save(); c.translate(ax, ay); c.rotate(ang); c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(0, -4, 17, 21, 0, 0, TAU); c.fill(); c.fillStyle = "#7a5226"; c.beginPath(); c.ellipse(0, -17, 20, 10, 0, Math.PI, 0); c.fill(); c.fillRect(-2, -34, 4, 8); c.restore();
+      c.strokeStyle = "#7a5226"; c.lineWidth = 4.500; c.lineCap = "round"; c.beginPath(); c.moveTo(px, py + 10); c.quadraticCurveTo(px + Math.sin(ang) * L * .4 - Math.sin(ang) * 9, py - Math.cos(ang) * L * .55, ax, ay); c.stroke();
+      c.save(); c.translate(ax, ay); c.rotate(ang); acorn(); c.restore();
     }
     c.restore();
     // lean meter: where the acorn is going, and which way to tilt
@@ -1940,7 +1682,7 @@ function balance() {
     c.fillStyle = "#5fbf4a"; c.fillRect(w / 2 - mw * 0.12, my, mw * 0.24, 12);
     const k = clamp(th / 1.0, -1, 1); c.fillStyle = Math.abs(k) > 0.55 ? "#e04030" : "#f6f1e4"; c.beginPath(); c.arc(w / 2 + k * mw / 2, my + 6, 10, 0, TAU); c.fill();
     if (fall <= 0 && Math.abs(th) > 0.3) hud(c, th > 0 ? "tilt right ▶" : "◀ tilt left", w / 2, my + 40, "center", 18);
-    if (fall > 0) { const q = 1.3 - fall; c.fillStyle = "#c98a3c"; c.beginPath(); c.ellipse(cx + Math.sign(th) * (60 + q * 90), cy - 160 + q * q * 260, 15, 19, q * 5, 0, TAU); c.fill(); }
+    if (fall > 0) { const q = 1.3 - fall; c.save(); c.translate(cx + Math.sign(th) * (60 + q * 90), cy - 160 + q * q * 260); c.rotate(Math.sign(th) * (1 + q * 5)); c.strokeStyle = "#7a5226"; c.lineWidth = 4.500; c.lineCap = "round"; c.beginPath(); c.moveTo(0, 18); c.lineTo(0, 100); c.stroke(); acornArt(); c.restore(); }
     chip(c, `${Math.floor(dist)} m · acorns: ${Math.max(0, lives)}${best ? " · best " + best : ""}`, 14, 28);
     if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.3, "center", 24); c.globalAlpha = 1; }
     if (t < 6) hint(c, how("Hold the hedgehog nose away from you. Tilt it the way the acorn leans. Nose press = this is straight.", "Hold your finger on the side the acorn leans to."), w, h * 0.97);
@@ -1973,7 +1715,8 @@ function guestFace(c, name, x, y, fur, light, happy, t) {
   const blush = dy => { c.fillStyle = "#ff8fa866"; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(x + k * 21, y + dy, 7, 4, 0, 0, TAU); c.fill(); } };
   const circ = (cx, cy, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); };
   c.save();
-  if (name === "Spencer") {               // quills all round the top, a pale face, a little snout
+  if (name === "Spencer") { window.SP3.hogAt(c, "front", x, y - 4, .86);
+  } else if (name === "Hedgehog") {
     c.fillStyle = fur; c.beginPath(); for (let i = 0; i <= 18; i++) { const a = Math.PI * (0.92 + i / 18 * 1.16), r = i % 2 ? 50 : 38; c.lineTo(x + Math.cos(a) * r, y + 4 + Math.sin(a) * r); } c.closePath(); c.fill();
     circ(x - 24, y - 22, 8, "#c9a37a"); circ(x + 24, y - 22, 8, "#c9a37a");
     c.fillStyle = light; c.beginPath(); c.ellipse(x, y + 6, 30, 27, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(x, y + 16, 13, 11, 0, 0, TAU); c.fill();
@@ -2393,17 +2136,17 @@ function showdown() {
     if (o.k !== "bandit" && !o.dead) { c.fillStyle = "#ffffffcc"; c.font = "600 11px system-ui"; c.textAlign = "center"; c.fillText("don't shoot", x, y - 44 * s); }
   }
   function draw() {
-    const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#f2b46a"); g.addColorStop(1, "#fbe2b0"); c.fillStyle = g; c.fillRect(0, 0, w, HZ);
+    const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, "#f2b46a"); g.addColorStop(1, "#fbe2b0"); c.fillStyle = g; c.fillRect(0, 0, w, h * 0.5 + 22);
     c.fillStyle = "#fff1c4"; c.beginPath(); c.arc(w * 0.85, HZ * 0.3, 24, 0, TAU); c.fill();
     // the saloon front
     const top = h * 0.12; c.fillStyle = "#9c6b4a"; c.fillRect(w * 0.04, top, w * 0.92, h * 0.5 - top + 20);
     c.fillStyle = "#7d5238"; for (let x = w * 0.04; x < w * 0.96; x += 14) c.fillRect(x, top, 2, h * 0.5 - top + 20);
-    c.fillStyle = "#f1e2c2"; c.fillRect(w * 0.22, top + 8, w * 0.56, 28); c.fillStyle = "#3b2a20"; c.font = "700 20px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("THE PRICKLY PEAR", w / 2, top + 23);
-    for (const s of WIN) { c.fillStyle = "#2a1c14"; c.fillRect(s.x - 26, s.y - 44, 52, 50); c.fillStyle = "#6b4a33"; c.fillRect(s.x - 30, s.y + 4, 60, 6); }
-    for (const s of DOOR) { c.fillStyle = "#2a1c14"; c.fillRect(s.x - 34, s.y - 70, 68, 78); }
+    c.fillStyle = "#f1e2c2"; c.fillRect(w * 0.22, top + 8, w * 0.56, 28); c.fillStyle = "#3b2a20"; c.font = "700 20px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("THE PRICKLY PEAR", w / 2, top + 23); c.textBaseline = "alphabetic";
+    for (const s of WIN) { c.fillStyle = "#2a1c14"; c.fillRect(s.x - 26, s.y - 62, 52, 68); c.fillStyle = "#6b4a33"; c.fillRect(s.x - 30, s.y + 4, 60, 6); }
+    for (const s of DOOR) { c.fillStyle = "#2a1c14"; c.fillRect(s.x - 34, s.y - 92, 68, 100); }
     c.fillStyle = "#5a3d28"; c.fillRect(w * 0.04, h * 0.355, w * 0.92, 8); c.fillStyle = "#7a5230"; for (let x = w * 0.06; x < w * 0.95; x += 18) c.fillRect(x, h * 0.31, 3, h * 0.045);   // balcony + railing
     // targets behind the window sills / doors first
-    for (const o of T) if (o.k === "bandit" || o.k === "sheriff" || o.k === "grandma") { c.save(); c.beginPath(); if (o.big) c.rect(o.x - 34, o.y - 70, 68, 78); else c.rect(o.x - 26, o.y - 44, 52, 50); c.clip(); cutout(o); c.restore(); }
+    for (const o of T) if (o.k === "bandit" || o.k === "sheriff" || o.k === "grandma") { c.save(); c.beginPath(); if (o.big) c.rect(o.x - 34, o.y - 92, 68, 100); else c.rect(o.x - 26, o.y - 62, 52, 68); c.clip(); cutout(o); c.restore(); }
     for (const s of DOOR) { c.fillStyle = "#8a5a33"; c.fillRect(s.x - 34, s.y - 40, 30, 32); c.fillRect(s.x + 4, s.y - 40, 30, 32); }   // swinging half-doors
     // street + fence with bottles and cans
     c.fillStyle = "#d8ad6c"; c.fillRect(0, h * 0.5 + 20, w, h); c.fillStyle = "#c99a5b"; for (let i = 0; i < 9; i++) c.fillRect((i * 97) % w, h * 0.6 + (i * 53) % (h * 0.35), 30, 3);

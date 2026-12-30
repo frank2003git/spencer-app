@@ -64,7 +64,7 @@ css.textContent = `
 .hio-cur.down{transform:scale(.8)}.hog-hover{outline:3px solid #d4a021!important;outline-offset:1px}
 `;
 document.head.appendChild(css);
-const status = () => live() ? `<span class="hio-chip on">🦔 hedgehog connected</span>` : `<span class="hio-chip">${NET.connected ? "touch (pick up the hedgehog to use him)" : "touch"}</span>`;
+const status = () => live() ? `<span class="hio-chip on">${SP.hogI} hedgehog connected</span>` : `<span class="hio-chip">${NET.connected ? "touch (pick up the hedgehog to use him)" : "touch"}</span>`;
 
 /* every widget polls the same way: nose edges + motion each frame, touch through pointer events */
 function loop(step) { let on = true, raf = 0; const f = () => { if (!on) return; step(); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => { on = false; cancelAnimationFrame(raf); }; }

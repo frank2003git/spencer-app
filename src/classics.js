@@ -116,7 +116,7 @@ function snake() {
       if (f.kind === "worm") { spawn("worm"); if (st.eaten % 5 === 0) spawn("berry"); if (Math.random() < .14 && !st.foods.some(x => x.kind === "acorn")) spawn("acorn"); }
     } else st.sn.pop();
   }
-  function crash() { st.dead = st.t; st.moving = false; st.shake = .45; SP.SND.no(); if (navigator.vibrate) navigator.vibrate([30, 40, 60]); setTimeout(() => { if (SP.G.on) SP.endGame(); }, 1100); }
+  function crash() { st.dead = st.t; st.moving = false; st.shake = .45; SP.SND.no(); if (navigator.vibrate) navigator.vibrate([30, 40, 60]); SP.endSoon(1100); }
   // input: swipe on the board, the pad, the keys
   let sx = 0, sy = 0, swiped = false;
   cv.onpointerdown = e => { sx = e.clientX; sy = e.clientY; swiped = false; };
@@ -145,17 +145,8 @@ function snake() {
     const bob = reduced() ? 0 : Math.sin(st.t * 12 - i * .9) * r * .06;
     c.translate(0, bob);
     c.fillStyle = "#0002"; c.beginPath(); c.ellipse(-r * .1, r * .62, r * .95, r * .3, 0, 0, TAU); c.fill();
-    const n = head ? 16 : 12; c.fillStyle = head ? "#6b4628" : (i % 2 ? "#8a6240" : "#7d5636"); c.beginPath();
-    for (let k = 0; k <= n; k++) { const a = Math.PI * .45 + k / n * Math.PI * 1.1, rr2 = k % 2 ? r * 1.2 : r * .92; c.lineTo(Math.cos(a) * rr2 - r * .15, Math.sin(a) * rr2); }
-    c.closePath(); c.fill();
-    c.fillStyle = head ? "#8a603a" : "#9d7350"; c.beginPath(); c.ellipse(-r * .25, -r * .05, r * .55, r * .5, 0, 0, TAU); c.fill();
-    c.fillStyle = "#ead2ab"; c.beginPath(); c.ellipse(r * .35, 0, r * .6, r * .55, 0, 0, TAU); c.fill();
-    c.beginPath(); c.moveTo(r * .7, -r * .32); c.quadraticCurveTo(r * 1.35, -r * .08, r * 1.4, 0); c.quadraticCurveTo(r * 1.35, r * .08, r * .7, r * .32); c.fill();
-    c.fillStyle = "#1d1712"; c.beginPath(); c.arc(r * 1.4, 0, r * (head ? .17 : .14), 0, TAU); c.fill();
-    const blink = head && (st.t % 3.2) < .12;
-    for (const sgn of [-1, 1]) { if (blink) { c.strokeStyle = "#1d1712"; c.lineWidth = r * .08; c.beginPath(); c.moveTo(r * .5, sgn * r * .3 - r * .05); c.lineTo(r * .5, sgn * r * .3 + r * .05); c.stroke(); }
-      else { c.fillStyle = "#1d1712"; c.beginPath(); c.arc(r * .55, sgn * r * .28, r * (head ? .13 : .1), 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(r * .59, sgn * r * .28 - r * .04, r * .04, 0, TAU); c.fill(); } }
-    if (head) { c.fillStyle = "#f2a3a066"; for (const sgn of [-1, 1]) { c.beginPath(); c.arc(r * .3, sgn * r * .42, r * .12, 0, TAU); c.fill(); } }
+    c.save(); c.translate(-r * .05, 0); c.rotate(reduced() ? 0 : Math.sin(st.t * 12 - i * .9) * .07); window.SP3.hogAt(c, head ? "top" : "tops", 0, 0, r * (head ? .0268 : .0235)); c.restore();
+    if (head && (st.t % 3.2) < .12) { c.fillStyle = "#e6c9a0"; for (const q of [-1, 1]) { c.beginPath(); c.arc(r * .87, q * r * .27, r * .13, 0, TAU); c.fill(); } }
     if (head && st.dead) { for (let k = 0; k < 3; k++) { const a = st.t * 5 + k * TAU / 3; c.fillStyle = "#f2c94c"; c.font = `${r * .7}px sans-serif`; c.textAlign = "center"; c.fillText("★", Math.cos(a) * r * .9, Math.sin(a) * r * .5 - r * 1.1); } }
     c.restore();
   }
@@ -199,7 +190,7 @@ function snake() {
     c.restore();
     // top line: length and best
     c.font = "600 14px Fredoka, sans-serif"; c.textAlign = "left"; c.fillStyle = dark() ? "#f1ecdd" : "#2b2418";
-    c.fillText(`🦔 ${st.sn.length} hoglets`, ox, 26); c.textAlign = "right"; c.fillText(`best ${Math.max(SP.S.best.snake || 0, SP.G.score)}`, ox + cs * cols, 26);
+    c.fillText(`${st.sn.length} hoglets`, ox + 30, 26); window.SP3.hogAt(c, "side", ox + 13, 27, .155); c.textAlign = "right"; c.fillText(`best ${Math.max(SP.S.best.snake || 0, SP.G.score)}`, ox + cs * cols, 26);
     if (!st.moving && !st.dead) {
       const msg = "Push the joystick or swipe to start", tw = c.measureText(msg).width + 32, y = oy + cs * rows * .72;
       c.fillStyle = "#1b2418dd"; rr(c, w / 2 - tw / 2, y - 20, tw, 36, 18); c.fill(); c.fillStyle = "#f1ecdd"; c.textAlign = "center"; c.font = "600 15px Fredoka, sans-serif"; c.fillText(msg, w / 2, y + 3);
@@ -249,7 +240,7 @@ function play(li) {
   let faces;
   if (deck === "words") { const wc = wordCards().sort(() => Math.random() - .5).slice(0, pairs - (L.gold ? 1 : 0));
     faces = wc.flatMap((it, k) => [{key: "p" + k, html: `<span class="em">${it.pic}</span>`, say: it.en}, {key: "p" + k, html: `<span class="wd">${esc(it.t)}${it.tr ? `<small>${esc(it.tr)}</small>` : ""}</span>`, say: it.t}]); }
-  else { const pool = DECKS[deck].cards.slice().sort(() => Math.random() - .5).slice(0, pairs - (L.gold ? 1 : 0)); faces = pool.flatMap(e => [0, 1].map(() => ({key: e, html: `<span class="em">${e}</span>`}))); }
+  else { const pool = DECKS[deck].cards.slice().sort(() => Math.random() - .5).slice(0, pairs - (L.gold ? 1 : 0)); faces = pool.flatMap(e => [0, 1].map(() => ({key: e, html: `<span class="em">${e === "🦔" ? SP.hogI : e}</span>`}))); }
   if (L.gold) faces.push(...[0, 1].map(() => ({key: "gold", html: `<span class="em">🌰</span>`, gold: true})));
   faces.sort(() => Math.random() - .5);
   let open = [], moves = 0, found = 0, combo = 0, best = 0, busy = true, t = 0, done = false;

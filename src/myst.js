@@ -89,7 +89,7 @@ function casebook() {
   cur = null; closeModal(); pill();
   const st = ST(), list = CASES.map((C, i) => ({C, i})).filter(x => filter === "all" || x.C.region === filter);
   box().innerHTML = `<div class="qd-scroll">
-    <h3>Spencer's casebook</h3><p class="qd-lead">Real mysteries from history. Fill the grid, accuse, then find out what really happened.${HIO && HIO.live() ? " 🦔 Your hedgehog is connected: turn him to move the magnifier, press his nose to click." : ""}</p>
+    <h3>Spencer's casebook</h3><p class="qd-lead">Real mysteries from history. Fill the grid, accuse, then find out what really happened.${HIO && HIO.live() ? " Your hedgehog is connected: turn him to move the magnifier, press his nose to click." : ""}</p>
     <div class="qd-cab" aria-label="Your cabinet of curiosities">${CASES.map(C => (st.c[C.id] || {}).done ? `<button data-art="${C.id}" class="${(st.c[C.id] || {}).safe ? "gold" : ""}" aria-label="${esc(C.art.name)}">${C.art.icon}</button>` : `<button class="no" disabled aria-label="Not found yet">?</button>`).join("")}</div>
     <div class="qd-chips">${[["all", "All"], ...Object.entries(REG).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button data-f="${k}" class="${filter === k ? "on" : ""}">${k === "all" ? "" : REG[k][1] + " "}${n}</button>`).join("")}</div>
     ${list.map(({C, i}) => { const r = st.c[C.id] || {}, open = unlocked(i), cover = C.L.find(l => l.id === C.crime.at).icon;
@@ -124,7 +124,7 @@ function render() {
   ({file: fileTab, clues: cluesTab, grid: gridTab})[tab](C);
 }
 // the hedgehog rests after 2 idle minutes (so he boops and sleeps normally again); this brings him back as the cursor
-const wakeBtn = () => HIO && NET && NET.connected && !HIO.streaming ? `<button id="qd-wake" title="Use the real hedgehog as the cursor">🦔 Use him</button>` : "";
+const wakeBtn = () => HIO && NET && NET.connected && !HIO.streaming ? `<button id="qd-wake" title="Use the real hedgehog as the cursor">${SP.hogI} Use him</button>` : "";
 function wireWake() { const b = $("#qd-wake"); if (b) b.onclick = () => { HIO.wake(); b.remove(); SP.toast("Pick him up and turn him: the magnifier follows."); }; }
 const card = c => `<div class="qd-card"><div class="e">${c.icon}</div><b>${esc(c.name)}</b>${esc(c.note)}${(c.tags || []).length ? `<div class="tg">${c.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div>`;
 function fileTab(C) {
@@ -226,7 +226,7 @@ function safeModal(C) {
     const r = rec(C.id); if (!r.safe) { r.safe = 1; SP.gain(4, 5); SP.SND.coin(); } save(); reveal(lastAgain); SP.toast(`${C.art.name}: in your cabinet, polished. +5 acorns`); });
 }
 function howModal() {
-  modal(`<h3>How it works</h3><p>🦔 Inspector Spencer is on the case. Each case is a real moment from history.</p>
+  modal(`<h3>How it works</h3><p>${SP.hogI} Inspector Spencer is on the case. Each case is a real moment from history.</p>
     <p><b>1. Read the case file.</b> Suspects, things and places, each with little labels.</p>
     <p><b>2. Fill the grid with the clues.</b> Every suspect had exactly one thing and was in exactly one place. Mark ✕ for "no", ✓ for "yes".</p>
     <p><b>3. Accuse.</b> Who, with what, and where. Then read what really happened, and keep the case's treasure in your cabinet.</p>
@@ -297,7 +297,7 @@ function reveal(again) {
   const C = CASES[cur], r = rec(C.id), next = CASES.findIndex((X, i) => i > cur && !(ST().c[X.id] || {}).done && unlocked(i));
   pill();
   box().innerHTML = `<div class="qd-top"><button id="qd-back" data-back>‹ Cases</button><span class="t">${esc(C.title)}</span></div><div class="qd-scroll">
-    <div class="qd-closed"><div class="big">${again ? "📁" : "🦔"}</div><h2>Case closed${again ? "" : "!"}</h2>
+    <div class="qd-closed"><div class="big">${again ? "📁" : SP.hogI}</div><h2>Case closed${again ? "" : "!"}</h2>
       <div class="stars">${"★".repeat(r.done)}<i>${"★".repeat(3 - r.done)}</i></div>${!again && r.paid ? `<p class="qd-lead">+${r.paid} acorns for Spencer</p>` : ""}</div>
     <div class="qd-art"><span class="e">${r.safe || !HIO ? C.art.icon : "🔐"}</span><div><b>${esc(C.art.name)}</b><br><small>${esc(C.art.text)}</small>${!r.safe && HIO ? `<br><button class="crack" id="qd-crack">Crack the safe to polish it (+5 acorns)</button>` : ""}</div></div>
     <h3>What really happened</h3>${C.truth.map(t => `<p>${esc(t)}</p>`).join("")}

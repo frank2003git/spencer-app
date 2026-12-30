@@ -438,7 +438,7 @@ css.textContent = `
 .fb-cell.sel{outline:3px solid var(--ink);outline-offset:1px}
 .fb-cell .fb-st{position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--rc);color:#fff;font-size:11px;display:grid;place-items:center;transform:rotate(-12deg);box-shadow:0 1px 3px #0004}
 .fb-svg{position:absolute;inset:0;pointer-events:none;overflow:visible}
-.fb-pay{display:flex;gap:6px;flex-wrap:wrap;padding:4px 10px 12px;font-size:12.5px}.fb-pay span{background:var(--panel);border-radius:99px;padding:4px 10px}
+.fb-ac{width:1.25em;height:1.25em;vertical-align:-.28em}.fb-pay{display:flex;gap:6px;flex-wrap:wrap;padding:4px 10px 12px;font-size:12.5px}.fb-pay span{background:var(--panel);border-radius:99px;padding:4px 10px}
 .fb-prog{margin:0 10px 12px;font-size:13px}.fb-bar{height:8px;border-radius:4px;background:var(--panel);overflow:hidden;margin-top:5px}.fb-bar i{display:block;height:100%;background:linear-gradient(90deg,#6fa35a,#e7b53a);border-radius:4px}
 .fb-det{margin-top:12px;border-radius:20px;background:var(--btn);padding:12px;display:grid;grid-template-columns:1fr;gap:4px}
 .fb-det canvas{width:100%;height:120px;display:block;border-radius:14px}
@@ -468,7 +468,7 @@ function book(W, sel) {
     <div class="fb-gridw"><div class="fb-rows">${RARITY.map((r, i) => `<b style="color:${RCOL[i]}">${r}</b>`).join("")}</div><div class="fb-grid">${Wd.fish.map((f, i) => { const got = s.c[f.key], rc = RCOL[Math.floor(i / 3)];
       return `<button class="fb-cell${got ? " got" : ""}${i === 8 ? " leg" : ""}${i === sel ? " sel" : ""}" data-f="${i}" style="--rc:${rc}" aria-label="${got ? esc(f.n) : "Not caught yet"}"><canvas width="200" height="100"></canvas><b>${got ? esc(f.n) : "???"}</b><small>${got ? fmtKg(got[1]) : "&nbsp;"}</small>${got ? `<span class="fb-st">✓</span>` : ""}</button>`; }).join("")}
       <svg class="fb-svg"></svg></div></div>
-    <div class="fb-pay"><span>Each line +${lineBonus(W)} 🌰</span><span>Full card +${fullBonus(W)} 🌰</span></div>
+    <div class="fb-pay"><span>Each line +${lineBonus(W)} <svg class="fb-ac" viewBox="0 0 24 24"><use href="#i-acorn"/></svg></span><span>Full card +${fullBonus(W)} <svg class="fb-ac" viewBox="0 0 24 24"><use href="#i-acorn"/></svg></span></div>
     ${W === s.open - 1 && W < WATERS.length - 1 ? `<div class="fb-prog">Catch ${UNLOCK} kinds here to open the next water: <b>${Math.min(UNLOCK, kinds(W))}/${UNLOCK}</b><div class="fb-bar"><i style="width:${Math.min(100, kinds(W) / UNLOCK * 100)}%"></i></div></div>` : ""}</div>
     <div class="fb-det" id="fb-det"></div>`;
   open = {W, sel};

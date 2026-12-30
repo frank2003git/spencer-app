@@ -71,9 +71,9 @@ function home() {
 }
 function how() {
   const o = document.createElement("div"); o.className = "hh-win"; o.id = "hh-how-o";
-  o.innerHTML = `<div class="hh-card" role="dialog"><div class="big">🦔🏡</div><h2>How to play</h2>
+  o.innerHTML = `<div class="hh-card" role="dialog"><div class="big">${SP.hogI}🏡</div><h2>How to play</h2>
     <p>Each <b>row</b>, <b>column</b> and coloured <b>garden</b> gets exactly one hoglet.</p>
-    <p>Hoglets never touch, <b>not even diagonally</b>:</p><div class="hh-ex"><span>🦔</span><span style="background:#f2a7a0">✕</span><span>·</span><span style="background:#f2a7a0">✕</span><span style="background:#f2a7a0">✕</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
+    <p>Hoglets never touch, <b>not even diagonally</b>:</p><div class="hh-ex"><span>${SP.hogI}</span><span style="background:#f2a7a0">✕</span><span>·</span><span style="background:#f2a7a0">✕</span><span style="background:#f2a7a0">✕</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
     <p class="hh-lead">Tap once for ✕ (no hoglet here), twice for a hoglet. Drag over squares to cross out many at once. Every garden can be solved by thinking, no guessing needed.</p>
     <div class="row" style="justify-content:center"><button class="go" id="hh-ok" data-back>Let's go</button></div></div>`;
   box().appendChild(o); $("#hh-ok").onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
@@ -112,7 +112,7 @@ function draw() {
     const r = (i / N) | 0, c = i % N, cls = ["hh-c"];
     if (c < N - 1 && P.g[i] !== P.g[i + 1]) cls.push("rb"); if (r < N - 1 && P.g[i] !== P.g[i + N]) cls.push("bb");
     if (c === N - 1) cls.push("lastc"); if (bad.has(i)) cls.push("bad"); if (i === hintCell) cls.push("hint");
-    const v = m[i] || 0, inner = v === 2 ? "🦔" : v === 1 ? '<span class="x">✕</span>' : ax.has(i) ? '<span class="ax">✕</span>' : "";
+    const v = m[i] || 0, inner = v === 2 ? SP.hogI : v === 1 ? '<span class="x">✕</span>' : ax.has(i) ? '<span class="ax">✕</span>' : "";
     h += `<div class="${cls.join(" ")}" data-i="${i}" style="height:${s}px;background:${pal[P.g[i] % pal.length]}${c === N - 1 ? ";border-right:0" : ""}${r === N - 1 ? ";border-bottom:0" : ""}" aria-label="row ${r + 1} column ${c + 1}${v === 2 ? ", hoglet" : v === 1 ? ", crossed" : ""}" role="button">${inner}</div>`;
   }
   b.innerHTML = h;
@@ -156,7 +156,7 @@ function checkWin() {
   const nextI = isDay ? -1 : +id + 1;
   setTimeout(() => {
     const o = document.createElement("div"); o.className = "hh-win";
-    o.innerHTML = `<div class="hh-card" role="dialog"><div class="big">🦔🏡</div><h2>Every hoglet has a home!</h2><p>${fmt(tm)}${best && prev !== undefined ? " · new best!" : prev !== undefined ? ` · best ${fmt(prev)}` : ""}${acorns ? ` · +${acorns} acorns` : ""}</p>
+    o.innerHTML = `<div class="hh-card" role="dialog"><div class="big">${SP.hogI}🏡</div><h2>Every hoglet has a home!</h2><p>${fmt(tm)}${best && prev !== undefined ? " · new best!" : prev !== undefined ? ` · best ${fmt(prev)}` : ""}${acorns ? ` · +${acorns} acorns` : ""}</p>
       <div class="row" style="justify-content:center;margin-top:10px">${nextI >= 0 && nextI < DATA.levels.length ? `<button class="go" id="hh-next">Level ${nextI + 1}</button>` : ""}<button id="hh-home">Gardens</button></div></div>`;
     box() && box().appendChild(o);
     const nb = $("#hh-next"); if (nb) nb.onclick = () => play("l" + nextI, parse(DATA.levels[nextI]));

@@ -73,7 +73,7 @@ function start() {
 }
 function checkBowlEnd() {
   const B = window.SPENCER_DUEL.bowl; if (!B || !B.doneMe || !B.doneThem) return;
-  setTimeout(() => { if (SP.G.on && SP.G.id === "bowl") SP.endGame(); }, 1600); result();
+  if (SP.G.id === "bowl") SP.endSoon(1600); result();
 }
 
 /* ---------- results ---------- */

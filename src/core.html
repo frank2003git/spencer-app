@@ -118,7 +118,7 @@ transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px c
 @keyframes fadeIn{from{opacity:0}}
 input[type=text],input[type=password]{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,calc(-100% - 30px - env(safe-area-inset-top)));opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:16px;font-weight:500;transition:.3s;z-index:9;max-width:90vw;text-align:center}
+.toast.low.on{top:calc(76px + env(safe-area-inset-top))}.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,calc(-100% - 30px - env(safe-area-inset-top)));opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:16px;font-weight:500;transition:.3s;z-index:9;max-width:90vw;text-align:center}
 .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 .game{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .game.on{display:flex;animation:gameIn .28s ease-out}
@@ -508,7 +508,7 @@ function fitHeight() { const h = Math.round(window.innerHeight);   // innerHeigh
 fitHeight(); [50, 300, 1000, 2500].forEach(ms => setTimeout(fitHeight, ms));
 window.addEventListener("resize", fitHeight); window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { fitHeight(); setTimeout(fitHeight, 300); } });
-function toast(t, ms = 2600) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), ms); }
+function toast(t, ms = 2600) { const el = $("#toast"); el.classList.toggle("low", $("#game").classList.contains("on")); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), ms); }
 function floaty(icon, n = 3) {
   const sc = $("#scene"), r = sc.getBoundingClientRect();
   for (let i = 0; i < n; i++) {
@@ -949,7 +949,7 @@ function startGame(id) {
     if (sheetActive) { sheetSusp = true; sheet.classList.remove("on"); }
     NAV.push("game", leaveGame);
   }
-  G.on = true; G.id = id; G.score = 0; $("#game").classList.add("on"); $("#g-score").textContent = 0;
+  run++; G.on = true; G.id = id; G.score = 0; $("#game").classList.add("on"); $("#g-score").textContent = 0;
   for (const f of window.SP.gameStartHooks) try { f(id); } catch (e) {}
   played(id);
   const x = EXT[id];
@@ -976,6 +976,7 @@ function bank(id, sc, x) {
   G.on = false; gain(xp, acorns); if (acorns) SND.coin(); save(); if (window.NET) NET.flushSave(); for (const f of END_HOOKS) try { f(id, sc, acorns); } catch (e) {}
   return acorns;
 }
+let run = 0; const endSoon = ms => { const k = run; setTimeout(() => { if (k === run && G.on) endGame(); }, ms); };      // v0.9.2: a late "game over" never ends the next game
 function endGame() {
   if (!G.on) return; cancelAnimationFrame(G.loop); clearTimeout(G.loop);
   const sc = G.score, id = G.id, x = EXT[id], best = !(x && x.noBest && x.noBest()) && sc > (S.best[id] || 0);
@@ -1009,7 +1010,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;

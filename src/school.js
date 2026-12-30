@@ -395,7 +395,7 @@ function lesson(code, L) { run(code, L, buildSteps(code, L)); }
 /* ---------- the jump test ---------- */
 function jumpAsk(code, ui) {
   const C = COURSES[code], cur = curIdx(code), fromUi = C.lessons[cur].ui, t = jumpSteps(code, ui);
-  const o = overlay("Jump ahead?", `<div class="ls-card" style="text-align:left"><div style="font-size:44px;text-align:center">🦔⚡</div>
+  const o = overlay("Jump ahead?", `<div class="ls-card" style="text-align:left"><div style="font-size:44px;text-align:center">${SP.hogI}⚡</div>
     <p>Already know this? Take one test with the hardest bits of <b>${ui - fromUi === 1 ? `unit ${fromUi + 1}` : `units ${fromUi + 1}–${ui}`}</b> (${esc(C.units.slice(fromUi, ui).map(u => u.title).join(", "))}).</p>
     <p>${t.steps.length} questions, mostly typing and building sentences. Up to ${t.lives - 1} mistake${t.lives - 1 === 1 ? "" : "s"} is fine. Pass and you start at <b>unit ${ui + 1}: ${esc(C.units[ui].title)}</b>; the skipped lessons count as done and their words go into your reviews.</p>
     <p style="color:var(--soft);font-size:14px">Don't pass? Nothing is lost; you'll see what tripped you up.</p></div>

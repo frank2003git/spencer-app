@@ -564,7 +564,7 @@ function begin() {
     X.sv += ((tgt - X.slosh) * 30 - X.sv * 4) * dt; X.slosh += X.sv * dt;
     draw(X, a);
     $("#bt-pg").style.width = `${Math.round(clamp(a.progress(X), 0, 1) * 100)}%`; $("#g-score").textContent = `${Math.round(SP.S.clean)}%`;
-    const chip = $("#bt-chip"); if (chip) { chip.textContent = X.live ? "🦔 hedgehog" : "👆 touch"; chip.classList.toggle("on", X.live); }
+    const chip = $("#bt-chip"); if (chip) { chip.innerHTML = X.live ? SP.hogI + " hedgehog" : "touch"; chip.classList.toggle("on", X.live); }
     if (X.live !== X.wasLive) { X.wasLive = X.live; X.howNow(); if (X.live) recenter(X); }
     if (done) next(X);
     SP.G.loop = requestAnimationFrame(loop);
@@ -670,7 +670,7 @@ function sheet() {
     ${S.asleep ? `<p class="bt-note">${SP.esc(S.name)} is asleep on the station. Bath time when he wakes up.</p>` : `
     <button class="bt-full" data-ba="full">${ICON.full}<span>Full bath<small>Scrub, rinse, dry and spa, one after the other</small></span></button>
     <div class="bt-grid">${["scrub", "rinse", "dry", "spa", "teeth"].map(id => `<button class="bt-act" data-ba="${id}">${ICON[id]}${badge(id)}<b>${ACTS[id].name}</b><small>${sub[id]}</small></button>`).join("")}</div>
-    <p class="bt-note">${live() ? "🦔 The hedgehog is ready: every step has its own trick with him." : "Every step works with the real hedgehog (pick him up) or with your finger."}</p>`}`;
+    <p class="bt-note">${live() ? SP.hogI + " The hedgehog is ready: every step has its own trick with him." : "Every step works with the real hedgehog (pick him up) or with your finger."}</p>`}`;
   SP.openSheet(html, sheet);
   document.querySelectorAll("[data-ba]").forEach(el => el.onclick = () => { const id = el.dataset.ba; run(id === "full" ? ROUTINE.slice() : [id], id === "full"); });   // the bath menu waits under the game (v0.6.8)
 }
