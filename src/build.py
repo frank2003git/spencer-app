@@ -28,6 +28,7 @@ if private:
     html = html.replace("/*@PACK*/null/*@END*/", json.dumps(pack, ensure_ascii=False).replace("</", "<\\/"))
     out = pathlib.Path(sys.argv[3])
 else:
+    import re; ids = re.findall(r'<symbol id="([^"]+)"', html); dup = sorted({i for i in ids if ids.count(i) > 1}); assert not dup, f"two icons with one name: {dup}"      # v0.9.1: the food bowl showed a bowling ball
     for bad in ("Kalina", "Smolyan", "09/08/2026", "2026-08-09"):      # the public build must stay personal-free
         assert bad not in html, f"personal content in the public build: {bad}"
     for bad in ("unpkg.com", "cdnjs.", "jsdelivr", "googleapis.com", "gstatic.com"):    # nothing loaded from another site
