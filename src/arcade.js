@@ -1693,7 +1693,7 @@ SP.section({title: "The real hedgehog", sleepOk: true, note: () => MO.here() ? "
   ]});
 SP.section({title: "Move your hedgehog", note: () => MO.here() ? "The real hedgehog is connected." : "These follow the real hedgehog when it's connected, and touch otherwise.",
   items: () => [
-    {id: "rider", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.rider.sub()},
+    {id: "stable", name: "Ride to Sofia", icon: "i-horse", sub: () => EXT.stable.sub()},
     {id: "draw", name: "Showdown", icon: "i-revolver", sub: () => "best " + (SP.S.best.draw || 0)},
     {id: "roll", name: "Hoglet roll", icon: "i-ball", sub: () => "best " + (SP.S.best.roll || 0)},
     {id: "mirror", name: "Mirror me", icon: "i-mirror", sub: () => "best " + (SP.S.best.mirror || 0)},
