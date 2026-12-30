@@ -233,11 +233,12 @@ function usePack(p) {
   if (window.__spReady) setTimeout(announceLetters, 1200);   // a letter added to the pack later may already be due
 }
 /* v0.5.2 Spencer the Messenger. A letter in the pack opens by one of: lvl (a level, as before), on (a moment: dock, boops100,
-   boops1000, sofia, strike, golden, salon, air, tap, ride100) or at ("2026-12-30": from that day). Its id: l.id, else
+   boops1000, sofia, strike, golden, salon, air, tap, ride100) or at ("2026-12-30": from that day). w ("you can't sleep") = an open-when letter, see openwhen.js. Its id: l.id, else
    on:<moment> / at:<date> / the level number (the old "read" list keeps working). New letters fly in as an envelope. */
 const letterId = l => l.id || (l.on ? "on:" + l.on : l.at ? "at:" + l.at : l.lvl);
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 function letterOpen(l) {
+  if (l.w) return false;   // opened by hand, in openwhen.js
   if (l.on) return !!(S.moments && S.moments[l.on]);
   if (l.at) return today() >= l.at;
   return typeof l.lvl === "number" && S.lvl >= l.lvl;
@@ -909,13 +910,14 @@ function lettersSheet() {
   $("#maildot").style.display = "none";
   const got = LETTERS.filter(letterOpen).sort((x, y) => (letterOrder(y) - letterOrder(x))), next = LETTERS.filter(l => !l.on && !l.at && l.lvl > S.lvl).sort((x, y) => x.lvl - y.lvl)[0];
   const secret = LETTERS.filter(l => (l.on || l.at) && !letterOpen(l)).length;
-  let html = head("Letters", `${esc(S.name)} the Messenger brings a letter at some levels and on special moments.`) + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
+  let html = head("Letters", `${esc(S.name)} the Messenger brings a letter at some levels and on special moments.`) + (window.SPENCER_WHEN ? window.SPENCER_WHEN.card() : "") + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
   html += got.length ? got.map((l, i) => `<button class="letter env ${S.read.includes(letterId(l)) ? "" : "new"}" data-l="${i}">${ico("i-letter")}<span><b>${esc(l.title)}</b><br><small>${esc(letterWhy(l))}</small></span></button>`).join("") : `<p>No letters yet. Keep booping.</p>`;
   if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
   if (secret) html += `<p style="font-size:14px">${secret === 1 ? "One more letter is" : secret + " more letters are"} waiting for a special moment…</p>`;
   html += `<div id="mailbox"></div>`;
   openSheet(html, lettersSheet);
   sheet.querySelectorAll("[data-l]").forEach(b => b.onclick = () => openLetter(got[+b.dataset.l]));
+  if (window.SPENCER_WHEN) window.SPENCER_WHEN.wireCard();
   renderMailbox();
 }
 function letterOrder(l) { if (l.on) return (S.moments && S.moments[l.on]) || 0; if (l.at) return +new Date(l.at + "T12:00"); return l.lvl * 1000; }
@@ -926,14 +928,18 @@ function openLetter(l) {   // the envelope: tap the seal, the flap opens, the le
     openSheet(head(esc(l.title)) + `<div class="paper"><span class="when">${esc(letterWhy(l))}</span>${esc(l.body)}<div class="sig">${esc(SIGN)}</div></div><div class="row" style="margin-top:14px"><button id="back">All letters</button></div>`);
     $("#back").onclick = NAV.back; blush(); setFace("happy", 1500);
   };
-  if (!first || matchMedia("(prefers-reduced-motion: reduce)").matches) return showPaper();
+  if (!first) return showPaper();
+  envelope(showPaper);
+}
+function envelope(showPaper, now) {   // now: the seal was already broken with a button, so it opens by itself
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return showPaper();
   const ov = document.createElement("div"); ov.className = "env-ov";
-  ov.innerHTML = `<div class="env-box"><div class="env-back"></div><div class="env-paper"><i></i></div><div class="env-front"></div><div class="env-flap"></div><div class="env-seal">♥</div><div class="env-tip">tap to open</div></div>`;
+  ov.innerHTML = `<div class="env-box"><div class="env-back"></div><div class="env-paper"><i></i></div><div class="env-front"></div><div class="env-flap"></div><div class="env-seal">♥</div><div class="env-tip">${now ? "" : "tap to open"}</div></div>`;
   document.body.appendChild(ov); hideSheet();
   let opened = false;
   const open = () => { if (opened) return; opened = true; ov.querySelector(".env-box").classList.add("open"); ov.querySelector(".env-tip").textContent = ""; SND.pop && SND.pop();
     setTimeout(() => { ov.animate([{opacity: 1}, {opacity: 0}], {duration: 250}).onfinish = () => ov.remove(); showPaper(); }, 1500); };
-  ov.onclick = open; setTimeout(open, 4000);
+  ov.onclick = open; setTimeout(open, now ? 450 : 4000);
 }
 function setSheet() {
   openSheet(head("Settings", "") + `<label for="s-name">Hedgehog's name</label><input id="s-name" type="text" maxlength="16" value="${esc(S.name)}">
@@ -1090,7 +1096,7 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {miniHog, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
@@ -1121,7 +1127,7 @@ if (location.hash === "#bday-test") { setTimeout(birthdayTest, 1500); history.re
   const today = new Date().toDateString();
   if (S.day !== today) { const first = !S.day; S.day = today; S.acorns += first ? 0 : 10; save(); setTimeout(() => toast(first ? `Meet ${S.name}! Tap his nose to say hello.` : `${S.name} found 10 acorns for you today.`), 600); }
 }
-function mailDot() { $("#maildot").style.display = LETTERS.some(l => letterOpen(l) && !S.read.includes(letterId(l))) || (window.SPENCER_MAIL && window.SPENCER_MAIL.unread()) ? "block" : "none"; }
+function mailDot() { $("#maildot").style.display = LETTERS.some(l => letterOpen(l) && !S.read.includes(letterId(l))) || (window.SPENCER_MAIL && window.SPENCER_MAIL.unread()) || (window.SPENCER_WHEN && window.SPENCER_WHEN.fresh()) ? "block" : "none"; }
 mailDot();
 setInterval(() => {
   const s = 1 / 3600;

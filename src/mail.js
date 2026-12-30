@@ -67,9 +67,11 @@ function render(box) {
   wireInbox();
   const list = mine(), who = NET.name(NET.partner);
   box.innerHTML = `<h3 style="margin:16px 0 8px">Write to ${SP.esc(who)}</h3>
-    <div class="row"><button id="ml-new" style="background:var(--red);color:#fff">Write a letter</button></div>
+    <div class="row"><button id="ml-new" style="background:var(--red);color:#fff">Write a letter</button><button id="ml-when">Write one for later</button></div>
+    <div id="ow-sent"></div>
     ${list.length ? `<h3 style="margin:16px 0 8px">Sent to ${SP.esc(who)}</h3>` + list.map(n => `<button class="letter" data-mine="${SP.esc(n.id)}">${SP.ico("i-letter")}<span><b>${SP.esc(n.title || "A letter")}</b><br><small>${fmtDate(n.at)}${n.ed ? " · edited" : ""}</small></span></button>`).join("") : ""}`;
   $("#ml-new").onclick = () => compose();
+  if (window.SPENCER_WHEN) { $("#ml-when").onclick = () => window.SPENCER_WHEN.write(); window.SPENCER_WHEN.sent($("#ow-sent")); }
   box.querySelectorAll("[data-mine]").forEach(b => b.onclick = () => compose(b.dataset.mine));
 }
 function compose(editId, title0) {
