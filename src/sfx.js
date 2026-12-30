@@ -24,6 +24,8 @@ window.SFX = {puff, hit,
   sand: (p = .5) => { puff({f: 3000, f1: 1500, q: .5, dur: .22, vol: .1 + p * .16, a: .008}); },
   rustle: (p = .5) => { for (let i = 0; i < 3; i++) puff({f: r(2600, 4200), f1: 2000, q: .7, dur: r(.05, .1), vol: .05 + p * .07, at: i * .045, a: .015}); },
   whoosh: (p = .5) => puff({f: 380, f1: 1300, q: 1.1, dur: .22, vol: .08 + p * .14, a: .08}),
+  hoof: (p = .3, stone = false) => { const f = r(.9, 1.1); if (stone) { hit([[900 * f, 1, .035], [1900 * f, .5, .02], [260 * f, .7, .05]], p * .55); puff({f: 2600, q: .8, dur: .02, vol: p * .16}); } else { hit([[105 * f, 1, .08], [190 * f, .5, .05]], p * .8); puff({f: 420 * f, f1: 200, q: .7, dur: .06, vol: p * .3, type: "lowpass"}); } },
+  pick: (n = 0) => { const f = 660 * Math.pow(1.0595, [0, 2, 4, 7, 9, 12][n % 6]); hit([[f, 1, .16], [f * 2, .35, .1]], .13); puff({f: 3800, q: .7, dur: .03, vol: .04}); },
   bird: () => { const A = ctx(); if (!A) return; const t = A.currentTime, f = r(2400, 3400), n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { const o = A.createOscillator(), g = A.createGain(), at = t + i * r(.1, .15); o.frequency.setValueAtTime(f * r(.95, 1.1), at); o.frequency.exponentialRampToValueAtTime(f * r(1.15, 1.35), at + .05); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(.018, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + .08); o.connect(g).connect(out); o.start(at); o.stop(at + .1); } },
   cricket: () => { for (let i = 0; i < 3; i++) hit([[r(4200, 4400), 1, .035]], .012, i * .055); },
   /** a sound that goes on: const l = SFX.loop("grass"); l.set(volume 0..1, speed 0..1); l.stop() */

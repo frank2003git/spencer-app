@@ -37,7 +37,7 @@ function offer(m) {   // an invite came in
   D.pend = {g: m.g, id: m.id, seed: m.seed, at: Date.now()};
   if (D.st === "inviting" && D.g === m.g) { if (m.id < D.id) { clearTimeout(D.timer); D.st = "idle"; accept(); } return; }   // both asked at once: the smaller id hosts
   if (SP.G.on) { SP.toast(`${them()} wants to ${GAMES[m.g].verb}! Finish this game, then Play → Play together.`); return; }
-  SP.openSheet(SP.head(GAMES[m.g].name, `${SP.esc(them())} wants to ${GAMES[m.g].verb} with you!`) + `<p>${m.g === "race" ? "The same road for both of you, the other one rides along as a ghost. First to the flag wins." : "Five frames each, taking turns. You watch each other's throws."}</p>
+  SP.openSheet(SP.head(GAMES[m.g].name, `${SP.esc(them())} wants to ${GAMES[m.g].verb} with you!`) + `<p>${m.g === "race" ? "The same road for both of you, the other one rides beside you. First to the flag wins." : "Five frames each, taking turns. You watch each other's throws."}</p>
     <div class="row"><button id="du-join" style="background:var(--red);color:#fff">Join</button><button id="du-no">Not now</button></div>`);
   $("#du-join").onclick = accept; $("#du-no").onclick = () => { const p = D.pend; D.pend = null; NET.pub(`app/${NET.me}/mp`, {id: p.id, t: Date.now(), k: "dec"}); SP.closeSheet(); };
 }

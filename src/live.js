@@ -11,7 +11,6 @@ const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
 const RIDE = window.SPENCER_RIDE, ARC = window.SPENCER_ARC;
 if (!RIDE || !ARC) return;
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const curve = q => Math.sin(q / 260) * 1.0 + Math.sin(q / 97 + 2) * 0.45;    // same road as arcade.js
 const push = (...a) => window.SPENCER_PUSH && window.SPENCER_PUSH.notify(...a);
 
 /* ---------------- rider side ---------------- */
@@ -23,10 +22,11 @@ RIDE.onStart.push(() => {
   NET.cmd(NET.partnerHog, "alert ride");
   push(NET.partner, "ride", `${NET.name(NET.me)} is riding to Sofia`, "Tap to watch and send a gust (shake your hedgehog).");
 });
+const KIND = {f: "fence", h: "hay", m: "mud", t: "tumble", s: "shoe", a: "apple", c: "cactus", r: "rock", b: "barrel", p: "poster", k: "skull", i: "fire"};
 RIDE.onFrame.push(s => {
   const now = performance.now(); if (now - sendT < 200 || !NET.connected || !NET.me || RIDE.duel) return; sendT = now;
   NET.pub(`app/${NET.me}/live`, {k: "ride", km: +s.km.toFixed(3), z: +s.z.toFixed(1), px: +s.px.toFixed(3), spd: +s.spd.toFixed(1), l: s.lives, a: s.apples,
-    jy: +s.jy.toFixed(2), r: +s.roll.toFixed(2), p: +s.pitch.toFixed(2), w: s.wind, g: s.gusts, sv: s.survived, at: Date.now()});
+    jy: +s.jy.toFixed(2), r: +s.roll.toFixed(2), p: +s.pitch.toFixed(2), w: s.wind, g: s.gusts, sv: s.survived, at: Date.now(), o: RIDE.dbg ? RIDE.dbg.near() : []});   // o (v0.9.3): what lies ahead, so the one watching sees the same fences and apples
 });
 RIDE.onEnd.push(s => {
   if (!NET.connected || !NET.me || RIDE.duel) return;
@@ -97,52 +97,23 @@ function watch(who) {
   W.who = who; W.s = null; W.ended = null; W.sent = 0; W.z = 0; W.rx = performance.now();
   SP.closeSheet(); hideBanner(); SP.startGame("watch");
 }
+/** the list from the stream → the things on the road (kept by place, so nothing blinks) */
+function seenObjs(list, was) { return list.map(([k, z, x, vx]) => { const o = was.find(q => q.c === k && Math.abs(q.z - z) < 1.5 && (vx || Math.abs(q.x - x) < .1)) || {c: k, k: KIND[k], z, x, edge: k === "c" || k === "r" || k === "b", sc: "pki".includes(k) ? 1 : 0}; o.x = x; o.vx = vx || 0; return o; }); }
 function startWatch() {
-  const cv = $("#cv"); let [c, w, h] = ARC.fit(cv);
-  hogStream(true); phoneShake(true);
-  const btn = document.createElement("button"); btn.id = "lv-gust"; btn.textContent = "Send a gust";
-  btn.style.cssText = "position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:600;padding:0 22px;z-index:3";
-  btn.onclick = () => sendGust("button"); $("#g-body").appendChild(btn);
-  NET.presence_(true, "watch");
-  const HZ = Math.round(h * 0.33), RW = w * 0.62, sc = Math.min(w / 360, h / 620);
-  let last = performance.now(), t = 0, gait = 0;
-  function frame(now) {
-    if (!SP.G.on || SP.G.id !== "watch") return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-    const s = W.s;
-    gait += (s && s.spd || 20) * 0.42 * dt;   // legs: the step phase grows with speed (t × speed made them flicker when the speed changed)
-    if (s) { W.z += s.spd * dt; if (W.z < s.z - 8 || W.z > s.z + 25) W.z = s.z; W.px += (s.px - W.px) * Math.min(1, dt * 8); }
-    const stale = performance.now() - W.rx;
-    if (stale > 30000 && !W.ended) { W.ended = {k: "lost"}; return finish(); }
-    // v0.5.2: the same western trail as the ride
-    const bend = W.z * 0.002, km = s ? s.km % ARC.TRIP : 0, z = W.z, px = W.px, pal = ARC.westPal();
-    ARC.westSky(c, w, HZ, bend, t, km, pal, {});
-    ARC.westRoad(c, w, h, HZ, RW, z, px, curve, pal);
-    for (let k = 9; k >= 0; k--) { const zz = Math.ceil(z / 14) * 14 + k * 14, d = (zz - z) / 6; if (d < 1.2) continue; const p = 1 / d, side = (k % 2 ? 1 : -1) * (1.7 + (k * 37 % 10) / 8);
-      ARC.westSprite(c, k % 3 ? "cactus" : "rock", w / 2 + (side - px) * RW * p, HZ + (h - HZ) * p, RW * p, t, {night: pal === "night"}); }
-    if (s) ARC.drawRider(c, w / 2, h - 14 * sc, sc * 1.05, clamp(s.r || 0, -0.8, 0.8), gait, clamp(s.p || 0, -0.6, 0.8), s.jy || 0);
-    if (s && s.w) { c.strokeStyle = "#ffffffaa"; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = HZ + ((i * 53 + t * 90) % (h - HZ)), xx = ((i * 97 + t * 420 * s.w) % (w + 80) + w + 80) % (w + 80) - 40; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 38 * s.w, yy - 2); c.stroke(); } }
-    // HUD
-    const name = NET.name(W.who);
-    ARC.hud(c, `● LIVE · ${name}`, 14, 26, "left", 15, "#ffd0c8");
-    if (s) {
-      ARC.hud(c, "♥".repeat(Math.max(0, s.l || 0)), w - 14, 26, "right", 18, "#ff9fb0");
-      ARC.hud(c, `${s.a || 0} apples · ${Math.round((s.spd || 0) * 1.6)} km/h`, w / 2, 50, "center", 14);
-      const bx = 14, bw = w - 28, by = 62; c.fillStyle = "#0004"; c.fillRect(bx, by, bw, 6); c.fillStyle = "#f2b632"; c.fillRect(bx, by, bw * km / ARC.TRIP, 6);
-      for (const [k] of ARC.CITIES) { c.fillStyle = "#fffdf6"; c.fillRect(bx + bw * k / ARC.TRIP - 1, by - 2, 2, 10); }
-      const left = 3 - Math.max(W.sent, s.g || 0);
-      ARC.hud(c, `${Math.round(ARC.TRIP - km)} km to Sofia · gusts left: ${left}`, w / 2, by + 24, "center", 13);
-      const b = $("#lv-gust"); if (b) { b.disabled = left <= 0 || !!s.w; b.style.opacity = b.disabled ? .45 : 1; }
-    } else ARC.hud(c, "waiting for the ride…", w / 2, h / 2, "center", 16);
-    if (stale > 4000 && s) ARC.hud(c, "connection hiccup…", w / 2, HZ + 30, "center", 14, "#ffd0c8");
-    SP.G.loop = requestAnimationFrame(frame);
-  }
-  SP.G.loop = requestAnimationFrame(frame);
+  const box = $("#rd-3d"); hogStream(true); phoneShake(true); const H = window.SPENCER_RIDEHUD.hud(), on = () => SP.G.on && SP.G.id === "watch" && box.isConnected;
+  const btn = document.createElement("button"); btn.id = "lv-gust"; btn.textContent = "Send a gust"; btn.style.cssText = "position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:600;padding:0 24px;z-index:3;white-space:nowrap"; btn.onclick = () => sendGust("button"); $("#g-body").appendChild(btn); NET.presence_(true, "watch"); H.txt("waiting for the ride…");
+  // v0.9.3: the same road as the rider's (the land follows from the distance, so both see the same trees)
+  window.SP3.load().then(() => { if (!on()) return; const ps = NET.partnerSave || {}, R = window.SP_RIDE.World(box, {km0: W.s ? W.s.km : ps.rideKm || 0, wear: ps.wear || {hat: "cowboy"}}); let last = performance.now(), t = 0, gait = 0, objs = []; W.off = () => { try { R.dispose(); } catch (e) {} W.off = null; };
+    box.parentNode.classList.add("go"); const frame = now => { if (!on()) { W.off && W.off(); return; } const ms = now - last, dt = Math.min(.05, ms / 1000), s = W.s; last = now; t += dt; R.st.pace(ms); gait += (s && s.spd || 20) * .42 * dt; if (s) { W.z += s.spd * dt; if (W.z < s.z - 8 || W.z > s.z + 25) W.z = s.z; W.px += (s.px - W.px) * Math.min(1, dt * 8); W.jy = (W.jy || 0) + ((s.jy || 0) - (W.jy || 0)) * Math.min(1, dt * 11); if (W.jy < .03) W.jy = 0; if (s !== W.last) { W.last = s; objs = seenObjs(s.o || [], objs); } for (const o of objs) if (o.vx) o.x += o.vx * dt; }
+      const stale = performance.now() - W.rx; if (stale > 30000 && !W.ended) { W.ended = {k: "lost"}; W.off && W.off(); return finish(); } const km = s ? s.km + (W.z - s.z) * .011 : ps.rideKm || 0;
+      R.draw(dt, {z: W.z, px: W.px, jy: W.jy || 0, spd: s ? s.spd : 14, gait, steer: s ? clamp(s.r || 0, -.8, .8) : 0, pitch: s ? clamp(s.p || 0, -.6, .8) : 0, km, t, wind: s && s.w || 0, objs});
+      if (s) { H.lives(Math.max(0, s.l || 0)); H.spd((s.spd || 0) * 1.6); H.apples(s.a || 0); H.way((km % ARC.TRIP) / ARC.TRIP, ARC.CITIES.map(c => c[0] / ARC.TRIP)); const left = 3 - Math.max(W.sent, s.g || 0); H.txt(stale > 4000 ? "connection hiccup…" : `${NET.name(W.who)}, live · ${Math.round(ARC.TRIP - km % ARC.TRIP)} km to Sofia`); const b = $("#lv-gust"); if (b) { b.disabled = left <= 0 || !!s.w; const q = left <= 0 ? "No gusts left" : `Send a gust (${left} left)`; if (b.textContent !== q) b.textContent = q; b.style.opacity = b.disabled ? .45 : 1; } }
+      SP.G.loop = requestAnimationFrame(frame); }; SP.G.loop = requestAnimationFrame(frame); }).catch(() => H.txt("The road didn't load."));
 }
-function stopWatch() { W.lastWho = W.who; hogStream(false); phoneShake(false); const b = $("#lv-gust"); if (b) b.remove(); W.who = ""; if (NET.connected) NET.presence_(true, ""); }
+function stopWatch() { W.off && W.off(); W.lastWho = W.who; hogStream(false); phoneShake(false); const b = $("#lv-gust"); if (b) b.remove(); W.who = ""; if (NET.connected) NET.presence_(true, ""); }
 function finish() { if (SP.G.on && SP.G.id === "watch") SP.endGame(); }
 
-SP.EXT.watch = {title: "Watching the ride", icon: "i-horse",
+SP.EXT.watch = {title: "Watching the ride", icon: "i-horse", html: window.SPENCER_RIDEHUD.HTML,
   intro: () => `${SP.esc(NET.name(W.who))} is riding to Sofia right now. Shake your hedgehog (or this phone) to send a gust: it pushes the horse sideways and makes ${SP.esc(NET.name(W.who))}'s hedgehog shiver. Three gusts per ride. Every gust survived gives ${SP.esc(NET.name(W.who))} 3 apples.`,
   start: startWatch, stop: stopWatch, reward: n => n,
   summary: () => {
