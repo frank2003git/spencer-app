@@ -24,7 +24,7 @@ async function load(force) {
     if (a.length < 2) throw new Error("one city");
     W = {t: Date.now(), c: {frank: pick(a[0]), kalina: pick(a[1])}};
     try { localStorage.setItem(KEY, JSON.stringify(W)); } catch (e) {}
-    paint(true); const b = $("#wx-body"); if (b) b.innerHTML = body();
+    paint(true); if (window.SPENCER_SKY) SPENCER_SKY.paint(); const b = $("#wx-body"); if (b) b.innerHTML = body();
   } catch (e) { failAt = Date.now(); console.warn("[weather]", e); }
   busy = false;
 }
@@ -87,7 +87,7 @@ function body() {
   return order().map(card).join("") + `<p style="font-size:15px">${line}${snowy}</p>
     <p style="font-size:12px;opacity:.6">Updated ${new Date(W.t).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})} · weather data by Open-Meteo.com</p>`;
 }
-function sheet() { SP.openSheet(SP.head("Weather", "Here and there") + `<div id="wx-body">${body()}</div>`); load(Date.now() - ((W && W.t) || 0) > 5 * 6e4); }
+function sheet() { SP.openSheet(SP.head("Weather", "Here and there") + `<div id="wx-body">${body()}</div>` + (window.SPENCER_SKY ? SPENCER_SKY.seg() : "")); if (window.SPENCER_SKY) SPENCER_SKY.wire(); load(Date.now() - ((W && W.t) || 0) > 5 * 6e4); }
 
 window.SPENCER_WEATHER = {load, sheet, W: () => W, kind, icon};
 })();

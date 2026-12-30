@@ -24,7 +24,7 @@ const bendAt = s => Math.pow(s, 1.25);                 // anchor stiff, tip flop
 const rot = (p, a) => { const dx = p[0] - ANCHOR[0], dy = p[1] - ANCHOR[1], c = Math.cos(a), s = Math.sin(a); return [ANCHOR[0] + dx * c - dy * s, ANCHOR[1] + dx * s + dy * c]; };
 const nearestS = (x, y) => { let best = 0, bd = 1e9; rest.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } }); return best / N; };
 
-const B = {th: 0, v: 0, drag: null, target: 0, leaves: [], fallen: [], grow: 0, t: 0, windT: 0};
+const B = {th: 0, v: 0, drag: null, target: 0, leaves: [], fallen: [], grow: 0, t: 0, windT: 0, wind: 0}   // wind 0..1: the real weather, set by sky.js;
 function svgPoint(e) { const m = W.getScreenCTM(); if (!m) return [0, 0]; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, p.y]; }
 
 function bind() {
@@ -83,7 +83,7 @@ function frame(now) {
   const wood = $("#branch-wood");
   if (wood && !document.hidden) {
     // spring: stiffer while held; a soft breeze when left alone
-    const breeze = 0.025 * Math.sin(B.t * 0.7) + 0.012 * Math.sin(B.t * 1.9 + 1);
+    const breeze = (0.025 * Math.sin(B.t * 0.7) + 0.012 * Math.sin(B.t * 1.9 + 1)) * (1 + B.wind * 2.2) + 0.03 * B.wind * Math.sin(B.t * 3.1);
     const tgt = B.drag ? B.target : breeze, k = B.drag ? 140 : 55, c = B.drag ? 14 : 2.6;
     const acc = -k * (B.th - tgt) - c * B.v; B.v += acc * dt; B.th += B.v * dt;
     if (!B.drag && Math.abs(B.v) > 3.2) shed(1, Math.min(0.5, (Math.abs(B.v) - 3.2) * 0.25));
@@ -92,7 +92,7 @@ function frame(now) {
     // shape
     const pts = rest.map((p, i) => rot(p, B.th * bendAt(i / N)));
     const d = "M" + pts.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
-    wood.setAttribute("d", d); const hit = $("#branch-hit"); if (hit) hit.setAttribute("d", d);
+    wood.setAttribute("d", d); const hit = $("#branch-hit"); if (hit) hit.setAttribute("d", d); const sn = $("#branch-snow"); if (sn) sn.setAttribute("d", d);
     for (const l of B.leaves) {
       if (!l.on) {                                                           // regrow slowly (40 s)
         l.grow = Math.min(1, l.grow + dt / 40);
@@ -122,7 +122,7 @@ function frame(now) {
       if (fade <= 0 || f.x < -40 || f.x > 400) { f.el.remove(); B.fallen.splice(i, 1); }
     }
     // now and then the wind takes a leaf
-    if (B.t > B.windT) { B.windT = B.t + 35 + Math.random() * 50; if (B.t > 10) { B.v += (Math.random() - 0.5) * 2.4; shed(1, 0.8); } }
+    if (B.t > B.windT) { B.windT = B.t + (35 + Math.random() * 50) / (1 + B.wind * 2); if (B.t > 10) { B.v += (Math.random() - 0.5) * 2.4; shed(1, 0.8); } }
   }
   requestAnimationFrame(frame);
 }
