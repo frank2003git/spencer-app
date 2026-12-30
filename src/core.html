@@ -298,13 +298,6 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;",
 const KEY = "aboop-spencer-v1";
 
 /* ---------------- items ---------------- */
-const FOOD = [
-  {id: "worm", name: "Mealworm", cost: 3, tummy: 14, love: 4, icon: "i-worm", say: "his favourite!"},
-  {id: "apple", name: "Apple", cost: 2, tummy: 12, love: 0, icon: "i-apple", say: "crunch"},
-  {id: "berry", name: "Blueberries", cost: 2, tummy: 9, love: 2, icon: "i-berry", say: "mmm"},
-  {id: "bowl", name: "Hedgehog food", cost: 5, tummy: 30, love: 0, icon: "i-dish", say: "a whole bowl!"},
-  {id: "toad", name: "Fly agaric", cost: 0, tummy: 0, love: 0, icon: "i-toad", say: "that's a lamp, not a snack!"},
-];
 const WEAR = [
   {id: "toadstool", slot: "hat", name: "Toadstool hat", cost: 160, lvl: 1},
   {id: "beanie", slot: "hat", name: "Beanie", cost: 120, lvl: 1},
@@ -440,7 +433,7 @@ function drawWorld() {
   <ellipse id="halo" cx="222" cy="244" rx="110" ry="28" fill="url(#g-halo)" opacity="0" pointer-events="none"/>
   <g id="stone">${ART.stone(bg)}</g>
   <g id="nl-base" style="pointer-events:none"></g>
-  <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="hogin">${hogSVG()}</g></g></g>
+  <g id="hog" transform="translate(205 236)"><g id="breath" class="breathe"><g id="lean"><g id="hogin">${hogSVG()}</g></g></g></g>
   ${ART.front(bg)}
   <g id="pet" transform="translate(324 290) scale(1.3)"></g>
   <g id="nl-pill"></g>
@@ -498,8 +491,8 @@ const mood = () => health();
 let bubbleT;
 /* v0.6.3 owner: "that's a lamp, not a snack!" was cut off on the right. The bubble is measured and kept inside the scene
    (it wraps when it has to), and longer lines stay up longer. */
-function say(t) { const b = $("#bubble"), n = $("#nose"), sc = $("#scene").getBoundingClientRect(); b.textContent = t;
-  if (n) { const r = n.getBoundingClientRect(), bw = b.offsetWidth, bh = b.offsetHeight; b.style.left = clamp(r.left - sc.left - bw * .3, 8, Math.max(8, sc.width - bw - 8)) + "px"; b.style.top = Math.max(8, r.top - sc.top - 84 - bh) + "px"; }
+function say(t) { const b = $("#bubble"), n = $("#nose"), sc = $("#scene").getBoundingClientRect(), z = sc.width / $("#scene").offsetWidth || 1, vw = sc.width / z; b.textContent = t;
+  if (n) { const r = n.getBoundingClientRect(), bw = b.offsetWidth, bh = b.offsetHeight; const x0 = Math.max(8, 8 - sc.left / z), x1 = Math.min(vw, (innerWidth - sc.left) / z) - bw - 8; b.style.left = clamp((r.left - sc.left) / z - bw * .3, x0, Math.max(x0, x1)) + "px"; b.style.top = Math.max(8, (r.top - sc.top) / z - 84 - bh) + "px"; }
   b.classList.add("on"); clearTimeout(bubbleT); bubbleT = setTimeout(() => b.classList.remove("on"), Math.max(1500, 900 + String(t).length * 55)); }
 /* v0.5: the app's height from the real window, re-measured when it changes and shortly after opening. On an iPhone home-screen
    app, 100dvh is sometimes wrong right after launch or a reload (the bottom buttons were cut off until the app was reopened). */
@@ -510,10 +503,10 @@ window.addEventListener("resize", fitHeight); window.addEventListener("orientati
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { fitHeight(); setTimeout(fitHeight, 300); } });
 function toast(t, ms = 2600) { const el = $("#toast"); el.classList.toggle("low", $("#game").classList.contains("on")); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), ms); }
 function floaty(icon, n = 3) {
-  const sc = $("#scene"), r = sc.getBoundingClientRect();
+  const sc = $("#scene"), r = sc.getBoundingClientRect(), z = r.width / sc.offsetWidth || 1;
   for (let i = 0; i < n; i++) {
     const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.classList.add("float");
-    s.innerHTML = `<use href="#${icon}"/>`; const hr = $("#hogin").getBoundingClientRect(); s.style.left = (hr.left - r.left + hr.width * (.2 + Math.random() * .6)) + "px"; s.style.top = (hr.top - r.top + hr.height * (.1 + Math.random() * .3)) + "px";
+    s.innerHTML = `<use href="#${icon}"/>`; const hr = $("#hogin").getBoundingClientRect(); s.style.left = (hr.left - r.left + hr.width * (.2 + Math.random() * .6)) / z + "px"; s.style.top = (hr.top - r.top + hr.height * (.1 + Math.random() * .3)) / z + "px";
     s.style.animationDelay = (i * .12) + "s"; sc.appendChild(s); setTimeout(() => s.remove(), 1600);
   }
 }
@@ -683,7 +676,7 @@ function openSheet(html, refresh) {
       sheetPages.push(Object.assign({}, sheetCur, {frag, scroll: sheet.scrollTop})); NAV.push("sheet", sheetBack); dir = "fwd"; }
   }
   sheetCur = {title, refresh};
-  sheet.innerHTML = html; sheetChrome();
+  sheet.innerHTML = html; sheetChrome(); { const tr = !!sheet.querySelector("[data-tray]"); if (sheet.classList.contains("tray") && !tr && window.SP.onTray) window.SP.onTray(); sheet.classList.toggle("tray", tr); }   // a tray: a low sheet that leaves Spencer in view (meal.js)
   if (dir) { sheetAnim(dir); sheet.scrollTop = 0; } else if (!shown) sheet.scrollTop = 0;
   sheet.classList.add("on");
 }
@@ -696,7 +689,7 @@ function sheetBack() {
   sheetChrome(); sheetAnim("back"); sheet.scrollTop = p.scroll || 0; sheet.classList.add("on");
 }
 function closeSheet() {     // ✕, a tap outside, or the app moving on: close every page of it
-  sheet.classList.remove("on"); sheetActive = false; sheetSusp = false; sheetPages.length = 0; NAV.trim(NAV.run("sheet"));
+  sheet.classList.remove("on"); if (sheet.classList.contains("tray") && window.SP.onTray) window.SP.onTray(); sheetActive = false; sheetSusp = false; sheetPages.length = 0; NAV.trim(NAV.run("sheet"));
 }
 function hideSheet() { sheet.classList.remove("on"); }   // out of the way for a moment (the letter envelope), pages kept
 function unsuspendSheet() {   // back from a game started from a menu: the menu again, drawn fresh when it can (its entries never left)
@@ -707,20 +700,7 @@ function unsuspendSheet() {   // back from a game started from a menu: the menu 
 const head = (t, p) => `<div class="sh-head"><h2>${t}</h2><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>${p ? `<p class="sh-sub">${p}</p>` : ""}`;
 const ico = id => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
 
-function feedSheet() {
-  if (S.asleep) return toast(`${S.name} is asleep. Wake him first.`);
-  openSheet(head("Snack time", "Tap a snack. Hedgehogs love mealworms.") + `<div class="grid">${FOOD.map(f => `<button class="card" data-f="${f.id}">${ico(f.icon)}${f.name}<small>${f.cost ? f.cost + " acorns" : "decoration"}</small></button>`).join("")}</div>`, feedSheet);
-  sheet.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
-    const f = FOOD.find(x => x.id === b.dataset.f);
-    // v0.6.3: the sheet covers Spencer, so close it first and let him answer once it's out of the way
-    const answer = (txt, fx) => { closeSheet(); setTimeout(() => { say(txt); if (fx) fx(); }, 320); };
-    if (f.id === "toad") { SND.no(); answer(f.say, () => anim("shiver")); return; }
-    if (S.tummy > 96) { answer("I'm full!"); return; }
-    if (S.acorns < f.cost) { SND.no(); toast("Not enough acorns. Play a game to find more."); return; }
-    S.acorns -= f.cost; S.tummy = clamp(S.tummy + f.tummy); S.love = clamp(S.love + f.love);
-    SND.eat(); anim("hop"); setFace("happy", 900); say(f.say); floaty(f.icon, 2); gain(3);
-  });
-}
+const feedSheet = () => SP.meal();      // v0.9.4: feeding is in meal.js
 /* v0.9.0 the calmer Play menu (idea 46): it was nine sections over three screens. Now: Today (word, question, garden, the language you're
    learning), your favourites (what you play most, it fills itself), and three doors: on your own, with him in your hand, together.
    Behind a door everything is still there, in two short groups. Sections come from the modules (SP.section); an unknown one lands behind door 1. */
@@ -1010,14 +990,14 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, sheet, fitCanvas, hogHead};
+window.SP = {endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, anim: c => anim(c), floaty: (i, n) => floaty(i, n), sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
 $("#b-sleep").onclick = () => sleep(!S.asleep); $("#b-wake").onclick = () => sleep(false);
 { const nd = $(".needs"); let t = 0; nd.setAttribute("role", "button"); nd.setAttribute("aria-label", "Show the percentages");
   nd.addEventListener("click", e => { if (e.target.closest("#wx")) return; const on = !nd.classList.contains("show"); nd.classList.toggle("show", on); clearTimeout(t); if (on) { render(); t = setTimeout(() => nd.classList.remove("show"), 4000); } }); }
-$("#scene").addEventListener("pointerdown", e => { if (sheet.classList.contains("on") && !e.target.closest(".sheet")) closeSheet(); });
+$("#scene").addEventListener("pointerdown", e => { if (sheet.classList.contains("on") && !e.target.closest(".sheet") && !(sheet.classList.contains("tray") && e.target.closest("#hog"))) closeSheet(); });
 drawWorld(); render();
 function birthdayCheck() {
   const p = window.SPENCER_PACK; if (!p || !p.birthday || !HER) return;   // only on the birthday girl's phone (pack "her")

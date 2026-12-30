@@ -91,19 +91,19 @@ const hog = small => { const coat = small ? COAT2 : COAT; return `
   <path d="${CHIN}" fill="#b98f5e" opacity=".36"/>
   ${paw(-37, -2, 1, "#5a3f28")}${paw(27, -2, 1, "#5a3f28")}
   <g id="neck"></g>
-  <path d="${coat.fur}" fill="#dfc096"/><path id="face" d="${FACE}" fill="#e6c9a0"/>
+  <g class="hd"><path d="${coat.fur}" fill="#dfc096"/><path id="face" d="${FACE}" fill="#e6c9a0"/>
   <path d="${JAW}" fill="#cfa877" opacity=".5"/>
-  <path d="${BROW}" stroke="#f6e4c8" stroke-width="2.200" fill="none" stroke-linecap="round" opacity=".55"/>
-  <g id="wx-hog" style="pointer-events:none"></g>
+  <path d="${BROW}" stroke="#f6e4c8" stroke-width="2.200" fill="none" stroke-linecap="round" opacity=".55"/></g>
+  <g id="wx-hog" style="pointer-events:none"></g><g class="hd">
   <g transform="translate(-2.500 5.500)"><path d="M14 -64C12 -75 20 -80.500 28 -78C35 -75.500 36 -66 31 -61C25 -56.500 16 -57 14 -64z" fill="#dcb98c"/><path d="M14 -64C12 -75 20 -80.500 28 -78C22 -78 16.500 -74 17.500 -65C18 -61 20 -59 22 -58C18 -58 14.500 -60.500 14 -64z" fill="#c49b6b" opacity=".55"/><path d="M19 -65.500C18 -71.500 22.500 -75 27 -73.500C31 -72 31.500 -66.500 28.500 -63.500C25 -61 20 -62 19 -65.500z" fill="#f0a3a3"/><path d="M19.500 -68C20.500 -73 25 -75 28.500 -72.500" stroke="#c98484" stroke-width="1.200" fill="none" stroke-linecap="round" opacity=".7"/></g>
   <ellipse id="cheek" cx="52" cy="-33" rx="10" ry="6.5" fill="#ff9fb0" opacity=".45"/>
   <ellipse id="blush" cx="52" cy="-33" rx="14" ry="10" fill="#ff5c8a" opacity="0" filter="url(#f-blush)"/>
   <g id="nl-cheek" style="pointer-events:none"></g>
   <g id="eyes"></g>
-  <path id="mouth" d="M64 -28 Q69 -24 74 -28" stroke="#3a2a1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path id="mouth" d="M64 -28 Q69 -24 74 -28" stroke="#3a2a1a" stroke-width="2" fill="none" stroke-linecap="round"/><g id="mouth2"></g>
   <circle id="nose" cx="87" cy="-38" r="7.5" fill="#1d1712"/><ellipse cx="85" cy="-41" rx="2.6" ry="1.9" fill="#fff" opacity=".7" transform="rotate(-25 85 -41)"/>
-  <circle id="nosehit" cx="85" cy="-38" r="20" fill="transparent"/>
-  <g id="dirt" style="pointer-events:none"></g><g id="face2"></g><g id="hat"></g>`; };
+  <circle id="nosehit" cx="85" cy="-38" r="20" fill="transparent"/></g>
+  <g id="dirt" style="pointer-events:none"></g><g class="hd"><g id="face2"></g><g id="hat"></g></g>`; };
 
 /* ---------- hats ----------
    Drawn on the crown of his head: 0,0 is the top of his head, x to the front. hat(turn, art) puts it there, a little forward,
