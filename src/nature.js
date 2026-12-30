@@ -88,7 +88,7 @@ function shape() {      // draw the branch as it is bent now
 /* ---------------- the loop ---------------- */
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; B.t += dt;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; B.t += dt;
   const wood = $("#branch-wood");
   if (wood && !document.hidden && !$("#game").classList.contains("on")) {
     // spring: stiffer while held; a soft breeze when left alone

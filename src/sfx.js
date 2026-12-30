@@ -26,11 +26,13 @@ window.SFX = {puff, hit,
   whoosh: (p = .5) => puff({f: 380, f1: 1300, q: 1.1, dur: .22, vol: .08 + p * .14, a: .08}),
   hoof: (p = .3, stone = false) => { const f = r(.9, 1.1); if (stone) { hit([[900 * f, 1, .035], [1900 * f, .5, .02], [260 * f, .7, .05]], p * .55); puff({f: 2600, q: .8, dur: .02, vol: p * .16}); } else { hit([[105 * f, 1, .08], [190 * f, .5, .05]], p * .8); puff({f: 420 * f, f1: 200, q: .7, dur: .06, vol: p * .3, type: "lowpass"}); } },
   pick: (n = 0) => { const f = 660 * Math.pow(1.0595, [0, 2, 4, 7, 9, 12][n % 6]); hit([[f, 1, .16], [f * 2, .35, .1]], .13); puff({f: 3800, q: .7, dur: .03, vol: .04}); },
+  pin: (p = .5) => { const f = r(.88, 1.14); hit([[780 * f, 1, .07], [1490 * f, .7, .05], [2630 * f, .4, .03], [330 * f, .5, .08]], .05 + p * .2); puff({f: 2400 * f, f1: 1100, q: .8, dur: .025, vol: .03 + p * .12}); },
   bird: () => { const A = ctx(); if (!A) return; const t = A.currentTime, f = r(2400, 3400), n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { const o = A.createOscillator(), g = A.createGain(), at = t + i * r(.1, .15); o.frequency.setValueAtTime(f * r(.95, 1.1), at); o.frequency.exponentialRampToValueAtTime(f * r(1.15, 1.35), at + .05); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(.018, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + .08); o.connect(g).connect(out); o.start(at); o.stop(at + .1); } },
   cricket: () => { for (let i = 0; i < 3; i++) hit([[r(4200, 4400), 1, .035]], .012, i * .055); },
   /** a sound that goes on: const l = SFX.loop("grass"); l.set(volume 0..1, speed 0..1); l.stop() */
   loop(kind) { let s = null, b, g; const [f, q, ty] = LOOPS[kind] || LOOPS.grass; return {
     set(v, sp = .5) { if (v < .004 && !s) return; const A = ctx(); if (!A) { if (s) this.stop(); return; } if (!s) { s = A.createBufferSource(); b = A.createBiquadFilter(); g = A.createGain(); s.buffer = buf(); s.loop = true; b.type = ty; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(0, Math.random()); }
-      g.gain.setTargetAtTime(v * .3, A.currentTime, .04); b.frequency.setTargetAtTime(f * (.55 + sp * .9), A.currentTime, .05); },
+      { const t = A.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v * .3, t, .04); g.gain.setTargetAtTime(0, t + .22, .06); }      // v0.9.5: silent by itself when nobody keeps it going (the ball fell in the cup, the phone locked)
+      b.frequency.setTargetAtTime(f * (.55 + sp * .9), A.currentTime, .05); },
     stop() { if (!s) return; const q = s; try { g.gain.setTargetAtTime(0, AC.currentTime, .05); setTimeout(() => { try { q.stop(); } catch (e) {} }, 300); } catch (e) {} s = null; }}; }};
 }

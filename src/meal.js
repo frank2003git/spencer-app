@@ -83,7 +83,7 @@ function finish(c) { const f = c.f, S = SP.S; cur = null; c.el && c.el.remove();
   if (S.tummy > 96 && f.id !== "water") setTimeout(() => { if (!open) return; FX.burp(); SP.anim("shiver"); SP.say(pick(["…excuse me", "burp", "full now"])); }, 1700); bar(); }
 /* ---------- every picture ---------- */
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt; const m = mapper(); if (!m) { stop(); return; } const S = SP.S, A = AIM; Object.assign(A, {rot: 0, rx: 0, ry: 0, lean: 0, o: 0, ex: 0, ey: 0, ch: 0, nz: 0}); let chew = 0;
+  const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; T += dt; const m = mapper(); if (!m) { stop(); return; } const S = SP.S, A = AIM; Object.assign(A, {rot: 0, rx: 0, ry: 0, lean: 0, o: 0, ex: 0, ey: 0, ch: 0, nz: 0}); let chew = 0;
   if (cur && !S.asleep) { const c = cur, f = c.f; c.t += dt; const g = c.mode === "ground", [fx, fy] = g ? [f.low ? 84 : 84, f.low ? -9 : -14] : m.to(c.x, c.y), dx = fx - PV[0], dy = fy - PV[1], a = Math.atan2(dy, dx), d = Math.hypot(dx, dy), no = c.no;
     A.ex = clamp((fx - 48) * .05, -1.8, 1.9); A.ey = clamp((fy + 50) * .04, -1.8, 2.2); let rot = clamp((a - REST) * 57.3, -17, 24), ext = clamp(d - ARM - (f.low ? 6 : 11), 0, 13), k = clamp(1 - (d - 80) / 90, .25, 1); if (dx < 8) { rot = -6; ext = 0; }
     if (c.mode === "air") { A.rot = rot * .7; }

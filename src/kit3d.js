@@ -49,16 +49,16 @@ K.light = (st, h) => {
 };
 
 /* ---------- plain shaded things: colour per corner, light from one side ---------- */
-K.matte = (st, {map = null, sway = 0, fade = null, side, extra = {}, near = 1.5} = {}) => { const T = st.T; return new T.ShaderMaterial({side: side ?? T.FrontSide, uniforms: Object.assign({}, st.u, {uMap: {value: map}, uFade: fade || {value: 1}}, extra),
+K.matte = (st, {map = null, sway = 0, fade = null, side, extra = {}, near = 1.5, gloss = 0, clip = ""} = {}) => { const T = st.T; return new T.ShaderMaterial({side: side ?? T.FrontSide, uniforms: Object.assign({}, st.u, {uMap: {value: map}, uFade: fade || {value: 1}}, extra),
   vertexShader: `${LIGHTV} attribute vec3 col; varying vec3 vC, vN, vP; varying vec2 vU; varying float vD;
 void main(){ mat4 mm = modelMatrix;
 #ifdef USE_INSTANCING
  mm = modelMatrix * instanceMatrix;
 #endif
  vec4 w = mm * vec4(position, 1.); ${sway ? `w.xz += vec2(sin(uT * 1.3 + w.x * .6 + w.z * .4), cos(uT * 1.1 + w.z * .5)) * ${sway.toFixed(3)} * max(0., position.y);` : ""} vN = normalize(mat3(mm) * normal); vP = w.xyz; vC = col; vU = uv; vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`,
-  fragmentShader: `${LIGHT} uniform sampler2D uMap; uniform float uFade; varying vec3 vC, vN, vP; varying vec2 vU; varying float vD;
-void main(){ if (min(uFade, smoothstep(.35, ${near.toFixed(2)}, vD)) < dith()) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 a = vC${map ? " * texture2D(uMap, vU).rgb" : ""}; float l = max(dot(n, uSunDir), 0.);
- vec3 c = a * (uAmb * (.62 + .5 * (n.y * .5 + .5)) + uSun * l * cloud(vP.xz)) + a * lamp(vP); gl_FragColor = vec4(fog(c, vD), 1.); }`}); };
+  fragmentShader: `${LIGHT} uniform sampler2D uMap; uniform float uFade; ${gloss ? "uniform vec3 uTop, uLow;" : ""} varying vec3 vC, vN, vP; varying vec2 vU; varying float vD;
+void main(){ ${clip ? `if (${clip}) discard; ` : ""}if (min(uFade, smoothstep(.35, ${near.toFixed(2)}, vD)) < dith()) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 a = vC${map ? " * texture2D(uMap, vU).rgb" : ""}; float l = max(dot(n, uSunDir), 0.);
+ vec3 c = a * (uAmb * (.62 + .5 * (n.y * .5 + .5)) + uSun * l * cloud(vP.xz)) + a * lamp(vP); ${gloss ? `{ vec3 v = normalize(cameraPosition - vP), rf = reflect(-v, n); float fr = .04 + .5 * pow(1. - max(dot(n, v), 0.), 3.); c += mix(uLow, uTop, smoothstep(0., .6, rf.y)) * fr * ${gloss.toFixed(2)} * smoothstep(-.3, .3, rf.y) + (uSun * 1.6 + uLampC * uLamp[0].w * .3) * pow(max(dot(rf, uSunDir), 0.), 48.) * ${gloss.toFixed(2)}; }` : ""} gl_FragColor = vec4(fog(c, vD), 1.); }`}); };
 /** collects shapes into one: b.add(geometry, matrix or [x,y,z,sx,sy,sz,ry], colour or (x,y,z,nx,ny,nz) => [r,g,b]) */
 K.build = T => { const P = [], N = [], C = [], U = [], v = new T.Vector3(), n = new T.Vector3(), m = new T.Matrix4(), nm = new T.Matrix3(), q = new T.Quaternion(), e = new T.Euler();
   return {add(g, mat, col) { if (Array.isArray(mat)) { const [x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0] = mat; m.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), n.set(sx, sy, sz)); } else m.copy(mat); nm.getNormalMatrix(m);
@@ -92,7 +92,7 @@ K.leaves = (st, list, {fade} = {}) => { const T = st.T, r = rng(17), b = K.build
   const cl = (x, y, z, s, sy, c0, c1, n, y0, y1) => { const A = hex(c0), B = hex(c1); b.add(ico, [x, y, z, s * .93, s * sy * .93, s * .93, r() * 6], (X, Y, Z, nx, ny, nz, wx, wy) => mix3(A.map(v => v * .74), B.map(v => v * .86), clamp((wy - y0) / (y1 - y0), 0, 1)));
     for (let i = 0; i < n; i++) { const t = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - t * t), nx = q * Math.cos(a), ny = t, nz = q * Math.sin(a); if (ny < -.55) continue; const k = .96 + r() * .16; P.push(x + nx * s * k, y + ny * s * sy * k, z + nz * s * k); N.push(nx, ny + .25, nz); D.push(.085 + r() * .06, r() * TAU, r()); const h = clamp((y + ny * s * sy - y0) / (y1 - y0), 0, 1), c = mix3(A, B, clamp(h * .85 + r() * .3 - .08, 0, 1)); C.push(...c.map(v => v * (.9 + r() * .22))); } };
   for (const o of list) { const {x, y = 0, z, s = 1, k = "tree", c0 = "#3f7030", c1 = "#8fbf4e"} = o; if (k === "bush") { const y1 = y + s * 1.05; for (const [dx, dz, q] of [[0, 0, 1], [-.75, .15, .72], [.7, -.1, .78], [.15, .5, .6]]) cl(x + dx * s, y + s * q * .42, z + dz * s, s * q * .66, .85, c0, c1, 230 * q | 0, y, y1); continue; }
-    if (k === "pine") { const tr = new T.CylinderGeometry(.09 * s, .16 * s, s, 7); b.add(tr, [x, y + s * .5, z], "#6b4a2e"); for (let i = 0; i < 5; i++) cl(x, y + s * (.95 + i * .52), z, s * (.98 - i * .18), .52, c0, c1, 330 - i * 52, y + s * .5, y + s * 3.4); continue; }
+    if (k === "pine") { const tr = new T.CylinderGeometry(.09 * s, .16 * s, s, 7); b.add(tr, [x, y + s * .5, z], "#6b4a2e"); for (let i = 0; i < 5; i++) cl(x, y + s * (.95 + i * .5), z, s * (.98 - i * .17), .52 + i * .13, c0, c1, 330 - i * 48, y + s * .5, y + s * 3.4); continue; }
     const H = s * 1.5, tr = new T.CylinderGeometry(.1 * s, .2 * s, H, 9, 3); b.add(tr, [x, y + H / 2, z, 1, 1, 1, 0, 0, (r() - .5) * .08], (X, Y) => mix3(hex("#59391f"), hex("#8a623a"), .5 + .5 * Math.sin(Y * 9 + X * 20))); const y0 = y + H * .72, y1 = y + H + s * 1.5; for (const [dx, dy, dz, q] of [[0, .55, 0, 1], [-.72, .15, .18, .74], [.7, .2, -.15, .78], [.12, .2, .62, .7], [-.2, .25, -.62, .72], [.1, 1.12, .05, .66]]) cl(x + dx * s, y + H + dy * s, z + dz * s, s * q * .82, .9, c0, c1, 420 * q * Math.min(1.3, s) | 0, y0, y1); }
   const core = new T.Mesh(b.geo(), K.matte(st, {sway: .012, fade})), g = new T.InstancedBufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute([-.5, 0, 0, 0, -.62, 0, .5, 0, 0, 0, .7, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   // shuffled, so a lighter setting thins them out evenly

@@ -16,7 +16,7 @@ function fireworks(sec) {     // small bursts high in the sky, behind nothing an
   c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; $("#world").after(c); const g = c.getContext("2d"); g.scale(d, d);
   const night = sc.classList.contains("dusk") || sc.classList.contains("night"); let t = 0, next = .3, last = performance.now(); const up = [], sp = []; show = {n: 0};
   const frame = now => {
-    const dt = Math.min(.05, (now - last) / 1000); last = now; if ($("#game").classList.contains("on")) t = sec; t += dt; g.clearRect(0, 0, w, h);
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; if ($("#game").classList.contains("on")) t = sec; t += dt; g.clearRect(0, 0, w, h);
     if (t < sec && t > next) { next = t + .9 + R() * 1.300; const y = h * (.24 + R() * .2); up.push({x: w * (.14 + R() * .72), y: h * .62, to: y, c: (night ? COL : DAY)[show.n++ % COL.length]}); }
     for (let i = up.length - 1; i >= 0; i--) { const u = up[i]; u.y += (u.to - u.y) * dt * 3.200 - 30 * dt; g.strokeStyle = `rgba(${u.c},.55)`; g.lineWidth = 1.600; g.beginPath(); g.moveTo(u.x, u.y); g.lineTo(u.x, u.y + 12); g.stroke();
       if (u.y <= u.to + 6) { up.splice(i, 1); const n = 26, v = 92 + R() * 46; for (let k = 0; k < n; k++) { const a = k / n * TAU, q = v * (k % 2 ? 1 : .62); sp.push({x: u.x, y: u.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, T: 1.300 + R() * .5, c: u.c}); } } }

@@ -543,7 +543,7 @@ function roll() {
   const onR = () => { if (SP.G.on && SP.G.id === "roll") size(); }; window.addEventListener("resize", onR); roll.off = () => window.removeEventListener("resize", onR);
   function frame(now) {
     if (!SP.G.on) return;
-    const dt = Math.min(0.04, (now - last) / 1000); last = now; t += dt;
+    const dt = Math.max(0, Math.min(0.04, (now - last) / 1000)); last = now; t += dt;
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
     if (won > 0) { won -= dt; if (won <= 0) { lv++; if (lv >= MAZES.length) { SP.S.rollDone = 1; SP.G.score = score; return SP.endGame(); } load(); } }
     else if (fall > 0) { fall -= dt; if (fall <= 0) { start(); lt += 4; } }
@@ -692,7 +692,7 @@ function mirror() {
   three().then(() => { if (!on()) return; r3 = true; const box = $("#mm"); attach3D(box); R3.ghost.visible = false; touchSim(R3.renderer.domElement, "turn"); }).catch(() => {});
   function frame(now) {
     if (!on()) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;
     if (phase === "show") {
       showT += dt; const per = Math.max(.55, .95 - round * .03), k = Math.floor(showT / per);
       if (showT >= 0 && k < seq.length) { const into = showT - k * per; if (into < dt + .001 || (step !== k + 1)) { step = k + 1; showPose(seq[k]); } else if (into > per * .78) showPose(seq[k], false); }
@@ -815,7 +815,7 @@ function nuts() {
   SP.G.keyup = e => { keys[e.key] = false; if (e.key === " ") drop(); };
   function frame(now) {
     if (!SP.G.on) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;
     if (live()) {     // tilt = where the paw is (not how fast it moves): ±0.5 rad covers the screen
       const ks = MO.sens("nuts"), ax = clamp((MO.roll - roll0) * ks / 0.5, -1, 1), ay = clamp((MO.pitch - pitch0) * ks / 0.45, -1, 1);
       px = w / 2 + fxX.f(ax, now / 1000) * w * 0.46; py = h * 0.55 + fxY.f(ay, now / 1000) * h * 0.42;
@@ -889,143 +889,7 @@ function drawMeter(c, x, y, hh, p, label) {
   if (label) hud(c, label, x, y + hh + 24, "center", 12);
 }
 
-function bowling() {
-  const cv = $("#cv"); let [c, w, h] = fit(cv); want(true); MO.profile = "";   // v0.5.4: no swing reflex on the hedgehog
-  const FRAMES = 5, LANE = 18, BR = 0.2, PR = 0.12;
-  const PINS = [[0, 15.5], [-0.29, 15.95], [0.29, 15.95], [-0.58, 16.4], [0, 16.4], [0.58, 16.4], [-0.87, 16.85], [-0.29, 16.85], [0.29, 16.85], [0.87, 16.85]];
-  let pins, ball = null, frame = 0, roll = 0, first = 0, score = 0, rolls = [], msg = "", msgT = 0, aimX = 0, aimA = 0, last = performance.now(), roll0 = MO.roll, wait = 0;
-  let phase = "pos", meterT0 = 0;   // with the hedgehog: pos (tilt = step) → nose → angle (tilt = turn) → nose → power (bar) → nose = throw
-  // v0.5.4 duel: frames take turns; while it's the other one's turn their lane is shown live (BD.remote) and nothing here throws
-  const BD = window.SPENCER_DUEL && window.SPENCER_DUEL.bowl, watching = () => BD && !BD.myTurn; let snapT = 0;
-  const fxA = MO.oneEuro(1.2, 0.6), quiet = () => MO.hogSound(), posH = MO.track(), angH = MO.track();
-  const rack = () => { pins = PINS.map(([x, z]) => ({x, z, vx: 0, vz: 0, down: false, x0: x, z0: z, fall: 0})); };
-  rack();
-  const standing = () => pins.filter(p => !p.down).length;
-  function throwBall(power, angle) {
-    if (ball || wait > 0 || !SP.G.on || watching()) return;
-    const v = 7 + power * 9;
-    ball = {x: aimX, z: 0.6, vx: Math.sin(angle) * v, vz: Math.cos(angle) * v, gut: false, hit: false, t: 0, hog: live()};
-    if (!quiet()) SP.tone(160, 120, .5, "triangle", .1);
-  }
-  MO.h.noseDown = () => {
-    if (ball || wait > 0 || watching()) return;
-    const tn = performance.now() / 1000;   // v0.6.6: lock what the tilt said just before the press, not the press wobble
-    if (phase === "pos") { aimX = posH.steady(tn, aimX); phase = "angle"; roll0 = MO.roll; if (!quiet()) SP.tone(660, 660, .05, "sine", .06); }
-    else if (phase === "angle") { aimA = angH.steady(tn, aimA); phase = "power"; meterT0 = performance.now(); if (!quiet()) SP.tone(880, 880, .05, "sine", .06); }
-    else { throwBall(Math.max(0.08, meterP(Math.max(0, (performance.now() - meterT0) / 1000 - MO.lag()))), aimA); phase = "pos"; roll0 = MO.roll; }   // the bar where it was when she pressed
-  };
-  swipeIn(cv, (a, b) => {
-    const dy = a[1] - b[1], dt = Math.max(30, b[2] - a[2]);
-    if (live()) { roll0 = MO.roll; return; }
-    if (dy < 30) return;
-    throwBall(clamp(dy / dt / 2.2, 0.08, 1), clamp(Math.atan2(b[0] - a[0], dy) * 0.35, -0.12, 0.12));
-  }, (a, p, down) => { if (!live() && down) aimX = clamp((p[0] / w - 0.5) * 2.2, -0.85, 0.85); });
-  SP.G.key = e => { if (e.key === "ArrowLeft") aimX = clamp(aimX - 0.1, -0.85, 0.85); if (e.key === "ArrowRight") aimX = clamp(aimX + 0.1, -0.85, 0.85); if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); throwBall(0.6, 0); } };
-  // perspective: z (0 = foul line … 18 = pins) -> screen
-  const K = 0.085, P = (x, z) => { const s = 1 / (1 + z * K), s1 = 1 / (1 + (LANE + 1.5) * K), y = h * 0.14 + (h * 0.86 - h * 0.14) * (s - s1) / (1 - s1); return [w / 2 + x * w * 0.4 * s, y, s]; };
-  function endRoll() {
-    const down = pins.filter(p => p.down).length - (roll === 1 ? first : 0);
-    let pts = down, txt = down ? `${down} pin${down > 1 ? "s" : ""}` : (ball && ball.gut ? "gutter ball" : "missed");
-    if (roll === 0 && down === 10) { pts += 10; txt = "STRIKE!"; MO.cue("strike"); SP.blush(); SP.moment && SP.moment("strike"); if (!quiet()) SP.SND.level(); }
-    else if (roll === 1 && first + down === 10) { pts += 5; txt = "spare!"; MO.cue("hole"); if (!quiet()) SP.SND.coin(); }
-    else if (!down) MO.cue("oops");
-    score += pts; rolls.push(txt); msg = txt; msgT = 1.6; ball = null;
-    if (roll === 0 && down < 10) { first = down; roll = 1; pins.forEach(p => { if (p.down) p.gone = true; }); }
-    else { roll = 0; first = 0; frame++;
-      if (BD) BD.turnDone(frame, score, rolls, frame >= FRAMES);   // the duel decides when the game ends (after both have bowled)
-      if (frame >= FRAMES) { wait = 99; if (!BD) SP.endSoon(1400); return; } wait = 1.2; setTimeout(rack, 900); }
-    wait = Math.max(wait, 0.9);
-  }
-  function step(dt) {
-    if (ball) {
-      ball.t += dt; ball.x += ball.vx * dt; ball.z += ball.vz * dt;
-      // v0.6.6 soft bumpers with the hedgehog: a ball drifting out over the last strip before the gutter is eased back a bit
-      // (it can still go in the gutter; it just has to really mean it)
-      if (ball.hog && !ball.gut && !ball.hit && ball.z < 14 && Math.abs(ball.x) > 0.68 && Math.sign(ball.vx) === Math.sign(ball.x)) ball.vx -= Math.sign(ball.x) * 1.7 * dt;
-      if (!ball.gut && Math.abs(ball.x) > 1) { ball.gut = true; ball.x = Math.sign(ball.x) * 1.08; ball.vx = 0; if (!quiet()) SP.tone(200, 140, .3, "sawtooth", .05); }
-      if (!ball.gut) for (const p of pins) {
-        if (p.gone) continue;
-        const dx = p.x - ball.x, dz = p.z - ball.z, d = Math.hypot(dx, dz);
-        if (d < BR + PR && d > 0) {
-          const nx = dx / d, nz = dz / d, rel = (ball.vx - p.vx) * nx + (ball.vz - p.vz) * nz;
-          if (rel > 0) { const m = 2 * rel / (1 + 0.25); p.vx += nx * m; p.vz += nz * m; ball.vx -= nx * m * 0.25; ball.vz -= nz * m * 0.25; }
-          if (!ball.hit) { ball.hit = true; MO.cue("pins"); if (!quiet()) SP.SND.eat(); }
-        }
-      }
-      if (ball.z > LANE + 1.5 || ball.t > 6) { ball.done = (ball.done || 0) + dt; }
-    }
-    for (const p of pins) {                         // pins knock each other, slide, and fall once they move
-      if (p.gone) continue;
-      p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= 1 - 2.5 * dt; p.vz *= 1 - 2.5 * dt;
-      if (!p.down && (Math.hypot(p.vx, p.vz) > 0.6 || Math.hypot(p.x - p.x0, p.z - p.z0) > 0.12)) p.down = true;
-      if (p.down) p.fall = Math.min(1, p.fall + dt * 4);
-      for (const q of pins) {
-        if (q === p || q.gone) continue;
-        const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
-        if (d < PR * 2 && d > 0) { const nx = dx / d, nz = dz / d, rel = (p.vx - q.vx) * nx + (p.vz - q.vz) * nz; if (rel > 0) { p.vx -= nx * rel; p.vz -= nz * rel; q.vx += nx * rel; q.vz += nz * rel; } }
-      }
-      if (Math.abs(p.x) > 1.1) p.gone = p.down = true;
-    }
-    if (ball && ball.done > 0.9) endRoll();
-  }
-  function draw() {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#2b2140"); g.addColorStop(1, "#4a3a6a"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const [a1, y1] = P(-1.12, 0), [a2] = P(1.12, 0), [b1, y2] = P(-1.12, LANE + 1.5), [b2] = P(1.12, LANE + 1.5);
-    c.fillStyle = "#2a2a2a"; c.beginPath(); c.moveTo(a1 - 14, y1); c.lineTo(a2 + 14, y1); c.lineTo(b2 + 4, y2); c.lineTo(b1 - 4, y2); c.fill();
-    const [l1] = P(-1, 0), [l2] = P(1, 0), [m1] = P(-1, LANE + 1.5), [m2] = P(1, LANE + 1.5);
-    const lg = c.createLinearGradient(0, y2, 0, y1); lg.addColorStop(0, "#c99a5f"); lg.addColorStop(1, "#e7c08a"); c.fillStyle = lg;
-    c.beginPath(); c.moveTo(l1, y1); c.lineTo(l2, y1); c.lineTo(m2, y2); c.lineTo(m1, y2); c.fill();
-    c.strokeStyle = "#0000001a"; c.lineWidth = 1; for (let i = -4; i <= 4; i++) { const [x0, yy0] = P(i * 0.22, 0), [x1, yy1] = P(i * 0.22, LANE + 1.5); c.beginPath(); c.moveTo(x0, yy0); c.lineTo(x1, yy1); c.stroke(); }
-    for (let i = -2; i <= 2; i++) { const [x, y, s] = P(i * 0.3, 4.5); c.fillStyle = "#8a4b1e"; c.beginPath(); c.moveTo(x, y - 7 * s); c.lineTo(x + 5 * s, y + 4 * s); c.lineTo(x - 5 * s, y + 4 * s); c.fill(); }   // aiming arrows
-    const [fx0, fy] = P(-1, 0.6), [fx1] = P(1, 0.6); c.strokeStyle = "#b03020"; c.lineWidth = 2; c.beginPath(); c.moveTo(fx0, fy); c.lineTo(fx1, fy); c.stroke();
-    // pins (far first), the ball in between by depth
-    const R = watching() && BD.remote, showPins = R ? R.pins.map(([x, z, fall, sg]) => ({x, z, fall, vx: sg})) : pins.filter(p => !p.gone);
-    const objs = showPins.map(p => ({z: p.z, d: () => {
-      const [x, y, s] = P(p.x, p.z), ph = 64 * s, pw = 15 * s;
-      c.save(); c.translate(x, y); c.rotate(p.fall * 1.35 * (p.vx >= 0 ? 1 : -1)); c.globalAlpha = 1 - p.fall * 0.35;
-      c.fillStyle = "#fffdf6"; c.beginPath(); c.moveTo(0, -ph); c.bezierCurveTo(pw * 0.9, -ph, pw * 0.5, -ph * 0.62, pw * 0.42, -ph * 0.55); c.bezierCurveTo(pw * 1.2, -ph * 0.35, pw * 1.1, 0, 0, 0); c.bezierCurveTo(-pw * 1.1, 0, -pw * 1.2, -ph * 0.35, -pw * 0.42, -ph * 0.55); c.bezierCurveTo(-pw * 0.5, -ph * 0.62, -pw * 0.9, -ph, 0, -ph); c.fill();
-      c.fillStyle = "#c8201a"; c.fillRect(-pw * 0.45, -ph * 0.72, pw * 0.9, ph * 0.06); c.fillRect(-pw * 0.42, -ph * 0.64, pw * 0.84, ph * 0.04); c.restore(); }}));
-    const rb = R ? R.ball : null, bz = R ? (rb ? rb[1] : 0.6) : ball ? ball.z : 0.6, bx = R ? (rb ? rb[0] : 0) : ball ? ball.x : aimX;
-    objs.push({z: bz, d: () => { const [x, y, s] = P(bx, bz), r = 30 * s; c.fillStyle = "#0004"; c.beginPath(); c.ellipse(x, y, r, r * 0.3, 0, 0, TAU); c.fill();
-      const bg = c.createRadialGradient(x - r * 0.35, y - r * 1.35, r * 0.1, x, y - r, r); bg.addColorStop(0, "#7a66b8"); bg.addColorStop(1, "#2c1f55"); c.fillStyle = bg; c.beginPath(); c.arc(x, y - r, r, 0, TAU); c.fill();
-      c.fillStyle = "#140c2a"; for (const [ox, oy] of [[-0.25, -1.35], [0.12, -1.42], [-0.05, -1.05]]) { c.beginPath(); c.arc(x + ox * r, y + oy * r, r * 0.1, 0, TAU); c.fill(); } }});
-    objs.sort((a, b) => b.z - a.z).forEach(o => o.d());
-    if (!ball && wait <= 0 && !watching()) {     // where it will go
-      const [x0, y0] = P(aimX, 1.2), [x1, y1] = P(aimX + Math.sin(aimA) * 8, 1.2 + Math.cos(aimA) * 8);
-      c.setLineDash([6, 8]); c.strokeStyle = "#fff8"; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
-    }
-    chip(c, BD ? `frame ${Math.min(frame + 1, FRAMES)}/${FRAMES} · you ${score} · ${BD.name} ${BD.oppScore}` : `frame ${Math.min(frame + 1, FRAMES)}/${FRAMES} · ball ${roll + 1}`, 14, 28);
-    if (R && R.msg) hud(c, R.msg, w / 2, h * 0.42, "center", R.msg === "STRIKE!" ? 40 : 28);
-    if (msgT > 0) { c.globalAlpha = Math.min(1, msgT * 2); hud(c, msg, w / 2, h * 0.42, "center", msg === "STRIKE!" ? 40 : 28); c.globalAlpha = 1; }
-    if (watching()) hint(c, BD.doneMe && BD.doneThem ? "" : `${BD.name} is bowling…`, w, h * 0.965);
-    else if (live() && !ball && wait <= 0) {
-      hint(c, phase === "pos" ? "1 · tilt to step left / right, nose = here" : phase === "angle" ? "2 · tilt to angle the throw, nose = this way" : "3 · nose when the bar is right!", w, h * 0.965);
-      if (phase === "power") drawMeter(c, w - 30, h * 0.35, h * 0.3, meterP((performance.now() - meterT0) / 1000), "power");
-    } else if (frame === 0 && roll === 0 && !ball) hint(c, how("", "Touch where to stand, then flick up to bowl."), w, h * 0.965);
-  }
-  function loop(now) {
-    if (!SP.G.on) return;
-    const dt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= dt; if (wait > 0 && wait < 50) wait -= dt;
-    if (live() && !ball && wait <= 0) {
-      const a = fxA.f(clamp((MO.roll - roll0) * MO.sens("bowl") / 0.45, -1, 1), now / 1000);
-      if (phase === "pos") aimX = clamp(a * 0.85, -0.85, 0.85); else if (phase === "angle") aimA = clamp(a * 0.12, -0.12, 0.12);   // power: nothing moves any more
-      posH.push(aimX, now / 1000); angH.push(aimA, now / 1000);
-    }
-    for (let i = 0; i < 4; i++) step(dt / 4);
-    if (BD && BD.myTurn && now - snapT > 90) { snapT = now;   // my lane, live for the other phone
-      BD.snap({pins: pins.filter(p => !p.gone).map(p => [+p.x.toFixed(3), +p.z.toFixed(3), +p.fall.toFixed(2), p.vx >= 0 ? 1 : -1]), ball: ball ? [+ball.x.toFixed(3), +ball.z.toFixed(2)] : null, msg: msgT > 0 ? msg : ""}); }
-    draw(); SP.G.score = score; $("#g-score").textContent = score;
-    SP.G.loop = requestAnimationFrame(loop);
-  }
-  if (BD) BD.attach({rack, get frame() { return frame; }, get score() { return score; }});
-  EXT.bowl.peek = () => ({frame, roll, score, standing: standing(), ball: !!ball, wait, rolls});   // for tests
-  EXT.bowl.throwFor = (p, a, x) => { aimX = x; throwBall(p, a); };
-  SP.G.loop = requestAnimationFrame(loop);
-}
-EXT.bowl = {title: "Hedgehog bowling", icon: "i-bowl", fx: () => MO.here() ? MO.fxPanel("bowl") : "", wireFx: () => MO.wireFx("bowl"),
-  intro: () => `Five frames, two balls each. ${how("With the hedgehog it's three nose presses: tilt to step left or right and press, tilt to angle the throw and press, then press again when the power bar is where you want it.", "Touch where Spencer stands, then flick up: the faster the flick, the harder the throw.")} A strike scores +10 extra, a spare +5.`,
-  start: bowling, stop: () => { MO.cue("stop"); stopMotion(); }, reward: s => Math.round(s / 4)};
-
+/* Bowling lives in bowl.js since v0.9.5 (3D lane) */
 /* Mini golf lives in golf.js since v0.9.2 (3D garden) */
 
 /* ===================== Tricks & shows (v0.5, firmware 0.5.0) =====================
@@ -1216,7 +1080,7 @@ function fishing() {
   }
   function loop(now) {
     if (!SP.G.on) return;
-    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    const dt = Math.max(0, Math.min(0.033, (now - last) / 1000)); last = now; t += dt; msgT -= dt;
     if (card) { card.t += dt; if (card.t >= card.dur) card = null; } else clock += dt;   // the clock waits while you admire the fish
     for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; } parts = parts.filter(p => p.life > 0);
     step(dt); syncReflex(); draw(); SP.G.score = relax ? catches.length : score; $("#g-score").textContent = SP.G.score;
@@ -1313,7 +1177,7 @@ function balance() {
   }
   function loop(now) {
     if (!SP.G.on) return;
-    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    const dt = Math.max(0, Math.min(0.033, (now - last) / 1000)); last = now; t += dt; msgT -= dt;
     step(dt); draw(); const score = Math.floor(dist); SP.G.score = score; $("#g-score").textContent = score;
     SP.G.loop = requestAnimationFrame(loop);
   }
@@ -1509,7 +1373,7 @@ function nails() {
   }
   function loop(now) {
     if (!SP.G.on) return;
-    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    const dt = Math.max(0, Math.min(0.033, (now - last) / 1000)); last = now; t += dt; msgT -= dt;
     step(dt); draw(); SP.G.score = score; $("#g-score").textContent = score;
     if (t >= TIME && (!guest || guest.st !== "dry")) { MO.cue("stop"); return SP.endGame(); }
     SP.G.loop = requestAnimationFrame(loop);
@@ -1621,7 +1485,7 @@ function airLetters() {
   }
   function loop(now) {
     if (!SP.G.on) return;
-    const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; msgT -= dt;
+    const dt = Math.max(0, Math.min(0.033, (now - last) / 1000)); last = now; t += dt; msgT -= dt;
     step(dt); draw(); $("#g-score").textContent = sent;
     SP.G.loop = requestAnimationFrame(loop);
   }
@@ -1806,7 +1670,7 @@ function showdown() {
   }
   function loop(now) {
     if (!SP.G.on) return;
-    const rdt = Math.min(0.033, (now - last) / 1000); last = now; msgT -= rdt;
+    const rdt = Math.max(0, Math.min(0.033, (now - last) / 1000)); last = now; msgT -= rdt;
     step(rdt); draw(); SP.G.score = score; $("#g-score").textContent = score;
     if (t >= TIME) { MO.cue("stop"); return SP.endGame(); }
     SP.G.loop = requestAnimationFrame(loop);
