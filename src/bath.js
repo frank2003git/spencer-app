@@ -398,7 +398,7 @@ ACTS.spa = {
   },
   pluck(X, it) {
     it.out = 1; X.grab = null; const [x, y] = ACTS.spa.pos(X, it);
-    if (it.k === "snail") { X.basket.push({it, x0: x, y0: y, fly: 0, home: 1}); X.say("Shelly says thank you!"); X.saidSnail = 1; cue("sparkle"); }
+    if (it.k === "snail") { X.basket.push({it, x0: x, y0: y, fly: 0, home: 1}); X.say("Shelly says thank you!"); if (SP.earn) SP.earn("shell"); X.saidSnail = 1; cue("sparkle"); }
     else { X.basket.push({it, x0: x, y0: y, fly: 0}); X.say(it.k === "burr" ? "that one was stuck!" : ["better!", "ahh", "there it goes"][Math.floor(Math.random() * 3)]); cue(it.k === "burr" ? "crunch" : "drop"); }
     tone(700, 1400, .08, "sine", .05); X.spark(x, y);
   },

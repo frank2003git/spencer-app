@@ -214,7 +214,6 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
   <symbol id="i-berry" viewBox="0 0 24 24"><circle cx="9" cy="14" r="5" fill="#3d4f9e"/><circle cx="15.5" cy="12" r="4.5" fill="#4b5fb5"/><circle cx="15.5" cy="10.5" r="1" fill="#9fb0f0"/><path d="M12 8c0-2 1-3 3-4" stroke="#5f7a2c" stroke-width="1.6" fill="none"/></symbol>
   <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 12h18c-.5 5-4 8-9 8s-8.5-3-9-8z" fill="#8c95a3"/><ellipse cx="12" cy="12" rx="9" ry="2.4" fill="#7b5536"/><circle cx="9" cy="11.4" r="1" fill="#a36f3f"/><circle cx="13" cy="11" r="1" fill="#a36f3f"/><circle cx="15.5" cy="12" r="1" fill="#a36f3f"/></symbol>
   <symbol id="i-toad" viewBox="0 0 24 24"><path d="M3 12c0-5 4-8 9-8s9 3 9 8z" fill="#d23a2c"/><circle cx="8" cy="8" r="1.5" fill="#fff"/><circle cx="14" cy="7" r="1.3" fill="#fff"/><circle cx="17" cy="10" r="1" fill="#fff"/><path d="M10 12h4l.6 8h-5.2z" fill="#f1ecdd"/></symbol>
-  <symbol id="i-snail" viewBox="0 0 24 24"><path d="M3 18h16c2 0 2-2 2-3l-2-5" stroke="#d9b88a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="11" cy="12" r="6" fill="#8a5a33"/><path d="M11 12m-3 0a3 3 0 1 0 3-3" stroke="#2b2418" stroke-width="1.4" fill="none"/></symbol>
   <symbol id="i-bug" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7" fill="#d23a2c"/><path d="M12 6v14" stroke="#2b2418" stroke-width="1.4"/><circle cx="12" cy="6" r="3" fill="#2b2418"/><circle cx="8.5" cy="12" r="1.4" fill="#2b2418"/><circle cx="15.5" cy="12" r="1.4" fill="#2b2418"/><circle cx="9.5" cy="16" r="1.2" fill="#2b2418"/><circle cx="14.5" cy="16" r="1.2" fill="#2b2418"/></symbol>
   <symbol id="i-hog" viewBox="0 0 24 24"><path d="M3 17c0-6 3-10 8-10 4 0 6 2 8 5l3 2-3 2c-1 1-3 1-5 1z" fill="#6b4a2e"/><path d="M13 9c3 0 5 2 6 3l3 2-3 2c-1 1-3 1-6 1z" fill="#e6c9a0"/><circle cx="22" cy="14" r="1.2" fill="#2b2418"/><circle cx="16.5" cy="12" r="1" fill="#2b2418"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 2.9 6.5 7.1.6-5.4 4.7 1.6 7L12 17l-6.2 3.8 1.6-7L2 9.1l7.1-.6z" fill="#f2b632"/></symbol>
@@ -338,7 +337,7 @@ const WEAR = [
   {id: "blueberry", slot: "hat", name: "Blueberry hat", ex: "Hoglet roll: finish all six gardens", ok: S => !!S.rollDone},
   {id: "deerstalker", slot: "hat", name: "Detective hat", ex: "History mysteries: solve 3 cases", ok: S => (S.best.myst || 0) >= 3},
   {id: "showercap", slot: "hat", name: "Shower cap", ex: "Bath time: 7 full baths", ok: S => ((S.bath || {}).fulls || 0) >= 7},
-  {id: "shell", slot: "hat", name: "Snail shell", egg: "Someone slow in the garden would love a lot of attention, all at once."},
+  {id: "shell", slot: "hat", name: "Snail shell", egg: "Someone slow sometimes hides between his spines. Help her out gently."},
   {id: "nightcap", slot: "hat", name: "Nightcap", egg: "Sleepyheads get cold ears. Keep them company while they dream."},
   {id: "sheriff", slot: "neck", name: "Sheriff star", ex: "Showdown: 800 points", ok: S => (S.best.draw || 0) >= 800},
   {id: "acornchain", slot: "neck", name: "Acorn necklace", ex: "Nut sorter: 350 points", ok: S => (S.best.nuts || 0) >= 350},
@@ -464,7 +463,6 @@ function drawWorld() {
     <g id="c-baby" class="critter" transform="translate(14 222)"><path d="M6 14 Q5 7 8 2 L12 2 Q14 8 13 14z" fill="#f6f1e4"/><path d="M0 4 Q2 -6 10 -6 Q18 -6 20 4z" fill="#d23a2c"/><circle cx="7" cy="-1" r="1.6" fill="#fff"/><circle cx="13" cy="-2" r="1.3" fill="#fff"/></g>
   </g>
   <g id="nl-cap" style="pointer-events:none"></g>
-  <use id="c-snail" class="critter" href="#i-snail" x="300" y="228" width="30" height="30"/>
   <use id="c-acorn" class="critter" href="#i-acorn" x="128" y="250" width="16" height="16"/>
   <!-- dock stone + halo -->
   <ellipse id="halo" cx="222" cy="244" rx="110" ry="28" fill="url(#g-halo)" opacity="0" pointer-events="none"/>
@@ -661,10 +659,9 @@ function checkEarn() {
   else if (got.length > 1) earnToast(`★ ${got.length} new things in the wardrobe: ${got.slice(0, 3).join(", ")}${got.length > 3 ? "…" : ""}`);
 }
 const eggT = {};
-function eggTap(k) {   // garden taps from nature.js: the snail 7 times quickly = snail shell; all five friends within 12 s = daisy chain
+function eggTap(k) {   // garden taps from nature.js: all four friends within 12 s = daisy chain (v0.8.2: the garden snail is gone; the snail shell comes from helping Shelly in the bath)
   const now = Date.now();
-  if (k === "snail") { const c = eggT.sn || (eggT.sn = {n: 0, t: 0}); c.n = now - c.t < 1600 ? c.n + 1 : 1; c.t = now; if (c.n >= 7) earn("shell"); }
-  eggT[k] = now; const all = ["bug", "snail", "acorn", "baby", "cap"];
+  eggT[k] = now; const all = ["bug", "acorn", "baby", "cap"];
   if (all.every(x => eggT[x] && now - eggT[x] < 12000)) earn("daisy");
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(checkEarn, 800); });

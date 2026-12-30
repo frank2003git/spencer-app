@@ -3,8 +3,7 @@
    - The branch is a damped spring: grab it anywhere and push or pull it, let go and it swings back. It bends more
      towards the tip. Shake it hard (or let it snap back from a big pull) and leaves come loose and flutter down,
      land on the moss, and fade after a while; new leaves grow back. Now and then the wind takes one by itself.
-   - The little companions do something when you tap them: the ladybird flies a loop, the snail hides in its shell
-     and turns around, the acorn rolls (sometimes Spencer keeps it), the baby fly agaric squishes and puffs spores,
+   - The little companions do something when you tap them: the ladybird flies a loop, the acorn rolls (sometimes Spencer keeps it), the baby fly agaric squishes and puffs spores,
      and the big mushroom boings and glows.
    ============================================================================================================ */
 (() => {
@@ -141,13 +140,13 @@ function spores(x, y, n, col = "#fff8e0") {
     tween(1600 + Math.random() * 600, t => { c.setAttribute("cx", (x + vx * t * 1.6 + Math.sin(t * 6 + ph) * 3).toFixed(1)); c.setAttribute("cy", (y + vy * t * 1.6).toFixed(1)); c.setAttribute("opacity", (1 - t).toFixed(2)); }, () => c.remove());
   }
 }
-let snailDir = 1, snailX = 0, acornT = 0;
+let acornT = 0;
 function bindCritters() {
-  const bug = $("#c-bug"), snail = $("#c-snail"), acorn = $("#c-acorn"), baby = $("#c-baby"), cap = document.querySelector("#shroom path[fill='#d23a2c']");
-  for (const el of [bug, snail, acorn, baby, cap]) if (el) el.style.cursor = "pointer";
+  const bug = $("#c-bug"), acorn = $("#c-acorn"), baby = $("#c-baby"), cap = document.querySelector("#shroom path[fill='#d23a2c']");
+  for (const el of [bug, acorn, baby, cap]) if (el) el.style.cursor = "pointer";
   // ladybird: a loop over the cap and back
   // v0.6.8 secrets: every garden friend reports its taps (before the once() guard, so quick taps all count)
-  [["bug", bug], ["snail", snail], ["acorn", acorn], ["baby", baby], ["cap", cap]].forEach(([k, el]) => el && el.addEventListener("pointerdown", () => SP.eggTap && SP.eggTap(k)));
+  [["bug", bug], ["acorn", acorn], ["baby", baby], ["cap", cap]].forEach(([k, el]) => el && el.addEventListener("pointerdown", () => SP.eggTap && SP.eggTap(k)));
   if (bug) bug.addEventListener("pointerdown", once("bug", done => {
     SP.tone(330, 360, .5, "sawtooth", .012);
     tween(2400, t => {
@@ -156,17 +155,6 @@ function bindCritters() {
       const flap = 1 + Math.sin(t * 160) * 0.18 * Math.sin(t * Math.PI);
       bug.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) translate(100.5 103.5) scale(${flap.toFixed(2)} 1) rotate(${(Math.cos(a) * 30).toFixed(0)}) translate(-100.5 -103.5)`);
     }, () => { bug.removeAttribute("transform"); done(); });
-  }));
-  // snail: hides in its shell, peeks out, turns around and crawls a little
-  if (snail) snail.addEventListener("pointerdown", once("snail", done => {
-    SP.tone(420, 260, .2, "sine", .03);
-    const cx = 315, cy = 248, from = snailX, to = Math.max(-18, Math.min(18, snailX + snailDir * -14));
-    tween(900, t => { const s = 1 - Math.sin(t * Math.PI) * 0.3, w = Math.sin(t * 28) * 2 * Math.sin(t * Math.PI);
-      snail.setAttribute("transform", `translate(${(from + w).toFixed(1)} 0) translate(${cx} ${cy}) scale(${(snailDir * s).toFixed(2)} ${s.toFixed(2)}) translate(${-cx} ${-cy})`); }, () => {
-      snailDir = -snailDir;
-      tween(3200, t => { const x = from + (to - from) * t, bob = Math.sin(t * 20) * 0.04;
-        snail.setAttribute("transform", `translate(${x.toFixed(1)} 0) translate(${cx} ${cy}) scale(${(snailDir * (1 + bob)).toFixed(2)} ${(1 - bob).toFixed(2)}) translate(${-cx} ${-cy})`); }, () => { snailX = to; done(); });
-    });
   }));
   // acorn: rolls away and back with a bounce; sometimes Spencer keeps it
   if (acorn) acorn.addEventListener("pointerdown", once("acorn", done => {
