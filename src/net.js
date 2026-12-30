@@ -6,7 +6,7 @@
    ============================================================================================================ */
 (() => {
 const SP = window.SP;
-const MQTT_URL = "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js";
+const MQTT_URL = "lib/mqtt-5.10.1.min.js";   // our own copy (v0.8.6)
 const LINK_KEY = "aboop-link-v1", DEV_KEY = "aboop-device-v1";
 const PEOPLE = {kalina: {hog: "hers", other: "frank"}, frank: {hog: "his", other: "kalina"}};
 

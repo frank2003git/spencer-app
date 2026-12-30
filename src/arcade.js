@@ -4,8 +4,7 @@
 (() => {
 const SP = window.SP, $ = s => document.querySelector(s), EXT = SP.EXT;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
-const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
-const MQTT_URL = "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js";
+const THREE_URL = "lib/three-r128.min.js";   // our own copy (v0.8.6)
 
 /* ---------- icons ---------- */
 document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `

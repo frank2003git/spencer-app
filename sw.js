@@ -1,12 +1,12 @@
 /* Spencer service worker: offline app shell + libraries, and notifications from the Cloudflare Worker. */
-const VERSION = "spencer-202612310100";            // bump on every release so phones update
-const SHELL = ["./", "index.html", "hog3d.bin", "fonts/caveat-latin-400-normal.woff2", "fonts/caveat-latin-ext-400-normal.woff2", "fonts/caveat-cyrillic-400-normal.woff2", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
-const LIBS = ["https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"];
+const VERSION = "spencer-202612310200";            // bump on every release so phones update
+const SHELL = ["./", "index.html", "hog3d.bin", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
+const FIXED = ["lib/mqtt-5.10.1.min.js", "lib/three-r128.min.js", "fonts/caveat-latin-400-normal.woff2", "fonts/caveat-latin-ext-400-normal.woff2", "fonts/caveat-cyrillic-400-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2", "fonts/fredoka-latin-ext-wght-normal.woff2", "fonts/nunito-latin-wght-normal.woff2", "fonts/nunito-latin-ext-wght-normal.woff2", "fonts/nunito-cyrillic-wght-normal.woff2"];   // never change (a new version gets a new name): an update takes them from the old cache
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
     await c.addAll(SHELL);
-    for (const u of LIBS) { try { await c.add(new Request(u, {mode: "cors"})); } catch (err) {} }
+    for (const u of FIXED) { const had = await caches.match(u); if (had) await c.put(u, had); else await c.add(u); }
     self.skipWaiting();
   })());
 });
@@ -25,8 +25,9 @@ self.addEventListener("fetch", e => {
       .catch(() => caches.match("index.html")));
     return;
   }
-  if (u.origin === location.origin || LIBS.includes(r.url) || u.host.includes("fonts.g")) {   // cache first, refresh behind
+  if (u.origin === location.origin) {   // cache first, refresh behind (the fixed files: cache only)
     e.respondWith(caches.match(r).then(hit => {
+      if (hit && /\/(lib|fonts)\//.test(u.pathname)) return hit;
       const net = fetch(r).then(res => { if (res.ok || res.type === "opaque") { const cp = res.clone(); caches.open(VERSION).then(c => c.put(r, cp)); } return res; }).catch(() => hit);
       return hit || net;
     }));
