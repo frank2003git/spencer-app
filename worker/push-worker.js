@@ -84,16 +84,16 @@ async function dropPhone(env, who, endpoint) {     // forget one phone of one pe
 }
 async function notify(env, to, msg) {
   if (!PEOPLE[to]) return {sent: 0};
-  const list = await subsOf(env, to); let sent = 0; const keep = [];
+  const list = await subsOf(env, to); let sent = 0; const keep = [], why = [];
   for (const s of list) {
     try {
       const r = await sendOne(env, s, msg);
-      if (r.status === 404 || r.status === 410) continue;           // that phone unsubscribed: forget it
-      keep.push(s); if (r.ok) sent++;
-    } catch (e) { keep.push(s); }
+      if (r.status === 404 || r.status === 410) { why.push(r.status + " phone unsubscribed, forgotten"); continue; }
+      keep.push(s); if (r.ok) sent++; else why.push(r.status + " " + (await r.text().catch(() => "")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160));
+    } catch (e) { keep.push(s); why.push(String(e && e.message || e).slice(0, 160)); }
   }
   if (keep.length !== list.length) await env.SUBS.put("sub:" + to, JSON.stringify(keep));
-  return {sent};
+  return why.length || !sent ? {sent, phones: list.length, why} : {sent};   // v0.7.1: say why nothing arrived (no addresses or keys)
 }
 
 /* ---------- HTTP ---------- */
