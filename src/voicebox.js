@@ -23,7 +23,7 @@ function checkNew() {
   const mine = clips(NET.myHog), open = mine.filter((c, i) => lvl() >= unlockAt(i)), fresh = open.filter(c => !VB.seen.includes(c));
   if (!fresh.length) return;
   const first = !VB.seen.length; VB.seen.push(...fresh); keep();
-  if (!first) SP.toast(`New in your voice box from ${them()}! Settings → Voice box`);
+  if (!first) SP.toast(`New in your voice box from ${them()}! Together → Voice box`);
 }
 NET.on("hogStatus", ({hog}) => { if (hog === NET.myHog) { checkNew(); const b = $("#vb-body"); if (b) { b.innerHTML = body(); wire(); } } });
 setInterval(() => { if (!document.hidden) checkNew(); }, 15000);

@@ -742,7 +742,7 @@ function nowCourse() {
   const C = COURSES[code], c = curIdx(code), n = C.lessons.length, d = dueList(code).length; if (c >= n && !d) return null;
   return {id: code, name: C.name, icon: C.flag, sub: (c >= n ? "path complete" : `lesson ${c + 1} of ${n}`) + (d ? ` · ${d} to review` : "")};
 }
-window.SPENCER_COURSE = {now: nowCourse, COURSES, prog, buildSteps, known, curIdx, run, jumpSteps, dueList, tokenize, review, story};
+window.SPENCER_COURSE = {speak: (t, C, slow) => speak(t, C, slow), now: nowCourse, COURSES, prog, buildSteps, known, curIdx, run, jumpSteps, dueList, tokenize, review, story};
 const ORDER = ["nl", "bg", "de", "es", "fr"].filter(c => COURSES[c]);
 SP.section({title: "School", note: () => "Learn each other's language properly, step by step. German, Spanish and French too.", items: () => ORDER.map(code => ({
   id: code, name: `Learn ${COURSES[code].name}`, icon: COURSES[code].flag,

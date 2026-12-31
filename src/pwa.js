@@ -114,18 +114,18 @@ function addAppSection() {
   const sh = SP.sheet; if (!sh.classList.contains("on") || $("#app-sec")) return;
   const d = document.createElement("div"); d.id = "app-sec";
   const conn = NET.configured() ? (NET.connected ? `connected as <b>${SP.esc(NET.name(NET.me) || LK.user)}</b>` : SP.esc(NET.statusMsg || "not connected")) : "not set up yet";
-  d.innerHTML = `<h3>App</h3>
-    <p style="font-size:14px">Relay: ${conn}. ${NET.me ? `Progress is also saved on the relay${NET.lastCloudSave ? ` (last: ${new Date(NET.lastCloudSave).toLocaleTimeString()})` : ""}, so it continues on a new phone. "Start over" erases it there too.` : "Progress is saved on this phone only."}</p>
-    <div class="row">
-      ${standalone() ? "" : `<button id="app-inst">Install Spencer</button>`}
-      <button id="app-push">${LK.pushOn ? "Notifications: on" : "Notifications: off"}</button>
-      <button id="app-link">Hedgehog link</button>
-      ${window.SPENCER_HEALTH ? `<button id="hl-open">Health check</button>` : ""}
-      ${window.SPENCER_VISIT ? `<button id="vs-open">Next visit</button>` : ""}
-      ${window.SPENCER_VOICEBOX ? `<button id="vbx-open">Voice box</button>` : ""}
-      ${NET.configured() ? `<button id="app-ctest">Connection test</button>` : ""}
-    </div><p id="app-msg" style="font-size:14px;margin-top:8px"></p>
-    <p id="app-ct" style="font-size:13px;margin-top:6px;line-height:1.45"></p>
+  const R1 = (id, ic, t, sub, right = "") => `<button class="srow" id="${id}"><i>${ic}</i><span><b>${t}</b><small>${sub}</small></span>${right || `<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>`}</button>`;
+  d.innerHTML = `<style>.srow{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border-radius:16px;padding:9px 6px;min-height:62px;color:var(--ink)}.srow+.srow{border-top:1px solid var(--line);border-radius:0}.srow i{flex:none;width:42px;height:42px;border-radius:13px;background:var(--btn);display:grid;place-items:center}.srow i svg{width:25px;height:25px}.srow span{flex:1;min-width:0}.srow b{display:block;font-weight:600;font-size:16px}.srow small{display:block;font-size:13.5px;color:var(--soft);line-height:1.3}.srow .chev{width:18px;height:18px;flex:none;color:var(--soft)}.srow em{flex:none;font-style:normal;font-size:14px;font-weight:600;border-radius:99px;padding:5px 13px;background:var(--btn);color:var(--soft)}.srow em.on{background:#4f8526;color:#fff}</style>
+    <h3>This phone</h3>
+    ${standalone() ? "" : R1("app-inst", SP.ico("i-hog"), "Install Spencer", "On your home screen, like any other app")}
+    ${R1("app-push", SP.em("letter"), "Notifications", "Letters, boops, rides and hugs, also when the app is closed", `<em class="${LK.pushOn ? "on" : ""}">${LK.pushOn ? "on" : "off"}</em>`)}
+    ${R1("app-link", SP.ico("i-link"), "Hedgehog link", "Which hedgehog belongs to this phone")}
+    <p id="app-msg" style="font-size:14px;margin:6px 4px 10px" role="status"></p>
+    ${fold("adv", "Advanced", conn.replace(/<\/?b>/g, ""), `<p style="font-size:14px">Relay: ${conn}. ${NET.me ? `Progress is also saved there${NET.lastCloudSave ? ` (last: ${new Date(NET.lastCloudSave).toLocaleTimeString()})` : ""}, so it continues on a new phone. "Start over" erases it there too.` : "Progress is saved on this phone only."}</p>
+      ${window.SPENCER_HEALTH ? R1("hl-open", SP.ico("i-heart"), "Health check", "How both hedgehogs are doing") : ""}
+      ${NET.configured() ? R1("app-ctest", SP.em("bolt"), "Connection test", "Which way to the relay works on this network") : ""}
+      <p id="app-ct" style="font-size:13px;margin-top:6px;line-height:1.45"></p>`)}
+    <p style="font-size:14px;color:var(--soft);margin-top:14px">Looking for the next visit or the voice box? They live in <button id="app-tog" style="display:inline;min-height:0;padding:0;background:none;color:var(--red);font:inherit;font-weight:600">Together</button> now.</p>
     <p style="font-size:12px;opacity:.6;margin-top:16px">App version: ${appVer()}${(NET.hogStatus[NET.myHog] || {}).v ? ` · hedgehog firmware ${SP.esc(NET.hogStatus[NET.myHog].v)}` : ""}</p>
     <div id="hog-sec">${hogSwitchesHtml() || `<h3>Your hedgehog</h3><p style="font-size:14px">Link the app to your hedgehog first (App → Hedgehog link).</p>`}</div>`;
   sh.appendChild(d);
@@ -137,10 +137,12 @@ function addAppSection() {
     if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => ({})); if (r && r.outcome === "accepted") msg("Installed: Spencer is on your home screen."); installEvt = null; }
     else msg(/iphone|ipad/i.test(navigator.userAgent) ? "On iPhone: tap Share, then 'Add to Home Screen'." : "Use the browser menu (⋮) → 'Install app' or 'Add to Home screen'.");
   };
-  $("#app-push").onclick = async e => {
+  const tg = $("#app-tog"); if (tg) tg.onclick = () => window.SPENCER_TOGETHER && SPENCER_TOGETHER.open();
+  $("#app-push").onclick = async () => {
+    const lab = on => { const m = $("#app-push em"); if (m) { m.textContent = on ? "on" : "off"; m.classList.toggle("on", on); } };
     try {
-      if (LK.pushOn) { await disablePush(); e.target.textContent = "Notifications: off"; msg("Notifications are off on this phone. Your other devices keep theirs."); }
-      else { await enablePush(); e.target.textContent = "Notifications: on"; msg("Notifications are on: rides, boops, heartbeats and hugs."); }
+      if (LK.pushOn) { await disablePush(); lab(false); msg("Notifications are off on this phone. Your other devices keep theirs."); }
+      else { await enablePush(); lab(true); msg("Notifications are on: rides, boops, heartbeats and hugs."); }
     } catch (err) { msg(err.message || String(err)); }
   };
   $("#app-link").onclick = () => SP.EXT.link.open();

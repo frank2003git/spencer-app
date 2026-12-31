@@ -34,6 +34,7 @@ function publishMine(notes) {
   mail[NET.me] = d;
   return NET.pub(`app/${NET.me}/mail`, d, {retain: true, qos: 1});
 }
+const town = w => w === "frank" ? "Enschede" : "Sofia";   // the postmark
 const fmtDate = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "short"}) + ", " + new Date(t).toLocaleTimeString(undefined, {hour: "2-digit", minute: "2-digit"});
 
 /* ---------- in the Letters sheet: the inbox goes on top ---------- */
@@ -44,7 +45,7 @@ function inboxHtml() {
 function inboxInner() {
   const r = readList(), list = fromPartner(), who = NET.name(NET.partner);
   let h = list.length ? `<h3>From ${SP.esc(who)}</h3>` : "";
-  const nw = n => !r.includes(n.id); h += SP.post.pile(list.slice().sort((a, b) => nw(b) - nw(a) || b.at - a.at).map(n => SP.post.env({attr: `data-note="${SP.esc(n.id)}"`, id: n.id, title: SP.esc(n.title || "A letter"), sub: fmtDate(n.at) + (nw(n) ? " · new" : ""), nw: nw(n), at: n.at})), Math.max(3, list.filter(nw).length), `older ones from ${SP.esc(who)}`);
+  const nw = n => !r.includes(n.id); h += SP.post.pile(list.slice().sort((a, b) => nw(b) - nw(a) || b.at - a.at).map(n => SP.post.env({attr: `data-note="${SP.esc(n.id)}"`, id: n.id, title: SP.esc(n.title || "A letter"), sub: fmtDate(n.at) + (nw(n) ? " · new" : ""), nw: nw(n), at: n.at, from: town(NET.partner)})), Math.max(3, list.filter(nw).length), `older ones from ${SP.esc(who)}`);
   return h + (list.length ? `<h3>From ${SP.esc(SP.S.name)} the Messenger</h3>` : "");
 }
 function refreshInbox() { const box = $("#ml-inbox"); if (box) { box.innerHTML = inboxInner(); wireInbox(); } }
@@ -67,7 +68,7 @@ function render(box) {
   wireInbox();
   const list = mine(), who = NET.name(NET.partner);
   box.innerHTML = `<div id="ow-sent"></div>
-    ${list.length ? `<h3 style="margin:16px 0 8px">Sent to ${SP.esc(who)}</h3>` + SP.post.pile(list.map(n => SP.post.env({attr: `data-mine="${SP.esc(n.id)}"`, id: n.id, title: SP.esc(n.title || "A letter"), sub: fmtDate(n.at) + (n.ed ? " · edited" : ""), at: n.at})), 2, "more you sent") : ""}`;
+    ${list.length ? `<h3 style="margin:16px 0 8px">Sent to ${SP.esc(who)}</h3>` + SP.post.pile(list.map(n => SP.post.env({attr: `data-mine="${SP.esc(n.id)}"`, id: n.id, title: SP.esc(n.title || "A letter"), sub: fmtDate(n.at) + (n.ed ? " · edited" : ""), at: n.at, from: town(NET.me)})), 2, "more you sent") : ""}`;
   if ($("#ml-new")) $("#ml-new").onclick = () => compose();
   if (window.SPENCER_WHEN && $("#ml-when")) { $("#ml-when").onclick = () => window.SPENCER_WHEN.write(); window.SPENCER_WHEN.sent($("#ow-sent")); }
   box.querySelectorAll("[data-mine]").forEach(b => b.onclick = () => compose(b.dataset.mine));

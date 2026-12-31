@@ -719,8 +719,8 @@ const wirePlay = () => { sheet.querySelectorAll("[data-g]").forEach(b => b.oncli
 function favourites() {
   const skip = ["word", "homes", "question", "shows", "night", "link", "together"], all = [CLASSICS, ...SECTIONS].filter(x => x.title !== "Today" && x.title !== "School" && x.title !== "Play together").flatMap(x => x.items()).filter(x => !skip.includes(x.id)), n = {};
   for (const x of all) n[x.id] = ((S.plays || {})[x.id] || 0) + ((S.best || {})[x.id] > 0 ? .5 : 0) + (x.id === "stable" ? (S.plays || {}).rider || 0 : 0);
-  const known = all.filter(x => n[x.id] > 0).sort((a, b) => n[b.id] - n[a.id]).slice(0, 3), first = ["stable", "fish", "memory", "myst"].map(i => all.find(x => x.id === i)).filter(x => x && !known.includes(x));
-  return {title: known.length >= 2 ? "Your favourites" : "Good to start with", items: known.concat(first).slice(0, 3)};
+  const pin = (S.favs || []).map(id => all.find(x => x.id === id)).filter(Boolean), known = pin.concat(all.filter(x => n[x.id] > 0 && !pin.includes(x)).sort((a, b) => n[b.id] - n[a.id])).slice(0, Math.max(3, pin.length)), first = ["stable", "fish", "memory", "myst"].map(i => all.find(x => x.id === i)).filter(x => x && !known.includes(x));
+  return {title: known.length >= 2 ? "Your favourites" : "Good to start with", items: known.concat(first).slice(0, Math.max(3, pin.length))};
 }
 const DOORPIC = {      // three little pictures behind the arches
   own: () => `<path d="M-60 40H60V60H-60z" fill="#86a759"/><g transform="translate(-6 36) scale(.52)">${miniHog({face: "glasses"}, "open", true)}</g><g transform="translate(41 33)"><path d="M0 0C-5 -3 -12 -3 -17 0V-15C-12 -18 -5 -18 0 -15C5 -18 12 -18 17 -15V0C12 -3 5 -3 0 0z" fill="#fffaf0" stroke="#b5522e" stroke-width="2.400" stroke-linejoin="round"/><path d="M0 -15V0M-13 -12.500q5 -1.500 9.500 .5M-13 -8q5 -1.500 9.500 .5M4 -12q4.500 -2 9.500 -.5M4 -7.500q4.500 -2 9.500 -.5" stroke="#c9b28a" stroke-width="1.300" fill="none" stroke-linecap="round"/></g>`,
@@ -770,9 +770,7 @@ function wearSheet() {
     html += `</div>`;
   }
   openSheet(html, wearSheet);
-  sheet.querySelectorAll("svg.fit").forEach(v => {      // measure the drawing (without its shadow) and fit the picture around it
-    v.querySelectorAll(".sh").forEach(x => x.remove()); let b; try { b = v.firstChild.getBBox(); } catch (e) { return; } if (!b.width) return;
-    const z = Math.max(b.width, b.height, 26) * 1.08; v.setAttribute("viewBox", `${(b.x + b.width / 2 - z / 2).toFixed(1)} ${(b.y + b.height / 2 - z / 2).toFixed(1)} ${z.toFixed(1)} ${z.toFixed(1)}`); });
+  fitPics();
   wearMarks();
   sheet.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const w = WEAR.find(x => x.id === b.dataset.w); w && wearState(w) !== "own" ? wearAsk(w) : putOn(b.dataset.s, b.dataset.w); });
 }
@@ -803,7 +801,7 @@ function lettersSheet() {
   const got = LETTERS.filter(letterOpen).sort((x, y) => (letterOrder(y) - letterOrder(x))), next = LETTERS.filter(l => !l.on && !l.at && l.lvl > S.lvl).sort((x, y) => x.lvl - y.lvl)[0];
   const secret = LETTERS.filter(l => (l.on || l.at) && !letterOpen(l)).length;
   let html = head("Letters", `${esc(S.name)} the Messenger brings a letter at some levels and on special moments.`) + (window.SPENCER_WHEN ? window.SPENCER_WHEN.card() : "") + (window.SPENCER_MAIL && window.SPENCER_MAIL.topHtml ? window.SPENCER_MAIL.topHtml() : "") + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
-  const nw = l => !S.read.includes(letterId(l)); html += got.length ? window.SP.post.pile(got.map((l, i) => [nw(l) ? 0 : 1, i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([o, i, l]) => window.SP.post.env({attr: `data-l="${i}"`, id: letterId(l), title: esc(l.title), sub: esc(letterWhy(l)) + (o ? "" : " · new"), nw: !o})), Math.max(3, got.filter(nw).length)) : `<p>No letters yet. Keep booping.</p>`;
+  const nw = l => !S.read.includes(letterId(l)); html += got.length ? window.SP.post.pile(got.map((l, i) => [nw(l) ? 0 : 1, i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([o, i, l]) => window.SP.post.env({attr: `data-l="${i}" data-key="${esc(letterId(l))}"`, id: letterId(l), title: esc(l.title), sub: esc(letterWhy(l)) + (o ? "" : " · new"), nw: !o})), Math.max(3, got.filter(nw).length)) : `<p>No letters yet. Keep booping.</p>`;
   if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
   if (secret) html += `<p style="font-size:14px">${secret === 1 ? "One more letter is" : secret + " more letters are"} waiting for a special moment…</p>`;
   html += `<div id="mailbox"></div>`;
@@ -990,7 +988,16 @@ document.addEventListener("keyup", e => { if (G.on && G.keyup) G.keyup(e); });
 
 /* ---------------- add-on games (motion games, school) register here ---------------- */
 const EXT = {}, SECTIONS = [];
-window.SP = {endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, anim: c => anim(c), floaty: (i, n) => floaty(i, n), sheet, fitCanvas, hogHead};
+const fitPics = () => {
+  sheet.querySelectorAll("svg.fit").forEach(v => {      // measure the drawing (without its shadow) and fit the picture around it
+    v.querySelectorAll(".sh").forEach(x => x.remove()); let b; try { b = v.firstChild.getBBox(); } catch (e) { return; } if (!b.width) return;
+    const z = Math.max(b.width, b.height, 26) * 1.08; v.setAttribute("viewBox", `${(b.x + b.width / 2 - z / 2).toFixed(1)} ${(b.y + b.height / 2 - z / 2).toFixed(1)} ${z.toFixed(1)} ${z.toFixed(1)}`); });
+};
+const wearPic = w => w.slot === "bg" ? `<img alt="" src="${thumb(w.id)}">` : `<svg class="fit" viewBox="-30 -30 60 60" aria-hidden="true"><g>${{hat: HATS, neck: NECK, face: FACE2, pet: PETS}[w.slot][w.id]}</g></svg>`;
+/** v0.9.8 what the next levels bring (for the shelf), and how something looks on him (press and hold in the wardrobe) */
+const nextLevel = () => ({lvl: S.lvl + 1, need: need(S.lvl), letter: (LETTERS.filter(l => !l.on && !l.at && l.lvl > S.lvl).sort((x, y) => x.lvl - y.lvl)[0] || {}).lvl || 0, wear: WEAR.filter(w => !w.excl && w.lvl > S.lvl).sort((a, b) => a.lvl - b.lvl).slice(0, 4).map(w => ({name: w.name, lvl: w.lvl, id: w.id, pic: wearPic(w)}))});
+const seeOn = (place, wear, slot) => `<svg viewBox="96 52 252 168" style="background:url('${thumb(place).replace(/'/g, "%27")}') center/cover" aria-hidden="true"><g transform="translate(${slot === "pet" ? 196 : 214} 206) scale(.86)">${miniHog(wear, "happy")}</g>${PETS[wear.pet] ? `<g transform="translate(322 212) scale(1.050)">${PETS[wear.pet]}</g>` : ""}</svg>`;
+window.SP = {nextLevel, seeOn, fitPics: () => fitPics(), wearOf: id => WEAR.find(w => w.id === id), endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, anim: c => anim(c), floaty: (i, n) => floaty(i, n), sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
