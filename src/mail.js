@@ -82,7 +82,7 @@ function compose(editId, title0) {
     <div class="row"><button id="ml-send" style="background:var(--red);color:#fff;font-weight:600">${n ? "Save changes" : "Send"}</button>
     <button id="ml-cancel">Cancel</button>${n ? `<button id="ml-del">Take back</button>` : ""}</div>`);
   const body = $("#ml-body"), cnt = () => $("#ml-count").textContent = `${body.value.length} / ${MAX_BODY}`;
-  body.oninput = cnt; cnt(); setTimeout(() => (n ? body : $("#ml-title")).focus(), 250);
+  body.oninput = cnt; cnt(); setTimeout(() => { const f = n ? body : $("#ml-title"); if (f) f.focus(); }, 250);
   try { const draft = !n && localStorage.getItem("aboop-draft"); if (draft && !body.value) { const d = JSON.parse(draft); body.value = d.body || ""; if (!$("#ml-title").value) $("#ml-title").value = d.title || ""; cnt(); } } catch (e) {}
   const keepDraft = () => { if (!n) try { localStorage.setItem("aboop-draft", JSON.stringify({title: $("#ml-title").value, body: body.value})); } catch (e) {} };
   body.addEventListener("input", keepDraft); $("#ml-title").addEventListener("input", keepDraft);

@@ -506,7 +506,7 @@ function start() {
   const w = W(); daily(); mode = w.I && !w.I.done && mode === "gift" ? "gift" : "daily"; cur = ""; busy = false;
   face = ""; build(); hogFace("open"); render(); SP.G.key = onKey;
   clearInterval(tick); tick = setInterval(rollover, 20000);
-  if (!w.help) setTimeout(helpModal, 250);
+  if (!w.help) setTimeout(() => $("#wh") && helpModal(), 250);
   else if (daily().done) setTimeout(() => { if (isOpen() && !modalOpen && mode === "daily") doneModal(); }, 450);
   else if (w.I && !w.I.done) setTimeout(() => toast(`${cap(nm(w.I.from))} sent you a word: tap the envelope`, 2400), 400);
 }

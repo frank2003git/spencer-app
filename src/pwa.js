@@ -189,6 +189,7 @@ function tabify(sh, appSec) {
     .fold summary{gap:8px}.fold .foldin{padding:0 0 6px 6px}</style>` +
     T.map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="false">${t}</button>`).join("");
   headEl.after(tabs); tabs.after(pHog, pPet, pApp);
+  if (window.SPENCER_FIND) { headEl.insertAdjacentHTML("afterend", window.SPENCER_FIND.bar()); window.SPENCER_FIND.wire(sh); }
   sh.style.minHeight = "min(78dvh, 640px)";   // the sheet keeps its size when switching tabs; other sheets get their own size back
   if (!sh.__tabWatch) { sh.__tabWatch = new MutationObserver(() => { if (!sh.querySelector(".stabs")) sh.style.minHeight = ""; }); sh.__tabWatch.observe(sh, {childList: true}); }
   const show = id => { tabs.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === id)); sh.querySelectorAll(".spane").forEach(p => p.classList.toggle("on", p.dataset.pane === id)); LK.setTab = id; NET.saveLK(); sh.scrollTop = 0; };
