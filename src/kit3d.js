@@ -18,20 +18,26 @@ const LIGHTV = LIGHT.replace(/float dith[^\n]*/, "");
 const K = window.SP3 = {rng, hex, mix3, LIGHT,
   T: null,
   async load() { if (!window.THREE) await NET.loadScript("lib/three-r128.min.js"); return K.T = window.THREE; },
-  /** quality 0 (everything) … 3 (light), remembered on this phone; goes down by itself when the pictures come too slowly */
-  q: (() => { try { return clamp(+(localStorage.getItem("spencer-gfx") || 0), 0, 3); } catch (e) { return 0; } })(),
-  DPR: [2, 1.6, 1.25, 1], N: [1, .75, .5, .3], lock: false,
+  /** how much is drawn, 0 (everything, sharp) … 3 (light). The phone finds it out while it draws (st.pace) and remembers it. It goes back up too: before v0.9.10 one busy moment
+      (a video call next to it, a foal being built) left the pictures blurry for good, and that is what "nothing changed" on his phone was */
+  q: 1, DPR: [2.5, 1.9, 1.55, 1.25], N: [1, .8, .55, .35], lock: false, no: {}, held: 0,
+  step(st, d) { K.q = clamp(K.q + d, 0, 3); try { localStorage.setItem(MEM, JSON.stringify({q: K.q, t: Date.now(), no: K.no})); } catch (e) {} st.size(); st.grown.forEach(g => g()); },
 };
+const MEM = "spencer-draw"; try { const m = JSON.parse(localStorage.getItem(MEM) || "{}") || {}; K.no = m.no || {}; K.q = clamp(m.q ?? 1, 0, 3); if (Date.now() - (m.t || 0) > 36e5 && !((K.no[1] || [])[1] > 2)) K.q = Math.min(K.q, 1); localStorage.removeItem("spencer-gfx"); } catch (e) {}
 
 K.stage = (box, {fov = 50, near = .15, far = 160} = {}) => {
   const T = K.T, R = new T.WebGLRenderer({antialias: true, alpha: false, powerPreference: "high-performance"}), scene = new T.Scene(), cam = new T.PerspectiveCamera(fov, 1, near, far);
   const V = (...a) => ({value: a.length === 2 ? new T.Vector2(...a) : a.length === 3 ? new T.Vector3(...a) : new T.Vector4(...a)});
   const u = {uT: {value: 0}, uSun: V(1, 1, 1), uAmb: V(.6, .6, .6), uSunDir: V(-.5, .75, .35), uFog: V(.9, .95, .85), uFogR: V(26, 70), uLampC: V(1, .72, .38), uLamp: {value: [new T.Vector4(0, -50, 0, 0), new T.Vector4(0, -50, 0, 0)]}, uTop: V(.6, .8, .9), uLow: V(.9, .95, .85), uNight: {value: 0}};
   u.uSunDir.value.normalize(); R.domElement.style.cssText = "display:block;width:100%;height:100%;border-radius:22px;touch-action:none"; box.appendChild(R.domElement);
-  const st = {T, R, scene, cam, u, box, w: 1, h: 1, grown: [], ema: 16, slow: 0, night: 0,
+  const st = {T, R, scene, cam, u, box, w: 1, h: 1, grown: [], rest: 20, F: {n: 0, sum: 0, bad: 0, slow: 0, good: 0, jam: 0, was: 0}, night: 0,
     size() { st.w = Math.max(1, box.clientWidth); st.h = Math.max(1, box.clientHeight); R.setPixelRatio(Math.min(K.DPR[K.q], window.devicePixelRatio || 1)); R.setSize(st.w, st.h, false); cam.aspect = st.w / st.h; cam.updateProjectionMatrix(); },
-    /** call every frame with the real time between frames: a phone that can't keep up gets fewer blades and pixels */
-    pace(ms) { if (K.lock || ms > 400) return; st.ema += (ms - st.ema) * .06; st.slow = st.ema > 23 ? st.slow + 1 : 0; if (st.slow > 45 && K.q < 3) { K.q++; st.slow = 0; st.ema = 16; try { localStorage.setItem("spencer-gfx", K.q); } catch (e) {} st.size(); st.grown.forEach(g => g()); } },
+    /** call every frame with the real time between frames. Looks at 75 pictures at a time; a single hiccup (something is being built or loaded) doesn't count.
+        Twice too slow: a step lighter, and back again if that made no difference (a battery saver, not the drawing). Smooth for a while: a step nicer, with longer and longer waits after a failed try */
+    pace(ms) { const F = st.F, now = Date.now(); if (K.lock || !(ms > 0) || ms > 900) return; if (ms > 110) { if (++F.jam < 8) { st.rest = 10; return; } } else F.jam = 0; if (st.rest > 0) { st.rest--; return; }
+      F.n++; F.sum += ms; if (ms > 27) F.bad++; if (F.n < 75) return; const avg = F.sum / F.n, bad = F.bad / F.n; F.n = F.sum = F.bad = 0; if (F.was) { if (avg > F.was * .93) { K.held = now; delete K.no[K.q - 1]; K.step(st, -1); } F.was = 0; return; }
+      const slow = avg > 24.5 && bad > .35; F.slow = slow ? F.slow + 1 : 0; F.good = !slow && avg < 19.6 && bad < .06 ? F.good + 1 : 0;
+      if (F.slow > 1 && K.q < 3 && now - K.held > 3e5) { K.no[K.q] = [now, ((K.no[K.q] || [])[1] || 0) + 1]; F.was = avg; F.slow = 0; K.step(st, 1); } else if (F.good > 4 && K.q > 0) { const [t, n] = K.no[K.q - 1] || [0, 0]; if (now - t > 24e4 * 2 ** Math.min(n, 9)) { F.good = 0; K.step(st, -1); } } },
     render() { R.render(scene, cam); },
     /** a point in the scene → pixels in the box */
     at(x, y, z) { const v = new T.Vector3(x, y, z).project(cam); return [(v.x * .5 + .5) * st.w, (.5 - v.y * .5) * st.h, v.z < 1]; },

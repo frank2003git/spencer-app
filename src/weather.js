@@ -57,7 +57,8 @@ let painted = "";
 function paint(force) {   // an HTML pill hanging under the needs bar (same 8 px gap as between the two bars)
   const el = document.getElementById("wx"); if (!el) return;
   if (!el.onclick) el.onclick = e => { e.stopPropagation(); sheet(); };
-  if (!W || !W.c || Date.now() - W.t > 6 * 3600e3) { if (el.firstChild) el.innerHTML = ""; return; }   // too old: hide
+  if (!W || !W.c || Date.now() - W.t > 6 * 3600e3) { if (!el.classList.contains("wait")) { el.classList.add("wait"); painted = ""; el.innerHTML = order().map(k => `<span class="c">${icon(3, 1, 22)}<span><small>${CITIES[k][0]}</small><b>0°</b></span></span>`).join('<span class="sep"></span>'); } return; }   // nothing (new enough) yet: its place is kept, so nothing below it moves when the weather comes in
+  el.classList.remove("wait");
   const key = W.t + "|" + order().join();
   if (!force && key === painted && el.firstChild) return;
   painted = key;
@@ -65,7 +66,7 @@ function paint(force) {   // an HTML pill hanging under the needs bar (same 8 px
 }
 setInterval(() => { if (!document.hidden) { paint(false); load(false); } }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(false); });
-setTimeout(() => load(false), 2500);
+paint(false); setTimeout(() => load(false), 1200);
 
 /* ---------- the sheet ---------- */
 function card(k) {

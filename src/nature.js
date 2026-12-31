@@ -24,6 +24,7 @@ const bendAt = s => Math.pow(s, 1.25);                 // anchor stiff, tip flop
 const rot = (p, a) => { const dx = p[0] - ANCHOR[0], dy = p[1] - ANCHOR[1], c = Math.cos(a), s = Math.sin(a); return [ANCHOR[0] + dx * c - dy * s, ANCHOR[1] + dx * s + dy * c]; };
 /* v0.9.0 the branch is a real shape: thick at the trunk, thin at the tip, with a light edge on top and a few twigs */
 const half = i => 6.2 - 4.6 * Math.pow(i / N, .8) + (i % 7 === 3 ? .35 : 0), TWIGS = [[8, 150, 24, 2.2], [15, 118, 17, 1.7], [19, -152, 15, 1.500]];      // twig: place, direction, length, thickness
+const ROOT = [408, -250, 9.5, .64, .768];      // where it comes from, off the screen: x, y, half its thickness, and the way across
 const pt = p => p[0].toFixed(1) + " " + p[1].toFixed(1);
 const nearestS = (x, y) => { let best = 0, bd = 1e9; rest.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } }); return best / N; };
 
@@ -78,11 +79,12 @@ const groundY = x => window.SP_ART.groundY(x) + 6;      // the edge of the grass
 function shape() {      // draw the branch as it is bent now
   const wood = $("#branch-wood"); if (!wood) return; const pts = rest.map((p, i) => rot(p, B.th * bendAt(i / N))), up = [], dn = [];
   pts.forEach((p, i) => { const q = pts[Math.min(N, i + 1)], o = pts[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], d = Math.hypot(dx, dy) || 1, h = half(i), nx = dy / d, ny = -dx / d, k = ny < 0 ? 1 : -1; up.push([p[0] + nx * h * k, p[1] + ny * h * k]); dn.push([p[0] - nx * h * k, p[1] - ny * h * k]); });
-  const tip = pts[N], e = [tip[0] + (tip[0] - pts[N - 1][0]) * .5, tip[1] + (tip[1] - pts[N - 1][1]) * .5];
-  wood.setAttribute("d", "M" + up.map(pt).join("L") + `Q${pt(e)} ` + pt(dn[N]) + "L" + dn.slice(0, N).reverse().map(pt).join("L") + "z");
-  $("#branch-light").setAttribute("d", "M" + up.slice(0, N - 1).map((p, i) => pt([p[0] * .7 + pts[i][0] * .3, p[1] * .7 + pts[i][1] * .3])).join("L"));
+  /* the thick end goes on past the edge of the screen (the picture moves a little with the phone) */ up.unshift([ROOT[0] - ROOT[3] * ROOT[2], ROOT[1] - ROOT[4] * ROOT[2]]); dn.unshift([ROOT[0] + ROOT[3] * ROOT[2], ROOT[1] + ROOT[4] * ROOT[2]]); pts.unshift([ROOT[0], ROOT[1]]);
+  const tip = pts[N + 1], e = [tip[0] + (tip[0] - pts[N][0]) * .5, tip[1] + (tip[1] - pts[N][1]) * .5];
+  wood.setAttribute("d", "M" + up.map(pt).join("L") + `Q${pt(e)} ` + pt(dn[N + 1]) + "L" + dn.slice(0, N + 1).reverse().map(pt).join("L") + "z");
+  $("#branch-light").setAttribute("d", "M" + up.slice(0, N).map((p, i) => pt([p[0] * .7 + pts[i][0] * .3, p[1] * .7 + pts[i][1] * .3])).join("L"));
   $("#branch-hit").setAttribute("d", "M" + pts.map(pt).join("L")); const sn = $("#branch-snow"); if (sn) sn.setAttribute("d", "M" + up.map(p => pt([p[0], p[1] - .5])).join("L"));
-  [...$("#branch-twigs").children].forEach((t, k) => { const [i, a, l] = TWIGS[k], p = pts[i], q = (a + B.th * bendAt(i / N) * 57.3) / 57.3, c = Math.cos(q), n = Math.sin(q); t.setAttribute("d", `M${pt(p)}Q${pt([p[0] + c * l * .55 - n * 2.5, p[1] + n * l * .55 + c * 2.5])} ${pt([p[0] + c * l, p[1] + n * l])}`); });
+  [...$("#branch-twigs").children].forEach((t, k) => { const [i, a, l] = TWIGS[k], p = pts[i + 1], q = (a + B.th * bendAt(i / N) * 57.3) / 57.3, c = Math.cos(q), n = Math.sin(q); t.setAttribute("d", `M${pt(p)}Q${pt([p[0] + c * l * .55 - n * 2.5, p[1] + n * l * .55 + c * 2.5])} ${pt([p[0] + c * l, p[1] + n * l])}`); });
 }
 
 /* ---------------- the loop ---------------- */

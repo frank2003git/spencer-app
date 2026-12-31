@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .pill{display:flex;align-items:center;gap:6px;background:var(--btn);border-radius:99px;padding:6px 12px;font-weight:600}
 .pill svg{width:20px;height:20px}
 .gear{width:44px;padding:0;display:grid;place-items:center}.gear svg{width:22px}
-#wx{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 14px;border-radius:16px;cursor:pointer;font:inherit;color:var(--ink);border:0;white-space:nowrap}#wx:empty{display:none}#wx .c{display:flex;align-items:center;gap:6px;line-height:1.05}#wx small{display:block;font-size:11px;opacity:.75}#wx b{font-size:15px}#wx .sep{width:1px;height:22px;background:currentColor;opacity:.2}
+#wx{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 14px;border-radius:16px;cursor:pointer;font:inherit;color:var(--ink);border:0;white-space:nowrap}#wx:empty{display:none}#wx.wait{opacity:0;pointer-events:none}#wx .c{display:flex;align-items:center;gap:6px;line-height:1.05}#wx small{display:block;font-size:11px;opacity:.75}#wx b{font-size:15px}#wx .sep{width:1px;height:22px;background:currentColor;opacity:.2}
 .needs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:8px 10px 0;padding:9px 12px;border-radius:18px;justify-self:stretch}
 .need{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--soft)}.need svg{width:19px;height:19px;flex:none}
 .bar{flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:50%;border-radius:9px;background:var(--moss);transition:width .6s}
