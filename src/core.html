@@ -47,7 +47,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .bubble.on{opacity:1;transform:scale(1)}
 .float{position:absolute;pointer-events:none;animation:up 1.3s ease-out forwards;width:26px;height:26px}
 @keyframes up{to{transform:translateY(-120px) scale(1.4);opacity:0}}
-@keyframes twinkle{50%{opacity:.35}}.twinkle{animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.35}}.twinkle{animation:twinkle 3s ease-in-out infinite}.scene:not(.night):not(.dusk) .twinkle{animation-play-state:paused}
 .sleepbtn{position:absolute;right:max(12px,calc(50% - 248px));bottom:calc(env(safe-area-inset-bottom) + 104px);background:#fffdf6;color:#2b2418;display:none}
 .scene.night .sleepbtn{display:block}
 .charge{position:absolute;left:max(12px,calc(50% - 248px));bottom:calc(env(safe-area-inset-bottom) + 108px);background:#0008;color:#ffe9b8;border-radius:12px;padding:6px 10px;font-size:14px;display:none}
