@@ -12,7 +12,7 @@
 (() => {
 const SP = window.SP, NET = window.NET, LIST = window.SPENCER_QUESTIONS, SPICY = window.SPENCER_SPICY, $ = s => document.querySelector(s);
 const START = "2027-01-01", LATE = 14, MAX = 600, MAXQ = 160;
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-question" viewBox="0 0 24 24"><path d="M12 1v4" stroke="#a5533a" stroke-width="1.3"/><path d="M12 3.4 19 7v13.4a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 20.400V7z" fill="#fff3d6" stroke="#d9b877" stroke-width="1"/><circle cx="12" cy="7.200" r="1.100" fill="#a5533a"/><path d="M9.600 12.400q0-2.400 2.500-2.400 2.400 0 2.400 2.100 0 1.500-1.600 2.200-.9.5-.9 1.500" fill="none" stroke="#c8201a" stroke-width="1.700" stroke-linecap="round"/><circle cx="12" cy="18.300" r="1.100" fill="#c8201a"/></symbol>`);
 const css = document.createElement("style"); css.textContent = `
 .qa-q{position:relative;text-align:center;padding:30px 20px 24px;font-size:31px;line-height:36px;text-wrap:balance;white-space:normal}

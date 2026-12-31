@@ -22,7 +22,7 @@ const save = () => SP.save();
 const models = {}; const M = C => models[C.id] = models[C.id] || SOLVE.make(C);
 
 /* ---------- look ---------- */
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-qd" viewBox="0 0 24 24"><path d="M5 20 19 6" stroke="#8b8f96" stroke-width="2.4" stroke-linecap="round"/><path d="M19 6l1.6-2.6L18 5z" fill="#c9d3dc"/><path d="M4 18.5l3 3" stroke="#6b4a2e" stroke-width="2.6" stroke-linecap="round"/>
 <path d="M18.5 19.5C13 17 8.5 11.5 7 3.5c4 2 8.5 6.5 11.5 16z" fill="#f1ecdd" stroke="#6b4a2e" stroke-width="1.2"/><path d="M18.5 19.5 9.5 7" stroke="#6b4a2e" stroke-width="1"/><circle cx="18.5" cy="19.6" r="1.4" fill="#d23a2c"/></symbol>`);
 const css = document.createElement("style");

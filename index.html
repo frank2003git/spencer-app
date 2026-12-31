@@ -169,7 +169,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612311841";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612311923";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -211,7 +211,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
     <span class="joy-a u">▲</span><span class="joy-a d">▼</span><span class="joy-a l">◀</span><span class="joy-a r">▶</span></div></div>
 </div>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs><clipPath id="cp-head"><path d="M14 -70 Q46 -82 62 -56 Q72 -50 86 -42 Q92 -37 86 -32 Q72 -24 54 -20 Q28 -14 14 -26 Q2 -46 14 -70z"/><path d="M-60 -60L-20 -92L40 -96L44 -78L14 -70L10 -20z"/></clipPath></defs>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.4 3.6 5 7 5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 16.4 12 21 12 21z" fill="#e0475f"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#f2b632"/></symbol>
@@ -1700,7 +1700,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 const THREE_URL = "lib/three-r128.min.js";   // our own copy (v0.8.6)
 
 /* ---------- icons ---------- */
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-revolver" viewBox="0 0 24 24"><circle cx="15.300" cy="8.700" r="7.900" fill="#d23a2c"/><circle cx="15.300" cy="8.700" r="5.300" fill="#fff6dc"/><circle cx="15.300" cy="8.700" r="2.600" fill="#d23a2c"/><g transform="rotate(-24 9 17)"><path d="M3.500 14.200H15.500V17.800H3.500z" fill="#5b8fd6"/><path d="M3.500 14.200H15.500V15.300H3.500z" fill="#8fb7ea"/><path d="M13.300 13.600H15.600V18.400H13.300z" fill="#e0a62a"/><path d="M15.600 14.600L18.600 15.100V16.900L15.600 17.400z" fill="#c99a62"/><path d="M5 17.800H9.500C9.300 19.500 8.200 20 7.200 20.300C7.300 21.500 6.700 23 5.500 23H2.800C1.900 23 1.700 22.300 2 21.500L3.800 17z" fill="#a5673a"/><path d="M9.300 17.800C9.500 20 7.800 20.600 7.200 20.300" fill="none" stroke="#6b4a2e" stroke-width="1"/></g></symbol>
 <symbol id="i-lamp" viewBox="0 0 24 24"><ellipse cx="12" cy="20.500" rx="8" ry="2" fill="#7fd0f5" opacity=".7"/><circle cx="12" cy="10" r="10" fill="#ffd36a" opacity=".32"/><path d="M9.700 11.500H14.300C15.200 14.500 15.300 17.500 14.900 20.200Q12 21.400 9.100 20.200C8.700 17.500 8.800 14.500 9.700 11.500z" fill="#f3ead5" stroke="#c9b78f" stroke-width=".6"/><path d="M3.200 11.600C3.500 5.800 7.300 2.500 12 2.500C16.700 2.500 20.500 5.800 20.800 11.600Q12 14 3.200 11.600z" fill="#d23a2c"/><path d="M20.800 11.600C20.500 7 18 4 15 2.900C17.300 5.300 18 8.700 17.400 12.400Q19.500 12.100 20.800 11.600z" fill="#9c2419" opacity=".45"/><path d="M3.200 11.600Q12 14 20.800 11.600Q12 15.600 3.200 11.600z" fill="#ffe9ad"/><g fill="#fffaf0"><ellipse cx="8" cy="7.600" rx="1.700" ry="1.400"/><ellipse cx="13" cy="5.200" rx="1.700" ry="1.200"/><ellipse cx="16" cy="9.200" rx="1.400" ry="1.200"/><ellipse cx="11.300" cy="10.200" rx="1.200" ry=".9"/></g></symbol>
 <symbol id="i-horse" viewBox="0 0 24 24"><path d="M8.300 3.300C6.200 5.300 4.500 9 4.700 13C4.800 16 5 18.500 4.500 21.500H9L10 5z" fill="#4a2c16"/><path d="M9.500 1.800L12 4.300C14.800 4.900 16.800 6.900 18 9.800C19 12 20.700 13.600 20.900 15.300C21 16.700 19.800 17.500 18.500 17.300C16.500 17 15 15.500 12.900 14.700C13.500 17 13.800 19 13.600 21.500H7C6.300 16.500 6.200 9.500 8.900 5.300z" fill="#a0653a"/><path d="M7 21.500C6.300 16.500 6.200 9.500 8.900 5.300L10 4.500C8.700 10 9 16 9.800 21.500z" fill="#7a4825"/><path d="M12 4.300C10.800 5.800 10.700 7.300 11.200 9C12.300 8 12.800 6.300 12 4.300z" fill="#4a2c16"/><path d="M15.300 9.300C14.500 11 13.500 12.800 12.900 14.700" stroke="#5f3719" stroke-width="1.100" fill="none" stroke-linecap="round"/><circle cx="14.200" cy="8.200" r="1.050" fill="#1d1712"/><circle cx="13.900" cy="7.900" r=".35" fill="#fff"/><circle cx="19.300" cy="15" r=".6" fill="#4a2c16"/></symbol>
@@ -2183,7 +2183,7 @@ window.SPENCER_ARC = {gyroRate: () => gyroRate(), stopMotion, hud, CITIES, TRIP,
 /* Mirror me lives in theatre.js since v0.9.7 (3D). */
 { // Spencer as a symbol (tiles, Mirror me's cards): from the side he's the one from the home screen, from the front the same coat (both in art.js)
   const side = `<g transform="translate(-1 32) scale(.62)">${SP.miniHog({}, "open", true).replace(/<ellipse cx="4" cy="2.500"[^>]*>/, "")}</g>`, front = `<g transform="translate(0 -8)">${window.SP_ART.hogFront()}</g>`;
-  document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `<symbol id="i-hogside" viewBox="-60 -50 120 100" overflow="visible">${side}</symbol><symbol id="i-hogfront" viewBox="-60 -50 120 100" overflow="visible">${front}</symbol>`);
+  document.getElementById("sprite").insertAdjacentHTML("beforeend", `<symbol id="i-hogside" viewBox="-60 -50 120 100" overflow="visible">${side}</symbol><symbol id="i-hogfront" viewBox="-60 -50 120 100" overflow="visible">${front}</symbol>`);
 }
 
 /* The nut sorter lives in stall.js since v0.9.7 (3D). */
@@ -2379,7 +2379,7 @@ const S = {
   leaf: `<path d="M4 20C4 9 10 4 20 4C20 14 14 20 4 20z" fill="#d9822b"/><path d="M4 20L15 9" stroke="#8a4a16" stroke-width="1.500" stroke-linecap="round"/>`,
   crown: `<path d="M3.500 18.500L2.500 7.500L8 12L12 4.500L16 12L21.500 7.500L20.500 18.500z" fill="#f2b632"/><path d="M4 20.300h16" stroke="#d99a1c" stroke-width="2.200" stroke-linecap="round"/>`,
 };
-const host = document.querySelector('svg[aria-hidden="true"]'); host.insertAdjacentHTML("beforeend", Object.entries(S).map(([k, v]) => `<symbol id="em-${k}" viewBox="0 0 24 24">${v}</symbol>`).join(""));
+const host = document.getElementById("sprite"); host.insertAdjacentHTML("beforeend", Object.entries(S).map(([k, v]) => `<symbol id="em-${k}" viewBox="0 0 24 24">${v}</symbol>`).join(""));
 const css = document.createElement("style"); css.textContent = `.em{width:1.2em;height:1.2em;vertical-align:-.24em;display:inline-block;flex:none;overflow:visible}`; document.head.appendChild(css);
 window.SP.em = (id, k = 1) => `<svg class="em" viewBox="0 0 24 24" aria-hidden="true"${k !== 1 ? ` style="width:${1.2 * k}em;height:${1.2 * k}em"` : ""}><use href="#em-${id}"/></svg>`; window.SP.EMS = Object.keys(S);
 })();
@@ -4514,7 +4514,7 @@ const spec = (h, saddled = true) => { const a = B.age(h); return {id: h.i, shape
 const rideSpec = save => { const s = save ? save.stb : SP.S.stb; const h = s && s.h && (s.h.find(q => q.i === s.cur) || s.h[0]); if (!h || B.age(h) < 1) { const d = B.make("haf", B.rng(3), {}); d.g = [...B.GENES].map(g => g === "F" ? "11" : "00").join(""); d.w = 5300; return spec(d); } return spec(h); };
 
 /* ---------- icons ---------- */
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-sb-isl" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.500" fill="#7cc6cf"/><path d="M2.300 15.500C5 13.800 7 13.500 12 13.500S19 13.800 21.700 15.500C20.300 19.600 16.500 22.500 12 22.500S3.700 19.600 2.300 15.500z" fill="#4f9fb4"/><path d="M4 16.300C5.500 12 9 12.300 11.500 12.300C13 9.500 15.500 9.300 17 11.500C18.500 13 19.500 14.500 20 16.300C15 18.300 9 18.300 4 16.300z" fill="#7fb045"/><path d="M4 16.300C9 18.300 15 18.300 20 16.300C19.800 17.500 16 18.900 12 18.900S4.200 17.500 4 16.300z" fill="#ecd9a6"/><path d="M7 14.500L7.500 6.500H9.500L10 14.500z" fill="#fffaf0"/><path d="M7.300 9.300h2.400l.15 2.400H7.150z" fill="#d23a2c"/><path d="M7 6.700L8.500 4.300L10 6.700z" fill="#d23a2c"/><path d="M15.700 14.500V11.500" stroke="#7a4e2c" stroke-width="1"/><circle cx="15.700" cy="10.300" r="2.200" fill="#4f8038"/></symbol>
 <symbol id="i-sb-care" viewBox="0 0 24 24"><path d="M3.500 12.500C3.500 10.800 4.800 9.500 6.500 9.500H17.500C19.200 9.500 20.500 10.800 20.500 12.500V14H3.500z" fill="#a5673a"/><path d="M3.500 14H20.500V15.500H3.500z" fill="#7a4825"/><path d="M4.500 15.500h2l-.4 4.300h-1.300zM8 15.500h2l-.2 4.300H8.200zM11 15.500h2v4.300h-2zM14 15.500h2l-.2 4.300h-1.600zM17.500 15.500h2l-.4 4.300h-1.200z" fill="#e6c98c"/><path d="M7 9.500C7 6.500 9.200 5 12 5S17 6.500 17 9.500" fill="none" stroke="#d23a2c" stroke-width="2" stroke-linecap="round"/><path d="M20 3.200l.7 1.600 1.600.7-1.600.7L20 7.800l-.7-1.600-1.600-.7 1.600-.7z" fill="#f2c94c"/></symbol>
 <symbol id="i-sb-train" viewBox="0 0 24 24"><path d="M6 3.500C3.800 6 3 9 3.300 12.300C3.700 17 7 21 12 21S20.300 17 20.700 12.300C21 9 20.200 6 18 3.500L14.600 5C16.300 7.200 17 9.500 16.800 12.200C16.500 15.300 14.700 17.200 12 17.200S7.500 15.300 7.200 12.200C7 9.500 7.700 7.200 9.400 5z" fill="#8b939c"/><path d="M12 21C17 21 20.300 17 20.700 12.300C21 9 20.200 6 18 3.500L16.400 4.200C18.200 6.800 18.800 9.500 18.500 12.500C18 17 15.500 19.700 12 21z" fill="#5f676f"/><g fill="#fffaf0"><circle cx="5.400" cy="9" r=".9"/><circle cx="6" cy="13.500" r=".9"/><circle cx="8.300" cy="17.200" r=".9"/><circle cx="15.700" cy="17.200" r=".9"/><circle cx="18" cy="13.500" r=".9"/><circle cx="18.600" cy="9" r=".9"/></g></symbol>
@@ -7659,7 +7659,7 @@ window.SPENCER_SCHOOLART = {teacher, forStep, react, road, storyHouse, L, hog, b
    `unit-lesson`, so progress from v0.5 carries over; new units are only ever appended. */
 (() => {
 const SP = window.SP, $ = s => document.querySelector(s), EXT = SP.EXT, esc = SP.esc;
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-nl" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><path d="M4.5 5h15A2.5 2.5 0 0 1 22 7.5V9.7H2V7.5A2.5 2.5 0 0 1 4.5 5z" fill="#ae1c28"/><path d="M2 14.3h20v2.2a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5z" fill="#21468b"/></symbol>
 <symbol id="i-bg" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><rect x="2" y="9.7" width="20" height="4.6" fill="#00966e"/><path d="M2 14.3h20v2.2a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5z" fill="#d62612"/></symbol>
 <symbol id="i-de" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#ffce00"/><path d="M4.5 5h15A2.5 2.5 0 0 1 22 7.5V9.7H2V7.5A2.5 2.5 0 0 1 4.5 5z" fill="#1a1a1a"/><rect x="2" y="9.7" width="20" height="4.6" fill="#dd0000"/></symbol>
@@ -9551,7 +9551,7 @@ function shakeOak() { const f = oakRest(); if (f < .15) return 0; oakAt = Date.n
 fresh(); offline(); if (NET) NET.on("cloud", () => { fresh(); offline(); if (open) { shown = ""; all = true; } });
 
 /* ---------- icons ---------- */
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-hv-roast" viewBox="0 0 24 24"><g fill="#b5713a"><circle cx="7.500" cy="6.800" r="2.900"/><circle cx="12.200" cy="4.700" r="3"/><circle cx="16.800" cy="6.800" r="2.900"/></g><g fill="#e6c08c"><path d="M5.200 5.600q2.300-2.700 4.600 0-2.300 1.300-4.600 0zM9.900 3.400q2.300-2.700 4.600 0-2.300 1.300-4.600 0zM14.500 5.600q2.300-2.700 4.600 0-2.300 1.300-4.600 0z"/></g><path d="M4 8.500h16L13.500 22h-3z" fill="#fff6e2"/><path d="M4 8.500h3.200L11 22h-.5zM10.400 8.500h3.200L12.600 22h-1.200zM16.800 8.500H20L13.500 22H13z" fill="#d23a2c"/><path d="M3.400 7.700h17.200v2H3.400z" fill="#e6d3ac"/></symbol>
 <symbol id="i-hv-butter" viewBox="0 0 24 24"><path d="M5 8.500q-1 1.200-1 3V19q0 3 3 3h10q3 0 3-3v-7.500q0-1.800-1-3z" fill="#a5642e"/><path d="M5 8.500q-1 1.200-1 3v1.700q4 1.800 8 0t8 0v-1.700q0-1.800-1-3z" fill="#e8d5b2" opacity=".75"/><rect x="5" y="2.500" width="14" height="5.200" rx="1.600" fill="#d23a2c"/><path d="M5 4.500h14" stroke="#fff" stroke-width="1" stroke-dasharray="1.600 1.600" opacity=".7"/><rect x="7" y="12.500" width="10" height="7" rx="1.600" fill="#fff6e2"/><path d="M12 13.800c1.900 0 2.900 1.200 2.900 2.500S13.700 18.600 12 18.600s-2.900-1-2.900-2.300 1-2.500 2.900-2.500z" fill="#b5713a"/><path d="M9.700 15.300q2.300-2.300 4.600 0-2.300 1-4.600 0z" fill="#e6c08c"/></symbol>
 <symbol id="i-hv-bread" viewBox="0 0 24 24"><path d="M2.500 13.500C2.500 8.500 7 6 12 6s9.500 2.500 9.500 7.500c0 3.500-1.700 5.500-4.500 5.500H7c-2.800 0-4.500-2-4.500-5.500z" fill="#c07c3a"/><path d="M4 12.500C4.500 9 8 7.300 12 7.300S19.500 9 20 12.500c-2.500-1.700-5-2.400-8-2.400s-5.500.7-8 2.400z" fill="#e2a85e"/><path d="M7.500 8.500l1.800 4M11.300 7.600l1.500 4.200M15.200 7.900l1 4" stroke="#fbe3b4" stroke-width="1.700" stroke-linecap="round"/><g fill="#7a4620"><circle cx="7" cy="15.500" r="1.100"/><circle cx="11.500" cy="16" r="1.200"/><circle cx="16.200" cy="15.200" r="1.100"/></g></symbol>
@@ -10004,7 +10004,7 @@ const boops = () => (SP.S.boops || 0) + ((NET.partnerSave || {}).boops || 0), km
 function free(k, n, R, skip) { const x = PB.byId(k)[4] || {}, L = everything().filter(o => !(skip && o.who === 0 && o.i === skip)), ok = q => isSea(q) === !!x.sea && (x.fly || L.every(o => ang(o.n, q) * R > .62)) && HOME.every(h => ang(h, q) * R > .95); if (ok(n)) return n; const a = Math.abs(n[1]) > .9 ? [1, 0, 0] : [0, 1, 0], u = unit([n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]]), v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]; for (let i = 1; i < 110; i++) { const d = .045 * Math.sqrt(i) * 1.6, b = i * 2.39996, q = unit(n.map((c, j) => c + (u[j] * Math.cos(b) + v[j] * Math.sin(b)) * d)); if (ok(q)) return q; } return null; }
 
 /* ---------- icons and looks ---------- */
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-planet" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="#4f9fc4"/><path d="M5 10c2-3.500 6-5 9.500-4.500 1 1.500-.5 2.500-2 3s-1 2-3 2.500-3 1.500-4.500-1zM13 13c2-1 5-.5 6.800 1.500C19 18 16 20.700 13 21c-1.500-2 1-3 .5-4.500s-1.500-2.500-.5-3.500zM5 15c1.500 0 3 1 3 2.500S8 20 8 20c-1.500-1-2.700-2.700-3-5z" fill="#7fb84a"/><path d="M12 5V2.500" stroke="#6b4a2e" stroke-width="1.200"/><circle cx="12" cy="2.300" r="1.900" fill="#5f9a3a"/><path d="M2.500 15.500c3 2.500 15 .5 19-5" fill="none" stroke="#f2c94c" stroke-width="1.400" stroke-linecap="round" stroke-dasharray=".1 2.700"/></symbol>
 <symbol id="i-pn-me" viewBox="0 0 24 24"><path d="M2.500 17C2 10 6 5.500 11.500 5.500c3 0 5 1.200 6.300 3.200L22 13.500c.6 1-.2 2.300-1.400 2.500L18 17z" fill="#6b4a2e"/><path d="M13.500 10c2-.5 3.500 0 4.700 1.200l3.600 2.500c.5 1-.2 2.200-1.300 2.400L16 17c-2 0-3.500-1-3.700-3.200-.1-1.700.2-3 1.200-3.800z" fill="#e9cda5"/><circle cx="16.500" cy="12.500" r="1" fill="#1d1712"/><circle cx="21.800" cy="13.800" r="1.100" fill="#1d1712"/><path d="M4 9l-1.500-2M7 6.500L6 4M10.500 5.300V2.700M14 5.700l1-2.300" stroke="#8a6238" stroke-width="1.500" stroke-linecap="round"/><path d="M6 17.500v1.500M14 17.500v1.500" stroke="#5a3f28" stroke-width="2.400" stroke-linecap="round"/></symbol>
 <symbol id="i-pn-seed" viewBox="0 0 24 24"><path d="M12 21v-9" stroke="#5f9a3a" stroke-width="2" stroke-linecap="round"/><path d="M12 13C12 8.500 8.500 6 3.500 6 3.500 11 7 13.500 12 13z" fill="#7fb84a"/><path d="M12 11c0-5 3.500-7.500 8.500-7.500C20.500 8.500 17 11.500 12 11z" fill="#5f9a3a"/><path d="M5 21.500c2-2.500 12-2.500 14 0z" fill="#8a5a34"/></symbol>
@@ -10652,7 +10652,7 @@ NET.sub(/^app\/\w+\/wres$/, (m, s, parts) => {
 NET.on("status", s => { if (s === "on") setTimeout(pubDaily, 1500); });
 
 /* ---------- look ---------- */
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-wordhog" viewBox="0 0 24 24"><rect x="2" y="2" width="9.5" height="9.5" rx="2.4" fill="#5b8f2d"/><rect x="12.5" y="2" width="9.5" height="9.5" rx="2.4" fill="#d4a021"/>
 <rect x="2" y="12.5" width="9.5" height="9.5" rx="2.4" fill="#8c8374"/><rect x="12.5" y="12.5" width="9.5" height="9.5" rx="2.4" fill="#5b8f2d"/>
 <path d="M4.6 9.3 6.75 4.3 8.9 9.3M5.4 7.6h2.7" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.6 19.6V14.8h1.6a1.4 1.4 0 0 1 0 2.8h-1.6" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>`);
@@ -11760,7 +11760,7 @@ const save = () => SP.save();
 const models = {}; const M = C => models[C.id] = models[C.id] || SOLVE.make(C);
 
 /* ---------- look ---------- */
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-qd" viewBox="0 0 24 24"><path d="M5 20 19 6" stroke="#8b8f96" stroke-width="2.4" stroke-linecap="round"/><path d="M19 6l1.6-2.6L18 5z" fill="#c9d3dc"/><path d="M4 18.5l3 3" stroke="#6b4a2e" stroke-width="2.6" stroke-linecap="round"/>
 <path d="M18.5 19.5C13 17 8.5 11.5 7 3.5c4 2 8.5 6.5 11.5 16z" fill="#f1ecdd" stroke="#6b4a2e" stroke-width="1.2"/><path d="M18.5 19.5 9.5 7" stroke="#6b4a2e" stroke-width="1"/><circle cx="18.5" cy="19.6" r="1.4" fill="#d23a2c"/></symbol>`);
 const css = document.createElement("style");
@@ -12225,7 +12225,7 @@ const solvedCount = () => Object.keys(ST().best).length;
 const unlocked = i => i < 3 || ST().best[i - 1] !== undefined || ST().best[i] !== undefined;
 const save = () => SP.save();
 
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-homes" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#b9d98c"/><path d="M2 12h9V2" fill="#c9b6ec"/><path d="M12 22V13h10" fill="#f3c98b"/>
 <path d="M2 12h10v10M12 2v11h10" stroke="#5a3d24" stroke-width="1.6" fill="none"/><path d="M5.5 8.5c0-2 1.6-3.4 3.4-3.2.9.1 1.6.6 2 1.3l-1 .3c.2.9-.3 1.9-1.3 2.1H5.5z" fill="#6b4a2e"/><circle cx="9.6" cy="6.9" r=".5" fill="#fff"/>
 <path d="M14 18.5l3 3M17 18.5l-3 3" stroke="#5a3d24" stroke-width="1.6" stroke-linecap="round"/></symbol>`);
@@ -14454,7 +14454,7 @@ window.SPENCER_SPICY = [
 (() => {
 const SP = window.SP, NET = window.NET, LIST = window.SPENCER_QUESTIONS, SPICY = window.SPENCER_SPICY, $ = s => document.querySelector(s);
 const START = "2027-01-01", LATE = 14, MAX = 600, MAXQ = 160;
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-question" viewBox="0 0 24 24"><path d="M12 1v4" stroke="#a5533a" stroke-width="1.3"/><path d="M12 3.4 19 7v13.4a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 20.400V7z" fill="#fff3d6" stroke="#d9b877" stroke-width="1"/><circle cx="12" cy="7.200" r="1.100" fill="#a5533a"/><path d="M9.600 12.400q0-2.400 2.500-2.400 2.400 0 2.400 2.100 0 1.500-1.600 2.200-.9.5-.9 1.500" fill="none" stroke="#c8201a" stroke-width="1.700" stroke-linecap="round"/><circle cx="12" cy="18.300" r="1.100" fill="#c8201a"/></symbol>`);
 const css = document.createElement("style"); css.textContent = `
 .qa-q{position:relative;text-align:center;padding:30px 20px 24px;font-size:31px;line-height:36px;text-wrap:balance;white-space:normal}

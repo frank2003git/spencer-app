@@ -100,7 +100,7 @@ NET.sub(/^app\/\w+\/wres$/, (m, s, parts) => {
 NET.on("status", s => { if (s === "on") setTimeout(pubDaily, 1500); });
 
 /* ---------- look ---------- */
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-wordhog" viewBox="0 0 24 24"><rect x="2" y="2" width="9.5" height="9.5" rx="2.4" fill="#5b8f2d"/><rect x="12.5" y="2" width="9.5" height="9.5" rx="2.4" fill="#d4a021"/>
 <rect x="2" y="12.5" width="9.5" height="9.5" rx="2.4" fill="#8c8374"/><rect x="12.5" y="12.5" width="9.5" height="9.5" rx="2.4" fill="#5b8f2d"/>
 <path d="M4.6 9.3 6.75 4.3 8.9 9.3M5.4 7.6h2.7" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.6 19.6V14.8h1.6a1.4 1.4 0 0 1 0 2.8h-1.6" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>`);

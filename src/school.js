@@ -21,7 +21,7 @@
    `unit-lesson`, so progress from v0.5 carries over; new units are only ever appended. */
 (() => {
 const SP = window.SP, $ = s => document.querySelector(s), EXT = SP.EXT, esc = SP.esc;
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-nl" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><path d="M4.5 5h15A2.5 2.5 0 0 1 22 7.5V9.7H2V7.5A2.5 2.5 0 0 1 4.5 5z" fill="#ae1c28"/><path d="M2 14.3h20v2.2a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5z" fill="#21468b"/></symbol>
 <symbol id="i-bg" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#fff" stroke="#0002"/><rect x="2" y="9.7" width="20" height="4.6" fill="#00966e"/><path d="M2 14.3h20v2.2a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5z" fill="#d62612"/></symbol>
 <symbol id="i-de" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="#ffce00"/><path d="M4.5 5h15A2.5 2.5 0 0 1 22 7.5V9.7H2V7.5A2.5 2.5 0 0 1 4.5 5z" fill="#1a1a1a"/><rect x="2" y="9.7" width="20" height="4.6" fill="#dd0000"/></symbol>

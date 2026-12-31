@@ -20,7 +20,7 @@ const solvedCount = () => Object.keys(ST().best).length;
 const unlocked = i => i < 3 || ST().best[i - 1] !== undefined || ST().best[i] !== undefined;
 const save = () => SP.save();
 
-document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+document.getElementById("sprite").insertAdjacentHTML("beforeend", `
 <symbol id="i-homes" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#b9d98c"/><path d="M2 12h9V2" fill="#c9b6ec"/><path d="M12 22V13h10" fill="#f3c98b"/>
 <path d="M2 12h10v10M12 2v11h10" stroke="#5a3d24" stroke-width="1.6" fill="none"/><path d="M5.5 8.5c0-2 1.6-3.4 3.4-3.2.9.1 1.6.6 2 1.3l-1 .3c.2.9-.3 1.9-1.3 2.1H5.5z" fill="#6b4a2e"/><circle cx="9.6" cy="6.9" r=".5" fill="#fff"/>
 <path d="M14 18.5l3 3M17 18.5l-3 3" stroke="#5a3d24" stroke-width="1.6" stroke-linecap="round"/></symbol>`);

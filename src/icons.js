@@ -27,7 +27,7 @@ const S = {
   leaf: `<path d="M4 20C4 9 10 4 20 4C20 14 14 20 4 20z" fill="#d9822b"/><path d="M4 20L15 9" stroke="#8a4a16" stroke-width="1.500" stroke-linecap="round"/>`,
   crown: `<path d="M3.500 18.500L2.500 7.500L8 12L12 4.500L16 12L21.500 7.500L20.500 18.500z" fill="#f2b632"/><path d="M4 20.300h16" stroke="#d99a1c" stroke-width="2.200" stroke-linecap="round"/>`,
 };
-const host = document.querySelector('svg[aria-hidden="true"]'); host.insertAdjacentHTML("beforeend", Object.entries(S).map(([k, v]) => `<symbol id="em-${k}" viewBox="0 0 24 24">${v}</symbol>`).join(""));
+const host = document.getElementById("sprite"); host.insertAdjacentHTML("beforeend", Object.entries(S).map(([k, v]) => `<symbol id="em-${k}" viewBox="0 0 24 24">${v}</symbol>`).join(""));
 const css = document.createElement("style"); css.textContent = `.em{width:1.2em;height:1.2em;vertical-align:-.24em;display:inline-block;flex:none;overflow:visible}`; document.head.appendChild(css);
 window.SP.em = (id, k = 1) => `<svg class="em" viewBox="0 0 24 24" aria-hidden="true"${k !== 1 ? ` style="width:${1.2 * k}em;height:${1.2 * k}em"` : ""}><use href="#em-${id}"/></svg>`; window.SP.EMS = Object.keys(S);
 })();
