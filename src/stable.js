@@ -23,7 +23,8 @@ function task(id, n = 1) { const d = day(), t = B.tasks(d.day).find(q => q[0] ==
 /** a horse → what the 3D needs */
 const spec = (h, saddled = true) => { const a = B.age(h); return {id: h.i, shape: B.avgShape(h), look: B.look(h, a), tack: a < 1 ? (a < .5 ? {} : {halter: "#c63a2c"}) : B.wear(h, saddled), k: B.k(h) * B.size(a), foal: B.foalness(a)}; };
 /** the horse for the ride (mine, or the other one's) */
-const rideSpec = save => { const s = save ? save.stb : SP.S.stb; const h = s && s.h && (s.h.find(q => q.i === s.cur) || s.h[0]); if (!h || B.age(h) < 1) { const d = B.make("haf", B.rng(3), {}); d.g = [...B.GENES].map(g => g === "F" ? "11" : "00").join(""); d.w = 5300; return spec(d); } return spec(h); };
+const mountOf = s => { const L = s && s.h ? s.h.filter(h => B.age(h) >= 1) : []; return L.find(q => q.i === s.cur) || L[0] || null; };
+const rideSpec = save => { const h = mountOf(save ? save.stb : SP.S.stb); if (!h) { const d = B.make("haf", B.rng(3), {}); d.g = [...B.GENES].map(g => g === "F" ? "11" : "00").join(""); d.w = 5300; return spec(d); } return spec(h); };
 
 /* ---------- icons ---------- */
 document.getElementById("sprite").insertAdjacentHTML("beforeend", `
@@ -76,7 +77,7 @@ function yard(who) { if (W) W.dispose(); if (box) { box.innerHTML = ""; box.styl
 function show(h, how = "", s = ST(), sad = true) { if (!W) return; if (!W.main || W.main.id !== h.i) { W.setMain(spec(h, sad), how); if (how) FX.hoof(.4, true); } else W.refresh(spec(h, sad)); preH = h; moves = {}; const rest = s.h.filter(q => q.i !== h.i), key = rest.map(q => q.i + Math.round(B.age(q) * 10)).join(); if (key !== others) { others = key; W.others_(rest.map(q => spec(q, false))); } }
 
 /* ---------- portraits: one at a time, between two frames, and only once ---------- */
-let studio = null, shopS = null, shootT = 0; const portrait = () => studio = studio && studio.st === W.st ? studio : Object.assign(K.studio(W.st), {st: W.st}), shop = () => shopS = shopS && shopS.st === W.st ? shopS : Object.assign(window.SPENCER_THINGS.studio(W.st), {st: W.st});
+let studio = null, shopS = null, shootT = 0; const portrait = (st = W.st) => { if (studio && studio.st !== st) studio.dispose(); return studio = studio && studio.st === st ? studio : Object.assign(K.studio(st), {st}); }, shop = () => shopS = shopS && shopS.st === W.st ? shopS : Object.assign(window.SPENCER_THINGS.studio(W.st), {st: W.st});
 /** any other picture: a name to remember it by, and how it is taken */ const pic = (k, take, cls = "w") => { const src = PIC.get(k); if (!src) PIC.set(k, 0); FACE[k] = {take}; return `<span class="sb-ph ${cls}"><img alt="" data-ph="${esc(k)}" ${src ? `src="${src}"` : ""}></span>`; };
 const PIC = new Map(), lookKey = q => { const {id, tack, ...r} = q; return JSON.stringify(r); };
 /* a small sign in the corner: a mare (or filly) or a stallion (or colt) */ const sx = h => `<i class="sb-sx ${h.x === "f" ? "f" : "m"}" role="img" aria-label="${sex(h)}"><svg viewBox="0 0 24 24"><path d="${h.x === "f" ? "M12 14.500V22M8.500 18.500h7M17.500 9A5.500 5.500 0 1 1 6.500 9A5.500 5.500 0 1 1 17.500 9z" : "M13.800 10.200L20 4M14.500 4H20V9.500M15.500 14.500A5.500 5.500 0 1 1 4.500 14.500A5.500 5.500 0 1 1 15.500 14.500z"}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i>`;
@@ -219,8 +220,16 @@ SP.section({title: "The island", sleepOk: true, order: -1.85, note: () => "Ride 
 EXT.stable = {title: "Ride to Sofia", icon: "i-horse", noIntro: true, noBest: () => true, html: `<div class="sb"><div id="sb-3d"></div><div id="sb-in"></div><div id="sb-ui" style="inset:0;pointer-events:none"></div></div>`, start, stop, reward: () => 0, sub: () => { const s = SP.S.stb; if (!s) return EXT.rider.sub(); if (s.foal && s.foal.at <= Date.now()) return "a foal was born!"; return `${plural(s.h.length, "horse")}, ${EXT.rider.sub()}`; }};
 css.textContent += `body:has(.sb) .toast.low.on{top:calc(158px + env(safe-area-inset-top))}#sb-ui>*{position:absolute;pointer-events:auto}#sb-ui>.sb-tip,#sb-ui>.sb-cur,#sb-ui>.sb-load{pointer-events:none}#sb-ui>.sb-name{pointer-events:none}`;
 /** what the horse you ride brings along (null while there is no stable yet) */
-const mount = () => { const s = SP.S.stb; if (!s || !s.h || !s.h.length) return null; const h = s.h.find(q => q.i === s.cur) || s.h[0]; return B.age(h) >= 1 ? h : s.h.find(q => B.age(q) >= 1) || null; }, talents = () => { const h = mount(); if (!h) return null; const p = B.power(h); return {h, p, f: B.feel(p), heart: p[1] >= B.HEART4}; };
+const talents = () => { const h = mountOf(SP.S.stb); if (!h) return null; const p = B.power(h); return {h, p, f: B.feel(p), heart: p[1] >= B.HEART4}; };
 /** small, on the start card of the ride */
 const chips = () => { const t = talents(); return t ? `<div class="sb-tal"><b>${esc(name(t.h))}${sx(t.h)}</b>${t.heart ? `<em>${SP.ico("i-heart")}fourth heart</em>` : ""}<div>${["Speed", "Stamina", "Jumping", "Turning"].map((n, i) => `<span>${n}<b>${Math.min(100, Math.round(t.p[i]))}</b><i><u style="width:${Math.min(100, t.p[i])}%"></u></i></span>`).join("")}</div></div>` : ""; };
-window.SPENCER_STABLE = {talents, chips, ready: () => ready(day()), cash, taskDot, ST, B, spec, rideSpec, rode, earn, cur, task, screens: {home, market, tack, care, train, shows, foals, book, yardPage, visit, card, tasksPage, race, jump, lesson, birth, island}, get W() { return W; }, get scr() { return scr; }, get care() { return CARE; }, get sub() { return sub; }, setMode: m => { mode = m; }, rub, twin};
+/* ---- a race against each other: everyone on their own horse ---- */
+const RACE = {
+  /** the horse somebody rides: its name, its four talents and the horse itself (null: a borrowed one, for who has no stable yet) */
+  of(s = SP.S.stb) { const h = mountOf(s); return h ? {n: name(h), p: B.power(h).map(v => Math.round(v * 10) / 10), h} : {n: "Borrowed horse", p: [25, 25, 25, 25], h: null}; },
+  /** what came from the other phone, checked */ read(m) { if (!m || !Array.isArray(m.p) || m.p.length !== 4) return null; const o = {n: String(m.n || "").slice(0, 24) || "No name yet", p: m.p.map(v => clamp(+v || 0, 5, 112)), h: m.h && typeof m.h === "object" ? m.h : null}; try { RACE.spec(o); } catch (e) { o.h = null; } return o; },
+  spec: o => o.h ? spec(o.h) : rideSpec({}), feel: o => ({f: B.feel(o.p), heart: o.p[1] >= B.HEART4}), more: () => { const s = SP.S.stb; return !!s && s.h.filter(h => B.age(h) >= 1).length > 1; },
+  /** the next grown horse in the yard */ swap() { const s = SP.S.stb, L = s ? s.h.filter(h => B.age(h) >= 1) : [], i = L.indexOf(mountOf(s)); if (L.length > 1) { s.cur = L[(i + 1) % L.length].i; save(); } },
+  /** its portrait, taken on the stage that is open now */ photo(st, o) { const q = RACE.spec(o); q.tack = {}; const k = lookKey(q); if (!PIC.get(k)) { FACE[k] = q; PIC.set(k, portrait(st).shot(q)); } return PIC.get(k); }, seen(o) { const q = RACE.spec(o); q.tack = {}; return PIC.get(lookKey(q)) || ""; }, done(st) { if (studio && studio.st === st) { studio.dispose(); studio = null; } }};
+window.SPENCER_STABLE = {RACE, talents, chips, ready: () => ready(day()), cash, taskDot, ST, B, spec, rideSpec, rode, earn, cur, task, screens: {home, market, tack, care, train, shows, foals, book, yardPage, visit, card, tasksPage, race, jump, lesson, birth, island}, get W() { return W; }, get scr() { return scr; }, get care() { return CARE; }, get sub() { return sub; }, setMode: m => { mode = m; }, rub, twin};
 }

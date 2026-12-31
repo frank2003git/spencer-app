@@ -142,7 +142,6 @@ const FIX = () => [
   ["The nut market", "i-hazel", [PLAY, OWN, "Hazelnut Valley", "Market"], "Sell nuts for acorns, or the other way round.", "market sell nuts acorns price exchange more acorns earn money verkopen eikels пазар жълъди", valley("market")],
   ["Skills in the Great Oak", "i-hv-oak", [PLAY, OWN, "Hazelnut Valley", "Oak"], "Eighteen skills, and a new forest when you're ready.", "oak skill skills leaf leaves prestige new forest seeds perk eik дъб умения", valley("oak")],
   ["School", "i-cap", [PLAY, OWN, "School"], "Dutch, Bulgarian, German, Spanish and French.", "school language languages learn lesson lessons course speak translate grammar taal leren les език уча урок", () => { SP.closeSheet(); $("#b-play").click(); setTimeout(() => { const d = SP.sheet.querySelector('[data-door="own"]'); if (d) d.click(); setTimeout(() => here(() => [...SP.sheet.querySelectorAll("h3")].find(h => h.textContent === "School"), 900), 80); }, 80); }],
-  ["The grand opening", "em-star", [PLAY, BOTH, "Together", "Opening"], "Pick the day the new places open.", "opening grand surprise party new places date", () => W_("OPENING").sheet(), {when: () => !!(W_("OPENING") && W_("OPENING").mine())}],
 ];
 /* things with a name of their own */
 const CROP = s => String(s || "").replace(/<[^>]*>/g, "");

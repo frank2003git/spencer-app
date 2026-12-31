@@ -1,5 +1,7 @@
 /* ============================================================================================================
    opening.js (v0.9.6) – The grand opening (polish list 41).
+   NOT IN THE APP since 1 Jan 2027 (owner: "skip it until we have a better use for it"). To bring it back: add it to ORDER in build.py
+   (after visit.js), the button "Opening" in together.js and the entry in find.js.
    One evening, once. He picks a day (and, if he likes, a line of his own) on the Together page; her phone keeps it to itself.
    The first time she opens Spencer from that day on, the meadow is dark. A firefly looks for the way, lands on the mushroom,
    the light goes on (on the real station too, for a minute), the meadow wakes up, and there is a ribbon to cut.

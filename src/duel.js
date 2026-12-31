@@ -1,6 +1,7 @@
 /* ============================================================================================================
    duel.js (v0.5.4) – Play together: two-player versions of games you already have, over the relay.
-   Race to Sofia: the same road (seeded obstacles) for both, the other rider as a see-through ghost, first to the flag wins.
+   Race to Sofia: the same road (seeded obstacles) for both, everyone on their own horse with its own talents, first to the flag wins.
+   Both phones tell each other which horse it is; if one of them runs an older version and says nothing, both horses are equal.
    Bowling duel: five frames each, taking turns; while it's the other one's turn you watch their lane live.
    Flow: tap a game → invite (notification + their hedgehog glows) → they join → both count 3-2-1 together → play → result.
    Everything goes over app/<me>/mp (JSON, not retained). Messages older than 90 s are ignored, so a late phone doesn't
@@ -20,27 +21,33 @@ const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(
 const push = (...a) => window.SPENCER_PUSH && window.SPENCER_PUSH.notify(...a);
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+/* ---------- the two horses ---------- */
+const HR = () => window.SPENCER_STABLE && window.SPENCER_STABLE.RACE, mine = g => g === "race" && HR() ? HR().of() : undefined, theirs = h => HR() ? HR().read(h) : null;
+const horses = () => { if (D.st === "idle" && D.pend) return D.pend.g === "race" && D.pend.h ? {me: mine("race"), them: D.pend.h} : null; return D.hs || null; };
+/** while I look at an invitation: which horse I'd ride */ const tell = () => { if (D.st === "idle" && D.pend && D.pend.g === "race" && D.pend.h) send({id: D.pend.id, k: "hs", h: mine("race")}); };
+function swap() { if (!HR()) return; HR().swap(); if (D.hs && D.st === "inviting") { D.hs.me = mine("race"); send({k: "hs", h: D.hs.me}); } else tell(); LOB().repaint(); }
+
 /* ---------- inviting ---------- */
 function invite(g) {
   if (!NET.connected || !NET.me) return SP.toast("Not connected: open Hedgehog link → Relay settings first.");
   if (D.pend && D.pend.g === g) return accept();   // they already asked for this one
-  D.st = "inviting"; D.id = Math.random().toString(36).slice(2, 10); D.g = g; D.host = true; D.seed = Math.floor(Math.random() * 2 ** 31); D.at = Date.now();
-  send({k: "inv", g, seed: D.seed});
+  D.st = "inviting"; D.id = Math.random().toString(36).slice(2, 10); D.g = g; D.host = true; D.seed = Math.floor(Math.random() * 2 ** 31); D.at = Date.now(); D.hs = g === "race" && HR() ? {me: mine(g), them: HR().of((NET.partnerSave || {}).stb || {})} : null;
+  send({k: "inv", g, seed: D.seed, h: mine(g)});
   NET.cmd(NET.partnerHog, "alert duel");
   push(NET.partner, "duel", `${NET.name(NET.me)} wants to ${GAMES[g].verb} with you`, "Open Spencer and tap Join.");
   LOB().wait(g, () => { send({k: "bye"}); reset(); LOB().home(); });
   clearTimeout(D.timer); D.timer = setTimeout(() => { if (D.st === "inviting") { send({k: "bye"}); reset(); LOB().home(); SP.toast(`No answer from ${them()} this time.`); } }, 120000);
 }
 function offer(m) {   // an invite came in
-  D.pend = {g: m.g, id: m.id, seed: m.seed, at: Date.now()};
+  D.pend = {g: m.g, id: m.id, seed: m.seed, at: Date.now(), h: theirs(m.h)};
   if (D.st === "inviting" && D.g === m.g) { if (m.id < D.id) { clearTimeout(D.timer); D.st = "idle"; accept(); } return; }   // both asked at once: the smaller id hosts
   if (SP.G.on && !LOB().on) { SP.toast(`${them()} wants to ${GAMES[m.g].verb}! Finish this game, then Play → Play together.`); return; }
-  LOB().offer(m.g, accept, () => { const p = D.pend; D.pend = null; if (p) NET.pub(`app/${NET.me}/mp`, {id: p.id, t: Date.now(), k: "dec"}); LOB().home(); });
+  tell(); LOB().offer(m.g, accept, () => { const p = D.pend; D.pend = null; if (p) NET.pub(`app/${NET.me}/mp`, {id: p.id, t: Date.now(), k: "dec"}); LOB().home(); });
 }
 function accept() {
   const p = D.pend; if (!p || Date.now() - p.at > 180000) { D.pend = null; return SP.toast("That invite has expired."); }
-  D.pend = null; D.id = p.id; D.g = p.g; D.seed = p.seed; D.host = false; D.st = "ready";
-  send({k: "acc"}); countdownWait();
+  D.pend = null; D.id = p.id; D.g = p.g; D.seed = p.seed; D.host = false; D.st = "ready"; D.hs = p.g === "race" && p.h ? {me: mine(p.g), them: p.h} : null;
+  send({k: "acc", h: mine(p.g)}); countdownWait();
 }
 function countdownWait() { LOB().ready(D.g); clearTimeout(D.timer); D.timer = setTimeout(() => { if (D.st === "ready") { reset(); LOB().home(); SP.toast("The game didn't start. Try again?"); } }, 15000); }
 
@@ -53,7 +60,7 @@ function countdown() {
 function start() {
   D.st = "play"; D.res = {me: null, them: null};
   const g = GAMES[D.g], x = EXT[g.id];
-  if (D.g === "race") { RIDE.duel = {rnd: mulberry(D.seed), finishZ: FINISH_Z, name: them(), ghost: null, done: false, sendT: 0,
+  if (D.g === "race") { RIDE.duel = {rnd: mulberry(D.seed), finishZ: FINISH_Z, name: them(), tal: D.hs ? HR().feel(D.hs.me) : null, spec: D.hs ? HR().spec(D.hs.them) : null, ghost: null, done: false, sendT: 0,
     frame(z, px, jy, lives, t) { const now = performance.now(); if (now - this.sendT < 160) return; this.sendT = now; send({k: "rs", z: +z.toFixed(1), px: +px.toFixed(3), jy: +jy.toFixed(2), l: lives}); },
     finished(t, z) { D.res.me = {t, z, out: false}; send({k: "fin", tt: t, z, out: 0}); result(); },
     out(z, t) { D.res.me = {t, z, out: true}; send({k: "fin", tt: t, z, out: 1}); result(); }}; }
@@ -88,7 +95,7 @@ function result() {
   /* the winner on his block, unless you're already doing something else */ setTimeout(() => { const G = SP.G, here = G.id === GAMES[g].id && $("#game").classList.contains("on"); if (here && (!G.on || document.querySelector("#g-body .over, .over"))) LOB().end({g, win, title: win > 0 ? "You won!" : win < 0 ? `${them()} won` : "A tie!", sub}); else SP.toast(txt); }, 2300);
   setTimeout(reset, 2200);
 }
-function reset() { clearTimeout(D.timer); RIDE.duel = null; if (window.SPENCER_DUEL) window.SPENCER_DUEL.bowl = null; D.st = "idle"; D.id = ""; }
+function reset() { clearTimeout(D.timer); RIDE.duel = null; if (window.SPENCER_DUEL) window.SPENCER_DUEL.bowl = null; D.st = "idle"; D.id = ""; D.hs = null; }
 
 /* ---------- messages from the other phone ---------- */
 NET.sub(/^app\/(kalina|frank)\/mp$/, (msg, s, parts) => {
@@ -96,8 +103,9 @@ NET.sub(/^app\/(kalina|frank)\/mp$/, (msg, s, parts) => {
   let m; try { m = JSON.parse(msg.toString()); } catch (e) { return; }
   if (!m || !m.k || Date.now() - (m.t || 0) > 90000) return;
   if (m.k === "inv") return offer(m);
+  if (m.k === "hs") { const h = theirs(m.h); if (h && D.pend && D.pend.id === m.id) D.pend.h = h; else if (h && D.hs && D.id === m.id) D.hs.them = h; else return; return LOB().repaint(); }      // another horse, while we wait
   if (m.id !== D.id) { if (m.k === "bye" && D.pend && D.pend.id === m.id) { D.pend = null; if (LOB().M.m === "offer") { LOB().home(); SP.toast(`${them()} cancelled.`); } } return; }
-  if (m.k === "acc" && D.st === "inviting" && D.host) { send({k: "go"}); countdown(); }
+  if (m.k === "acc" && D.st === "inviting" && D.host) { const h = theirs(m.h); if (D.hs) { if (h) D.hs.them = h; else D.hs = null; } send({k: "go"}); countdown(); }
   else if (m.k === "dec" && D.st === "inviting") { reset(); LOB().home(); SP.toast(`${them()} can't play right now.`); }
   else if (m.k === "go" && D.st === "ready") countdown();
   else if (m.k === "bye") {
@@ -118,7 +126,7 @@ NET.sub(/^app\/(kalina|frank)\/mp$/, (msg, s, parts) => {
     B.remote = null; B.myTurn = !B.doneMe; if (B.myTurn && B.game) B.game.rack(); else checkBowlEnd();
   }
 });
-window.SPENCER_DUEL = {bowl: null, D, invite, GAMES, /** the page was closed: whatever was waiting there is off */ left() { if (D.st === "inviting" || D.st === "ready" || D.st === "count") { send({k: "bye"}); reset(); } else if (D.pend && LOB().M.m === "offer") { /* the invitation stays open in the Play menu */ } }};
+window.SPENCER_DUEL = {bowl: null, D, invite, GAMES, horses, swap, /** the page was closed: whatever was waiting there is off */ left() { if (D.st === "inviting" || D.st === "ready" || D.st === "count") { send({k: "bye"}); reset(); } else if (D.pend && LOB().M.m === "offer") { /* the invitation stays open in the Play menu */ } }};
 
 // leaving a game in the middle tells the other phone
 SP.gameCloseHooks.push(id => { if (D.st === "play" && GAMES[D.g] && GAMES[D.g].id === id && !(D.res && D.res.me)) { send({k: "bye"}); setTimeout(reset, 0); } });
