@@ -463,7 +463,7 @@ ACTS.teeth = {
       if (X.live) { X.zone = X.p.findIndex(v => v > 0); if (X.zone < 0) X.zone = 2; X.str = lerp(X.str, MO.nose ? .65 + clamp((X.wig - 1) / 4, 0, 1) * .35 : 0, .25); }
       else { if (X.ptr.down) { const [x0] = X.at(58, 0), [x1] = X.at(86, 0); X.zone = clamp(Math.floor((X.ptr.x - x0) / ((x1 - x0) / 3)), 0, 2); if (X.p[X.zone] <= 0) { const nz = X.p.findIndex(v => v > 0); if (nz >= 0) X.zone = nz; } }
         X.str = lerp(X.str, X.ptr.down ? Math.max(.5, clamp(X.ptr.revRate / 5, 0, 1)) : 0, .25); }
-      if (X.str > .1) { X.p[X.zone] = Math.max(0, X.p[X.zone] - X.str * dt * .45); for (const cr of X.crumbs) if (cr.z === X.zone && X.p[X.zone] < .6) cr.on = 0; X.brushT += dt; if (X.brushT > .42) { X.brushT = 0; cue("brush"); } const [mx, my] = ACTS.teeth.mouthAt(X, X.zone); if (Math.random() < X.str * .7) X.bub.push({x: mx + (Math.random() - .5) * 40, y: my + (Math.random() - .5) * 30, r: 3 + Math.random() * 5, life: 1.5});
+      if (X.str > .1) { X.p[X.zone] = Math.max(0, X.p[X.zone] - X.str * dt * .9);   /* twice as fast since v0.9.10 (owner) */  for (const cr of X.crumbs) if (cr.z === X.zone && X.p[X.zone] < .6) cr.on = 0; X.brushT += dt; if (X.brushT > .42) { X.brushT = 0; cue("brush"); } const [mx, my] = ACTS.teeth.mouthAt(X, X.zone); if (Math.random() < X.str * .95) X.bub.push({x: mx + (Math.random() - .5) * 40, y: my + (Math.random() - .5) * 30, r: 3 + Math.random() * 5, life: 1.5});
         if (X.p[X.zone] === 0 && !X["z" + X.zone]) { X["z" + X.zone] = 1; X.say(["back teeth: shiny!", "middle: shiny!", "front: shiny!"][X.zone]); cue("ding"); } }
       if (X.p.every(v => v <= 0)) { X.phase = "rinse"; X.howNow(); X.tools(); }
     } else if (X.phase === "rinse") {

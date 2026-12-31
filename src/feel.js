@@ -6,7 +6,17 @@
 const SP = window.SP, X = window.SFX, $ = s => document.querySelector(s), calm = matchMedia("(prefers-reduced-motion: reduce)"), r = (a, b) => a + Math.random() * (b - a), {hit, puff} = X;
 
 /* ---------- one switch for sound and touch ---------- */
-const buzz0 = navigator.vibrate && navigator.vibrate.bind(navigator); if (buzz0) try { Object.defineProperty(navigator, "vibrate", {configurable: true, value: p => SP.S.sound === false ? false : buzz0(p)}); } catch (e) {}
+/* one motor for the two of you (v0.9.10, owner: "when I am sending vibrations, I still receive hers"): a phone only plays its last buzz, so your own tap used to cut off what
+   the other one was sending. Now both are laid over each other in time and the motor plays the sum; when both of you drum, it simply keeps buzzing. */
+const buzz0 = navigator.vibrate && navigator.vibrate.bind(navigator), MX = {own: [], their: []}, spans = (p, now) => { const L = []; let t = now; [].concat(p).forEach((d, i) => { d = Math.max(0, +d || 0); if (i % 2 === 0 && d > 0) L.push([t, t + d]); t += d; }); return L; };
+function motor() {
+  if (!buzz0) return false; const now = performance.now(), M = []; for (const k in MX) MX[k] = MX[k].filter(s => s[1] > now + 3 && s[1] > s[0]);
+  for (const [a, b] of [...MX.own, ...MX.their].map(s => [Math.max(now, s[0]), s[1]]).sort((a, b) => a[0] - b[0])) { const q = M[M.length - 1]; if (q && a <= q[1] + 10) q[1] = Math.max(q[1], b); else M.push([a, b]); }
+  const P = []; let at = now; M.forEach(([a, b], i) => { if (i || a > now + 3) { if (!i) P.push(0); P.push(Math.round(a - at)); } P.push(Math.round(b - a)); at = b; }); return buzz0(P.length ? P.slice(0, 99) : 0);
+}
+if (buzz0) try { Object.defineProperty(navigator, "vibrate", {configurable: true, value: p => { if (SP.S.sound === false) return false; MX.own = spans(p, performance.now()); return motor(); }}); } catch (e) {}
+/** what comes from the other side: plays together with everything else. cut(ms) ends it that long after it began (a finger that lets go) */
+SP.theirs = p => { if (SP.S.sound === false || !buzz0) return {cut() {}}; const t0 = performance.now(), L = spans(p, t0); MX.their.push(...L); motor(); return {cut(ms) { for (const s of L) s[1] = Math.max(s[0], Math.min(s[1], t0 + ms)); motor(); }}; };
 
 /* ---------- the small sounds, made of real things ---------- */
 const bar = (f, v = 1, at = 0, d = .55) => { hit([[f, .9, d], [f * 3.93, .22, d * .3], [f * 9.1, .07, .05]], .17 * v, at); puff({f: Math.min(5200, f * 4), q: 1.200, dur: .014, vol: .035 * v, at}); };      // a kalimba

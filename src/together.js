@@ -61,11 +61,12 @@ function paint() {
 }
 const lamps = {a: 0, b: 0}, tip = s => { const e = $("#tw-tip"); if (!e) return; e.innerHTML = s ? `<span>${s}</span>` : ""; e.style.bottom = ($("#tw-b").offsetHeight + 12) + "px"; };
 const arrive = (s, hearts = true) => setTimeout(() => { if (!W) return; W.hop(W.th); W.joy(W.th, 1.1); if (hearts) W.burst(W.th, ["#ff8fa8", "#ffd0dc", "#ff5f86"], 16); }, s * 1000);
+const arriveMe = s => setTimeout(() => { if (!W) return; W.hop(W.me); W.joy(W.me, 1.1); W.burst(W.me, ["#ff8fa8", "#ffd0dc", "#ff5f86"], 16); }, s * 1000);
 /* a photo of the two of you with what it was about */ function photo() { if (!W) return; const src = W.snap(), c = document.createElement("canvas"); c.width = 900; c.height = 1120; const g = c.getContext("2d"); g.fillStyle = "#fffaf0"; g.fillRect(0, 0, 900, 1120); const b = $("#tw-b").offsetHeight / src.clientHeight, sh = src.height * (1 - b), k = Math.max(820 / src.width, 820 / sh), w = 820 / k, h = 820 / k; g.drawImage(src, (src.width - w) / 2, Math.max(0, sh - h - src.height * .02), w, h, 40, 40, 820, 820); g.fillStyle = "#2b2418"; g.textAlign = "center"; let f = 50; do { g.font = `600 ${f}px Fredoka, sans-serif`; f -= 2; } while (g.measureText(M.title || "The two of us").width > 800); g.fillText(M.title || "The two of us", 450, 950); g.font = "500 32px Fredoka, sans-serif"; g.fillStyle = "#6d6352"; g.fillText(`${NET.name(NET.partner)} and me, ${new Date().toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}`, 450, 1010); if (M.sub) g.fillText(M.sub.slice(0, 60), 450, 1058); const o = document.createElement("div"); o.className = "tw-ph"; o.innerHTML = `<img alt="A photo of the two of you"><div><button data-back>Close</button><button id="tw-save" style="background:var(--red);color:#fff">Save</button></div>`; $("#tw").appendChild(o); o.querySelector("img").src = c.toDataURL("image/jpeg", .9); SP.tone(1200, 900, .05, "square", .05); o.querySelector("[data-back]").onclick = () => o.remove(); $("#tw-save").onclick = () => c.toBlob(async bl => { const file = new File([bl], "spencer-together.jpg", {type: "image/jpeg"}); try { if (navigator.canShare && navigator.canShare({files: [file]})) return await navigator.share({files: [file]}); } catch (e) { if (e && e.name === "AbortError") return; } const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); SP.toast("Saved."); }, "image/jpeg", .9); }
 function start() {
   const box = $("#tw-3d"), inp = $("#tw-in"); if (!box) return; let dead = false; touched = 0; const p0 = $("#g-pill"); if (p0) p0.style.visibility = "hidden"; const on = () => !dead && SP.G.on && box.isConnected, T0 = pads(); paint();
   off = () => { if (dead) return; dead = true; clearInterval(iv); window.removeEventListener("resize", onR); if (W) W.dispose(); W = null; const p = $("#g-pill"); if (p) p.style.visibility = ""; }; const onR = () => { if (W) { W.st.size(); paint(); } }; window.addEventListener("resize", onR); const iv = setInterval(() => { if (on() && M.m === "home" && $("#tw-p").style.display === "none") paint(); }, 20000);
-  K.load().then(() => { if (!on()) return; W = window.SPENCER_HILLS.Hills(box, {me: SP.S.wear, them: (NET.partnerSave && NET.partnerSave.wear) || {}, north: NET.me === "frank"}); paint(); let last = performance.now(); const near = e => { const r = inp.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, a = W.nose(W.me), m = W.st.at(W.me.x, W.me.y + .55, W.me.z), q = W.st.at(W.th.x, W.th.y + .55, W.th.z); return Math.hypot(a[0] - x, a[1] - y) < 60 || Math.hypot(m[0] - x, m[1] - y) < 78 ? 1 : Math.hypot(q[0] - x, q[1] - y) < 78 ? 2 : 0; }; inp.onpointerdown = e => { e.preventDefault(); if (!W || M.m === "count") return; const n = near(e); if (n === 1) { touched = 1; W.ring(false); W.hop(W.me, .7); W.pulse(1, "tap"); T0.down(); arrive(.95, false); try { inp.setPointerCapture(e.pointerId); } catch (x) {} } else if (n === 2) { W.hop(W.th); SP.SND.giggle(); const P = NET.partnerSave; tip(P ? `${esc(NET.name(NET.partner))}: level ${P.lvl}, ${P.boops || 0} boops, ${P.acorns || 0} acorns` : `${esc(NET.name(NET.partner))}'s Spencer`); } }; inp.onpointerup = inp.onpointercancel = () => T0.up();
+  K.load().then(() => { if (!on()) return; W = window.SPENCER_HILLS.Hills(box, {me: SP.S.wear, them: (NET.partnerSave && NET.partnerSave.wear) || {}, north: NET.me === "frank"}); paint(); let last = performance.now(); const near = e => { const r = inp.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, a = W.nose(W.me), m = W.st.at(W.me.x, W.me.y + .55, W.me.z), q = W.st.at(W.th.x, W.th.y + .55, W.th.z); return Math.hypot(a[0] - x, a[1] - y) < 60 || Math.hypot(m[0] - x, m[1] - y) < 78 ? 1 : Math.hypot(q[0] - x, q[1] - y) < 78 ? 2 : 0; }; inp.onpointerdown = e => { e.preventDefault(); if (!W) return; const n = near(e); if (n === 1) { touched = 1; W.ring(false); W.hop(W.me, .7); W.pulse(1, "tap"); T0.down(); arrive(.42, false); try { inp.setPointerCapture(e.pointerId); } catch (x) {} } else if (n === 2) { W.hop(W.th); SP.SND.giggle(); const P = NET.partnerSave; tip(P ? `${esc(NET.name(NET.partner))}: level ${P.lvl}, ${P.boops || 0} boops, ${P.acorns || 0} acorns` : `${esc(NET.name(NET.partner))}'s Spencer`); } }; inp.onpointerup = inp.onpointercancel = () => T0.up();
     const loop = n => { if (!on()) return off && off(); const ms = n - last, dt = Math.max(0, Math.min(.05, ms / 1000)); last = n; W.st.pace(ms); if (M.m === "wait" && Math.random() < dt * .35) W.hop(W.me, .6); W.me.look = M.m === "home" ? .35 : .2; W.th.look = -.3; W.draw(dt, {lampA: lamps.a, lampB: lamps.b}); SP.G.loop = requestAnimationFrame(loop); }; SP.G.loop = requestAnimationFrame(loop); }).catch(e => { console.error(e); });
 }
 /* called by duel.js */ const LOBBY = {wait: (g, no) => open({m: "wait", g, no}), offer: (g, yes, no) => open({m: "offer", g, yes, no}), ready: g => open({m: "ready", g}), count(g, n) { if (M.m !== "count") open({m: "count", g}); const e = $("#tw-n"); if (e) e.innerHTML = `<b>${n > 0 ? n : "Go!"}</b>`; if (W) { W.hop(W.me); W.hop(W.th); W.pulse(1, "tap"); W.pulse(-1, "tap"); } }, end: o => open(Object.assign({m: "end"}, o)), home() { if (SP.G.on && SP.G.id === "together") { M = {m: "home"}; if (W) W.podium(0); paint(); } }, get on() { return SP.G.on && SP.G.id === "together"; }, go, get M() { return M; }, get W() { return W; }};
@@ -74,7 +75,7 @@ function heartbeat() {
     const who = NET.partner, me = NET.me, name = NET.name(who);
     if (Date.now() - hbT < 4000) return void SP.toast("One heartbeat at a time.");
     if (!NET.connected) return void SP.toast("Not connected right now.");
-    hbT = Date.now(); NET.cmd(NET.partnerHog, "vib heart"); SP.blush(1500); SP.tone(90, 70, .12, "sine", .3); SP.tone(90, 70, .12, "sine", .3, .22);
+    hbT = Date.now(); NET.cmd(NET.partnerHog, "vib heart"); NET.pub(`app/${me}/tap`, {k: "h", t: hbT});   /* v0.9.10: the open app felt nothing of it before */ SP.blush(1500); SP.tone(90, 70, .12, "sine", .3); SP.tone(90, 70, .12, "sine", .3, .22);
     SP.toast(`Heartbeat sent to ${name}'s hedgehog.`);
     if (window.SPENCER_PUSH) window.SPENCER_PUSH.notify(who, "heartbeat", `${NET.name(me)} sent you a heartbeat`, "Your hedgehog just buzzed.");
     return true;
@@ -82,21 +83,32 @@ function heartbeat() {
 /* v0.5.2 tap talk. Phone → their hedgehog: "tap <on,off,on… ms>" on its cmd topic (public, ≥ 2 s apart in the firmware) and
    app/<me>/tap for their phone. Their hedgehog → this phone: <hog>/live {"k":"tap","p":…}. Same rules as the firmware
    (taptalk.h): presses within 0.7 s belong together, the rhythm ends 1.1 s after the last one, taps 70–600 ms, pauses 60–700 ms. */
-const TT = {ON: [70, 600], OFF: [60, 700], GAP: 700, END: 1100, MAX: 16};
+const TT = {ON: [70, 600], OFF: [60, 700], GAP: 700, END: 1100, MAX: 16, EVERY: 2500};
 const cl = (v, [a, b]) => Math.round(Math.max(a, Math.min(b, v)));
-let ttSent = 0;
+/* v0.9.10 every tap goes over at once (app/<me>/tap {k: "d"} when the finger goes down, {k: "u", d: ms} when it lifts): the other phone feels it while you press. The hedgehog
+   still gets whole rhythms, because it takes one every 2.5 seconds; whoever keeps drumming sends one after the other, nothing is refused any more. */
+let ttSent = 0, ttWait = null, ttT = 0, ttNo = Math.floor(Math.random() * 1e6);
+const ttPost = () => { clearTimeout(ttT); if (!ttWait) return; const w = TT.EVERY - (Date.now() - ttSent); if (w > 0) { ttT = setTimeout(ttPost, w + 20); return; } const {p, n, id} = ttWait; ttWait = null; ttSent = Date.now(); NET.cmd(NET.partnerHog, "tap " + p); NET.pub(`app/${NET.me}/tap`, {p, n, id, t: Date.now()}); };
 function pads() {
-  let steps = [], isDown = false, down = 0, up = 0, taps = 0, endT = 0; const msg = t => tip(t), name = () => esc(NET.name(NET.partner));
-  const finish = () => { if (!taps) return; if (steps.length % 2 === 0) steps.pop(); const p = steps.join(","), n = taps; steps = []; taps = 0; if (n < 2) return msg("A few more taps make a rhythm"); if (!NET.connected) return msg("Not connected right now"); if (Date.now() - ttSent < 2500) return msg("One rhythm at a time"); ttSent = Date.now(); NET.cmd(NET.partnerHog, "tap " + p); NET.pub(`app/${NET.me}/tap`, {p, t: Date.now()}); msg(`${n} taps, on their way to ${name()}`); SP.blush(800); };
-  return {down() { clearTimeout(endT); const t = performance.now(); if (taps && t - up > TT.GAP) finish(); if (taps && taps < TT.MAX) steps.push(cl(t - up, TT.OFF)); if (taps < TT.MAX) taps++; down = t; isDown = true; SP.tone(880, 660, .06, "sine", .08); if (navigator.vibrate) navigator.vibrate(30); msg(`${taps} tap${taps > 1 ? "s" : ""}`); },
-    up() { if (!isDown) return; isDown = false; const t = performance.now(); if (steps.length < TT.MAX * 2 - 1) steps.push(cl(t - down, TT.ON)); up = t; endT = setTimeout(finish, TT.END); }};
+  let steps = [], isDown = false, down = 0, up = 0, taps = 0, endT = 0; const msg = t => tip(t), name = () => esc(NET.name(NET.partner)), here = () => online(NET.partner);
+  const finish = (more = false) => { clearTimeout(endT); if (!taps) return; if (steps.length % 2 === 0) steps.pop(); const p = steps.join(","), n = taps, id = ttNo; steps = []; taps = 0; ttNo++; if (!NET.connected) return msg("Not connected right now"); if (n < 2) return msg(here() ? `${name()} felt that` : "A few more taps make a rhythm"); ttWait = {p, n, id}; ttPost(); SP.blush(800); if (!more) msg(here() ? `${name()} felt all of it` : `${n} taps, on their way to ${name()}`); };
+  return {down() { if (isDown) this.up(); clearTimeout(endT); const t = performance.now(); if (taps && t - up > TT.GAP) finish(true); if (taps >= TT.MAX) finish(true); if (taps) steps.push(cl(t - up, TT.OFF)); taps++; down = t; isDown = true; NET.pub(`app/${NET.me}/tap`, {k: "d", id: ttNo, i: taps, t: Date.now()}); SP.tone(880, 660, .06, "sine", .08); if (navigator.vibrate) navigator.vibrate(30); msg(here() ? `${name()} feels every tap` : `${taps} tap${taps > 1 ? "s" : ""}`); },
+    up() { if (!isDown) return; isDown = false; const t = performance.now(), d = cl(t - down, TT.ON); steps.push(d); up = t; NET.pub(`app/${NET.me}/tap`, {k: "u", id: ttNo, i: taps, d, t: Date.now()}); endT = setTimeout(finish, TT.END); }};
 }
+/* what comes in: tap by tap while the other one is at it (not in the middle of a game: there the whole rhythm comes afterwards) */
+const IN = {id: 0, n: 0, h: null, toast: 0}, inGame = () => SP.G.on && !LOBBY.on;
+function theirTap(d) {
+  if (d.k === "d") { if (inGame()) return; if (IN.id !== d.id) { IN.id = d.id; IN.n = 0; } IN.n++; IN.h = SP.theirs([TT.ON[1]]); IN.i = d.i; SP.blush(260); SP.tone(990, 990, .09, "sine", .06); if (W) { W.hop(W.th, .6); W.pulse(-1, "tap"); setTimeout(() => W && W.hop(W.me, .6), 420); } else said("is tapping you"); }
+  else if (d.k === "h") { SP.theirs([70, 100, 130, 520, 70, 100, 130, 520, 70, 100, 130]); [0, .82, 1.640].forEach(a => { SP.tone(90, 70, .12, "sine", .26, a); SP.tone(84, 64, .14, "sine", .3, a + .17); }); SP.blush(2400); if (W && LOBBY.on) { W.pulse(-1, "heart"); arriveMe(1.1); } else if (window.SPENCER_NEIGHBOUR && SPENCER_NEIGHBOUR.heart) SPENCER_NEIGHBOUR.heart(); SP.toast(`${NET.name(NET.partner)} sent you a heartbeat`); }
+  else if (d.k === "u" && IN.h && IN.i === d.i && IN.id === d.id) { IN.h.cut(cl(d.d || 90, TT.ON)); IN.h = null; }
+}
+const said = t => { if (Date.now() - IN.toast < 9000) return; IN.toast = Date.now(); SP.toast(`${NET.name(NET.partner)} ${t}`); };
 function playRhythm(p, from) {   // a rhythm arrived: buzz the phone (where it can) and blush Spencer in step
   const ms = String(p).split(",").map(Number).filter(v => v > 0).slice(0, 31); if (!ms.length) return;
-  if (navigator.vibrate) navigator.vibrate(ms);
+  SP.theirs(ms);
   let t = 0; ms.forEach((d, i) => { if (i % 2 === 0) { setTimeout(() => { SP.blush(Math.max(160, d)); SP.tone(990, 990, Math.min(.25, d / 1000), "sine", .07); }, t); } t += d; });
-  SP.toast(`${NET.name(from)} tapped you a rhythm`); if (SP.moment) SP.moment("tap");
-  if (W) { let k = 0; ms.forEach((d, i) => { if (i % 2 === 0) setTimeout(() => { if (!W) return; W.hop(W.th, .6); W.pulse(-1, "tap"); setTimeout(() => W && W.hop(W.me, .6), 850); }, k); k += d; }); }
+  if (!W) said("tapped you a rhythm"); if (SP.moment) SP.moment("tap");
+  if (W) { let k = 0; ms.forEach((d, i) => { if (i % 2 === 0) setTimeout(() => { if (!W) return; W.hop(W.th, .6); W.pulse(-1, "tap"); setTimeout(() => W && W.hop(W.me, .6), 420); }, k); k += d; }); }
 }
 let ttLast = "";
 NET.sub(/^(hers|his)\/live$/, (m, s, parts) => {   // their hedgehog's nose (not mine: I tapped that one myself)
@@ -107,11 +119,12 @@ NET.sub(/^(hers|his)\/live$/, (m, s, parts) => {   // their hedgehog's nose (not
 });
 NET.sub(/^app\/\w+\/tap$/, (m, s, parts) => {       // their phone's tap pad
   if (parts[1] !== NET.partner) return;
-  let d = null; try { d = JSON.parse(m.toString()); } catch (e) {} if (!d || !d.p || Date.now() - (d.t || 0) > 60000) return;
+  let d = null; try { d = JSON.parse(m.toString()); } catch (e) {} if (!d || Date.now() - (d.t || 0) > 60000) return; if (d.k) { if (Date.now() - (d.t || 0) < 8000) theirTap(d); return; } if (!d.p) return;
+  if (d.id && d.id === IN.id && IN.n >= d.n * .7) { if (SP.moment) SP.moment("tap"); return; }   // felt already, tap by tap
   if (d.p === ttLast) return; ttLast = d.p; setTimeout(() => { ttLast = ""; }, 3000);
   playRhythm(d.p, NET.partner);
 });
-window.SPENCER_TAPTALK = {playRhythm};
+window.SPENCER_TAPTALK = {playRhythm, IN};
 const gameName = id => (SP.EXT[id] && SP.EXT[id].title) || ({snake: "Hoglet snake", memory: "Mushroom memory", school: "School"})[id] || id;
 
 /* live updates of the open sheet + a small badge when the partner comes online / starts riding */
