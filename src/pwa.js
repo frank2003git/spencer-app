@@ -184,7 +184,7 @@ function tabify(sh, appSec) {
   const tabs = document.createElement("div"); tabs.className = "stabs"; tabs.setAttribute("role", "tablist");
   const T = [["hog", "Hedgehog"], ["pet", SP.esc(SP.S.name || "Spencer")], ["app", "App"]];
   tabs.innerHTML = `<style>.stabs{display:flex;gap:6px;position:sticky;top:-1px;z-index:2;background:var(--panel);padding:8px 0 10px;margin:0 0 4px}
-    .stabs button{flex:1;min-height:44px;border-radius:22px;font-size:15px;padding:6px 4px}.stabs button[aria-selected="true"]{background:#c8201a;color:#fff}
+    .stabs button{flex:1;min-height:44px;border-radius:22px;font-size:15px;padding:6px 4px}.stabs button[aria-selected="true"]{background:var(--red);color:#fff}
     .spane{display:none}.spane.on{display:block}.spane > h3:first-child,.spane > div > h3:first-child{margin-top:4px}
     .fold summary{gap:8px}.fold .foldin{padding:0 0 6px 6px}</style>` +
     T.map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="false">${t}</button>`).join("");
@@ -234,14 +234,14 @@ function hogBody(h, st, gfx, newFw, g) {
     .hsw small{display:block;opacity:.7;font-size:13px}.hsw input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;border-radius:15px;
     background:#c9c4bb;position:relative;cursor:pointer;transition:background .2s;margin:0}.hsw input::after{content:"";position:absolute;top:3px;left:3px;
     width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
-    .hsw input:checked{background:#c8201a}.hsw input:checked::after{left:25px}.hsw input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+    .hsw input:checked{background:var(--red)}.hsw input:checked::after{left:25px}.hsw input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     .hsb{display:block;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}.hsb span{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px}
     .hzones{border-top:1px solid rgba(0,0,0,.08);padding:4px 0 6px}.hzones summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px;opacity:.85;list-style:none}
     .hzones summary::-webkit-details-marker{display:none}.hzones summary::before{content:"▸";width:18px;display:inline-block}.hzones[open] summary::before{content:"▾"}
     .hzones .hsb{padding-left:12px}
-    .hsb small{display:block;width:100%;opacity:.7;font-size:13px}.hsb input{width:100%;height:44px;accent-color:#c8201a;margin:4px 0 0}.hsb input:disabled{opacity:.4}
+    .hsb small{display:block;width:100%;opacity:.7;font-size:13px}.hsb input{width:100%;height:44px;accent-color:var(--red);margin:4px 0 0}.hsb input:disabled{opacity:.4}
     .hcard{background:rgba(200,32,26,.07);border-radius:14px;padding:12px 14px;margin:6px 0 10px}.hcard b{display:block}.hcard small{display:block;font-size:13px;opacity:.8;margin-top:2px}
-    .hseg{display:flex;gap:6px;margin-top:6px}.hseg button{flex:1;min-height:44px;padding:6px 4px;font-size:14px}.hseg button[aria-pressed="true"]{background:#c8201a;color:#fff}</style>
+    .hseg{display:flex;gap:6px;margin-top:6px}.hseg button{flex:1;min-height:44px;padding:6px 4px;font-size:14px}.hseg button[aria-pressed="true"]{background:var(--red);color:#fff}</style>
     <p style="font-size:14px">What your real hedgehog may do. Boops still arrive and count when something is off.</p>
     ${HS_KEYS.map(([k, t, sub]) => `<label class="hsw" for="hs-${k}"><span>${t}<small>${sub}</small></span><input type="checkbox" role="switch" id="hs-${k}" ${h[k] ? "checked" : ""}></label>`).join("")}
     ${quietHtml(h, st)}

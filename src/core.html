@@ -61,7 +61,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 transform:translate(-50%,105%);transition:transform .3s ease;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0003;z-index:8;overscroll-behavior:contain}
 .sheet.on{transform:translate(-50%,0)}
 .sheet h2{margin:0 0 4px;font-size:24px;font-weight:600}.sheet h3{margin:16px 0 8px;font-weight:500;font-size:18px}.sheet p{margin:4px 0 12px;color:var(--soft)}
-.sh-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sh-head h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:350px){.sheet .sh-head h2{font-size:20.500px}}.sh-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sh-head h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* v0.6.7 the sheet header stays: a grab bar, ‹ · title · ✕ on the panel colour, a hairline + soft shadow once you scroll */
 .sheet .sh-head{position:sticky;top:-14px;z-index:4;margin:-14px -16px 6px;padding:20px 12px 10px 16px;background:var(--panel);border-radius:26px 26px 0 0;transition:box-shadow .2s}
 .sheet .sh-head::before{content:"";position:absolute;top:7px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--line)}

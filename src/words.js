@@ -149,7 +149,7 @@ css.textContent = `
 .wh-dist{display:grid;grid-template-columns:14px 1fr;gap:5px 8px;align-items:center;font-size:14px}
 .wh-dist i{display:block;font-style:normal;color:#fff;font-weight:600;text-align:right;padding:2px 8px;border-radius:6px;background:var(--wh-no);min-width:max-content}.wh-dist i.on{background:var(--wh-ok)}
 .wh-foot small svg{width:19px;height:19px;vertical-align:-3px}.wh-foot{display:flex;align-items:center;gap:12px;margin-top:16px}.wh-foot>div{flex:1;text-align:center}.wh-foot b{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
-.wh-go{background:var(--wh-ok);color:#fff;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;gap:8px}.wh-go svg{width:20px;height:20px}
+.wh-go{background:var(--red);color:#fff;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;gap:8px}.wh-go svg{width:20px;height:20px}
 .wh-alt{background:var(--btn);font-weight:600}
 .wh-mini{display:inline-grid;grid-template-columns:repeat(5,14px);gap:3px;margin:4px auto}.wh-mini span{width:14px;height:14px;border-radius:3px;background:var(--wh-no)}.wh-mini span[data-c="2"]{background:var(--wh-ok)}.wh-mini span[data-c="1"]{background:var(--wh-in)}
 .wh-pals{display:flex;justify-content:center;gap:26px;text-align:center;flex-wrap:wrap}.wh-pals>div{display:flex;flex-direction:column;align-items:center;font-size:14px}

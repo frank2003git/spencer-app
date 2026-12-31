@@ -23,7 +23,7 @@ const css = document.createElement("style"); css.textContent = `
 .ow-env::before{content:"";position:absolute;left:0;right:0;top:0;height:42%;background:#dcb673;clip-path:polygon(0 0,100% 0,50% 100%)}
 .ow-env .sl{position:absolute;left:50%;top:37%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0474f,#9e1b22);color:#ffd9dc;font-size:15px;line-height:30px;box-shadow:0 1px 3px #0005}
 .ow-env .tx{position:absolute;left:8px;right:8px;top:51%;bottom:6px;display:flex;align-items:center;justify-content:center;font:400 21px/20px "Hand","Segoe Print",cursive;text-wrap:balance;overflow:hidden;overflow-wrap:anywhere}.ow-env .tx.l{font-size:17px;line-height:16px}
-.ow-env .nw{position:absolute;right:7px;top:7px;padding:2px 8px;border-radius:9px;background:#c8201a;color:#fff;font-size:12px;font-weight:600}
+.ow-env .nw{position:absolute;right:7px;top:7px;padding:2px 8px;border-radius:9px;background:var(--red);color:#fff;font-size:12px;font-weight:600}
 .ow-env.op{background:linear-gradient(165deg,#efe2c6,#dfcba2)}.ow-env.op::before{height:46%;top:5%;left:9%;right:9%;background:#fffaf0;clip-path:none;border-radius:4px 4px 0 0;box-shadow:0 0 4px #0002}
 .ow-env.op .ln{position:absolute;left:19%;right:19%;top:17%;height:2px;background:#d9c9a4;box-shadow:0 8px 0 #d9c9a4,0 16px 0 #d9c9a4}
 .ow-big{max-width:300px;margin:10px auto 18px;pointer-events:none}.ow-big .ow-env{transform:none}.ow-big .ow-env .tx{font-size:31px;line-height:30px}.ow-big .ow-env .tx.l{font-size:25px;line-height:25px}.ow-big .ow-env .sl{width:46px;height:46px;margin:-23px 0 0 -23px;line-height:46px;font-size:23px}
