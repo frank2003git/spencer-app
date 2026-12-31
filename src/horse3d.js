@@ -51,7 +51,7 @@ function bake(shape, cell) {
   rec.forEach(r => push(r, 1)); rec.forEach((r, q) => { if (mir[q] !== q) push(r, -1); });
   const I = [], quad = (a, b, c, d, flip) => { const t = flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d]; I.push(...t); const m = t.map(v => mir[v]); I.push(m[0], m[2], m[1], m[3], m[5], m[4]); };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v = F[ix(i, j, k)] < 0; if (v !== F[ix(i + 1, j, k)] < 0) quad(id[ci(i, j - 1, k - 1)], id[ci(i, j, k - 1)], id[ci(i, j, k)], id[ci(i, j - 1, k)], !v); if (v !== F[ix(i, j + 1, k)] < 0) quad(id[ci(i - 1, j, k - 1)], id[ci(i - 1, j, k)], id[ci(i, j, k)], id[ci(i, j, k - 1)], !v); if (v !== F[ix(i, j, k + 1)] < 0) quad(id[ci(i - 1, j - 1, k)], id[ci(i, j - 1, k)], id[ci(i, j, k)], id[ci(i - 1, j, k)], !v); }
-  const out = {J, f, grad, pos, nor, ao, bi, bw, hd, I, n: N}; ears(out); BAKED.set(key, out); if (BAKED.size > 14) BAKED.delete(BAKED.keys().next().value); return out;
+  const out = {J, f, grad, pos, nor, ao, bi, bw, hd, I, n: N}; ears(out); if (cell < .049) BAKED.set(key, out); if (BAKED.size > 14) BAKED.delete(BAKED.keys().next().value); return out;
 }
 /* ears: two leaves, rolled at the base, with a hollow in front */
 function ears(o) { const {J} = o, h = J.c.head; for (const s of [-1, 1]) { const [bz, by] = J.hd(-.02, .055), n0 = o.pos.length / 3, NU = 9, NV = 7, L = .165 * h, tilt = J.c.nk * .16; o["ear" + (s < 0 ? 0 : 1)] = [s * .056 * h, by, bz]; for (const face of [0, 1]) for (let i = 0; i <= NV; i++) for (let j = 0; j < NU; j++) { const v = i / NV, u = j / (NU - 1) * 2 - 1, wd = .043 * h * Math.pow(Math.sin(PI * (.2 + .79 * v)), .62) * (1 - v * .3), roll = lerp(1.75, .9, v), x = Math.sin(u * roll) * wd, z = (Math.cos(u * roll) - .6) * wd * (face ? 1 : 1) + (face ? -.004 : .004), y = v * L; const nx = Math.sin(u * roll) * (face ? -1 : 1), nz = Math.cos(u * roll) * (face ? -1 : 1), lean = s * .26, X = x * 1 + y * Math.sin(lean), Y = y * Math.cos(lean); const zz = z + y * (.12 - tilt); o.pos.push(s * .056 * h + X, by - .012 + Y, bz + zz); o.nor.push(nx, .15, nz); o.ao.push(face ? .3 + .25 * v : .9); o.bi.push(s < 0 ? EARL : EARR, 0, 0); o.bw.push(1, 0, 0); o.hd.push(1); }
@@ -125,6 +125,16 @@ void main(){ if (smoothstep(.3, .6, vD) < dith()) discard; vec3 n = normalize(vN
 
 /* ---------- a white square for "nothing on the coat"; r mud, g foam, b water ---------- */
 const cleanTex = T => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, T.RGBAFormat); t.needsUpdate = true; return t; };
+
+/* ---------- a small portrait of a horse (lists, the book, foals) ----------
+   Drawn once with the yard's own renderer, by daylight, on nothing; then it is just a picture. */
+K.studio = (st, W = 252, H = 192) => { const T = st.T, u = {}; for (const k in st.u) { const v = st.u[k].value; u[k] = {value: Array.isArray(v) ? v.map(q => q.clone ? q.clone() : q) : v && v.clone && !v.isTexture ? v.clone() : v}; }
+  const f = Object.assign({}, st, {scene: new T.Scene(), u, grown: [], R: {setClearColor() {}}}); K.light(f, 11); u.uT.value = 0; u.uSunDir.value.set(-.62, .62, .46).normalize(); u.uAmb.value.multiplyScalar(1.08); u.uFogR.value.set(200, 400); u.uLamp.value.forEach(q => q.set(0, -50, 0, 0));
+  const cam = new T.PerspectiveCamera(24, W / H, .3, 60), rt = new T.WebGLRenderTarget(W, H, {samples: 4}), buf = new Uint8Array(W * H * 4), C = document.createElement("canvas"), g = C.getContext("2d"), was = new T.Color(); C.width = W; C.height = H;
+  return {shot(spec) { const k = Math.pow(spec.k || 1, .45) * (spec.foal ? 1.12 : 1), h = K.horse(f, Object.assign({}, spec, {k: 1, cell: .052, shade: false})); f.scene.add(h.g); for (let i = 0; i < 3; i++) h.step(.016, {}); const d = (spec.foal ? 5.1 : 5.9) / k; cam.position.set(-d * .88, spec.foal ? 1.15 : 1.5, d * .46); cam.lookAt(0, spec.foal ? .92 : 1.13, spec.foal ? .1 : .16);
+      const R = st.R, a = R.getClearAlpha(); R.getClearColor(was); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(f.scene, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, buf); R.setRenderTarget(null); R.setClearColor(was, a); h.dispose();
+      const im = g.createImageData(W, H), o = im.data; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = ((H - 1 - y) * W + x) * 4, j = (y * W + x) * 4, q = buf[i + 3]; if (!q) continue; const m = 255 / q; o[j] = Math.min(255, buf[i] * m); o[j + 1] = Math.min(255, buf[i + 1] * m); o[j + 2] = Math.min(255, buf[i + 2] * m); o[j + 3] = q; } g.putImageData(im, 0, 0); return C.toDataURL("image/webp", .86); },
+    dispose() { rt.dispose(); }}; };
 
 /* ---------- the horse ---------- */
 K.horse = (st, {shape = {}, look = {}, tack = {}, k = 1, foal = 0, cell = K.q > 1 ? .043 : .031, shade = true} = {}) => {

@@ -89,7 +89,7 @@ function look(h, age = 1) {
   return o;
 }
 /** what a foal of these two can become: [[colour, chance], …], most likely first */
-function chances(a, d, n = 600) { const r = rng(a.w * 31 + d.w), m = new Map(); for (let i = 0; i < n; i++) { const h = cross(a, d, r), c = colour(h) + (gen(h, "U") === 2 ? " unicorn" : "") + (gen(h, "V") === 2 ? " with wings" : ""); m.set(c, (m.get(c) || 0) + 1); } return [...m].map(([c, k]) => [c, k / n]).sort((x, y) => y[1] - x[1]); }
+function chances(a, d, n = 600) { const r = rng(a.w * 31 + d.w), m = new Map(); for (let i = 0; i < n; i++) { const h = cross(a, d, r), c = colour(h) + (gen(h, "U") === 2 ? " unicorn" : "") + (gen(h, "V") === 2 ? " with wings" : ""); const q = m.get(c); if (q) { q[0]++; if (h.w % 11 > q[1].w % 11) q[1] = h; } else m.set(c, [1, h]); } return [...m].map(([c, [k, h]]) => [c, k / n, h]).sort((x, y) => y[1] - x[1]); }
 const carries = h => ({U: gen(h, "U") === 1, V: gen(h, "V") === 1, C: gen(h, "C") === 1});
 
 /* ---------- time: nothing bad ever happens, things only take a while ---------- */
