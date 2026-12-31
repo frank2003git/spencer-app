@@ -3,16 +3,17 @@
    Every row, every column and every garden gets exactly one hoglet, and hoglets are shy: they never touch, not even at the
    corners. 50 levels from 5x5 to 9x9 plus a daily garden (the same for both of you). Every puzzle has exactly one answer and
    can be solved by reasoning alone, no guessing (make_homes.js checks that with a human-style solver, homeslogic.js).
-   Tap: empty -> x -> hoglet. Drag across squares to cross many out. State: SP.S.homes. */
+   Tap: empty -> x -> hoglet. Drag across squares to cross many out. State: SP.S.homes.
+   v0.9.7 (polish 18): in 3D. Every colour is a little garden with its own plants and a hedge round it, a hoglet moves in with house and all; when they all have a home
+   evening falls, the windows light up and smoke comes from the chimneys. */
 (() => {
 const SP = window.SP, $ = s => document.querySelector(s), esc = SP.esc;
 const LOG = window.SPENCER_HOMES_LOGIC, DATA = window.SPENCER_HOMES || {levels: [], daily: []};
 const parse = a => ({N: a[0], g: [...a[1]].map(ch => parseInt(ch, 36)), sol: [...a[2]].map(Number), grade: a[3]});
 const EPOCH = Date.UTC(2026, 11, 22), dayNum = (d = new Date()) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5) + 1;
-const PAL = ["#b9d98c", "#f3c98b", "#c9b6ec", "#9fd3e6", "#f2a7a0", "#e9df8c", "#a9e0c4", "#f0b6d4", "#c6cfa0"];
-const PALD = ["#4f6b2c", "#7a5a2a", "#55467a", "#2f5d6e", "#7a3b36", "#6e6a2c", "#2f6b52", "#6e3b58", "#545d34"];
+const K = window.SP3, FX = window.SFX, PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const PAL = ["#9cc963", "#eab169", "#b39ae0", "#82bfe0", "#e58a80", "#ecd766", "#86d3ae", "#efa3cb", "#b9b98a"];
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 function ST() { const S = SP.S; if (!S.homes || S.homes.v !== 1) S.homes = {v: 1, best: {}, day: {}, auto: true, cur: null, help: 0}; return S.homes; }
 const solvedCount = () => Object.keys(ST().best).length;
@@ -23,154 +24,95 @@ document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend"
 <symbol id="i-homes" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#b9d98c"/><path d="M2 12h9V2" fill="#c9b6ec"/><path d="M12 22V13h10" fill="#f3c98b"/>
 <path d="M2 12h10v10M12 2v11h10" stroke="#5a3d24" stroke-width="1.6" fill="none"/><path d="M5.5 8.5c0-2 1.6-3.4 3.4-3.2.9.1 1.6.6 2 1.3l-1 .3c.2.9-.3 1.9-1.3 2.1H5.5z" fill="#6b4a2e"/><circle cx="9.6" cy="6.9" r=".5" fill="#fff"/>
 <path d="M14 18.5l3 3M17 18.5l-3 3" stroke="#5a3d24" stroke-width="1.6" stroke-linecap="round"/></symbol>`);
+/* ---------- the gardens in 3D ---------- */
+const DEC = [   // what grows in each colour: (b, S, x, z, r) small, near the edge of the square
+  (b, S, x, z, r) => { for (let i = 0; i < 5; i++) b.add(S.l, [x + Math.cos(i * 1.257) * .035, .05, z + Math.sin(i * 1.257) * .035, .028, .012, .028], "#fffdf6"); b.add(S.l, [x, .058, z, .02], "#f2b93b"); },
+  (b, S, x, z, r) => { for (let i = 0; i < 3; i++) { b.add(S.c, [x + (i - 1) * .03, 0, z, .01, .13, .01, 0, 0, (i - 1) * .25], "#d99a2e"); b.add(S.l, [x + (i - 1) * .06, .14, z, .016, .035, .016, 0, 0, (i - 1) * .25], "#f0c050"); } },
+  (b, S, x, z, r) => { b.add(S.c, [x, 0, z, .012, .1, .012], "#6f9a4a"); b.add(S.l, [x, .12, z, .026, .06, .026], "#7d57c4"); },
+  (b, S, x, z, r) => { for (let i = 0; i < 4; i++) b.add(S.l, [x + Math.cos(i * 1.571) * .026, .05, z + Math.sin(i * 1.571) * .026, .022, .012, .022], "#3f78c9"); b.add(S.l, [x, .056, z, .014], "#fff3b0"); },
+  (b, S, x, z, r) => { b.add(S.c, [x, 0, z, .008, .09, .008], "#5f8f3a"); b.add(S.l, [x, .1, z, .05, .025, .05], "#c22a22"); b.add(S.l, [x, .115, z, .018], "#2a1a1a"); },
+  (b, S, x, z, r) => { b.add(S.l, [x, .06, z, .045, .03, .045], "#f0a81e"); b.add(S.l, [x, .08, z, .022], "#a5661c"); },
+  (b, S, x, z, r) => { for (let i = 0; i < 3; i++) b.add(S.l, [x + Math.cos(i * 2.09) * .032, .045, z + Math.sin(i * 2.09) * .032, .034, .01, .034], "#3f9a6a"); },
+  (b, S, x, z, r) => { b.add(S.c, [x, 0, z, .01, .1, .01], "#5f9a3a"); b.add(S.l, [x, .12, z, .034, .042, .034], r < .5 ? "#d9467f" : "#fff0f6"); },
+  (b, S, x, z, r) => { for (let i = 0; i < 4; i++) b.add(S.l, [x + (i % 2 - .5) * .035, .05, z + ((i >> 1) - .5) * .035, .034, .04, .034], "#e0812a"); b.add(S.l, [x, .095, z, .01, .025, .01], "#5f7a2c"); }];
+const ROOF = ["#b5432e", "#3f6d8c", "#7a4a9a", "#c9782c", "#3f7a5a", "#a83a5c", "#5a4a8a", "#8a5a2c", "#2f6f7a"];
+function Hamlet(box) {
+  const T = K.T, st = K.stage(box, {fov: 26, near: 1, far: 100}), {scene, cam, u} = st, H = K.hex, m3 = K.mix3; K.light(st, 13); u.uFogR.value.set(70, 95); const mat = K.matte(st, {side: T.DoubleSide, near: .5}), S = {l: new T.SphereGeometry(1, 7, 5), s: new T.SphereGeometry(1, 14, 10), b: new T.BoxGeometry(1, 1, 1), i: new T.IcosahedronGeometry(1, 1), c: (() => { const g = new T.CylinderGeometry(1, 1, 1, 5); g.translate(0, .5, 0); return g; })()}; let N = 0, g = null, set = null, T0 = [58, 82], even = 0, evenT = 0, hourV = 13, t = 0, joy = 0; const homes = new Map(), bits = K.bits(st, 220), winM = new T.MeshBasicMaterial({color: 0x5a6a72}), glowM = new T.MeshBasicMaterial({transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0, map: (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const q = c.getContext("2d"), e = q.createRadialGradient(32, 32, 2, 32, 32, 31); e.addColorStop(0, "#ffc46a"); e.addColorStop(.5, "#a5682a"); e.addColorStop(1, "#000000"); q.fillStyle = e; q.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })()}), glowG = new T.PlaneGeometry(1.7, 1.5).rotateX(-PI / 2);
+  /* crosses: yours are sticks, the automatic ones pebbles */ const cross = (() => { const b = K.build(T); for (const q of [-1, 1]) b.add(S.b, [0, .035, 0, .4, .035, .075, q * PI / 4], "#4a3420"); return new T.InstancedMesh(b.geo(), mat, 81); })(), peb = new T.InstancedMesh(K.build(T).add(S.l, [0, .02, 0, .085, .03, .085], "#fffaf0").geo(), mat, 81); [cross, peb].forEach(m => { m.frustumCulled = false; m.count = 0; scene.add(m); }); const ringM = c => { const m = new T.Mesh(new T.RingGeometry(.41, .52, 32).rotateX(-PI / 2), new T.MeshBasicMaterial({color: c, transparent: true, depthWrite: false})); m.renderOrder = 3; m.visible = false; scene.add(m); return m; }, bad = Array.from({length: 12}, () => ringM(0xd2261c)), hintR = ringM(0xffe27a), press = ringM(0xffffff);
+  const X = i => i % N - (N - 1) / 2, Z = i => (i / N | 0) - (N - 1) / 2;
+  const houseG = {}, winG = (() => { const b = K.build(T); for (const x of [-.15, .15]) { b.add(S.b, [x, .27, .185, .1, .11, .012], "#ffffff"); } b.add(S.s, [0, .47, .19, .045, .045, .01], "#ffffff"); return b.geo(); })(), hogG = (() => { const b = K.build(T), sp = new T.ConeGeometry(1, 1, 4, 1, true); sp.translate(0, .5, 0); const q = new T.Quaternion(), m = new T.Matrix4(), Y = new T.Vector3(0, 1, 0); b.add(S.s, [0, .13, 0, .15, .13, .15], "#4a3220"); for (let i = 0; i < 90; i++) { const y = 1 - 1.4 * i / 90, a = i * 2.4, k = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.cos(a) * k, z = Math.sin(a) * k; if (z > .5 && y < .6) continue; q.setFromUnitVectors(Y, new T.Vector3(x * .8, y * .9 + .25, z * .8 - .3).normalize()); m.compose(new T.Vector3(x * .145, .13 + y * .125, z * .145), q, new T.Vector3(.014, .085, .014)); const D = H(["#5a3f28", "#7a5636"][i % 2]), L = H(["#d9bb8c", "#e2c89c"][i % 2]); b.add(sp, m, (u2, v) => m3(D, L, sm(.25, .85, v))); } b.add(S.s, [0, .12, .08, .11, .095, .085], "#ecd0a6"); b.add(S.l, [0, .1, .165, .04, .034, .04], "#f3dcb8"); b.add(S.l, [0, .108, .207, .018], "#1d1712"); for (const s of [-1, 1]) { b.add(S.l, [s * .046, .15, .148, .015, .019, .012], "#17120e"); b.add(S.l, [s * .1, .21, .05, .028, .03, .016], "#dcb98c"); } return b.geo(); })(), house = c => { if (houseG[c]) return houseG[c]; const b = K.build(T); b.add(S.b, [0, .2, 0, .56, .4, .36], (x, y) => m3(H("#e9d8b8"), H("#fffaf0"), .5 + y)); const s = new T.Shape(); s.moveTo(-.28, 0); s.lineTo(.28, 0); s.lineTo(0, .2); const e = new T.ExtrudeGeometry(s, {depth: .355, bevelEnabled: false}); b.add(e, [0, .4, -.178], "#f6ead0"); for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { const f = i / 4; b.add(S.b, [q * (.31 - f * .27), .405 + f * .205, 0, .11, .03, .48, 0, 0, -q * .62], (x, y, z) => m3(H(ROOF[c]).map(v => v * .8), H(ROOF[c]).map(v => Math.min(1, v * 1.25)), (i % 2) * .5 + .25)); } b.add(S.b, [.16, .6, -.08, .09, .22, .09], "#a5715a"); b.add(S.b, [.16, .72, -.08, .12, .03, .12], "#8a5a46"); for (const x of [-.15, .15]) b.add(S.b, [x, .27, .18, .14, .15, .012], "#8a5a34"); b.add(S.b, [0, .12, .18, .13, .24, .014], ROOF[(c + 3) % 9]); b.add(new T.CylinderGeometry(.065, .065, .014, 14).rotateX(PI / 2), [0, .24, .18], ROOF[(c + 3) % 9]); b.add(S.l, [.04, .13, .195, .012], "#f2c94c"); b.add(S.b, [0, .01, .24, .18, .02, .1], "#b9ada0"); return houseG[c] = b.geo(); };
+  function build(P) { if (set) { set.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(set); } homes.forEach(h => scene.remove(h.g)); homes.clear(); N = P.N; g = P.g; set = new T.Group(); scene.add(set); const b = K.build(T), r = K.rng(N * 31 + g[0] * 7 + g[g.length - 1]); b.add(new T.PlaneGeometry(70, 70).rotateX(-PI / 2), [0, -.05, 0], "#7aa348");
+    for (let i = 0; i < N * N; i++) { const c = H(PAL[g[i] % 9]), k = (i + (i / N | 0)) % 2 ? .965 : 1.02; b.add(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), [X(i), 0, Z(i)], c.map(v => Math.min(1, v * k))); b.add(S.b, [X(i), .004, Z(i) + .5, .98, .006, .014], c.map(v => v * .8)); b.add(S.b, [X(i) + .5, .004, Z(i), .014, .006, .98], c.map(v => v * .8)); for (let q = 0; q < 4; q++) { const a = (q + r() * .6) / 4 * TAU + .5, d = .36 + r() * .06; DEC[g[i] % 9](b, S, X(i) + clamp(Math.cos(a) * d * 1.25, -.4, .4), Z(i) + clamp(Math.sin(a) * d * 1.25, -.4, .4), r()); } }
+    const hedge = (x, z, dx, dz, big) => { const n = big ? 3 : 4; for (let q = 0; q < n; q++) { const f = (q + .5) / n - .5, s = (big ? .2 : .115) * (.92 + r() * .3); b.add(S.i, [x + dx * f + (r() - .5) * .03, s * .62, z + dz * f + (r() - .5) * .03, s * 1.18, s, s * 1.18, r() * 6], (a, y) => m3(H("#315c1e"), H(["#6d9f38", "#5f9132", "#7dae42"][(r() * 3) | 0]), clamp(.4 + y * .6, 0, 1))); } }; for (let i = 0; i < N * N; i++) { const y = i / N | 0, x = i % N; if (x < N - 1 && g[i] !== g[i + 1]) hedge(X(i) + .5, Z(i), 0, 1); if (y < N - 1 && g[i] !== g[i + N]) hedge(X(i), Z(i) + .5, 1, 0); } for (let i = 0; i < N; i++) { const e = N / 2 + .12, p = i - (N - 1) / 2; hedge(p, -e, 1, 0, 1); hedge(p, e, 1, 0, 1); hedge(-e, p, 0, 1, 1); hedge(e, p, 0, 1, 1); }
+    const E = N / 2; const tree = (x, z, s, c0, c1) => { b.add(new T.CylinderGeometry(.12 * s, .17 * s, 1.1 * s, 7), [x, .5 * s, z], "#6b4a2e"); for (let i = 0; i < 9; i++) { const a = i * 2.4, d = i ? .45 * s : 0; b.add(S.i, [x + Math.cos(a) * d, (1.3 + (i % 3) * .26) * s, z + Math.sin(a) * d, .54 * s, .48 * s, .54 * s], (p, y) => m3(H(c0), H(c1), clamp(.45 + y * .5, 0, 1))); } }; for (const [x, z, s, k] of [[-E - .6, -E - 1.5, 1, 0], [.2, -E - 1.9, .9, 1], [E + .5, -E - 1.4, 1.1, 2], [-E * .45, -E - 1.7, .75, 1], [E * .55, -E - 2, .85, 0], [-E - 1.2, 1, .9, 2], [E + 1.2, -.5, .8, 0]]) tree(x, z, s, ["#3f7a2e", "#5a8a2c", "#b8688a"][k], ["#94c455", "#b8d463", "#ffd6e4"][k]); for (const [x, z, s] of [[-E - .1, E + .9, .6], [-E + .4, E + 1.15, .4], [E - .1, E + 1, .7]]) K.toadstool(b, T, x, -.03, z, s, {seed: x * 5 + 3}); for (let i = 0; i < 130; i++) { const x = (r() - .5) * 15, z = (r() - .5) * 19; if (Math.abs(x) < E + .5 && Math.abs(z) < E + .5) continue; b.add(S.c, [x, -.05, z, .02, .16 + r() * .12, .02, 0, (r() - .5) * .5, (r() - .5) * .5], r() < .5 ? "#5f8a36" : "#a9cc68"); if (i % 6 === 0) { for (let k = 0; k < 5; k++) b.add(S.l, [x + Math.cos(k * 1.257) * .06, .06, z + Math.sin(k * 1.257) * .06, .05, .025, .05], ["#fff6d6", "#ffd1e0", "#fff1a0"][i % 3]); b.add(S.l, [x, .08, z, .036], "#f2b93b"); } } set.add(new T.Mesh(b.geo(), mat)); even = evenT = 0; hour(13); fit(...T0); }
+  function hour(h) { hourV = h; K.light(st, h); u.uAmb.value.multiplyScalar(1 + st.night * .35); winM.color.setRGB(lerp(.36, 1.15, even), lerp(.44, .86, even), lerp(.5, .4, even)); glowM.opacity = even * .75; }
+  const base = {p: 1.2, D: 20, z: 0}; function fit(top, bot) { T0 = [top, bot]; const E = N / 2 + .3; let D = 6, z = 0; const put = () => { cam.position.set(0, Math.sin(base.p) * D, z + Math.cos(base.p) * D); cam.lookAt(0, 0, z); cam.updateMatrixWorld(); }; for (; D < 70; D += .15) { z = 0; for (let i = 0; i < 5; i++) { put(); const a = st.at(0, .2, -E)[1], b = st.at(0, 0, E)[1], c = st.at(0, 0, E + .5)[1]; z += ((a + b) / 2 - (top + st.h - bot) / 2) / Math.max(1, (c - b) * 2); } put(); if (st.at(0, .3, -E)[1] >= top && st.at(0, 0, E)[1] <= st.h - bot && st.at(-E, 0, E)[0] >= 1) break; } base.D = D; base.z = z; }
+  const M = new T.Matrix4(), rc = new T.Raycaster(), pl = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3();
+  return {st, bits, build, fit: (a = T0[0], b = T0[1]) => fit(a, b), at: i => st.at(X(i), .02, Z(i)), pick(x, y) { rc.setFromCamera(new T.Vector2(x / st.w * 2 - 1, 1 - y / st.h * 2), cam); if (!rc.ray.intersectPlane(pl, hit)) return -1; const c = Math.floor(hit.x + N / 2), r = Math.floor(hit.z + N / 2); return c < 0 || r < 0 || c >= N || r >= N ? -1 : r * N + c; }, get homes() { return homes; }, evening(v = 1) { evenT = v; joy = v ? 3 : 0; }, get night() { return st.night; }, press(i) { press.visible = i >= 0; if (i >= 0) press.position.set(X(i), .03, Z(i)); },
+    state(m, ax, badS, hintC) { let c = 0, p = 0; for (let i = 0; i < N * N; i++) { M.makeTranslation(X(i), 0, Z(i)); if (m[i] === 1) cross.setMatrixAt(c++, M); else if (!m[i] && ax.has(i)) peb.setMatrixAt(p++, M); if (m[i] === 2 && !homes.has(i)) { const q = new T.Group(), k = g[i] % 9; q.add(new T.Mesh(house(k), mat)); q.add(new T.Mesh(winG, winM)); q.children.forEach(o => { o.position.z = -.14; }); const h = new T.Mesh(hogG, mat); h.position.set(i % 2 ? .17 : -.17, 0, .28); h.rotation.y = i % 2 ? -.25 : .25; q.add(h); const gl = new T.Mesh(glowG, glowM); gl.position.set(0, .02, .3); gl.renderOrder = 2; q.add(gl); q.position.set(X(i), 0, Z(i)); scene.add(q); homes.set(i, {g: q, h, s: 0, v: 0, ph: i * 1.7, out: 0}); if (t > .5) bits.burst(X(i), .15, Z(i), ["#fff6e0", "#e9dcc0"], 9, .9, .8, .1, .5, {g: 1.5}); } } homes.forEach((h, i) => { h.out = m[i] === 2 ? 0 : 1; }); cross.count = c; peb.count = p; cross.instanceMatrix.needsUpdate = peb.instanceMatrix.needsUpdate = true; const B = [...badS]; bad.forEach((r, i) => { r.visible = i < B.length; if (r.visible) r.position.set(X(B[i]), .03, Z(B[i])); }); homes.forEach((h, i) => { h.bad = badS.has(i); }); hintR.visible = hintC >= 0; if (hintC >= 0) hintR.position.set(X(hintC), .035, Z(hintC)); },
+    draw(dt) { t += dt; u.uT.value = t; joy = Math.max(0, joy - dt); if (even !== evenT) { even += clamp(evenT - even, -dt * .9, dt * .42); hour(13 + sm(0, 1, even) * 7.35); } cam.position.set(Math.sin(t * .2) * .1, Math.sin(base.p) * base.D, base.z + Math.cos(base.p) * base.D); cam.lookAt(0, 0, base.z); cam.updateMatrixWorld(); homes.forEach((h, i) => { const T1 = h.out ? 0 : 1; h.v += ((T1 - h.s) * 210 - h.v * 17) * dt; h.s = Math.max(0, h.s + h.v * dt); if (h.out && h.s < .06) { scene.remove(h.g); homes.delete(i); return; } h.g.scale.set(1.12 * (1 + (1 - h.s) * .25) * Math.min(1, h.s * 1.2), 1.12 * h.s, 1.12 * Math.min(1.1, h.s)); h.h.position.y = joy > 0 ? Math.abs(Math.sin(t * 8 + h.ph)) * .16 : h.bad ? 0 : Math.max(0, Math.sin(t * 1.3 + h.ph) - .93) * .8; h.h.rotation.z = h.bad ? Math.sin(t * 16) * .1 : 0; if (even > .5 && Math.random() < dt * 1.6) bits.add(h.g.position.x + .18, .85, h.g.position.z - .23, .05 + Math.random() * .1, .35, 0, [.85, .85, .9], .16, 2.4, {g: 0, drag: .1, soft: .45}); }); const q = .55 + .4 * Math.sin(t * 6); bad.forEach(r => { r.material.opacity = q; }); hintR.material.opacity = q; press.material.opacity = .5; if (st.night > .3 && Math.random() < dt * 7) bits.add((Math.random() - .5) * N * 1.3, .4 + Math.random(), (Math.random() - .5) * N * 1.4, (Math.random() - .5) * .6, .1, (Math.random() - .5) * .6, [2, 2, .8], .09, 3, {g: 0, drag: .1}); bits.step(dt); st.render(); }, dispose() { [winG, hogG, glowG, ...Object.values(houseG)].forEach(q => q.dispose()); st.dispose(); }};
+}
 const css = document.createElement("style");
-css.textContent = `
-.hh{position:absolute;inset:0 10px;display:flex;flex-direction:column}
-.hh-scroll{flex:1;overflow:auto;padding:2px 2px 16px}
-.hh h3{margin:10px 0 6px;font-size:17px;font-weight:600}.hh p{margin:6px 0;font-size:15px}.hh-lead{color:var(--soft);font-size:14px}
-.hh-daily{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:18px;background:linear-gradient(135deg,#b9d98c,#9fd3e6);color:#2b2418;min-height:76px;margin:6px 0 4px}
-.hh-daily b{display:block;font-size:17px;font-weight:600}.hh-daily small{display:block;font-size:13px;opacity:.8}.hh-daily .e{font-size:34px}
-.hh-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.hh-levels button{min-height:56px;padding:4px 0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:17px;line-height:1.1}
-.hh-levels button small{font-weight:500;font-size:11px;color:var(--soft)}.hh-levels button.done{background:#cfe6b0;color:#2b2418}.hh-levels button.done small{color:#4a6223}
-.hh-levels button:disabled{opacity:.4}
-.hh-top{display:flex;align-items:center;gap:8px;padding:0 0 8px}.hh-top button{min-height:38px;padding:0 10px;font-size:14px}.hh-top .t{flex:1;font-weight:600;font-size:15px}.hh-top .tm{font-variant-numeric:tabular-nums;font-weight:600}
-.hh-mid{flex:1;display:grid;place-items:center;min-height:0;position:relative}
-.hh-board{display:grid;border:2.5px solid #3b2a1c;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
-.hh-c{position:relative;display:grid;place-items:center;border-right:.5px solid #0002;border-bottom:.5px solid #0002;font-size:calc(var(--s)*.62);line-height:1;color:#3b2a1c;font-weight:700}
-.hh-c.rb{border-right:2.5px solid #3b2a1c}.hh-c.bb{border-bottom:2.5px solid #3b2a1c}
-.hh-c .x{font-size:calc(var(--s)*.42);opacity:.85}.hh-c .ax{font-size:calc(var(--s)*.34);opacity:.3}
-.hh-c.bad::after{content:"";position:absolute;inset:3px;border-radius:50%;box-shadow:0 0 0 3px #d23a2c}
-.hh-c.hint{animation:hhHint .7s ease-in-out 3}@keyframes hhHint{50%{filter:brightness(1.35)}}
-.hh-tools{display:flex;gap:8px;padding:10px 0 8px}.hh-tools button{flex:1;font-size:14px;min-height:42px}
-.hh-tools button.on{background:var(--ink);color:var(--panel)}
-.hh-win{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 55%,transparent)}
-.hh-card{background:var(--panel);border-radius:22px;padding:20px;box-shadow:0 10px 40px #0004;text-align:center;width:min(100%,360px)}
-.hh-card .big{font-size:52px}.hh-card h2{margin:6px 0;font-size:24px;font-weight:600}.hh-card .go{background:var(--red);color:#fff;font-weight:600;padding:0 18px}
-.hh-ex{display:inline-grid;grid-template-columns:repeat(3,34px);border:2px solid #3b2a1c;border-radius:4px;margin:6px 0}.hh-ex span{height:34px;display:grid;place-items:center;font-size:20px;background:#b9d98c;border:.5px solid #0002}
-`;
+css.textContent = `.hh-menu .hh-daily{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 16px;border-radius:18px;background:linear-gradient(135deg,#b9d98c,#9fd3e6);color:#2b2418;min-height:72px;margin:0 0 12px}.hh-daily b{display:block;font:600 17px Fredoka,sans-serif}.hh-daily small{display:block;font-size:13.5px;opacity:.85}.hh-daily svg{width:44px;height:44px;flex:none}
+.hh-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.hh-levels button{min-height:56px;padding:4px 0;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 17px/1.15 Fredoka,sans-serif}.hh-levels button small{font-weight:500;font-size:11.5px;color:var(--soft)}.hh-levels button.done{background:#cfe6b0;color:#2b2418}.hh-levels button.done small{color:#4a6223}.hh-levels button:disabled{opacity:.4}
+.hh-tools{left:8px;right:8px;bottom:9px;display:flex;gap:6px}.hh-tools button{flex:1 1 0;min-width:0;min-height:58px;border-radius:17px;padding:4px 2px;background:#fff8ea;color:#2b2418;font:600 12.5px/1.1 Fredoka,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 3px 0 #0003}.hh-tools svg{width:23px;height:23px}.hh-tools button.on{background:#dff0c4}.hh-how{inset:0;background:#1b241899;display:grid;place-items:center;padding:14px;z-index:6}.hh-card{background:var(--panel);color:var(--ink);border-radius:24px;padding:20px;text-align:center;width:min(100%,360px);box-sizing:border-box}.hh-card h2{margin:0 0 6px;font:600 24px Fredoka,sans-serif}.hh-card p{margin:8px 0;font-size:15.5px;line-height:1.4}.hh-card .go{background:var(--red);color:#fff;font:600 17px Fredoka,sans-serif;min-height:52px;border-radius:18px;width:100%;margin-top:6px}.hh-ex{display:inline-grid;grid-template-columns:repeat(3,40px);border:3px solid #4f7a2a;border-radius:9px;overflow:hidden}.hh-ex span{height:40px;display:grid;place-items:center;background:#9cc963;border:.5px solid #0002;color:#4a3420}.hh-ex svg{width:36px;height:28px}.hh-ex .r{background:#e58a80}`;
 document.head.appendChild(css);
-
-let P = null, key = "", m = {}, undo = [], tm = 0, timer = 0, done = false, hintCell = -1;
-const box = () => $("#hh");
-const pill = t => { if ($("#g-score")) $("#g-score").textContent = t; };
+const svgI = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`, IC = {undo: svgI(`<path d="M9 3L4 8l5 5M4 8h10a6 6 0 0 1 0 12h-2"/>`), hint: svgI(`<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.100 1 1.900h5c0-.8.4-1.400 1-1.900A6 6 0 0 0 12 3z"/>`), auto: svgI(`<path d="M5 5l6 6M11 5l-6 6"/><circle cx="17" cy="17" r="3"/><circle cx="17" cy="7" r="1"/><circle cx="7" cy="17" r="1"/>`), clear: svgI(`<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>`), x: svgI(`<path d="M6 6l12 12M18 6L6 18"/>`)};
+let P = null, key = "", m = {}, undo = [], tm = 0, done = false, hintCell = -1, W = null, tmr = [], G = null;
+const pill = t => { const e = $("#g-score"); if (e) e.textContent = t; }, el = id => document.getElementById(id), after = (s, f) => tmr.push({t: s, f}), showOnly = id => { for (const k of ["hh-menu", "hh-win", "hh-tools"]) { const e = el(k); if (e) e.style.display = k === id ? "" : "none"; } };
+const daily = n => parse(DATA.daily[((n % DATA.daily.length) + DATA.daily.length) % DATA.daily.length]), quiet = () => false;
+function hud() { const h = el("hh-hud"); if (!h) return; if (!P || !G) { h.innerHTML = ""; return; } const isDay = key[0] === "d", hog = Object.values(m).filter(v => v === 2).length; h.innerHTML = `<div class="tl-c">${isDay ? "Today's garden" : `Level ${+key.slice(1) + 1}`}</div><div class="tl-c">${hog} of ${P.N}</div><div class="tl-c" id="hh-tm">${fmt(tm)}</div>`; }
 
 /* ---------- home ---------- */
 function home() {
-  stopTimer(); P = null; const st = ST(), n = dayNum(), dk = String(n), dt = st.day[dk];
-  pill(`${solvedCount()}/${DATA.levels.length}`);
-  box().innerHTML = `<div class="hh-scroll">
-    <p class="hh-lead">One hoglet in every row, every column and every garden. Hoglets are shy: they never touch, not even at the corners.</p>
-    <button class="hh-daily" id="hh-day"><span class="e">🌻</span><span><b>Today's garden</b><small>${dt !== undefined ? `Done in ${fmt(dt)}. A new one tomorrow.` : "The same garden for both of you, every day."}</small></span></button>
-    <h3>Levels</h3><div class="hh-levels">${DATA.levels.map((a, i) => { const b = st.best[i]; return `<button data-l="${i}" class="${b !== undefined ? "done" : ""}" ${unlocked(i) ? "" : "disabled"} aria-label="Level ${i + 1}, ${a[0]} by ${a[0]}">${i + 1}<small>${b !== undefined ? fmt(b) : a[0] + "×" + a[0]}</small></button>`; }).join("")}</div>
-    <div class="row" style="justify-content:center;margin-top:14px"><button id="hh-how">How to play</button></div></div>`;
-  $("#hh-day").onclick = () => play("d" + n, parse(DATA.daily[((n % DATA.daily.length) + DATA.daily.length) % DATA.daily.length]));
-  box().querySelectorAll("[data-l]").forEach(b => b.onclick = () => play("l" + b.dataset.l, parse(DATA.levels[+b.dataset.l])));
-  $("#hh-how").onclick = how;
+  G = null; tmr = []; const st = ST(), n = dayNum(), dt = st.day[String(n)], o = el("hh-menu"); if (!o) return; pill(`${solvedCount()}/${DATA.levels.length}`); o.parentNode.classList.remove("go");
+  o.innerHTML = `<h2>Hoglet Homes</h2><p>One hoglet in every row, column and garden. They never touch.</p><button class="hh-daily" id="hh-day"><svg viewBox="0 0 24 24"><use href="#i-homes"/></svg><span><b>Today's garden</b><small>${dt !== undefined ? `Done in ${fmt(dt)}. A new one tomorrow.` : "The same garden for both of you, every day."}</small></span></button><div class="hh-levels">${DATA.levels.map((a, i) => { const b = st.best[i]; return `<button data-l="${i}" class="${b !== undefined ? "done" : ""}" ${unlocked(i) ? "" : "disabled"} aria-label="Level ${i + 1}, ${a[0]} by ${a[0]}">${i + 1}<small>${b !== undefined ? fmt(b) : a[0] + " × " + a[0]}</small></button>`; }).join("")}</div><button id="hh-how" style="width:100%;margin-top:14px;min-height:50px;border-radius:17px;font:600 16px Fredoka,sans-serif">How to play</button>`;
+  showOnly("hh-menu"); hud(); el("hh-day").onclick = () => play("d" + n, daily(n)); o.querySelectorAll("[data-l]").forEach(b => { b.onclick = () => play("l" + b.dataset.l, parse(DATA.levels[+b.dataset.l])); }); el("hh-how").onclick = how;
+  /* behind it: today's garden, or the last one, with a few hoglets at home */ P = daily(n); m = {}; if (W) { W.fit(14, W.st.h * .6); W.build(P); const show = dt !== undefined ? P.N : 2; P.sol.forEach((c, r) => { if (r < show) after(.3 + r * .25, () => { if (!G) { m[r * P.N + c] = 2; W.state(m, new Set(), new Set(), -1); } }); }); W.state(m, new Set(), new Set(), -1); if (dt !== undefined) W.evening(1); }
   if (!st.help) { st.help = 1; save(); how(); }
 }
 function how() {
-  const o = document.createElement("div"); o.className = "hh-win"; o.id = "hh-how-o";
-  o.innerHTML = `<div class="hh-card" role="dialog"><div class="big">${SP.hogI}🏡</div><h2>How to play</h2>
-    <p>Each <b>row</b>, <b>column</b> and coloured <b>garden</b> gets exactly one hoglet.</p>
-    <p>Hoglets never touch, <b>not even diagonally</b>:</p><div class="hh-ex"><span>${SP.hogI}</span><span style="background:#f2a7a0">✕</span><span>·</span><span style="background:#f2a7a0">✕</span><span style="background:#f2a7a0">✕</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
-    <p class="hh-lead">Tap once for ✕ (no hoglet here), twice for a hoglet. Drag over squares to cross out many at once. Every garden can be solved by thinking, no guessing needed.</p>
-    <div class="row" style="justify-content:center"><button class="go" id="hh-ok" data-back>Let's go</button></div></div>`;
-  box().appendChild(o); $("#hh-ok").onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
+  const o = document.createElement("div"), h = `<span>${SP.hogI}</span>`, x = `<span class="r">${IC.x}</span>`; o.className = "hh-how"; o.innerHTML = `<div class="hh-card" role="dialog"><h2>How to play</h2><p>Each <b>row</b>, <b>column</b> and <b>garden</b> gets exactly one hoglet. They never touch, <b>not even at the corners</b>:</p><div class="hh-ex">${h}${x}<span></span>${x}${x}<span></span><span></span><span></span><span></span></div><p>Tap once for a cross: no hoglet here. Tap again and he moves in. Slide over squares to cross out many. You never have to guess.</p><button class="go" id="hh-ok" data-back>Let's go</button></div>`;
+  el("hh").appendChild(o); el("hh-ok").onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
 }
 
 /* ---------- playing ---------- */
 function play(k, puzzle) {
-  P = puzzle; key = k; done = false; hintCell = -1; undo = [];
-  const st = ST(); if (st.cur && st.cur.key === k) { m = Object.assign({}, st.cur.m); tm = st.cur.t || 0; } else { m = {}; tm = 0; }
-  const isDay = k[0] === "d", lv = +k.slice(1);
-  box().innerHTML = `<div class="hh-top"><button id="hh-back" data-back>‹ Gardens</button><span class="t">${isDay ? "Today's garden" : `Level ${lv + 1}`} · ${P.N}×${P.N}</span><span class="tm" id="hh-tm">${fmt(tm)}</span></div>
-    <div class="hh-mid" id="hh-mid"><div class="hh-board" id="hh-b"></div></div>
-    <div class="hh-tools"><button id="hh-undo">↶ Undo</button><button id="hh-hint">💡 Hint</button><button id="hh-auto" class="${st.auto ? "on" : ""}">Auto ✕</button><button id="hh-clear">Clear</button></div>`;
-  $("#hh-back").onclick = home;
-  $("#hh-undo").onclick = () => { if (done || !undo.length) return; m = undo.pop(); persist(); draw(); };
-  $("#hh-hint").onclick = hint;
-  $("#hh-auto").onclick = e => { st.auto = !st.auto; e.currentTarget.classList.toggle("on", st.auto); save(); draw(); };
-  $("#hh-clear").onclick = e => { if (done) return; if (!e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Sure?"; return; } push(); m = {}; persist(); draw(); e.currentTarget.dataset.sure = ""; e.currentTarget.textContent = "Clear"; };
-  pill(isDay ? "daily" : `level ${lv + 1}`);
-  draw(); input(); startTimer();
+  P = puzzle; key = k; done = false; hintCell = -1; undo = []; tmr = []; G = {a: 0}; const st = ST(); if (st.cur && st.cur.key === k) { m = Object.assign({}, st.cur.m); tm = st.cur.t || 0; } else { m = {}; tm = 0; }
+  const isDay = k[0] === "d", o = el("hh-tools"); o.innerHTML = `<button id="hh-back" data-back>${svgI(`<path d="M15 5l-7 7 7 7"/>`)}Gardens</button><button id="hh-undo">${IC.undo}Undo</button><button id="hh-hint">${IC.hint}Hint</button><button id="hh-auto" class="${st.auto ? "on" : ""}" aria-pressed="${!!st.auto}">${IC.auto}Auto</button><button id="hh-clear">${IC.clear}<span>Clear</span></button>`; showOnly("hh-tools"); o.parentNode.classList.add("go");
+  el("hh-back").onclick = () => { if (!done) persist(); home(); }; el("hh-undo").onclick = () => { if (done || !undo.length) return; m = undo.pop(); persist(); draw(); SP.SND.pop(); }; el("hh-hint").onclick = hint; el("hh-auto").onclick = e => { st.auto = !st.auto; e.currentTarget.classList.toggle("on", st.auto); e.currentTarget.setAttribute("aria-pressed", st.auto); save(); draw(); }; el("hh-clear").onclick = e => { if (done) return; const s = e.currentTarget.querySelector("span"); if (s.textContent !== "Sure?") { s.textContent = "Sure?"; after(3, () => { s.textContent = "Clear"; }); return; } push(); m = {}; persist(); draw(); s.textContent = "Clear"; };
+  pill(isDay ? "daily" : `level ${+k.slice(1) + 1}`); W.fit(64, 80); W.build(P); draw();
 }
-function size() { const mid = $("#hh-mid"); if (!mid) return 40; return Math.floor(Math.min(56, (mid.clientWidth - 6) / P.N, (mid.clientHeight - 6) / P.N)); }
 function derived() {   // auto crosses around every hoglet; clashes between hoglets
   const N = P.N, hog = Object.keys(m).filter(i => m[i] === 2).map(Number), ax = new Set();
-  if (ST().auto) for (const i of hog) { const r = (i / N) | 0, c = i % N;
-    for (let k = 0; k < N * N; k++) if (k !== i && ((k / N | 0) === r || k % N === c || P.g[k] === P.g[i])) ax.add(k);
-    for (const k of LOG.nb8(N, i)) ax.add(k); }
+  if (ST().auto) for (const i of hog) { const r = (i / N) | 0, c = i % N; for (let k = 0; k < N * N; k++) if (k !== i && ((k / N | 0) === r || k % N === c || P.g[k] === P.g[i])) ax.add(k); for (const k of LOG.nb8(N, i)) ax.add(k); }
   return {hog, ax, bad: LOG.check(N, P.g, hog)};
 }
-function draw() {
-  const b = $("#hh-b"); if (!b || !P) return;
-  const N = P.N, s = size(), {ax, bad} = derived(), pal = dark() ? PALD : PAL;
-  b.style.gridTemplateColumns = `repeat(${N},${s}px)`; b.style.setProperty("--s", s + "px");
-  let h = "";
-  for (let i = 0; i < N * N; i++) {
-    const r = (i / N) | 0, c = i % N, cls = ["hh-c"];
-    if (c < N - 1 && P.g[i] !== P.g[i + 1]) cls.push("rb"); if (r < N - 1 && P.g[i] !== P.g[i + N]) cls.push("bb");
-    if (c === N - 1) cls.push("lastc"); if (bad.has(i)) cls.push("bad"); if (i === hintCell) cls.push("hint");
-    const v = m[i] || 0, inner = v === 2 ? SP.hogI : v === 1 ? '<span class="x">✕</span>' : ax.has(i) ? '<span class="ax">✕</span>' : "";
-    h += `<div class="${cls.join(" ")}" data-i="${i}" style="height:${s}px;background:${pal[P.g[i] % pal.length]}${c === N - 1 ? ";border-right:0" : ""}${r === N - 1 ? ";border-bottom:0" : ""}" aria-label="row ${r + 1} column ${c + 1}${v === 2 ? ", hoglet" : v === 1 ? ", crossed" : ""}" role="button">${inner}</div>`;
-  }
-  b.innerHTML = h;
-}
+function draw() { if (!P || !W || !G) return; const {ax, bad} = derived(); W.state(m, ax, bad, hintCell); hud(); }
 function push() { undo.push(Object.assign({}, m)); if (undo.length > 200) undo.shift(); }
 function persist() { const st = ST(); st.cur = {key, m, t: tm}; save(); }
 function input() {
-  const b = $("#hh-b"); let start = -1, mode = 0, painted = false, last = -1;
-  const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest && el.closest(".hh-c"); return c && b.contains(c) ? +c.dataset.i : -1; };
-  b.onpointerdown = e => { if (done) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} start = last = cellAt(e); if (start < 0) return; mode = (m[start] || 0) === 0 ? 1 : (m[start] === 1 ? -1 : 0); painted = false; };
-  b.onpointermove = e => { if (start < 0 || done || !mode) return; const i = cellAt(e); if (i < 0 || i === last) return;
-    if (!painted) { push(); painted = true; apply(start); } apply(i); last = i; draw(); };
-  const apply = i => { const v = m[i] || 0; if (mode === 1 && v === 0) m[i] = 1; else if (mode === -1 && v === 1) delete m[i]; };
-  b.onpointerup = b.onpointercancel = e => { if (start < 0 || done) return;
-    if (!painted && e.type === "pointerup") { push(); const v = ((m[start] || 0) + 1) % 3; if (v) m[start] = v; else delete m[start]; if (v === 2) SP.tone(660, 990, .06, "triangle", .06); }
-    start = -1; persist(); draw(); checkWin(); };
+  const b = el("hh-in"); let start = -1, mode = 0, painted = false, last = -1; const cellAt = e => { const r = b.getBoundingClientRect(); return W.pick(e.clientX - r.left, e.clientY - r.top); }, apply = i => { const v = m[i] || 0; if (mode === 1 && v === 0) m[i] = 1; else if (mode === -1 && v === 1) delete m[i]; };
+  b.onpointerdown = e => { if (done || !G) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} start = last = cellAt(e); if (start < 0) return; W.press(start); mode = (m[start] || 0) === 0 ? 1 : (m[start] === 1 ? -1 : 0); painted = false; };
+  b.onpointermove = e => { if (start < 0 || done || !mode || !G) return; const i = cellAt(e); if (i < 0 || i === last) return; if (!painted) { push(); painted = true; apply(start); } W.press(i); apply(i); last = i; if (FX) FX.puff({f: 1700, f1: 1100, q: 1, dur: .05, vol: .04}); draw(); };
+  b.onpointerup = b.onpointercancel = e => { W.press(-1); if (start < 0 || done || !G) return; if (!painted && e.type === "pointerup") { push(); const v = ((m[start] || 0) + 1) % 3; if (v) m[start] = v; else delete m[start]; if (v === 2) { SP.tone(660, 990, .06, "triangle", .06); if (FX) FX.knock(.4); } else if (v === 1 && FX) FX.puff({f: 1500, f1: 900, q: 1, dur: .06, vol: .06}); } start = -1; persist(); draw(); checkWin(); };
 }
 function hint() {
-  if (done) return;
-  const N = P.N, wrong = Object.keys(m).filter(i => m[i] === 2 && P.sol[(i / N) | 0] !== i % N).map(Number);
-  if (wrong.length) { hintCell = wrong[0]; draw(); SP.toast("Spencer sniffs: this hoglet is in the wrong home."); setTimeout(() => { hintCell = -1; draw(); }, 2200); tm += 15; return; }
-  const want = P.sol.map((c, r) => r * N + c).filter(i => m[i] !== 2);
-  if (!want.length) return;
-  const free = i => P.g.map((g, k) => g === P.g[i] && !m[k] ? 1 : 0).reduce((a, b) => a + b, 0);
-  want.sort((a, b) => free(a) - free(b));
-  push(); hintCell = want[0]; m[hintCell] = 2; tm += 15; persist(); draw(); SP.toast("Spencer sniffs out a home (+15 s).");
-  setTimeout(() => { hintCell = -1; draw(); }, 2200); checkWin();
+  if (done || !G) return; const N = P.N, wrong = Object.keys(m).filter(i => m[i] === 2 && P.sol[(i / N) | 0] !== i % N).map(Number), off = () => after(2.2, () => { hintCell = -1; draw(); });
+  if (wrong.length) { hintCell = wrong[0]; tm += 15; draw(); SP.toast("Spencer sniffs: this hoglet is in the wrong home."); off(); return; }
+  const want = P.sol.map((c, r) => r * N + c).filter(i => m[i] !== 2); if (!want.length) return; const free = i => P.g.map((g, k) => g === P.g[i] && !m[k] ? 1 : 0).reduce((a, b) => a + b, 0); want.sort((a, b) => free(a) - free(b)); push(); hintCell = want[0]; m[hintCell] = 2; tm += 15; persist(); draw(); SP.toast("Spencer sniffs out a home (+15 s)."); off(); checkWin();
 }
 function checkWin() {
-  const N = P.N, hog = Object.keys(m).filter(i => m[i] === 2).map(Number);
-  if (hog.length !== N || LOG.check(N, P.g, hog).size) return;
-  if (!hog.every(i => P.sol[(i / N) | 0] === i % N)) return;
-  done = true; stopTimer();
-  const st = ST(), isDay = key[0] === "d", id = key.slice(1), first = isDay ? st.day[id] === undefined : st.best[id] === undefined;
-  const prev = isDay ? st.day[id] : st.best[id], best = prev === undefined || tm < prev;
-  if (isDay) { if (best) st.day[id] = tm; } else if (best) st.best[id] = tm;
-  st.cur = null; let acorns = 0;
-  if (first) { acorns = isDay ? 12 : 4 + N; SP.S.best.homes = solvedCount(); SP.S.fun = SP.clamp(SP.S.fun + 10); SP.gain(Math.max(3, Math.round(acorns * .8)), acorns); SP.SND.coin(); }
-  save(); SP.SND.level();
-  if (!reduced()) $("#hh-b").querySelectorAll(".hh-c").forEach((c, k) => { if (m[k] === 2) c.animate([{transform: "scale(1)"}, {transform: "scale(1.25)"}, {transform: "scale(1)"}], {duration: 500, delay: ((k / N | 0)) * 70}); });
-  const nextI = isDay ? -1 : +id + 1;
-  setTimeout(() => {
-    const o = document.createElement("div"); o.className = "hh-win";
-    o.innerHTML = `<div class="hh-card" role="dialog"><div class="big">${SP.hogI}🏡</div><h2>Every hoglet has a home!</h2><p>${fmt(tm)}${best && prev !== undefined ? " · new best!" : prev !== undefined ? ` · best ${fmt(prev)}` : ""}${acorns ? ` · +${acorns} acorns` : ""}</p>
-      <div class="row" style="justify-content:center;margin-top:10px">${nextI >= 0 && nextI < DATA.levels.length ? `<button class="go" id="hh-next">Level ${nextI + 1}</button>` : ""}<button id="hh-home">Gardens</button></div></div>`;
-    box() && box().appendChild(o);
-    const nb = $("#hh-next"); if (nb) nb.onclick = () => play("l" + nextI, parse(DATA.levels[nextI]));
-    $("#hh-home").onclick = home;
-  }, reduced() ? 50 : 900);
+  const N = P.N, hog = Object.keys(m).filter(i => m[i] === 2).map(Number); if (hog.length !== N || LOG.check(N, P.g, hog).size) return; if (!hog.every(i => P.sol[(i / N) | 0] === i % N)) return;
+  done = true; const st = ST(), isDay = key[0] === "d", id = key.slice(1), first = isDay ? st.day[id] === undefined : st.best[id] === undefined, prev = isDay ? st.day[id] : st.best[id], best = prev === undefined || tm < prev; if (isDay) { if (best) st.day[id] = tm; } else if (best) st.best[id] = tm; st.cur = null; let acorns = 0; if (first) { acorns = isDay ? 12 : 4 + N; SP.S.best.homes = solvedCount(); SP.S.fun = SP.clamp(SP.S.fun + 10); SP.gain(Math.max(3, Math.round(acorns * .8)), acorns); SP.SND.coin(); }
+  save(); SP.SND.level(); hintCell = -1; W.state(m, new Set(), new Set(), -1); el("hh-tools").style.display = "none"; W.evening(1);
+  const nextI = isDay ? -1 : +id + 1, mine = tm; after(reduced() ? .3 : 3, () => { const o = el("hh-win"); if (!o) return; showOnly("hh-win"); o.innerHTML = `<h2>Every hoglet has a home!</h2><p>${fmt(mine)}${best && prev !== undefined ? ", your best yet" : prev !== undefined ? `, best ${fmt(prev)}` : ""}${acorns ? `. ${acorns} acorns for you.` : ""}</p><div>${nextI >= 0 && nextI < DATA.levels.length ? `<button class="dn" id="hh-next">Level ${nextI + 1}</button>` : ""}<button id="hh-home">Gardens</button></div>`; W.fit(56, o.offsetHeight + 12); const nb = el("hh-next"); if (nb) nb.onclick = () => play("l" + nextI, parse(DATA.levels[nextI])); el("hh-home").onclick = home; });
 }
-function startTimer() { stopTimer(); timer = setInterval(() => { if (document.hidden || done || !P) return; tm++; const t = $("#hh-tm"); if (t) t.textContent = fmt(tm); if (tm % 10 === 0) persist(); }, 1000); }
-function stopTimer() { clearInterval(timer); timer = 0; }
-
-function start() { ST(); home(); window.addEventListener("resize", onResize); }
-function stop() { stopTimer(); if (P && !done) persist(); P = null; window.removeEventListener("resize", onResize); }
-const onResize = () => { if (P) draw(); };
-SP.EXT.homes = {title: "Hoglet Homes", noIntro: true, html: `<div class="hh" id="hh"></div>`, start, stop, reward: () => 0,
+let off = null;
+function start() { ST(); const box = el("hh-3d"); if (!box) return; let dead = false; const on = () => !dead && SP.G.on && box.isConnected; off = () => { dead = true; }; P = null; G = null; W = null; home(); K.load().then(() => { if (!on()) return; W = Hamlet(box); const mine = W; let last = performance.now(), skip = false; const onR = () => { if (on()) { mine.st.size(); mine.fit(); } }; window.addEventListener("resize", onR); off = () => { if (dead) return; dead = true; window.removeEventListener("resize", onR); mine.dispose(); if (W === mine) W = null; }; if (G) play(key, P); else home(); input(); const loop = now => { if (!on()) { off(); return; } const ms = now - last, dt = clamp(ms / 1000, 0, .05); last = now; if (!skip) mine.st.pace(ms); if (tmr.length) { const run = []; tmr = tmr.filter(q => { q.t -= dt; if (q.t <= 0) { run.push(q.f); return false; } return true; }); run.forEach(f => f()); } if (G && !done && P && !document.hidden) { G.a += dt; if (G.a >= 1) { G.a -= 1; tm++; const e = el("hh-tm"); if (e) e.textContent = fmt(tm); if (tm % 10 === 0) persist(); } } if (!skip) mine.draw(dt); SP.G.loop = requestAnimationFrame(loop); }; SP.G.loop = requestAnimationFrame(loop); SP.EXT.homes.tick = s => { skip = true; for (let i = s * 30; i > 0 && on(); i--) { cancelAnimationFrame(SP.G.loop); loop(last + 1000 / 30); } skip = false; mine.draw(.01); last = performance.now(); }; }).catch(e => { console.error(e); const o = el("hh-menu"); if (o) o.querySelector("p").textContent = "The gardens didn't load. Try again with a connection."; }); }
+function stop() { if (G && P && !done) persist(); G = null; P = null; tmr = []; off && off(); }
+SP.EXT.homes = {title: "Hoglet Homes", noIntro: true, html: `<div class="tl" id="hh" style="background:#7aa348"><div class="tl-3d" id="hh-3d"></div><div class="tl-in" id="hh-in"></div><div class="tl-hud" id="hh-hud"></div><div class="hh-tools" id="hh-tools" style="display:none"></div><div class="mm-menu hh-menu" id="hh-menu"></div><div class="mm-win" id="hh-win" role="dialog" style="display:none"></div></div>`, start, stop, reward: () => 0,
   sub: () => { const n = solvedCount(); return n ? `${n} of ${DATA.levels.length} gardens` : "a brain puzzle"; },
   today: () => { const t = ST().day[String(dayNum())]; return t !== undefined ? `done in ${fmt(t)}` : "a new one is ready"; },      // for "Today" in the Play menu
-  _t: {parse, play, home, get m() { return m; }, set m(v) { m = v; }, checkWin, hint, get P() { return P; }, DATA}};
+  _t: {parse, play, home, get m() { return m; }, set m(v) { m = v; draw(); }, checkWin, hint, get P() { return P; }, get W() { return W; }, get done() { return done; }, get tm() { return tm; }, DATA, draw}};
 })();
