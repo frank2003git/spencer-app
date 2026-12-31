@@ -60,7 +60,7 @@ function sheet() {
     html += `<h3>${SP.esc(S.name)} and ${SP.esc(P.name || "Spencer")}</h3><table class="tg-t"><tr><th></th><th>You</th><th>${SP.esc(name)}</th></tr>
       ${row("Level", S.lvl, P.lvl)}${row("Acorns", S.acorns, P.acorns)}${row("Boops", S.boops, P.boops)}
       ${row("km ridden", Math.round(S.rideKm || 0), Math.round(P.rideKm || 0))}
-      ${E ? row("Empire worth", me_e ? E.worth(me_e) : 0, pe ? E.worth(pe) : 0, fmtN) : ""}
+      ${E ? row("Valley worth", me_e ? E.worth(me_e) : 0, pe ? E.worth(pe) : 0, fmtN) : ""}
       ${row("Dutch lessons", (S.lang && S.lang.nl && S.lang.nl.lessons) || 0, (P.lang && P.lang.nl && P.lang.nl.lessons) || 0)}
       ${row("Bulgarian lessons", (S.lang && S.lang.bg && S.lang.bg.lessons) || 0, (P.lang && P.lang.bg && P.lang.bg.lessons) || 0)}
       ${GAMES.map(([id, n]) => (best(S, id) || best(P, id)) ? row(n, best(S, id), best(P, id)) : "").join("")}</table>

@@ -706,7 +706,7 @@ const feedSheet = () => SP.meal();      // v0.9.4: feeding is in meal.js
    Behind a door everything is still there, in two short groups. Sections come from the modules (SP.section); an unknown one lands behind door 1. */
 const CLASSICS = {title: "Classics", items: () => [["snake", "Hoglet snake", "i-worm"], ["homes", "Hoglet Homes", "i-homes"], ["memory", "Mushroom memory", "i-toad"]].map(([id, name, icon]) => ({id, name, icon, sub: () => EXT[id] && EXT[id].sub ? EXT[id].sub() : "best " + (S.best[id] || 0)}))};   // v0.5.6: Hoglet Homes replaced Apple catch
 const DOORS = {
-  own: {name: "On your own", sub: "Puzzles, mysteries, a forest business and five languages.", groups: [["Games", ["Classics", "History mysteries", "Hazelnut Empire"]], ["School", ["School"]]]},
+  own: {name: "On your own", sub: "Puzzles, mysteries, a forest business and five languages.", groups: [["Games", ["Classics", "History mysteries", "Hazelnut Valley"]], ["School", ["School"]]]},
   hand: {name: "With him in your hand", sub: "", groups: [["Games", ["Move your hedgehog"]], ["Lights and shows", ["The real hedgehog"]]]},
   both: {name: "Together", sub: "", groups: [["For the two of you", ["Play together", "Together"]]]},
 };

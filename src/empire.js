@@ -1,49 +1,60 @@
+"use strict";
 /* ============================================================================================================
-   empire.js – Hazelnut Empire v2 (v0.5.2; v0.5.4 renamed from Acorn Empire, owner: nuts vs acorns was confusing – the
-   Empire makes hazelnuts, the rest of the app pays in acorns, and only the Nut Market turns one into the other): a forest tycoon in the spirit of the idle-business games.
-   A clearing of plots. Each kind of building can be placed once (like the businesses in those games); the free plots take
-   decorations (flowerbeds, fountains, a Spencer statue) that boost their neighbours, so where things go matters.
-   v0.5.4 (owner: "the flowerbed adds %, but the rest only makes nuts when you tap – and why a stash AND a burrow if you can
-   only tap one?"): every building works by itself from the moment it stands, all at once, also while the app is closed
-   (up to 12 h, half speed). Tapping is a bonus: Spencer lends a paw and pushes that building's cycle a quarter forward –
-   worth most on the big, slow buildings. Managers are gone. Level a building up (more nuts per cycle; at levels 10, 25,
-   50, 100, 200 … the cycle gets twice as fast). Neighbours matter: every building likes
-   the one before it in the list (+20 % for each liked neighbour, left / right / up / down). Buy more land as you grow.
-   Kept from v1: golden hazelnuts, the Nut Market (sell nuts for acorns at a clock-driven price, the same for both of you),
-   planting a new forest for permanent Oak Seeds, the partner's "trade route" bonus, and S.emp in the cloud save.
+   empire.js – Hazelnut Empire v3 (v0.9.6): the whole clearing became a valley in 3D (valley.js) with a lot more to do.
+   Every building works by itself, also while the app is closed (12 h at half speed, more with leaves). Tap one to lend a paw.
+   · neighbours: every building likes the one before it (+20 %), pretty things help whatever stands next to them
+   · kitchen: ovens bake real minutes, what comes out goes to the pantry
+   · notice board: the animals ask for baked things, pay in nuts and hearts; hearts make the forest friendlier (levels: ovens, recipes, looks, leaves)
+   · Great Oak: leaves (from new forests, friendship, the weekly feast) buy lasting skills; planting a new forest keeps seeds, skills, hearts and pantry
+   · the river: the other one's valley. A basket a day for each other, a feast table you fill together every week, and a walk through their valley
+   · Nut Market: nuts for acorns at a price by the clock, the same for both; a limit a day
+   Nothing ever goes wrong when she stays away: orders wait, bread doesn't burn.
+   The save stays S.emp with v: 2, so an older copy of the app on another device can still read it; everything new is in S.emp.x.
    ============================================================================================================ */
 (() => {
-const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s);
-const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = 0.5, SEED_BONUS = 0.04, LIKE = 0.2, COLS = 4;
+const SP = window.SP, NET = window.NET, $ = s => document.querySelector(s), esc = SP.esc, FX = window.SFX, K = window.SP3, ARC = window.SPENCER_ARC, {MO, live, want} = ARC, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const COLS = 4, LIKE = .2;
 const B = [   // id, name, place cost, cost growth per level, nuts per cycle (level 1), cycle seconds, the animal working there, blurb
-  ["stash", "Squirrel stash", 4, 1.07, 1, 1, "Squirrel", "A squirrel who hides nuts and sometimes remembers where."],
-  ["burrow", "Hedgehog burrow", 60, 1.15, 60, 3, "Hoglet", "Little hoglets on a night shift."],
-  ["grove", "Oak grove", 720, 1.14, 540, 6, "Badger", "Trees that grow acorns. The classic."],
-  ["shroom", "Mushroom farm", 8640, 1.13, 4320, 12, "Toad", "Glowing caps that trade spores for nuts."],
-  ["owl", "Owl bank", 103680, 1.12, 51840, 24, "Owl", "Wise owls lend nuts at night and take interest."],
-  ["dam", "Beaver dam", 1.24e6, 1.11, 622080, 48, "Beaver", "Water power, nut power."],
-  ["firefly", "Firefly factory", 1.49e7, 1.10, 7.46e6, 96, "Firefly", "Works all night, lights included."],
-  ["moon", "Moon orchard", 1.79e8, 1.09, 8.96e7, 192, "Moth", "Nuts that only ripen in moonlight."],
-  ["comet", "Comet mill", 2.15e9, 1.08, 1.07e9, 384, "Fox", "Grinds stardust into hazelnuts."],
-  ["portal", "Mushroom portal", 2.58e10, 1.07, 2.97e10, 768, "Stag", "Nuts from forests in other worlds."],
+  ["stash", "Squirrel stash", 4, 1.1, 1, 1, "Squirrel", "A squirrel who hides nuts and sometimes remembers where."],
+  ["burrow", "Hedgehog burrow", 80, 1.17, 60, 3, "Hoglet", "Little hoglets on a night shift."],
+  ["grove", "Oak grove", 1500, 1.165, 540, 6, "Badger", "Trees that grow acorns. The classic."],
+  ["shroom", "Mushroom farm", 3e4, 1.16, 4320, 12, "Toad", "Glowing caps that trade spores for nuts."],
+  ["owl", "Owl bank", 7e5, 1.155, 51840, 24, "Owl", "Wise owls lend nuts at night and take interest."],
+  ["dam", "Beaver dam", 1.6e7, 1.15, 622080, 48, "Beaver", "Water power, nut power."],
+  ["firefly", "Firefly factory", 4e8, 1.15, 7.46e6, 96, "Firefly", "Works all night, lights included."],
+  ["moon", "Moon orchard", 1e10, 1.145, 8.96e7, 192, "Moth", "Nuts that only ripen in moonlight."],
+  ["comet", "Comet mill", 2.8e11, 1.145, 1.07e9, 384, "Fox", "Grinds stardust into hazelnuts."],
+  ["portal", "Mushroom portal", 8e12, 1.14, 2.97e10, 768, "Stag", "Nuts from forests in other worlds."],
 ];
-const SPEEDUPS = [10, 25, 50, 100, 200, 300, 400, 500];     // each one halves the cycle
-const LAND = [[8, 0], [12, 2.5e4], [16, 5e7], [20, 1e11]];   // plots, price of that expansion
-const GLOBAL = [[1e6, "Golden sacks", 2], [1e9, "Moonlit ledger", 2], [1e12, "Forest guild", 3], [1e15, "World tree", 3]];
-const DECO = [   // id, name, base price, boost for every neighbouring building, art
-  ["flowers", "Flowerbed", 2500, 0.15, `<ellipse cx="24" cy="36" rx="18" ry="7" fill="#6b4a2e"/><g fill="#ff9fb0"><circle cx="14" cy="30" r="4"/><circle cx="34" cy="31" r="4"/></g><g fill="#f2c94c"><circle cx="24" cy="27" r="4.5"/><circle cx="19" cy="34" r="3"/><circle cx="30" cy="35" r="3"/></g><g fill="#fffaf0"><circle cx="14" cy="30" r="1.4"/><circle cx="34" cy="31" r="1.4"/></g>`],
-  ["fountain", "Fountain", 2.5e6, 0.3, `<ellipse cx="24" cy="38" rx="18" ry="6" fill="#b8b0a2"/><ellipse cx="24" cy="36" rx="14" ry="4" fill="#6fc0e8"/><rect x="21" y="20" width="6" height="16" fill="#cfc7b8"/><path d="M24 20q-8-10-14 4M24 20q8-10 14 4" stroke="#9fdcff" stroke-width="2.5" fill="none"/>`],
-  ["statue", "Spencer statue", 5e9, 0.6, `<rect x="14" y="34" width="20" height="9" fill="#b8b0a2"/><path d="M13 34q1-14 11-14t11 14z" fill="#d8cfc0"/><ellipse cx="32" cy="27" rx="5" ry="4" fill="#e6ded0"/><circle cx="35" cy="26" r="1" fill="#6b6255"/><path d="M15 26l2-4 2 3 2-5 2 5 2-3 2 4" stroke="#a89f90" fill="none" stroke-width="1.5"/>`],
-];
+const SPEEDUPS = [10, 25, 50, 100, 200, 300, 400, 500, 750, 1000];     // each one halves the cycle
+const LAND = [[8, 0], [12, 1e5], [16, 2e9], [20, 5e13]];   // plots, price of that expansion
+const upCost = (k, j) => B[k][4] * [1e4, 2e7, 1e11, 1e15, 1e20, 1e25][j];      // the ×3 of a building, one after the other
+const GLOBAL = [[1e6, "Golden sacks", 2, 2e7], [1e9, "Moonlit ledger", 2, 5e10], [1e12, "Forest guild", 3, 2e14], [1e15, "World tree", 3, 1e18], [1e18, "River league", 3, 1e22], [1e21, "Star harvest", 4, 1e26]];      // name in the save, name, how much, price
+const DECO = [["flowers", "Flowerbed", 2500, .15, ["Flowerbed", "Tulip field", "Rose garden"]], ["fountain", "Fountain", 2.5e6, .3, ["Fountain", "Duck pond", "Mountain well"]], ["statue", "Spencer statue", 5e9, .6, ["Spencer statue", "The two of us", "Golden hazelnut"]]];      // id, name, first price, boost for every neighbour, looks
+const DOES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => B[k][6]);
+const R = [   // the kitchen: id, name, one of them, minutes, seconds of production a tray costs, lowest price, hearts a piece, friendship level
+  ["roast", "Roasted hazelnuts", 1, 20, 8, 1, 0], ["butter", "Hazelnut butter", 3, 45, 60, 2, 2], ["bread", "Hazelnut bread", 8, 90, 400, 3, 4], ["waffle", "Stroopwafels", 15, 150, 3e3, 4, 6],
+  ["banitsa", "Hazelnut banitsa", 30, 240, 2e4, 6, 9], ["praline", "Pralines", 60, 400, 2e5, 9, 12], ["nougat", "Moon nougat", 120, 700, 2e6, 14, 15], ["cake", "Comet cake", 240, 1200, 2e7, 20, 19]];
+const PERK = [   // id, branch, name, what it does; a branch goes from top to bottom
+  ["paw1", 0, "Warm paws", "Lending a paw helps twice as much."], ["paw2", 0, "Everybody helps", "The neighbours of a building you help move along too."], ["paw3", 0, "Strong arms", "The Great Oak drops three times as many nuts."], ["gold1", 0, "Golden eye", "Golden hazelnuts fall twice as often."], ["gold2", 0, "Golden hour", "A golden rush lasts a whole minute."],
+  ["away1", 1, "Long nights", "The valley works on for 18 hours without you."], ["away2", 1, "Longer nights", "It works on for a whole day without you."], ["away3", 1, "Night shift", "Three quarters of the speed while you are away."], ["away4", 1, "Never asleep", "Full speed while you are away."],
+  ["near1", 2, "Good neighbours", "A liked neighbour gives +35 % instead of +20 %."], ["near2", 2, "Green fingers", "Pretty things help one and a half times as much."], ["seed1", 2, "Strong seeds", "Every oak seed gives +5 % instead of +4 %."], ["seed2", 2, "Mighty seeds", "Every oak seed gives +6 %."], ["start", 2, "Head start", "A new forest starts with the first three buildings at level 10."],
+  ["oven1", 3, "Hot ovens", "Everything bakes a quarter faster."], ["oven2", 3, "Bigger trays", "Six pieces on a tray instead of four."], ["heart1", 3, "Good manners", "Orders give half again as many hearts."], ["fair1", 3, "Fair trade", "Orders pay half again as many nuts."]];
+const BRANCH = [["Paws", "for when you're here"], ["Roots", "for when you're away"], ["Branches", "for the whole valley"], ["Kitchen", "for the ovens and orders"]];
+const LEVEL = {1: ["o", "a second oven"], 2: ["r", "a recipe: hazelnut butter"], 3: ["l", "a leaf for the Great Oak"], 4: ["r", "a recipe: hazelnut bread"], 5: ["s", "a new look: tulip field and duck pond"], 6: ["r", "a recipe: stroopwafels"], 7: ["l", "a leaf for the Great Oak"], 8: ["o", "a third oven"], 9: ["r", "a recipe: hazelnut banitsa"], 10: ["l", "a leaf for the Great Oak"], 11: ["b", "a fourth note on the board"], 12: ["r", "a recipe: pralines"], 13: ["s", "a new look: rose garden and mountain well"], 14: ["o", "a fourth oven"], 15: ["r", "a recipe: moon nougat"], 16: ["l", "a leaf for the Great Oak"], 17: ["s", "a new look: the two of us, and a golden hazelnut"], 18: ["l", "a leaf for the Great Oak"], 19: ["r", "a recipe: comet cake"], 20: ["l", "a leaf for the Great Oak"]};
+const SAY = [["I hid my lunch. I forgot where.", "Autumn comes early for me."], ["We have a party under the leaves!", "Mum said I may order myself."], ["The whole set is hungry from digging.", "Something hearty, please."], ["It rained all day. I'm in a great mood.", "For on my lily pad."], ["Breakfast, please. Yes, at night.", "I read about these in a book."], ["Building makes hungry.", "For the crew on the dam."], ["Only something light.", "We're having a dance tonight."], ["Something for next to the lamp.", "I'll come when the moon is up."], ["I'm not sly. I'm hungry.", "I'll share it. Maybe."], ["For the long walk over the hills.", "The whole herd smelled your ovens."]];
 
-const blankPlot = () => ({k: -1, lv: 0, p: 0, d: -1});   // k = building, d = decoration
+const blankPlot = () => ({k: -1, lv: 0, p: 0, d: -1});   // k = building, d = pretty thing (s = its look)
 function blank() { return {v: 2, nuts: 10, total: 0, all: 0, land: 8, plots: Array.from({length: 20}, blankPlot), up: [], seeds: 0, forests: 0, t: Date.now(), inv: 0, day: "", sold: 0, gold: 0, best: 0, taps: 0}; }
 function migrate(o) {   // v1 (counts of each building) → v2: one building per owned type, its level = how many she had
   const e = blank(); Object.assign(e, {nuts: Math.max(10, o.nuts || 0), all: o.all || 0, total: o.total || 0, seeds: o.seeds || 0, forests: o.forests || 0, inv: o.inv || 0, gold: o.gold || 0, best: o.best || 0, day: o.day || "", sold: o.sold || 0});
   let n = 0; B.forEach(([id], i) => { const c = (o.b || {})[id] || 0; if (c > 0 && n < 10) { const p = e.plots[n++]; p.k = i; p.lv = Math.min(400, c); } });
   e.land = n > 8 ? 12 : 8; e.migrated = true; return e;
 }
-function E() { const S = SP.S; if (!S.emp || S.emp.v !== 2) S.emp = S.emp && S.emp.v === 1 ? migrate(S.emp) : blank(); return S.emp; }
+/** everything that came with v3. h hearts, or orders, ov ovens, go pantry, pk skills, g next goal, fe feast, bk my basket, bg the last one I got, fl leaves from feasts */
+function more(e) { const old = e.all > 0 || e.plots.some(p => p.k >= 0); const x = {v: 1, h: 0, or: [], ov: [], go: {}, pk: [], g: 0, fe: {w: 0, n: 0, got: 0}, bk: {n: 0, r: "", t: 0, d: ""}, bg: 0, fl: 0, sh: 0, dl: 0, hi: old ? 1 : 0}; e.x = x; if (old) { x.al = e.all; x.sp = Math.max(0, Math.floor(Math.sqrt(e.all / 1e9)) - e.seeds); e.plots.forEach(p => { if (p.k >= 0) { const [c, r] = OLD[p.k]; p.o = Math.max(0, p.lv - (Math.log(c / B[p.k][2]) + p.lv * Math.log(r)) / Math.log(B[p.k][3])); } }); } if (old) while (x.g < GOALS.length && GOALS[x.g][1](e, x)) x.g++; return x; }
+function E() { const S = SP.S; if (!S.emp || S.emp.v !== 2) S.emp = S.emp && S.emp.v === 1 ? migrate(S.emp) : blank(); if (!S.emp.x) more(S.emp); return S.emp; }
+const X = () => E().x, perk = id => X().pk.includes(id);
 
 /* ---------- numbers ---------- */
 const U = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
@@ -55,31 +66,34 @@ function fmt(n) {
 }
 const fmtT = s => s < 1 ? s.toFixed(2) + " s" : s < 60 ? (s < 10 ? s.toFixed(1) : Math.round(s)) + " s" : s < 3600 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h";
 
+
 /* ---------- economy ---------- */
-const count = k => E().plots.filter((p, i) => i < E().land && p.k === k).length;
-const placeCost = k => B[k][2];                                                  // each kind once
-const decoCount = d => E().plots.filter((p, i) => i < E().land && p.d === d).length;
-const decoCost = d => DECO[d][2] * Math.pow(5, decoCount(d));
+const placed = k => E().plots.some((p, i) => i < E().land && p.k === k), placeCost = k => B[k][2];      // each kind once
+const decoCount = d => E().plots.filter((p, i) => i < E().land && p.d === d).length, decoCost = d => DECO[d][2] * Math.pow(5, decoCount(d));
+const OLD = [[4, 1.07], [60, 1.15], [720, 1.14], [8640, 1.13], [103680, 1.12], [1.24e6, 1.11], [1.49e7, 1.10], [1.79e8, 1.09], [2.15e9, 1.08], [2.58e10, 1.07]];      // v0.9.6: prices climb faster (the whole game took half an hour). What was built before keeps its price: p.o levels are taken off when counting
 const lvCost = (k, lv, n = 1) => { const c = B[k][2], r = B[k][3]; return c * Math.pow(r, lv) * (Math.pow(r, n) - 1) / (r - 1); };
-const maxLv = (k, lv, cash) => { let n = 0; while (n < 1000 && lvCost(k, lv, n + 1) <= cash) n++; return n; };
-const speedups = lv => SPEEDUPS.filter(m => lv >= m).length;
-const nextSpeed = lv => SPEEDUPS.find(m => m > lv);
-const cycle = p => B[p.k][5] / Math.pow(2, speedups(p.lv));
-const typeMult = k => Math.pow(3, E().up.filter(u => u.startsWith(`x3:${k}:`)).length);
-const globalMult = () => GLOBAL.reduce((m, [c, , x]) => E().up.includes("g" + c) ? m * x : m, 1);
-function partnerBonus() { const p = NET && NET.partnerSave && NET.partnerSave.emp; return p && Date.now() - (p.t || 0) < 864e5 ? 0.10 : 0; }
+const maxLv = (k, lv, cash) => { const c = B[k][2], r = B[k][3]; let n = Math.max(0, Math.floor(Math.log(cash * (r - 1) / (c * Math.pow(r, lv)) + 1) / Math.log(r))); while (n > 0 && lvCost(k, lv, n) > cash) n--; return Math.min(1000, n); };
+const speedups = lv => SPEEDUPS.filter(m => lv >= m).length, nextSpeed = lv => SPEEDUPS.find(m => m > lv), cycle = p => B[p.k][5] / Math.pow(2, speedups(p.lv)), stage = lv => lv >= 100 ? 4 : lv >= 50 ? 3 : lv >= 25 ? 2 : lv >= 10 ? 1 : 0;
+const typeMult = k => Math.pow(3, E().up.filter(u => u.startsWith(`x3:${k}:`)).length), globalMult = () => GLOBAL.reduce((m, [c, , x]) => E().up.includes("g" + c) ? m * x : m, 1), seedBonus = () => perk("seed2") ? .06 : perk("seed1") ? .05 : .04, like = () => perk("near1") ? .35 : LIKE;
+const other = () => (NET && NET.partnerSave && NET.partnerSave.emp) || null, their = () => esc(NET.name(NET.partner));
+function partnerBonus() { const p = other(); return p && Date.now() - (p.t || 0) < 864e5 ? .10 : 0; }
 const nb = i => { const r = Math.floor(i / COLS), c = i % COLS, out = []; if (c > 0) out.push(i - 1); if (c < COLS - 1) out.push(i + 1); if (r > 0) out.push(i - COLS); out.push(i + COLS); return out.filter(j => j < E().land); };
 const likes = k => k === 0 ? 2 : k - 1;                                          // the stash likes the oak grove; every other one the building before it
-const likeBonus = i => { const e = E(), p = e.plots[i]; if (p.k < 0) return 0; return nb(i).reduce((s, j) => { const q = e.plots[j]; return s + (q.k === likes(p.k) ? LIKE : 0) + (q.d >= 0 ? DECO[q.d][3] : 0); }, 0); };
-let golden = {until: 0, x: 1};
-const gold = () => Date.now() < golden.until ? golden.x : 1;
-function perCycle(i) { const e = E(), p = e.plots[i]; return B[p.k][4] * p.lv * typeMult(p.k) * globalMult() * (1 + likeBonus(i)) * (1 + e.seeds * SEED_BONUS + partnerBonus()); }
+const likeBonus = i => { const e = E(), p = e.plots[i]; if (p.k < 0) return 0; return nb(i).reduce((s, j) => { const q = e.plots[j]; return s + (q.k === likes(p.k) ? like() : 0) + (q.d >= 0 ? DECO[q.d][3] * (perk("near2") ? 1.5 : 1) : 0); }, 0); };
+let golden = {until: 0, x: 1}; const gold = () => Date.now() < golden.until ? golden.x : 1;
+/* friendship: level n asks 10 + 6n + 1.2n² more hearts; every level +2 % */
+const needs = n => Math.round(10 + 6 * n + 1.2 * n * n), friend = (h = X().h) => { let n = 0; while (h >= needs(n)) h -= needs(n++); return {n, h, of: needs(n)}; }, prize = n => LEVEL[n] || (n % 2 ? ["n", "+2 % nuts, like every level"] : ["l", "a leaf for the Great Oak"]);
+const count = (t, n = friend().n) => { let c = 0; for (let i = 1; i <= n; i++) if (prize(i)[0] === t) c++; return c; }, ovens = () => 1 + count("o"), notes = () => 3 + count("b"), looks = d => { const s = count("s"); return d === 2 ? (s >= 3 ? 3 : 1) : 1 + Math.min(2, s); }, known = () => R.filter(r => r[6] <= friend().n), leaves = () => E().forests + count("l") + X().fl - X().pk.length;
+function all1() { const e = E(); return globalMult() * (1 + e.seeds * seedBonus() + partnerBonus()) * (1 + .02 * friend().n); }
+function perCycle(i, m = all1()) { const p = E().plots[i]; return B[p.k][4] * p.lv * typeMult(p.k) * m * (1 + likeBonus(i)); }
 const perSec = i => perCycle(i) / cycle(E().plots[i]);
-function nps(noGold) { const e = E(); let s = 0; e.plots.forEach((p, i) => { if (i < e.land && p.k >= 0) s += perSec(i); }); return s * (noGold ? 1 : gold()); }   // nuts / s, every building
-const seedsFor = all => Math.floor(Math.sqrt(all / 1e9));   // v2: the economy runs bigger numbers (tuned with a simulated player: first seed after ~12 min of active play)
+let npsC = [0, 0]; function nps(noGold) { const e = E(), n = performance.now(); if (n - npsC[1] > 250 || !npsC[1]) { const m = all1(); let s = 0; e.plots.forEach((p, i) => { if (i < e.land && p.k >= 0) s += perCycle(i, m) / cycle(p); }); npsC = [s, n]; } return npsC[0] * (noGold ? 1 : gold()); }   // nuts / s, every building
+const fresh = () => { npsC[1] = 0; };
+const curve = all => 14 * Math.pow(all / 1e14, .3), seeds = () => { const e = E(), x = e.x; return Math.max(0, Math.floor(curve(e.all) - curve(x.al || 0) + 1e-9)) + (x.sp || 0); }, nextSeed = () => { const e = E(), x = e.x, n = Math.max(0, Math.floor(curve(e.all) - curve(x.al || 0) + 1e-9)) + 1; return 1e14 * Math.pow((n + curve(x.al || 0)) / 14, 1 / .3); };      // seeds waiting in the crown
 function worth(e) { e = e || E(); return (e.nuts || 0) + (e.seeds || 0) * 1e7; }
+const secs = (s, min = 0) => Math.max(min, nps(true) * s);      // so many seconds of the whole valley
 
-/* ---------- the market (unchanged): price per 1 000 nuts, the same for both players (UTC hour) ---------- */
+/* ---------- the market: price per 1 000 nuts, the same for both players (UTC hour) ---------- */
 function hash(n) { n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15); return (n >>> 0) / 4294967295; }
 function price(h) {
   h = h === undefined ? Date.now() / 3.6e6 : h;
@@ -87,254 +101,215 @@ function price(h) {
   const p = k => 0.4 + 1.2 * hash(k * 7919 + 13) + (hash(k * 104729 + 7) > 0.94 ? 0.9 : 0);
   return p(a) * (1 - s) + p(a + 1) * s;
 }
-const dailyCap = () => 60 + 20 * Math.min(E().forests, 10);   // v0.5.4 (owner: acorns came too easily): was 150 × 2^forests a day
-function today() { return new Date().toISOString().slice(0, 10); }
+const dailyCap = () => 60 + 20 * Math.min(E().forests, 10), today = () => new Date().toISOString().slice(0, 10);
 function soldToday() { const e = E(); if (e.day !== today()) { e.day = today(); e.sold = 0; } return e.sold; }
-const investRate = () => 20 * (1 + E().seeds * SEED_BONUS) * Math.max(1, Math.sqrt(nps(true) / 5));
+const investRate = () => 20 * (1 + E().seeds * seedBonus()) * Math.max(1, Math.sqrt(nps(true) / 5));
 
 /* ---------- ticking: every building's cycle fills by itself and pays out ---------- */
 function gain(n) { const e = E(); e.nuts += n; e.total += n; e.all += n; if (e.nuts > e.best) e.best = e.nuts; }
 const pops = [];   // payouts to show over the plots
-function tick(dt) {
-  const e = E(), g = gold();
-  e.plots.forEach((p, i) => {
-    if (i >= e.land || p.k < 0) return;
-    const cy = cycle(p); p.p += dt / cy;
-    if (p.p >= 1) {
-      const n = Math.floor(p.p), pay = perCycle(i) * n * g;
-      gain(pay); if (open && (cy > 0.6 || Math.random() < 0.15)) pops.push([i, pay, Date.now()]);
-      p.p -= n;
-    }
-  });
-}
-function offline() {
-  const e = E(), dt = Math.min(OFFLINE_CAP, Math.max(0, (Date.now() - (e.t || Date.now())) / 1000));
-  if (dt > 60) { const n = nps(true) * dt * OFFLINE_RATE; if (n >= 1) { gain(n); awayN += n; showAway(); } }
-  e.t = Date.now();
-}
-// v0.5.6 (owner: "not on the home screen, it gets in the way of update notifications"): the nuts gathered while away
-// are told inside the Empire, the next time it's opened
-let awayN = 0;
-function showAway() {
-  const box = $("#em-away"); if (!box || awayN < 1) return;
-  box.textContent = `While you were away, your clearing gathered ${fmt(awayN)} nuts.`; box.hidden = false; awayN = 0;
-  clearTimeout(showAway.t); showAway.t = setTimeout(() => { if (box.isConnected) box.animate([{opacity: 1}, {opacity: 0}], {duration: 400}).onfinish = () => { box.hidden = true; }; }, 8000);
-}
-let last = Date.now();
-setInterval(() => {
-  const e = E(), now = Date.now(), dt = Math.min(5, (now - last) / 1000); last = now;
-  if (!document.hidden) { tick(dt); e.t = now; }
-  if (open) paint();
-}, 100);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { offline(); last = Date.now(); } else { E().t = Date.now(); SP.save(); } });
-offline();
-if (NET) NET.on("cloud", () => offline());
+function tick(dt) { const e = E(), g = gold(), m = all1(); e.plots.forEach((p, i) => { if (i >= e.land || p.k < 0) return; const cy = cycle(p); p.p += dt / cy; if (p.p >= 1) { const n = Math.floor(p.p), pay = perCycle(i, m) * n * g; gain(pay); if (open) { const q = acc[i] || (acc[i] = [0, 0]); q[0] += pay; const now = Date.now(); if (now - q[1] > 1100) { pops.push([i, q[0], now]); acc[i] = [0, now]; } } p.p -= n; } }); }
+const acc = {};
+let awayN = 0, awayS = 0;
+function offline() { const e = E(), cap = (perk("away2") ? 24 : perk("away1") ? 18 : 12) * 3600, rate = perk("away4") ? 1 : perk("away3") ? .75 : .5, dt = Math.min(cap, Math.max(0, (Date.now() - (e.t || Date.now())) / 1000)); if (dt > 60) { const n = nps(true) * dt * rate; if (n >= 1) { gain(n); awayN += n; awayS += dt; } } e.t = Date.now(); }
+let last = Date.now(), open = false;
+setInterval(() => { const e = E(), now = Date.now(), dt = Math.min(5, (now - last) / 1000); last = now; if (!document.hidden) { if (now - (e.t || now) > 6e4) offline(); tick(dt); e.t = now; } if (open) paint(); }, 100);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { offline(); last = Date.now(); if (open) away(); } else { E().t = Date.now(); SP.save(); } });
 
-/* ---------- golden hazelnuts (only while the Empire is open) ---------- */
-let goldT = 0, goldEl = null;
-function maybeGold() {
-  if (!open || goldEl || Date.now() < goldT) return;
-  goldT = Date.now() + 90000 + Math.random() * 150000;
-  const box = $("#em-field"); if (!box) return;
-  goldEl = document.createElement("button"); goldEl.className = "em-gold"; goldEl.setAttribute("aria-label", "Golden hazelnut");
-  goldEl.innerHTML = SP.ico("i-hazel"); goldEl.style.left = (8 + Math.random() * 74) + "%"; goldEl.style.top = (8 + Math.random() * 70) + "%";
-  goldEl.onclick = ev => {
-    ev.stopPropagation(); const e = E(); e.gold++;
-    if (Math.random() < 0.5) { golden = {until: Date.now() + 30000, x: 7}; SP.toast("Golden hazelnut! ×7 nuts for 30 seconds."); }
-    else { const n = Math.max(nps(true) * 900, 50 + e.plots.reduce((s, p, i) => s + (p.k >= 0 ? perCycle(i) : 0), 0) * 3); gain(n); SP.toast(`Golden hazelnut! +${fmt(n)} nuts.`); }
-    SP.SND.level(); goldEl.remove(); goldEl = null; SP.save();
-  };
-  box.appendChild(goldEl); setTimeout(() => { if (goldEl) { goldEl.remove(); goldEl = null; } }, 11000);
-}
+/* ---------- kitchen, notice board, friends ---------- */
+const rec = id => R.find(r => r[0] === id), tray = () => perk("oven2") ? 6 : 4, bakeMs = r => r[2] * 6e4 * (perk("oven1") ? .75 : 1), trayCost = r => Math.max(r[4], nps(true) * r[3]);
+function bake(i, id) { const e = E(), r = rec(id), c = trayCost(r); if (e.nuts < c || X().ov[i]) return false; e.nuts -= c; X().ov[i] = {r: id, t: Date.now(), d: bakeMs(r), n: tray()}; return true; }
+const done = o => o && Date.now() >= o.t + o.d;
+function takeOut(i) { const x = X(), o = x.ov[i]; if (!done(o)) return null; x.go[o.r] = (x.go[o.r] || 0) + o.n; x.ov[i] = null; return o; }
+function newOrder(x, wait = 0) { const L = known(), used = x.or.map(o => o.w); let w; do w = Math.floor(Math.random() * 10); while (used.includes(w) && used.length < 9); const g = {}, kinds = 1 + (L.length > 1 && Math.random() < .55 ? 1 : 0) + (L.length > 4 && Math.random() < .3 ? 1 : 0); for (let i = 0; i < kinds; i++) { const r = L[Math.floor(Math.pow(Math.random(), .75) * L.length)]; if (!g[r[0]]) g[r[0]] = 1 + Math.floor(Math.random() * (r[2] >= 60 ? 2 : r[2] >= 15 ? 3 : 4)); } return {w, g, s: Math.random() < .5 ? 0 : 1, t: Date.now() + wait}; }
+function orders() { const x = X(); while (x.or.length < notes()) x.or.push(newOrder(x)); return x.or; }
+const pays = o => { let s = 0, h = 0; for (const id in o.g) { const r = rec(id); if (!r) continue; s += o.g[id] * r[3] / 4 * 3.2 * (perk("fair1") ? 1.5 : 1); h += o.g[id] * r[5] * (perk("heart1") ? 1.5 : 1); } return {n: Math.max(s * 2, secs(s)), h: Math.round(h)}; }, can = o => o.t <= Date.now() && Object.keys(o.g).every(id => (X().go[id] || 0) >= o.g[id]);
+/** hearts from the forest → what came with it */
+function hearts(n) { const x = X(), a = friend().n; x.h += n; fresh(); const b = friend().n; for (let i = a + 1; i <= b; i++) ups.push(i); return b - a; } const ups = [];
+function deliver(i) { const x = X(), o = x.or[i]; if (!o || !can(o)) return null; const p = pays(o); for (const id in o.g) x.go[id] -= o.g[id]; gain(p.n); x.dl++; x.or[i] = newOrder({or: x.or.filter((_, j) => j !== i)}, 45e3); hearts(p.h); return Object.assign(p, {w: o.w}); }
 
-/* ---------- building art (48×48) ---------- */
-const ART = [
-  `<path d="M14 44V22q0-10 10-10t10 10v22z" fill="#8a5a33"/><ellipse cx="24" cy="27" rx="5" ry="6" fill="#3b2a1c"/><path d="M33 40q10-4 8-16-6 4-6 10" fill="#d9822b"/><circle cx="24" cy="12" r="11" fill="#5c8a3a"/><circle cx="16" cy="16" r="7" fill="#6f9b45"/><circle cx="32" cy="15" r="7" fill="#6f9b45"/>`,
-  `<ellipse cx="24" cy="38" rx="20" ry="9" fill="#8a6a45"/><ellipse cx="24" cy="36" rx="16" ry="11" fill="#a7835c"/><ellipse cx="24" cy="38" rx="7" ry="6" fill="#2a1c12"/><path d="M15 27l3-5 3 4 3-6 3 6 3-4 3 5" fill="none" stroke="#5a3d24" stroke-width="2"/>`,
-  `<rect x="21" y="26" width="6" height="18" rx="2" fill="#6b4a2e"/><circle cx="24" cy="18" r="13" fill="#4f7a2c"/><circle cx="14" cy="22" r="8" fill="#5f8a34"/><circle cx="34" cy="22" r="8" fill="#5f8a34"/><circle cx="19" cy="15" r="2.4" fill="#c98a3c"/><circle cx="29" cy="20" r="2.4" fill="#c98a3c"/>`,
-  `<rect x="13" y="30" width="5" height="12" fill="#f3ead8"/><path d="M6 31q2-11 9-11t9 11z" fill="#d23a2c"/><circle cx="11" cy="26" r="1.6" fill="#fff"/><rect x="29" y="25" width="6" height="17" fill="#f3ead8"/><path d="M21 26q3-14 11-14t11 14z" fill="#e0533a"/><circle cx="28" cy="19" r="2" fill="#fff"/><circle cx="35" cy="21" r="1.6" fill="#fff"/>`,
-  `<rect x="10" y="34" width="28" height="10" rx="2" fill="#8a5a33"/><ellipse cx="24" cy="24" rx="10" ry="12" fill="#a7835c"/><circle cx="20" cy="21" r="3.6" fill="#fff"/><circle cx="28" cy="21" r="3.6" fill="#fff"/><circle cx="20" cy="21" r="1.7" fill="#1d1712"/><circle cx="28" cy="21" r="1.7" fill="#1d1712"/><path d="M22 26l2 3 2-3z" fill="#e8b830"/><circle cx="38" cy="30" r="4" fill="#f2c94c"/>`,
-  `<rect x="2" y="36" width="44" height="8" fill="#5aa0d8"/><rect x="6" y="20" width="36" height="5" rx="2.5" fill="#8a5a33"/><rect x="4" y="26" width="40" height="5" rx="2.5" fill="#7a4e2c"/><rect x="7" y="32" width="34" height="5" rx="2.5" fill="#8a5a33"/><path d="M8 40q4-2 8 0t8 0 8 0 8 0" stroke="#cde9ff" fill="none" stroke-width="1.5"/>`,
-  `<rect x="14" y="14" width="20" height="28" rx="5" fill="#cfe8f0" opacity=".55" stroke="#8fb4c0" stroke-width="2"/><rect x="16" y="10" width="16" height="5" rx="1.5" fill="#8a5a33"/><circle cx="21" cy="24" r="2.6" fill="#ffe36a"/><circle cx="28" cy="31" r="2.4" fill="#ffe36a"/><circle cx="23" cy="36" r="2" fill="#fff3a8"/><circle cx="24" cy="28" r="9" fill="#ffe36a" opacity=".18"/>`,
-  `<circle cx="32" cy="12" r="7" fill="#f6f0d2"/><circle cx="35" cy="10" r="6" fill="#2a3560"/><rect x="21" y="28" width="5" height="16" fill="#6b4a2e"/><circle cx="23" cy="24" r="11" fill="#5b6fb0"/><circle cx="18" cy="22" r="2.2" fill="#e8e3ff"/><circle cx="27" cy="27" r="2.2" fill="#e8e3ff"/>`,
-  `<rect x="20" y="20" width="8" height="24" fill="#d8cfc0"/><path d="M18 20h12l-6-8z" fill="#8a5a33"/><g transform="translate(24 20)"><rect x="-1" y="-16" width="2" height="16" fill="#f1ecdd"/><rect x="-16" y="-1" width="16" height="2" fill="#f1ecdd"/><rect x="-1" y="0" width="2" height="16" fill="#f1ecdd"/><rect x="0" y="-1" width="16" height="2" fill="#f1ecdd"/></g><path d="M38 6l1.5 3 3 .5-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.5z" fill="#ffe36a"/>`,
-  `<ellipse cx="24" cy="26" rx="15" ry="18" fill="none" stroke="#b46cff" stroke-width="5"/><ellipse cx="24" cy="26" rx="10" ry="13" fill="#2a1840"/><ellipse cx="24" cy="26" rx="6" ry="8" fill="#6fd0ff" opacity=".6"/><circle cx="20" cy="22" r="1.5" fill="#fff"/><circle cx="27" cy="30" r="1.2" fill="#fff"/>`,
-];
-const art = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${ART[k]}</svg>`;
+/* ---------- the feast table: together, every week ---------- */
+const week = () => Math.floor((Date.now() / 864e5 + 3) / 7), FEAST = [[25, "half an hour of nuts"], [70, "15 hearts"], [140, "15 acorns"], [240, "a leaf for the Great Oak"]];
+function feast() { const x = X(), w = week(); if (x.fe.w !== w) x.fe = {w, n: 0, got: 0}; const o = other(), ox = o && o.x && o.x.fe; return {mine: x.fe.n, theirs: ox && ox.w === w ? ox.n : 0, got: x.fe.got}; }
+function give(id, n) { const x = X(); feast(); n = Math.min(n, x.go[id] || 0); if (n < 1) return 0; x.go[id] -= n; x.fe.n += n * rec(id)[5]; return n; }
+function feastPrize() { const f = feast(), x = X(), i = f.got; if (i >= FEAST.length || f.mine + f.theirs < FEAST[i][0]) return null; x.fe.got++; if (i === 0) gain(secs(1800, 100)); if (i === 1) hearts(15); if (i === 2) SP.S.acorns += 15; if (i === 3) x.fl++; return FEAST[i][1]; }
+const basket = () => { const o = other(), b = o && o.x && o.x.bk; if (!b) return null; const x = X(); if (b.n < x.bg) x.bg = b.n; return b.n > x.bg && rec(b.r) ? b : null; };
 
-/* ---------- UI ---------- */
-const css = document.createElement("style");
-css.textContent = `
-.em-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:4px 0 8px}
-.em-top b{font:600 30px Fredoka,Nunito,sans-serif;line-height:1}.em-top small{color:var(--soft)}
-#em-field{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:9px;border-radius:22px;background:radial-gradient(circle at 50% 0%,#8bb04a,#5f7a2c 70%,#4a6223);margin-bottom:10px}
-.em-plot{position:relative;aspect-ratio:1;border-radius:16px;padding:0;min-height:0;background:#6f9b45;box-shadow:inset 0 -4px 0 #0002;overflow:hidden;display:grid;place-items:center;touch-action:manipulation}
-.em-plot svg{width:72%;height:72%;margin-bottom:10%}.em-plot.empty{background:#7da84a;border:2px dashed #ffffff55}.em-plot.empty::after{content:"+";font:600 26px Fredoka,sans-serif;color:#ffffffaa}
-.em-plot.deco{background:#86b052}.em-plot.locked{background:#4a6223;opacity:.75;font-size:11px;color:#f1ecdd;line-height:1.15;text-align:center}.em-plot.sel{box-shadow:inset 0 0 0 3px #fff3b0,0 0 0 2px #e8b830}
-.em-plot .lv{position:absolute;left:5px;top:4px;font:600 11px Fredoka,sans-serif;color:#fff;text-shadow:0 1px 2px #0008}
-.em-plot .bar{position:absolute;left:6px;right:6px;bottom:6px;height:7px;border-radius:4px;background:#0005;overflow:hidden}.em-plot .bar i{display:block;height:100%;background:#ffd84a;border-radius:4px}
-.em-plot .bar.auto i{background:repeating-linear-gradient(90deg,#ffd84a 0 6px,#ffb03a 6px 12px);animation:emRun .5s linear infinite;background-size:24px 100%}@keyframes emRun{to{background-position:24px 0}}
-.em-plot .mg{position:absolute;right:4px;top:3px;font-size:13px}.em-plot .lk{position:absolute;right:4px;bottom:15px;font:600 10px Fredoka,sans-serif;color:#fff3b0;text-shadow:0 1px 2px #000a}
-.em-plot:not(.empty):not(.locked):active svg{transform:scale(.92)}
-.em-pop{position:absolute;pointer-events:none;font:600 14px Fredoka,sans-serif;color:#fffbe8;text-shadow:0 2px 2px #0008;animation:emPop .9s ease-out forwards;z-index:2}
-@keyframes emPop{to{transform:translateY(-40px);opacity:0}}
-.em-gold{position:absolute;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:#f2c63288;animation:emGold 1.2s ease-in-out infinite alternate;z-index:3}
-.em-gold svg{width:40px;height:40px;filter:drop-shadow(0 0 6px #ffd84a)}@keyframes emGold{to{transform:scale(1.18) rotate(12deg)}}
-.em-tabs{display:flex;gap:6px;margin:0 0 10px}.em-tabs button{flex:1;padding:0 6px;font-weight:600}.em-tabs button.on{background:var(--red);color:#fff}
-.em-panel{border-radius:18px;background:var(--btn);padding:12px;margin-bottom:10px}.em-panel h4{margin:0;font-size:17px;font-weight:600;display:flex;gap:8px;align-items:center}.em-panel h4 svg{width:34px;height:34px}
-.em-panel small{color:var(--soft)}.em-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;font-size:13px}.em-stats div{background:var(--panel);border-radius:10px;padding:6px 8px}.em-stats b{display:block;font-size:15px}
-.em-act{display:flex;gap:6px;flex-wrap:wrap}.em-act button{flex:1 1 30%;font-weight:600;font-size:14px;padding:6px 8px}.em-act button.go{background:var(--red);color:#fff}.em-act button:disabled{opacity:.35}
-.em-b{display:grid;grid-template-columns:44px 1fr auto;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--panel);margin-top:6px}
-.em-b svg{width:42px;height:42px;grid-row:1/3}.em-b b{font-weight:600}.em-b small{color:var(--soft);grid-column:2}.em-b button{grid-row:1/3;grid-column:3;background:var(--red);color:#fff;font-weight:600;min-width:70px}.em-b button:disabled{opacity:.35}
-.em-b.dim{opacity:.5}.em-q{display:flex;gap:6px;margin:6px 0}.em-q button{flex:1;min-height:36px;font-size:13px}.em-q button.on{outline:2px solid var(--red)}
-.em-chart{width:100%;height:90px;border-radius:14px;background:var(--btn)}
-.em-away{background:var(--btn);border-radius:14px;padding:8px 12px;font-size:14px;margin:4px 0 8px}
-`;
-document.head.appendChild(css);
+/* ---------- goals: one thing at a time ---------- */
+const lvOf = (e, k) => { const p = e.plots.find(q => q.k === k); return p ? p.lv : 0; }, any = (e, n) => e.plots.some(p => p.k >= 0 && p.lv >= n), has = k => [B[k][1], e => lvOf(e, k) > 0];
+const GOALS = [["Build a squirrel stash", e => lvOf(e, 0) > 0], ["Squirrel stash to level 5", e => lvOf(e, 0) >= 5], ["Shake the Great Oak", (e, x) => x.sh > 0], ["Build a hedgehog burrow", e => lvOf(e, 1) > 0], ["Roast hazelnuts in the kitchen", (e, x) => x.dl > 0 || x.ov.some(o => o) || Object.keys(x.go).length > 0], ["Bring a first order", (e, x) => x.dl > 0], ["Squirrel stash to level 10: twice as fast", e => lvOf(e, 0) >= 10], ["Plant an oak grove", e => lvOf(e, 2) > 0], ["Hedgehog burrow to level 10", e => lvOf(e, 1) >= 10], ["Put something pretty on a plot", e => e.plots.some(p => p.d >= 0)], ["Grow a mushroom farm", e => lvOf(e, 3) > 0], ["Become a friend of the forest: level 2", (e, x) => friend(x.h).n >= 2], ["Buy more land", e => e.land >= 12], ["Open the owl bank", e => lvOf(e, 4) > 0], ["Buy a first upgrade", e => e.up.length > 0], ["Sell nuts at the market", e => e.sold > 0 || e.forests > 0], ["Catch a golden hazelnut", e => e.gold > 0], ["Friendship level 4", (e, x) => friend(x.h).n >= 4], ["A building at level 50", e => any(e, 50)], ["Let the beavers build their dam", e => lvOf(e, 5) > 0], ["Bring ten orders", (e, x) => x.dl >= 10], ["Light the firefly factory", e => lvOf(e, 6) > 0], ["Buy land: 16 plots", e => e.land >= 16], ["Friendship level 7", (e, x) => friend(x.h).n >= 7], ["Plant a moon orchard", e => lvOf(e, 7) > 0], ["Plant a whole new forest", e => e.forests > 0], ["Learn a first skill at the Great Oak", (e, x) => x.pk.length > 0], ["Build the comet mill", e => lvOf(e, 8) > 0], ["A building at level 100", e => any(e, 100)], ["Open the mushroom portal", e => lvOf(e, 9) > 0], ["Buy the last land: 20 plots", e => e.land >= 20], ["Friendship level 12", (e, x) => friend(x.h).n >= 12], ["Bring fifty orders", (e, x) => x.dl >= 50], ["All ten buildings at level 50", e => B.every((_, k) => lvOf(e, k) >= 50)], ["Three new forests", e => e.forests >= 3], ["Friendship level 20", (e, x) => friend(x.h).n >= 20], ["A building at level 200", e => any(e, 200)], ["Ten new forests", e => e.forests >= 10]];
+const goalNuts = () => secs(150, 6 * Math.pow(X().g + 1, 1.6));
+function goal() { const e = E(), x = e.x, g = GOALS[x.g]; return g ? {t: g[0], ok: g[1](e, x)} : null; }
+function claim() { const g = goal(); if (!g || !g.ok) return 0; const n = goalNuts(); gain(n); hearts(3); X().g++; return n; }
+/** a new forest: seeds, skills, hearts, pantry and looks stay */
+function plant() { const S = SP.S, e = E(), get = seeds(); if (get < 1) return 0; e.x.al = e.all; e.x.sp = 0; const keep = {seeds: e.seeds + get, forests: e.forests + 1, all: e.all, inv: e.inv, gold: e.gold, day: e.day, sold: e.sold, taps: e.taps, best: e.best, x: e.x}; S.emp = Object.assign(blank(), keep, {nuts: 10 * (1 + keep.seeds)}); if (perk("start")) [0, 1, 2].forEach(k => Object.assign(S.emp.plots[k], {k, lv: 10, p: 0})); fresh(); return get; }
+/** lend a paw: the cycle jumps ahead; a building that was just helped needs a moment */
+const paw = {}; const rest = p => clamp(cycle(p) / 10, 1.5, 40);
+function help(i, k = 1) { const e = E(), p = e.plots[i]; if (!p || p.k < 0 || i >= e.land) return 0; const now = performance.now() / 1000, f = clamp((now - (paw[i] ?? -99)) / rest(p), .1, 1), push = .25 * f * k * (perk("paw1") ? 2 : 1); paw[i] = now; e.taps++; if (cycle(p) < .5) { gain(perSec(i) * .25 * f * k * (perk("paw1") ? 2 : 1)); return f; } p.p += push; if (perk("paw2") && k === 1) nb(i).forEach(j => { if (e.plots[j].k >= 0) e.plots[j].p += push * .3; }); tick(0); return f; }
+let oakAt = 0; const oakRest = () => clamp((Date.now() - oakAt) / 20e3, 0, 1);
+function shakeOak() { const f = oakRest(); if (f < .15) return 0; oakAt = Date.now(); X().sh++; const n = secs(12 * f * (perk("paw3") ? 3 : 1), 4) * gold(); gain(n); return n; }
+fresh(); offline(); if (NET) NET.on("cloud", () => { fresh(); offline(); if (open) { shown = ""; all = true; } });
 
-let open = false, tab = "clearing", qty = 1, sel = -1, painted = 0;
-function sheet() {
-  open = true; const e = E(); offline();
-  if (e.migrated) { delete e.migrated; setTimeout(() => SP.toast("Your Hazelnut Empire moved to a new clearing: your buildings are placed and all of them work by themselves."), 600); }
-  SP.openSheet(SP.head("Hazelnut Empire", "Every building works by itself. Tap one to lend a paw, level them up, and place them so neighbours help each other.") + `
-  <div id="em-away" class="em-away" hidden></div>
-  <div class="em-top"><div><small>hazelnuts</small><br><b id="em-nuts" style="display:inline-flex;align-items:center;gap:4px">0</b></div><div style="text-align:right"><small id="em-nps"></small><br><small id="em-seeds"></small></div></div>
-  <div class="em-tabs">${["clearing", "upgrades", "market", "forest"].map(t => `<button data-t="${t}" class="${t === tab ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
-  <div id="em-body"></div>`);
-  SP.sheet.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; SP.sheet.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); paint(true); });
-  goldT = Math.min(goldT, Date.now() + 20000 + Math.random() * 40000);
-  paint(true); showAway();
-  const watch = setInterval(() => { if (!SP.sheet.classList.contains("on") || !$("#em-nuts")) { open = false; clearInterval(watch); SP.save(); } }, 500);
-}
-function plotHtml(i) {
-  const e = E(), p = e.plots[i];
-  if (i >= e.land) { const nx = LAND.find(([n]) => n > e.land); const first = nx && i === e.land; return first ? `<button class="em-plot locked" data-land="1">buy land<br>${fmt(nx[1])}</button>` : `<div class="em-plot locked"></div>`; }
-  if (p.d >= 0) return `<button class="em-plot deco ${sel === i ? "sel" : ""}" data-p="${i}" aria-label="${DECO[p.d][1]}"><svg viewBox="0 0 48 48">${DECO[p.d][4]}</svg><span class="lk">+${Math.round(DECO[p.d][3] * 100)}% around</span></button>`;
-  if (p.k < 0) return `<button class="em-plot empty ${sel === i ? "sel" : ""}" data-p="${i}" aria-label="Empty plot"></button>`;
-  const lb = likeBonus(i), auto = cycle(p) < 0.5;
-  return `<button class="em-plot ${sel === i ? "sel" : ""}" data-p="${i}" aria-label="${B[p.k][1]} level ${p.lv}">${art(p.k)}<span class="lv">${p.lv}</span>${lb ? `<span class="lk">+${Math.round(lb * 100)}%</span>` : ""}
-    <span class="bar ${auto ? "auto" : ""}"><i style="width:${auto ? 100 : Math.min(100, p.p * 100)}%"></i></span></button>`;
-}
-function panelHtml() {
-  const e = E();
-  if (sel < 0 || sel >= e.land) return `<div class="em-panel"><small>Tap an empty plot (+) to build. Buildings work by themselves; tap one to lend a paw (its cycle jumps ahead) and to level it up here.</small></div>`;
-  const p = e.plots[sel];
-  if (p.d >= 0) return `<div class="em-panel"><h4><svg viewBox="0 0 48 48">${DECO[p.d][4]}</svg>${DECO[p.d][1]}</h4><small>Every building next to it (left, right, up, down) makes +${Math.round(DECO[p.d][3] * 100)} % nuts.</small>
-    <div class="em-act" style="margin-top:8px"><button data-sell="1">Clear plot</button></div></div>`;
-  if (p.k < 0) {   // the build list: each kind once, the next kind opens when the one before it stands; decorations for free plots
-    const placed = k => e.plots.some((q, j) => j < e.land && q.k === k);
-    let h = `<div class="em-panel"><h4>Build on this plot</h4>`;
-    B.forEach((b, k) => { if (placed(k) || (k > 0 && !placed(k - 1))) return; const c = placeCost(k);
-      h += `<div class="em-b ${c > e.nuts ? "dim" : ""}">${art(k)}<b>${b[1]}</b><small>${fmt(b[4])} nuts every ${fmtT(b[5])} · likes ${B[likes(k)][1].toLowerCase()} next to it</small><button data-build="${k}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div>`; });
-    DECO.forEach((d, j) => { if (e.all < d[2] * 0.2) return; const c = decoCost(j);
-      h += `<div class="em-b ${c > e.nuts ? "dim" : ""}"><svg viewBox="0 0 48 48">${d[4]}</svg><b>${d[1]}</b><small>decoration: +${Math.round(d[3] * 100)} % for every building next to it</small><button data-deco="${j}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div>`; });
-    return h + `</div>`;
-  }
-  const b = B[p.k], n = qty === "max" ? Math.max(1, maxLv(p.k, p.lv, e.nuts)) : qty, c = lvCost(p.k, p.lv, n), ns = nextSpeed(p.lv), lb = likeBonus(sel);
-  return `<div class="em-panel"><h4>${art(p.k)}${b[1]} <small>· level ${p.lv}</small></h4>
-    <div class="em-stats"><div>per cycle<b>${fmt(perCycle(sel))}</b></div><div>cycle<b>${fmtT(cycle(p))}</b></div><div>per second<b>${fmt(perSec(sel))}</b></div></div>
-    <small>${b[6]}s work here by themselves. ${ns ? `At level ${ns} it gets twice as fast. ` : ""}Likes ${B[likes(p.k)][1].toLowerCase()} next to it (+20 % each)${lb ? `: now +${Math.round(lb * 100)} %` : ""}.</small>
-    <div class="em-q">${[1, 10, 25, "max"].map(q => `<button data-q="${q}" class="${q === qty ? "on" : ""}">×${q}</button>`).join("")}</div>
-    <div class="em-act"><button class="go" data-lv="${n}" ${c > e.nuts ? "disabled" : ""}>Level +${n} · ${fmt(c)}</button>
-    <button data-sell="1">Clear plot</button></div></div>`;
-}
-function paint(full) {
-  const e = E(), el = $("#em-nuts"); if (!el) return;
-  el.innerHTML = `<svg width="18" height="18" aria-hidden="true"><use href="#i-hazel"/></svg>${fmt(e.nuts)}`;
-  const gx = Date.now() < golden.until ? ` · ×${golden.x}!` : "";
-  $("#em-nps").textContent = `${fmt(nps())} nuts/s${gx}`;
-  $("#em-seeds").textContent = (e.seeds ? `${e.seeds} oak seeds (+${Math.round(e.seeds * SEED_BONUS * 100)} %)` : "") + (partnerBonus() ? ` · trade route +10 %` : "");
-  maybeGold();
-  const body = $("#em-body"); if (!body) return;
-  if (tab === "clearing" && !full && $("#em-field")) {   // light update: bars, levels, idle state; payouts pop
-    e.plots.forEach((p, i) => { const t = SP.sheet.querySelector(`[data-p="${i}"] .bar i`); if (t && cycle(p) >= 0.5) t.style.width = Math.min(100, p.p * 100) + "%"; });
-    while (pops.length) { const [i, pay, at] = pops.shift(); if (Date.now() - at > 600) continue; const pb = SP.sheet.querySelector(`[data-p="${i}"]`), f = $("#em-field"); if (!pb || !f) continue;
-      const r = pb.getBoundingClientRect(), R = f.getBoundingClientRect(), d = document.createElement("div"); d.className = "em-pop"; d.textContent = "+" + fmt(pay); d.style.left = (r.left - R.left + 6) + "px"; d.style.top = (r.top - R.top + 4) + "px"; f.appendChild(d); setTimeout(() => d.remove(), 900); }
-    if (Date.now() - painted > 700) { painted = Date.now(); const pn = $("#em-panel-wrap"); if (pn) { pn.innerHTML = panelHtml(); wire(); } }
-    return;
-  }
-  if (!full && Date.now() - painted < 700) return; painted = Date.now();
-  const keep = body.scrollTop;
-  if (tab === "clearing") body.innerHTML = `<div id="em-field">${Array.from({length: Math.min(20, e.land + (e.land < 20 ? COLS : 0))}, (_, i) => plotHtml(i)).join("")}</div><div id="em-panel-wrap">${panelHtml()}</div>`;
-  else if (tab === "upgrades") body.innerHTML = upTab();
-  else if (tab === "market") body.innerHTML = marketTab();
-  else body.innerHTML = forestTab();
-  body.scrollTop = keep; wire();
-}
-function upTab() {
-  const e = E(); let h = "<p>Upgrades multiply a kind of building everywhere on your clearing.</p>", any = false;
-  B.forEach((b, k) => { if (!count(k)) return; for (let j = 0; j < 3; j++) { const id = `x3:${k}:${j}`; if (e.up.includes(id)) continue; const c = b[4] * Math.pow(100, j + 2); any = true;
-    h += `<div class="em-b">${art(k)}<b>${b[1]} ×3</b><small>every ${b[1].toLowerCase()} makes 3× the nuts</small><button data-up="${id}" data-c="${c}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div>`; break; } });
-  GLOBAL.forEach(([c, n, x]) => { if (e.up.includes("g" + c) || e.all < c / 20) return; any = true;
-    h += `<div class="em-b"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#e8b830"/><text x="24" y="30" text-anchor="middle" font-size="16" fill="#5a3d24" font-weight="700">×${x}</text></svg><b>${n}</b><small>all buildings ×${x}</small><button data-up="g${c}" data-c="${c}" ${c > e.nuts ? "disabled" : ""}>${fmt(c)}</button></div>`; });
-  return any ? h : h + "<p><small>Build something first.</small></p>";
-}
-function marketTab() {
-  const e = E(), p = price(), cap = dailyCap(), left = Math.max(0, cap - soldToday());
-  const next = [1, 2, 3, 4, 5, 6].map(k => price(Date.now() / 3.6e6 + k));
-  const trend = next[2] > p * 1.08 ? "rising" : next[2] < p * 0.92 ? "falling" : "steady";
-  const canNuts = Math.min(e.nuts, left / p * 1000), canAcorns = Math.floor(canNuts / 1000 * p);
-  return `<p>The Nut Market buys your hazelnuts for <b>acorns</b>, the money for snacks and the wardrobe. The price changes every hour and is <b>the same for both of you</b>: sell when it's high.</p>
-  <canvas class="em-chart" id="em-chart"></canvas>
-  <p style="margin:8px 0">Now: <b>${p.toFixed(2)} acorns</b> per 1K nuts (${trend}). You can sell ${fmt(left)} more acorns' worth today (limit ${fmt(cap)}, doubles with every new forest).</p>
-  <div class="row"><button id="em-sell" style="background:var(--red);color:#fff" ${canAcorns < 1 ? "disabled" : ""}>Sell for ${fmt(canAcorns)} acorns</button>
-  <button id="em-sell-half" ${canAcorns < 2 ? "disabled" : ""}>Sell half</button></div>
-  <h3>Invest acorns</h3><p>Turn acorns into nuts: 1 acorn = ${fmt(investRate())} nuts. You have ${SP.S.acorns} acorns.</p>
-  <div class="row"><button data-inv="10" ${SP.S.acorns < 10 ? "disabled" : ""}>10</button><button data-inv="50" ${SP.S.acorns < 50 ? "disabled" : ""}>50</button><button data-inv="all" ${SP.S.acorns < 1 ? "disabled" : ""}>all</button></div>`;
-}
-function forestTab() {
-  const e = E(), get = seedsFor(e.all) - e.seeds, p = NET && NET.partnerSave && NET.partnerSave.emp;
-  return `<p>Plant a new forest: your clearing, upgrades and nuts go, but you keep <b>Oak Seeds</b>. Every seed gives +${SEED_BONUS * 100} % nuts forever,
-  and every new forest doubles your daily market limit.</p>
-  <p>All-time nuts: ${fmt(e.all)} · seeds now: ${e.seeds} · forests planted: ${e.forests}</p>
-  <div class="row"><button id="em-plant" style="background:var(--red);color:#fff" ${get < 1 ? "disabled" : ""}>${get < 1 ? `Next seed at ${fmt(Math.pow(e.seeds + 1, 2) * 1e9)} all-time nuts` : `Plant a new forest: +${get} seeds`}</button></div>
-  <h3>Empires</h3>
-  <p>You: worth ${fmt(worth(e))} · ${fmt(nps(true))}/s · ${e.forests} forests${p ? `<br>${SP.esc(NET.name(NET.partner))}: worth ${fmt(worth(p))} · ${p.forests || 0} forests · ${Date.now() - (p.t || 0) < 864e5 ? "trade route open (+10 % for both)" : "not played today"}` : ""}</p>`;
-}
-function wire() {
-  const e = E(), S = SP.S, q = s => SP.sheet.querySelectorAll(s);
-  q("[data-p]").forEach(b => b.onclick = () => {
-    const i = +b.dataset.p, p = e.plots[i];
-    if (p.k >= 0 && cycle(p) >= 0.5) { p.p += 0.25; e.taps++; SP.tone(520 + p.k * 40, 780, .05, "triangle", .05); tick(0); }   // lend a paw: a quarter cycle ahead
-    if (sel !== i) { sel = i; paint(true); } else paint();
-  });
-  q("[data-land]").forEach(b => b.onclick = () => { const nx = LAND.find(([n]) => n > e.land); if (!nx || nx[1] > e.nuts) return SP.toast(`More land costs ${fmt(nx ? nx[1] : 0)} nuts.`); e.nuts -= nx[1]; e.land = nx[0]; SP.SND.level(); SP.toast("New land! Four more plots."); SP.save(); paint(true); });
-  q("[data-build]").forEach(b => b.onclick = () => { const k = +b.dataset.build, c = placeCost(k); if (c > e.nuts || sel < 0) return; e.nuts -= c; Object.assign(e.plots[sel], {k, lv: 1, p: 0}); SP.SND.coin(); SP.save(); paint(true); });
-  q("[data-deco]").forEach(b => b.onclick = () => { const j = +b.dataset.deco, c = decoCost(j); if (c > e.nuts || sel < 0) return; e.nuts -= c; Object.assign(e.plots[sel], blankPlot(), {d: j}); SP.SND.coin(); SP.save(); paint(true); });
-  q("[data-q]").forEach(b => b.onclick = () => { qty = b.dataset.q === "max" ? "max" : +b.dataset.q; paint(true); });
-  q("[data-lv]").forEach(b => b.onclick = () => { const p = e.plots[sel], n = +b.dataset.lv, c = lvCost(p.k, p.lv, n); if (c > e.nuts) return; const before = speedups(p.lv); e.nuts -= c; p.lv += n;
-    if (speedups(p.lv) > before) { SP.SND.level(); SP.toast(`${B[p.k][1]} is twice as fast now!`); } else SP.SND.coin(); SP.save(); paint(true); });
-  q("[data-sell]").forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again (no refund)"; return; } e.plots[sel] = blankPlot(); SP.save(); paint(true); });
-  q("[data-up]").forEach(b => b.onclick = () => { const c = +b.dataset.c; if (c > e.nuts) return; e.nuts -= c; e.up.push(b.dataset.up); SP.SND.level(); SP.save(); paint(true); });
-  q("[data-inv]").forEach(b => b.onclick = () => {
-    const a = b.dataset.inv === "all" ? S.acorns : Math.min(S.acorns, +b.dataset.inv); if (a < 1) return;
-    S.acorns -= a; e.inv += a; gain(a * investRate()); SP.SND.coin(); SP.save(); SP.render(); paint(true);
-  });
-  const sell = frac => {
-    const p = price(), left = Math.max(0, dailyCap() - soldToday()), nuts = Math.min(e.nuts * frac, left / p * 1000), ac = Math.floor(nuts / 1000 * p);
-    if (ac < 1) return; e.nuts -= ac / p * 1000; e.sold += ac; S.acorns += ac; SP.SND.coin(); SP.toast(`Sold nuts for ${ac} acorns.`); SP.save(); SP.render(); paint(true);
-  };
-  const s1 = $("#em-sell"), s2 = $("#em-sell-half"); if (s1) s1.onclick = () => sell(1); if (s2) s2.onclick = () => sell(0.5);
-  const pl = $("#em-plant"); if (pl) pl.onclick = () => {
-    if (!pl.dataset.sure) { pl.dataset.sure = 1; pl.textContent = "Tap again: plant a new forest"; return; }
-    const get = seedsFor(e.all) - e.seeds; if (get < 1) return;
-    const keep = {seeds: e.seeds + get, forests: e.forests + 1, all: e.all, inv: e.inv, gold: e.gold, day: e.day, sold: e.sold, taps: e.taps, best: e.best};
-    S.emp = Object.assign(blank(), keep, {nuts: 10 * (1 + keep.seeds)}); sel = -1; SP.SND.level(); SP.toast(`A new forest! ${keep.seeds} oak seeds now.`); SP.save(); paint(true);
-  };
-  const cv = $("#em-chart"); if (cv) chart(cv);
-}
-function chart(cv) {
-  const [c, w, h] = SP.fitCanvas(cv), now = Date.now() / 3.6e6, pts = [];
-  for (let k = -24; k <= 6; k += 0.25) pts.push([k, price(now + k)]);
-  const X = k => (k + 24) / 30 * (w - 16) + 8, Y = p => h - 10 - (p - 0.3) / 2.1 * (h - 20);
-  c.strokeStyle = "#6b4a2e55"; c.lineWidth = 1; c.beginPath(); c.moveTo(X(0), 4); c.lineTo(X(0), h - 4); c.stroke();
-  c.strokeStyle = "#d23a2c"; c.lineWidth = 2.5; c.beginPath(); pts.forEach(([k, p], i) => { if (k > 0) return; i ? c.lineTo(X(k), Y(p)) : c.moveTo(X(k), Y(p)); }); c.stroke();
-  c.setLineDash([4, 4]); c.strokeStyle = "#d23a2c88"; c.beginPath(); pts.filter(([k]) => k >= 0).forEach(([k, p], i) => i ? c.lineTo(X(k), Y(p)) : c.moveTo(X(k), Y(p))); c.stroke(); c.setLineDash([]);
-  c.fillStyle = "#6b4a2e"; c.font = "11px Nunito,sans-serif"; c.fillText("24 h ago", 8, 12); c.textAlign = "right"; c.fillText("forecast", w - 8, 12);
-}
+/* ---------- icons ---------- */
+document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `
+<symbol id="i-hv-roast" viewBox="0 0 24 24"><g fill="#b5713a"><circle cx="7.500" cy="6.800" r="2.900"/><circle cx="12.200" cy="4.700" r="3"/><circle cx="16.800" cy="6.800" r="2.900"/></g><g fill="#e6c08c"><path d="M5.200 5.600q2.300-2.700 4.600 0-2.300 1.300-4.600 0zM9.900 3.400q2.300-2.700 4.600 0-2.300 1.300-4.600 0zM14.500 5.600q2.300-2.700 4.600 0-2.300 1.300-4.600 0z"/></g><path d="M4 8.500h16L13.500 22h-3z" fill="#fff6e2"/><path d="M4 8.500h3.200L11 22h-.5zM10.400 8.500h3.200L12.600 22h-1.200zM16.800 8.500H20L13.500 22H13z" fill="#d23a2c"/><path d="M3.400 7.700h17.200v2H3.400z" fill="#e6d3ac"/></symbol>
+<symbol id="i-hv-butter" viewBox="0 0 24 24"><path d="M5 8.500q-1 1.200-1 3V19q0 3 3 3h10q3 0 3-3v-7.500q0-1.800-1-3z" fill="#a5642e"/><path d="M5 8.500q-1 1.200-1 3v1.700q4 1.800 8 0t8 0v-1.700q0-1.800-1-3z" fill="#e8d5b2" opacity=".75"/><rect x="5" y="2.500" width="14" height="5.200" rx="1.600" fill="#d23a2c"/><path d="M5 4.500h14" stroke="#fff" stroke-width="1" stroke-dasharray="1.600 1.600" opacity=".7"/><rect x="7" y="12.500" width="10" height="7" rx="1.600" fill="#fff6e2"/><path d="M12 13.800c1.900 0 2.900 1.200 2.900 2.500S13.700 18.600 12 18.600s-2.900-1-2.900-2.300 1-2.500 2.900-2.500z" fill="#b5713a"/><path d="M9.700 15.300q2.300-2.300 4.600 0-2.300 1-4.600 0z" fill="#e6c08c"/></symbol>
+<symbol id="i-hv-bread" viewBox="0 0 24 24"><path d="M2.500 13.500C2.500 8.500 7 6 12 6s9.500 2.500 9.500 7.500c0 3.500-1.700 5.500-4.500 5.500H7c-2.800 0-4.500-2-4.500-5.500z" fill="#c07c3a"/><path d="M4 12.500C4.500 9 8 7.300 12 7.300S19.500 9 20 12.500c-2.500-1.700-5-2.400-8-2.400s-5.500.7-8 2.400z" fill="#e2a85e"/><path d="M7.500 8.500l1.800 4M11.300 7.600l1.500 4.200M15.200 7.900l1 4" stroke="#fbe3b4" stroke-width="1.700" stroke-linecap="round"/><g fill="#7a4620"><circle cx="7" cy="15.500" r="1.100"/><circle cx="11.500" cy="16" r="1.200"/><circle cx="16.200" cy="15.200" r="1.100"/></g></symbol>
+<symbol id="i-hv-waffle" viewBox="0 0 24 24"><ellipse cx="12" cy="15.500" rx="9.500" ry="5.500" fill="#8a4c1c"/><ellipse cx="12" cy="14" rx="9.500" ry="5.500" fill="#d98f3c"/><ellipse cx="12" cy="12.600" rx="9.500" ry="5.500" fill="#8a4c1c"/><ellipse cx="12" cy="11" rx="9.500" ry="5.500" fill="#e8ab55"/><path d="M4.500 9l9 7M7.500 7.200l10 7.600M12 5.600l8 6M19.500 9l-9 7M16.500 7.200l-10 7.600M12 5.600l-8 6" stroke="#b9752a" stroke-width=".9"/></symbol>
+<symbol id="i-hv-banitsa" viewBox="0 0 24 24"><circle cx="12" cy="13" r="9.700" fill="#5f676f"/><circle cx="12" cy="12.400" r="8.700" fill="#e8b45e"/><path d="M12 12.400c0-1 1.600-1 1.600.5 0 2-3.800 2.200-4.200-.6-.3-3 3.600-4.500 6.200-2.300 3 2.700 1.200 7.700-3 8.100-5 .4-7.900-4.500-6.200-8.500 2-4.500 8.200-5.300 11.300-1.600" fill="none" stroke="#b06f24" stroke-width="1.500" stroke-linecap="round"/><path d="M7 8.500c1-1.300 2.300-2 4-2.200M16.500 16c-.8.900-1.700 1.400-2.800 1.700" stroke="#fbe0a4" stroke-width="1.200" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="i-hv-praline" viewBox="0 0 24 24"><path d="M3 14.500h18l-2.500 7h-13z" fill="#e8c86a"/><path d="M3 14.500l1.800 7h1.400l-.9-7zM8 14.500l.8 7h1.500l-.4-7zM13.200 14.500l-.3 7h1.500l.8-7zM18.500 14.500l-1.200 7h1.300l2.300-7z" fill="#c99e34"/><path d="M4.500 15c0-5 3-8.500 7.500-8.500s7.500 3.500 7.500 8.500z" fill="#5e3218"/><path d="M7 12.200c1.500-2.600 3.500-3.600 5.800-3.400" stroke="#a5683c" stroke-width="1.400" stroke-linecap="round" fill="none"/><circle cx="12" cy="5.500" r="2.700" fill="#b5713a"/><path d="M9.800 4.500q2.200-2.300 4.400 0-2.200 1.100-4.400 0z" fill="#e6c08c"/></symbol>
+<symbol id="i-hv-nougat" viewBox="0 0 24 24"><path d="M3 12l10-6 8 3.500-10 6.500z" fill="#fff8e8"/><path d="M3 12l8 4v5l-8-4z" fill="#ecdcb8"/><path d="M11 16l10-6.500v5L11 21z" fill="#dcc898"/><g fill="#b5713a"><ellipse cx="9" cy="11.500" rx="1.500" ry=".9"/><ellipse cx="14" cy="9" rx="1.500" ry=".9"/><ellipse cx="12.500" cy="12.700" rx="1.300" ry=".8"/><circle cx="6" cy="15.800" r=".9"/><circle cx="9" cy="17.500" r=".8"/><circle cx="15" cy="16" r=".9"/><circle cx="18.500" cy="13.300" r=".8"/></g><path d="M19.800 1.500a4 4 0 1 0 2.700 5.300 3.300 3.300 0 0 1-2.700-5.300z" fill="#9fb2ea"/></symbol>
+<symbol id="i-hv-cake" viewBox="0 0 24 24"><path d="M2.500 11.500L20 7.500q1.500 1.800 1.500 4v7.500l-19 1z" fill="#5a4a9a"/><path d="M2.500 14.200l19-1.400v2.300l-19 1.300z" fill="#fff3cf"/><path d="M2.500 11.500L17 5.500q3 .8 4.500 6z" fill="#8a78d8"/><path d="M4.500 11q6-2.500 13-4" stroke="#c9bdf6" stroke-width="1" fill="none"/><path d="M11 1.200l1.100 2.500 2.700.3-2 1.800.6 2.700L11 7.100 8.600 8.500l.6-2.700-2-1.800 2.700-.3z" fill="#ffd84a"/><path d="M14.500 3.200l5-1.700M15 5l3-.6" stroke="#ffe9a0" stroke-width="1.100" stroke-linecap="round"/></symbol>
+<symbol id="i-hv-board" viewBox="0 0 24 24"><path d="M4 9v13M20 9v13" stroke="#6b4a33" stroke-width="2.200" stroke-linecap="round"/><path d="M1.800 6L12 2l10.200 4-.6 1.800H2.400z" fill="#7a4e2c"/><rect x="2.500" y="7" width="19" height="11" rx="1.200" fill="#b98a55"/><path d="M4.500 8.700h4.600v6.500H4.500z" fill="#fffaf0"/><path d="M9.900 9.700h4.500v6.500H9.900z" fill="#ffeab8"/><path d="M15.200 8.700h4.500v6.500h-4.500z" fill="#f6dfe8"/><path d="M5.600 11h2.400M5.600 12.700h2.400M11 12h2.300M11 13.700h2.300M16.300 11h2.300M16.300 12.700h2.300" stroke="#8a7a5c" stroke-width=".9"/><g fill="#d23a2c"><circle cx="6.800" cy="8.900" r=".9"/><circle cx="12.200" cy="9.900" r=".9"/><circle cx="17.500" cy="8.900" r=".9"/></g></symbol>
+<symbol id="i-hv-oven" viewBox="0 0 24 24"><path d="M15.500 1.500h4V8h-4z" fill="#8a4a34"/><path d="M2.500 22V13C2.500 7.500 6.700 4.500 12 4.500s9.500 3 9.500 8.500v9z" fill="#c4694a"/><path d="M4 11h4M10 7.500h4M16 11h4M3 16h3M18 16h3M6 7.500h2" stroke="#e39a78" stroke-width="1.100" stroke-linecap="round"/><path d="M6.500 20v-5.500C6.500 11.500 9 10 12 10s5.500 1.500 5.500 4.500V20z" fill="#3a2018"/><path d="M8 20c-.5-2.500 1-3.300 1.500-5 1 .8 1.300 1.500 1.300 2.300.8-1 1.400-2.500 1.200-4.300 2.200 1.300 4.300 3.800 3.800 7z" fill="#ff9a2e"/><path d="M10 20c-.2-1.500 1-2 1.700-3.500 1.300 1 2.200 2 2 3.500z" fill="#ffe07a"/><path d="M1.500 20h21v2.500h-21z" fill="#8d8478"/></symbol>
+<symbol id="i-hv-up" viewBox="0 0 24 24"><path d="M13.500 3l7.500 4.300-2 3.500-2.400-1.400L9 22.200l-3.500-2L13 7.400l-2-1.200z" fill="none"/><path d="M10.800 9.500l3.300 1.900L7.600 22l-3.500-2z" fill="#a5673a"/><path d="M7.500 5.500C10 2.500 14 2 17 3.700l4.300 2.500-2.700 4.700-2-1.100-1.200 2-6-3.500z" fill="#8b939c"/><path d="M7.500 5.500C10 2.500 14 2 17 3.700l.8.5C14.500 3.300 11.500 4.300 9.700 6.900z" fill="#c3c9cf"/><path d="M19 13.500l3 3.700h-1.800V22h-2.400v-4.800H16z" fill="#5f9a2c"/></symbol>
+<symbol id="i-hv-oak" viewBox="0 0 24 24"><path d="M10 12h4l.8 7q1.200 1.800 3.200 2.500H6q2-.7 3.200-2.500z" fill="#6b4a2e"/><path d="M12 1.500c2.600 0 4.300 1.400 4.900 3.200 2.500.2 4.300 2 4.300 4.300 0 2.700-2.200 4.700-4.900 4.700-1 1.200-2.500 1.800-4.300 1.800s-3.300-.6-4.300-1.800C5 13.700 2.800 11.700 2.800 9c0-2.300 1.800-4.100 4.300-4.300C7.700 2.900 9.400 1.500 12 1.500z" fill="#6f9b3a"/><path d="M12 1.500c2.600 0 4.300 1.400 4.900 3.200-3-.6-5 .8-5.600 3-2.700-.6-5 .5-6 3.200C3.700 10.300 2.800 9.700 2.800 9c0-2.300 1.800-4.100 4.300-4.300C7.700 2.900 9.400 1.500 12 1.500z" fill="#9cc458"/><g fill="#c98a3c"><circle cx="8.500" cy="11.500" r="1.100"/><circle cx="14.700" cy="8.800" r="1.100"/><circle cx="13" cy="12.700" r="1.100"/></g></symbol>
+<symbol id="i-hv-boat" viewBox="0 0 24 24"><path d="M11.500 2v14h-1.300V2z" fill="#6b4a33"/><path d="M10 3v11H2.500C5.500 11.500 8.500 8 10 3z" fill="#fff3dc"/><path d="M12.300 4c3.500 2.500 6 6 7 10h-7z" fill="#f6d9a0"/><path d="M2 16h20c-.8 3-3 5-6 5H8c-3 0-5.200-2-6-5z" fill="#a34f2b"/><path d="M1 21.700c2 1.200 3.700 1.200 5.500 0 1.800 1.200 3.700 1.200 5.500 0 1.800 1.200 3.700 1.200 5.500 0 1.800 1.200 3.500 1.200 5.500 0" stroke="#4f9fc4" stroke-width="1.700" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-hv-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2L9 5M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"/></symbol>`);
+const ic = (i, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><use href="#${i}"/></svg>`, nut = `<svg class="nu" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hazel"/></svg>`, hrt = `<svg class="nu" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg>`, good = (id, s = 30) => ic("i-hv-" + id, s), backB = `<button class="sb-back" data-back data-a="home" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+const css = document.createElement("style"); css.textContent = `.hv{background:#6c9c3c}#hv-3d,#hv-in,#hv-tags,#hv-ui{inset:0}#hv-3d,#hv-in{touch-action:none}#hv-tags,#hv-ui{pointer-events:none;overflow:hidden}#hv-ui>*{pointer-events:auto;position:absolute}.hv .nu{width:18px;height:18px;vertical-align:-3px}.hv [data-a]{touch-action:manipulation}
+#hv-hud{left:10px;right:10px;top:10px;display:grid;grid-template-columns:1fr auto;gap:8px;pointer-events:none}#hv-hud>*{pointer-events:auto}.hv-c{background:#1b2418c4;color:#fdf8ea;border-radius:17px;font:600 16px/1.1 Fredoka,sans-serif;min-height:44px;display:flex;align-items:center;gap:7px;padding:0 13px;justify-self:start}.hv-c small{font:500 13px/1 Fredoka,sans-serif;opacity:.85}.hv-c.rush{background:#c98a14;color:#fff}.hv-fr{padding:0 12px 0 9px;gap:8px}.hv-fr i{width:46px;height:8px;border-radius:4px;background:#fff3;overflow:hidden}.hv-fr i u{display:block;height:100%;background:#ee6f8c;border-radius:4px}
+.hv-goal{grid-column:1/3;background:var(--panel);color:var(--ink);border-radius:17px;min-height:44px;padding:7px 14px;font:500 15.5px/1.2 Fredoka,sans-serif;text-align:left;display:flex;align-items:center;gap:9px;box-shadow:0 3px 12px #0003;justify-self:start;max-width:100%;box-sizing:border-box}.hv-goal.dn{background:#5f9a2c;color:#fff;animation:hvb 1.1s ease-in-out infinite alternate}@keyframes hvb{to{transform:scale(1.025)}}.hv-goal span{white-space:nowrap;font-weight:600;display:inline-flex;align-items:center;gap:3px;margin-left:auto}
+#hv-dock{left:10px;right:10px;bottom:10px;background:var(--panel);border-radius:24px;padding:8px;box-shadow:0 6px 24px #0004;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;transition:transform .25s,opacity .25s}#hv-dock.off{transform:translateY(120%);opacity:0;pointer-events:none}#hv-dock button{min-height:62px;border-radius:17px;padding:6px 1px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 13px/1.1 Fredoka,sans-serif;position:relative}#hv-dock i,.hv-n{position:absolute;right:3px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font:600 12px/20px Fredoka,sans-serif;text-align:center;padding:0 5px;box-sizing:border-box}
+.hv-t{position:absolute;left:0;top:0;font:600 12px/18px Fredoka,sans-serif;color:#fffbe8;background:#1b2418b0;border-radius:9px;padding:0 7px;white-space:nowrap;will-change:transform}.hv-t.up{background:#5f9a2c}.hv-t.up::after{content:" \\2191"}.hv-p{position:absolute;left:0;top:0;pointer-events:none;font:600 15px/1 Fredoka,sans-serif;color:#fffbe8;text-shadow:0 1px 3px #000b,0 0 2px #0009}.hv-p b{display:block;font-weight:600;animation:hvp 1.1s ease-out forwards}@keyframes hvp{from{transform:translateY(6px) scale(.8);opacity:0}20%{transform:none;opacity:1}to{transform:translateY(-34px);opacity:0}}
+.hv-b{position:absolute;left:0;top:0;width:46px;height:46px;min-height:46px;margin:-52px 0 0 -23px;border-radius:50%;background:#fffaf0;padding:0;display:grid;place-items:center;box-shadow:0 3px 10px #0005;pointer-events:auto;will-change:transform}.hv-b::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-7px;border:7px solid transparent;border-top-color:#fffaf0;border-bottom:0}.hv-b svg{width:28px;height:28px;animation:hvw 1.6s ease-in-out infinite}@keyframes hvw{50%{transform:scale(1.14) rotate(5deg)}}
+.hv-h{display:flex;gap:12px;align-items:center;margin-bottom:8px}.hv-h img{width:84px;height:84px;flex:none;margin:-6px -4px}.hv-h div{min-width:0;flex:1}.hv-h small{display:block;color:var(--soft);font:400 14px/1.35 Nunito,sans-serif}.hv-3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.hv-3 div{background:var(--btn);border-radius:14px;padding:8px 6px;text-align:center;font:400 12.5px/1.2 Nunito,sans-serif;color:var(--soft)}.hv-3 b{display:block;font:600 16.5px/1.2 Fredoka,sans-serif;color:var(--ink)}
+.hv-bar{height:12px;border-radius:6px;background:light-dark(#0002,#fff2);overflow:hidden;margin:9px 0 5px}.hv-bar u{display:block;height:100%;background:#7da33f;border-radius:6px}.hv-bar.r u{background:#ee6f8c}.hv-buy{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}.hv-buy button{min-height:58px;border-radius:16px;padding:6px 2px;font:600 15px/1.15 Fredoka,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--red);color:#fff}.hv-buy button small{font:500 12.5px/1 Fredoka,sans-serif;opacity:.95}.hv-buy button:disabled,.hv .pb:disabled{background:var(--btn);color:var(--soft);opacity:.75}
+.hv .sb-r img{width:58px;height:58px;flex:none;margin:-4px -4px -4px -6px}.hv .pb{min-height:44px;border-radius:14px;background:var(--red);color:#fff;font:600 15px/1.1 Fredoka,sans-serif;padding:6px 12px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;flex:none}.hv .pb.g{background:#5f9a2c}.hv .pb.q{background:light-dark(#e9dfc6,#2b3626);color:var(--ink)}
+.hv-o{background:var(--btn);border-radius:20px;padding:10px 12px;display:grid;grid-template-columns:64px 1fr;gap:4px 11px;align-items:center}.hv-o img{width:70px;height:70px;margin:-4px 0 0 -4px;grid-row:1/3}.hv-o b.w{font:600 16.5px/1.2 Fredoka,sans-serif}.hv-o small{color:var(--soft);font:400 13.5px/1.3 Nunito,sans-serif;display:block}.hv-g{display:flex;gap:6px;flex-wrap:wrap}.hv-g span{display:inline-flex;align-items:center;gap:4px;background:var(--panel);border-radius:12px;padding:3px 9px 3px 5px;font:600 14.5px/1 Fredoka,sans-serif}.hv-g span.y{background:light-dark(#dcebc0,#3c5426)}.hv-o .f{grid-column:1/3;display:flex;align-items:center;gap:8px;font:600 14.5px/1 Fredoka,sans-serif;margin-top:4px}.hv-o .f span{display:inline-flex;gap:3px;align-items:center}.hv-o .f button{margin-left:auto}
+.hv-ov{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.hv-ov button{min-height:92px;border-radius:18px 18px 12px 12px;background:#b5603f;color:#fff;padding:7px 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;font:600 12.5px/1.1 Fredoka,sans-serif;position:relative;overflow:hidden}.hv-ov .m{width:48px;height:40px;border-radius:22px 22px 6px 6px;background:#331b14;display:grid;place-items:center;box-shadow:inset 0 -6px 12px #ff8a2e55}.hv-ov .on .m{box-shadow:inset 0 -12px 16px #ff8a2ecc}.hv-ov .rdy{background:#5f9a2c}.hv-ov .no{background:light-dark(#d9ccb4,#333c2d);color:var(--soft)}.hv-ov .no .m{background:light-dark(#c3b498,#252d20);box-shadow:none}.hv-ov em{display:block;width:80%;height:6px;border-radius:3px;background:#0004;overflow:hidden}.hv-ov em u{display:block;height:100%;background:#ffd84a}
+.hv-pn{display:flex;gap:6px;overflow:auto;padding-bottom:8px;scrollbar-width:none}.hv-pn span{flex:none;display:inline-flex;align-items:center;gap:4px;background:var(--btn);border-radius:13px;padding:4px 10px 4px 6px;font:600 15px/1 Fredoka,sans-serif}.hv-lk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.hv-lk button{min-height:104px;border-radius:18px;padding:4px 4px 8px;font:500 13px/1.15 Fredoka,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}.hv-lk img{width:70px;height:70px}.hv-lk button.on{box-shadow:inset 0 0 0 2.5px #7da33f}.hv-lk button:disabled{opacity:.55}.hv-lk button:disabled img{filter:grayscale(1)}
+.hv-pk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--btn);border-radius:16px;padding:9px 12px}.hv-pk b{font:600 16px/1.2 Fredoka,sans-serif}.hv-pk small{color:var(--soft);font:400 13.5px/1.3 Nunito,sans-serif;grid-column:1}.hv-pk button,.hv-pk>span{grid-row:1/3;grid-column:2}.hv-pk.got{background:light-dark(#dcebc0,#33471f)}.hv-pk.no{opacity:.62}.hv-vs{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;background:var(--btn);border-radius:16px;padding:12px 14px;margin-bottom:7px;font:600 18px/1.2 Fredoka,sans-serif}.hv-vs span{text-align:center;color:var(--soft);font:400 13.5px/1.2 Nunito,sans-serif}.hv-vs b{font-weight:600}.hv-vs b:last-child{text-align:right}.hv-vs.hd{background:none;padding:2px 14px;font-size:15px;margin:0}.hv h4{margin:14px 0 7px;font:600 17px/1.2 Fredoka,sans-serif}.hv h4 small{font:400 13.5px Nunito,sans-serif;color:var(--soft);margin-left:5px}
+.hv-ch{width:100%;height:112px;display:block;border-radius:16px;background:var(--btn)}.hv-fe{position:relative;height:16px;border-radius:8px;background:light-dark(#0002,#fff2);margin:12px 0 26px}.hv-fe u,.hv-fe s{position:absolute;inset:0 auto 0 0;border-radius:8px}.hv-fe u{background:#f2b632}.hv-fe s{background:#d23a2c}.hv-fe i{position:absolute;top:-5px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--panel);box-shadow:0 0 0 2px light-dark(#cdbf9d,#4d5a42);display:grid;place-items:center;font:600 12px/1 Fredoka,sans-serif;font-style:normal}.hv-fe i.y{background:#5f9a2c;color:#fff;box-shadow:none}
+.hv-msg{left:14px;right:14px;top:50%;transform:translateY(-50%);background:var(--panel);border-radius:24px;padding:18px;box-shadow:0 10px 40px #0006;text-align:center}.hv-msg h3{margin:0 0 6px;font:600 22px/1.2 Fredoka,sans-serif}.hv-msg img{width:120px;height:120px;margin:-12px auto -4px;display:block}.hv-tip{left:50%;bottom:104px;transform:translateX(-50%);background:#1b2418c9;color:#fdf8ea;border-radius:17px;padding:10px 16px;font:600 15px/1.25 Fredoka,sans-serif;white-space:nowrap;display:flex;gap:12px;align-items:center}.hv-tip button{min-height:36px;border-radius:12px;background:#fdf8ea;color:#1b2418;font:600 14px Fredoka,sans-serif;padding:0 12px}
+@media(max-height:640px){#hv-dock button{min-height:54px}.hv-h img{width:66px;height:66px}}@media(max-width:350px){#hv-dock button{font-size:11.5px}.hv-buy button{font-size:14px}.hv-goal{font-size:14.5px}}@media(prefers-reduced-motion:reduce){.hv-goal.dn,.hv-b svg{animation:none}}`; document.head.appendChild(css);
 
-window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, B, perCycle, cycle, lvCost, placeCost, likeBonus, tick, migrate};
-SP.EXT.empire = {open: sheet, title: "Hazelnut Empire"};
-SP.section({title: "Hazelnut Empire", sleepOk: true, note: () => "Build a forest business, trade nuts for acorns, out-grow each other.",
-  items: () => [{id: "empire", name: "Hazelnut Empire", icon: "i-hazel", sub: () => `${fmt(nps())} nuts/s`}]});
+/* ---------- the page ---------- */
+let W = null, box = null, raf = 0, dead = true, scr = "home", sel = -1, moving = -1, visit = false, shown = "", all = true, press = false, tabU = "lv", tabO = "pk", goldAt = 0, goldEnd = 0, msgQ = [], beat = 0, hud = "", dock = "", amb = 0, sure = ""; const TH = {}, tags = [], bub = {}, on = () => !dead && box && box.isConnected, plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const left = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`; };
+/** a small picture made by the 3D itself */
+const pic = (kind, k, s = 0) => { const key = kind + k + "." + s; if (TH[key]) return TH[key]; if (!W) return ""; try { const b = atob(W.snap(kind, k, s).split(",")[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return TH[key] = URL.createObjectURL(new Blob([a], {type: "image/png"})); } catch (e) { return ""; } }, img = (...a) => `<img src="${pic(...a)}" alt="">`;
+const price1 = (n, sfx = "") => `${nut}${fmt(n)}${sfx}`;
+const LOCK = [[0, 5, 13], [0, 5, 13], [0, 17, 17]];
+const SCR = {
+  plot() { const e = E(), i = sel, p = e.plots[i]; if (!p || i >= e.land) return SCR.land();
+    if (p.d >= 0) { const n = looks(p.d), b = Math.round(DECO[p.d][3] * (perk("near2") ? 150 : 100)); return [DECO[p.d][4][p.s || 0], `<p>Every building right next to it makes ${b} % more. Pick how it looks, that costs nothing.</p><div class="hv-lk">${DECO[p.d][4].map((t, s) => `<button data-a="look" data-v="${s}" class="${(p.s || 0) === s ? "on" : ""}" ${s < n ? "" : "disabled"}>${img("d", p.d, s)}${s < n ? t : `friendship ${LOCK[p.d][s]}`}</button>`).join("")}</div><div class="sb-row"><button data-a="move">Move it</button><button data-a="clear">${sure === "clear" ? "Tap again: gone for good" : "Take it away"}</button></div>`, "low"]; }
+    if (p.k < 0) { const L = []; B.forEach((b, k) => { if (placed(k) || (k > 0 && !placed(k - 1))) return; const c = placeCost(k), near = nb(i).some(j => e.plots[j].k === likes(k)); L.push(`<div class="sb-r">${img("b", k, 0)}<div><b>${b[1]}</b><small>${b[4] === 1 ? "1 nut" : `${fmt(b[4])} nuts`} every ${fmtT(b[5])}. ${near ? `Here it stands next to the ${B[likes(k)][1].toLowerCase()}, which it likes.` : `Likes to stand next to the ${B[likes(k)][1].toLowerCase()}.`}</small></div><button class="pb" data-a="build" data-v="${k}" ${c > e.nuts ? "disabled" : ""}>${price1(c)}</button></div>`); }); DECO.forEach((d, j) => { if (e.all < d[2] * .2) return; const c = decoCost(j); L.push(`<div class="sb-r">${img("d", j, 0)}<div><b>${d[1]}</b><small>Everything next to it makes ${Math.round(d[3] * (perk("near2") ? 150 : 100))} % more.${looks(j) > 1 ? " Comes in more than one look." : ""}</small></div><button class="pb" data-a="deco" data-v="${j}" ${c > e.nuts ? "disabled" : ""}>${price1(c)}</button></div>`); }); return ["A free plot", L.length ? `<div class="sb-l">${L.join("")}</div>` : `<p>Nothing to build here yet. Save up for something pretty first.</p>`, "low"]; }
+    const b = B[p.k], ns = nextSpeed(p.lv), prev = [0, ...SPEEDUPS].filter(m => m <= p.lv).pop(), lb = likeBonus(i), m = maxLv(p.k, p.lv - (p.o || 0), e.nuts), T = [["1", 1, "+1"], ["10", 10, "+10"], ["s", ns ? ns - p.lv : 25, ns ? `to ${ns}` : "+25"], ["m", Math.max(1, m), m > 0 ? `+${m}` : "most"]], near = nb(i).some(j => e.plots[j].k === likes(p.k));
+    return [`${b[1]} · ${p.lv}`, `<div class="hv-h">${img("b", p.k, stage(p.lv))}<div><small>Tap the building to lend the ${plural(2, b[6].toLowerCase()).slice(2)} a paw. ${near ? `They like the ${B[likes(p.k)][1].toLowerCase()} next door` : `They would like the ${B[likes(p.k)][1].toLowerCase()} next door`}${lb ? `: neighbours give +${Math.round(lb * 100)} %` : ""}.</small></div></div>
+      <div class="hv-3"><div><b>${fmt(perCycle(i))}</b>a round</div><div><b>${fmtT(cycle(p))}</b>per round</div><div><b>${fmt(perSec(i))}</b>a second</div></div>${ns ? `<div class="hv-bar"><u style="width:${(p.lv - prev) / (ns - prev) * 100}%"></u></div><p class="s" style="margin:0">Level ${ns} makes it twice as fast.</p>` : ""}
+      <div class="hv-buy">${T.map(([v, n, t], j) => { const c = lvCost(p.k, p.lv - (p.o || 0), n); return `<button data-a="lv" data-v="${v}" ${c > e.nuts ? "disabled" : ""}>${t}<small>${j === 3 && m < 1 ? "" : fmt(c)}</small></button>`; }).join("")}</div><div class="sb-row"><button data-a="move">Move it</button><button data-a="clear">${sure === "clear" ? "Tap again: gone for good" : "Take it down"}</button></div>`, "low"]; },
+  land() { const e = E(), nx = LAND.find(([n]) => n > e.land); return ["The woods", nx ? `<p>Clear this strip of the woods and you get four more plots: room for ${e.land < 12 ? "the bigger buildings" : "buildings and pretty things that help each other"}.</p><button class="sb-cta" data-a="land" ${nx[1] > e.nuts ? "disabled" : ""}>Clear the land · ${price1(nx[1])}</button>${nx[1] > e.nuts ? `<p class="s">You have ${fmt(e.nuts)}. ${nps() > 0 ? `That's about ${left((nx[1] - e.nuts) / nps() * 1000)} at this speed.` : ""}</p>` : ""}` : "<p>These woods stay woods. Somebody has to live there.</p>", "low"]; },
+  orders() { const x = X(), O = orders(), f = friend(); return ["The notice board", `${O.map((o, i) => { const p = pays(o), wait = o.t - Date.now(), ok = can(o); return wait > 0 ? `<div class="hv-o" style="opacity:.7">${img("a", o.w)}<b class="w">${B[o.w][6]}</b><small>is writing a note, ${left(wait)}</small></div>` : `<div class="hv-o">${img("a", o.w)}<div><b class="w">${B[o.w][6]}</b><small>${SAY[o.w][o.s || 0]}</small></div><div class="hv-g">${Object.keys(o.g).map(id => { const h = x.go[id] || 0, n = o.g[id]; return `<span class="${h >= n ? "y" : ""}">${good(id, 26)}${Math.min(h, n)}/${n}</span>`; }).join("")}</div><div class="f"><span>${price1(p.n)}</span><span>${hrt}${p.h}</span>${ok ? `<button class="pb g" data-a="deliver" data-v="${i}">Bring it</button>` : `<button class="pb q" data-a="skip" data-v="${i}">Someone else</button>`}</div></div>`; }).join("<div style='height:8px'></div>")}<p class="s">Notes wait as long as you like. Hearts make the forest friendlier: level ${f.n} now, and level ${f.n + 1} brings ${prize(f.n + 1)[1]}.</p>`, "tall"]; },
+  kitchen() { const e = E(), x = X(), n = ovens(), free = Array.from({length: n}, (_, i) => i).some(i => !x.ov[i]), go = R.filter(r => x.go[r[0]] > 0), want2 = {}; orders().forEach(o => { if (o.t <= Date.now()) for (const id in o.g) want2[id] = (want2[id] || 0) + o.g[id]; }); const nextO = [1, 8, 14].find(l => l > friend().n);
+    return ["The kitchen", `<div class="hv-ov">${Array.from({length: 4}, (_, i) => { const o = x.ov[i]; if (i >= n) return `<button class="no" disabled><span class="m"></span>${i === n && nextO ? `friendship ${nextO}` : "later"}</button>`; if (!o) return `<button class="${free ? "" : ""}" data-a="free"><span class="m"></span>free</button>`; const r = rec(o.r), dn = done(o), f = clamp((Date.now() - o.t) / o.d, 0, 1); return dn ? `<button class="rdy" data-a="out" data-v="${i}"><span class="m">${good(o.r, 34)}</span>take out</button>` : `<button class="on" data-a="hot"><span class="m">${good(o.r, 32)}</span><em><u style="width:${(f * 100).toFixed(0)}%"></u></em>${left(o.t + o.d - Date.now())}</button>`; }).join("")}</div>
+    ${go.length ? `<div class="hv-pn">${go.map(r => `<span>${good(r[0], 26)}${x.go[r[0]]}</span>`).join("")}</div>` : ""}<div class="sb-l">${known().map(r => { const c = trayCost(r), w = want2[r[0]] || 0, h = x.go[r[0]] || 0; return `<div class="sb-r">${good(r[0], 44)}<div><b>${r[1]}</b><small>${tray()} on a tray, ${left(bakeMs(r))}${w > h ? `. The board asks for ${w - h} more` : ""}</small></div><button class="pb" data-a="bake" data-v="${r[0]}" ${c > e.nuts || !free ? "disabled" : ""}>${price1(c)}</button></div>`; }).join("")}</div>${(() => { const nx = R.find(r => r[6] > friend().n); return nx ? `<p class="s">Next recipe: ${nx[1].toLowerCase()}, at friendship level ${nx[6]}.</p>` : ""; })()}`, "tall"]; },
+  ups() { const e = E(); let h = `<div class="sb-tabs" style="padding:0 0 8px"><button data-a="tabu" data-v="lv" class="${tabU === "lv" ? "on" : ""}">Levels</button><button data-a="tabu" data-v="x" class="${tabU === "x" ? "on" : ""}">Improvements</button></div><div class="sb-l">`; if (tabU === "lv") { const L = e.plots.map((p, i) => [p, i]).filter(([p, i]) => i < e.land && p.k >= 0).sort((a, b) => a[0].k - b[0].k); h += L.map(([p, i]) => { const ns = nextSpeed(p.lv), n = ns ? ns - p.lv : 25, c = lvCost(p.k, p.lv - (p.o || 0), n), full = c <= e.nuts, m = full ? n : Math.max(1, Math.min(n, maxLv(p.k, p.lv - (p.o || 0), e.nuts))), c2 = lvCost(p.k, p.lv - (p.o || 0), m); return `<div class="sb-r">${img("b", p.k, stage(p.lv))}<div><b>${B[p.k][1]}</b><small>level ${p.lv}, ${fmt(perSec(i))} a second${ns ? `, faster at ${ns}` : ""}</small></div><button class="pb ${full && ns ? "g" : ""}" data-a="lvl" data-v="${i}.${m}" ${c2 > e.nuts ? "disabled" : ""}>+${m} · ${fmt(c2)}</button></div>`; }).join("") || "<p>Build something first. A squirrel stash is a good start.</p>"; }
+    else { const L = []; B.forEach((b, k) => { if (!placed(k)) return; for (let j = 0; j < 6; j++) { const id = `x3:${k}:${j}`; if (e.up.includes(id)) continue; const c = upCost(k, j); L.push([c, `<div class="sb-r">${img("b", k, 4)}<div><b>${b[1]} ×3</b><small>${["Better baskets", "Sharper teeth", "Longer ladders", "Warm socks", "A second shift", "A little magic"][j]}: three times the nuts</small></div><button class="pb" data-a="up" data-v="${id}.${c}" ${c > e.nuts ? "disabled" : ""}>${price1(c)}</button></div>`]); break; } }); GLOBAL.forEach(([c, n, m, pr]) => { if (e.up.includes("g" + c) || e.all < pr / 50) return; L.push([pr, `<div class="sb-r"><span style="width:52px;text-align:center;font:600 24px Fredoka,sans-serif;color:#c98a14">×${m}</span><div><b>${n}</b><small>every building in the valley ×${m}</small></div><button class="pb" data-a="up" data-v="g${c}.${pr}" ${pr > e.nuts ? "disabled" : ""}>${price1(pr)}</button></div>`]); }); h += L.sort((a, b) => a[0] - b[0]).map(l => l[1]).join("") || "<p>Everything is as good as it gets, for now.</p>"; }
+    return ["Upgrades", h + "</div>", "tall"]; },
+  market() { const e = E(), p = price(), cap = dailyCap(), lf = Math.max(0, cap - soldToday()), nx = [1, 2, 3, 4, 5, 6].map(k => price(Date.now() / 3.6e6 + k)), tr = nx[2] > p * 1.08 ? "and rising" : nx[2] < p * .92 ? "and falling" : "and steady", n = Math.min(e.nuts, lf / p * 1000), ac = Math.floor(n / 1000 * p), S = SP.S, A = ic("i-acorn2", 20);
+    return ["The Nut Market", `<canvas class="hv-ch" id="em-chart"></canvas><p>A thousand nuts bring <b>${p.toFixed(2)} acorns</b> now, ${tr}. The price is the same for both of you. The market takes ${plural(cap, "acorn")}' worth a day${lf < cap ? `, ${lf} left today` : ""}.</p><div class="sb-row"><button class="m" data-a="sell" data-v="1" ${ac < 1 ? "disabled style='opacity:.5'" : ""}>Sell for ${ac} ${A}</button><button data-a="sell" data-v=".5" ${ac < 2 ? "disabled style='opacity:.5'" : ""}>Half</button></div><h4>Or the other way round</h4><p>One acorn buys ${fmt(investRate())} nuts. You have ${S.acorns} ${A}</p><div class="sb-row">${[10, 50, "all"].map(a => `<button data-a="inv" data-v="${a}" ${S.acorns < (a === "all" ? 1 : a) ? "disabled style='opacity:.5'" : ""}>${a === "all" ? "All" : a}</button>`).join("")}</div>`, ""]; },
+  oak() { const e = E(), x = X(), n = leaves(), get = seeds(), o = other(); let h = `<div class="sb-tabs" style="padding:0 0 8px">${[["pk", "Skills"], ["fo", "New forest"], ...(o ? [["us", "The two valleys"]] : [])].map(([k, t]) => `<button data-a="tabo" data-v="${k}" class="${tabO === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    if (tabO === "pk") { h += `<p>${n > 0 ? `<b>${n === 1 ? "One leaf" : `${n} leaves`} to spend.</b>` : "No leaves right now."} A leaf comes with every new forest, some friendship levels and a full feast table. Skills stay forever.</p>`; BRANCH.forEach(([t, s], b) => { h += `<h4>${t}<small>${s}</small></h4><div class="sb-l" style="gap:6px">`; let open2 = true; PERK.filter(p => p[1] === b).forEach(p => { const got = x.pk.includes(p[0]); h += `<div class="hv-pk ${got ? "got" : open2 ? "" : "no"}"><b>${p[2]}</b><small>${p[3]}</small>${got ? `<span>${ic("i-leaf", 26)}</span>` : open2 ? `<button class="pb g" data-a="perk" data-v="${p[0]}" ${n < 1 ? "disabled" : ""}>1 ${ic("i-leaf", 18)}</button>` : ""}</div>`; if (!got) open2 = false; }); h += "</div>"; }); }
+    else if (tabO === "fo") h += `<p>Plant a new forest and the valley starts over, but stronger. Buildings, land and nuts go. What stays: your friends, the pantry, skills, and <b>oak seeds</b>: every seed gives +${Math.round(seedBonus() * 100)} % nuts, forever. It also brings a leaf and a bigger market.</p><div class="hv-3"><div><b>${e.seeds}</b>seeds now</div><div><b>${get > 0 ? "+" + get : 0}</b>waiting</div><div><b>${e.forests}</b>forests so far</div></div><button class="sb-cta" style="margin-top:12px" data-a="plant" ${get < 1 ? "disabled" : ""}>${get < 1 ? `Next seed at ${fmt(nextSeed())} nuts` : sure === "plant" ? "Tap again: start a new forest" : `Plant a new forest: +${plural(get, "seed")}`}</button><p class="s">Made in your whole life: ${fmt(e.all)} nuts.${get > 0 && get < e.seeds * .5 ? " It pays to wait until more seeds are waiting." : ""}</p>`;
+    else if (o) { const fr = q => q.x ? friend(q.x.h || 0).n : 0, row = (t, a, b) => `<div class="hv-vs"><b>${a}</b><span>${t}</span><b>${b}</b></div>`; h += `<div class="hv-vs hd"><b>You</b><span></span><b>${their()}</b></div>` + row("worth in nuts", fmt(worth(e)), fmt(worth(o))) + row("forests planted", e.forests, o.forests || 0) + row("friendship level", fr(e), fr(o)) + row("orders brought", x.dl, (o.x && o.x.dl) || 0) + `<button class="sb-cta" data-a="visit">Walk through ${their()}'s valley</button>`; }
+    return ["The Great Oak", h, "tall"]; },
+  friends() { const f = friend(), L = []; for (let n = Math.max(1, f.n - 1); n <= f.n + 6; n++) L.push(`<div class="hv-pk ${n <= f.n ? "got" : n === f.n + 1 ? "" : "no"}"><b>Level ${n}</b><small>${prize(n)[1][0].toUpperCase() + prize(n)[1].slice(1)}</small>${n <= f.n ? `<span>${hrt}</span>` : ""}</div>`); return [`Friends of the forest: level ${f.n}`, `<div class="hv-bar r"><u style="width:${f.h / f.of * 100}%"></u></div><p>${f.of - f.h} more hearts to level ${f.n + 1}. Hearts come from orders and goals. Every level also gives +2 % nuts.</p><div class="sb-l" style="gap:6px">${L.join("")}</div>`, "tall"]; },
+  boat() { const x = X(), o = other(), f = feast(), b = basket(), sent = x.bk.d === today(), go = R.filter(r => x.go[r[0]] > 0), tot = f.mine + f.theirs, max = FEAST[3][0], ready = f.got < 4 && tot >= FEAST[f.got][0]; let h = ""; if (!NET || !NET.me) h += "<p>Connect the app once and this river leads to the other valley.</p>"; else { if (b) h += `<div class="sb-r" style="margin-bottom:8px">${good(b.r, 46)}<div><b>A basket from ${their()}!</b><small>With ${rec(b.r)[1].toLowerCase()}.</small></div><button class="pb g" data-a="open">Open it</button></div>`; h += `<p>${partnerBonus() ? `${their()} was in the other valley today. The trade route gives you both +10 %.` : `When you both play on the same day, the trade route gives +10 %.`}</p><h4>A basket for ${their()}<small>once a day</small></h4>` + (sent ? `<p>Sent today: ${rec(x.bk.r)[1].toLowerCase()}. The boat knows the way.</p>` : go.length ? `<div class="hv-pn">${go.map(r => `<button class="pb q" data-a="send" data-v="${r[0]}">${good(r[0], 26)}${r[1].split(" ").pop()}</button>`).join("")}</div>` : "<p>The pantry is empty. Bake something first.</p>"); }
+    h += `<h4>The feast table<small>new every Monday</small></h4><p>Everything you ${NET && NET.me ? `and ${their()} ` : ""}put on it counts together.${NET && NET.me ? ` You: ${f.mine}, ${their()}: ${f.theirs}.` : ""}</p><div class="hv-fe"><u style="width:${Math.min(100, tot / max * 100)}%"></u><s style="width:${Math.min(100, f.mine / max * 100)}%"></s>${FEAST.map(([n], i) => `<i class="${i < f.got ? "y" : ""}" style="left:${n / max * 96}%">${n}</i>`).join("")}</div>${f.got < 4 ? ready ? `<button class="sb-cta" style="background:#5f9a2c" data-a="prize">Take ${FEAST[f.got][1]}</button>` : `<p class="s">At ${FEAST[f.got][0]}: ${FEAST[f.got][1]}.</p>` : `<p class="s">The table is full. What a feast.</p>`}${go.length ? `<div class="hv-pn" style="margin-top:6px">${go.map(r => `<button class="pb q" data-a="give" data-v="${r[0]}">${good(r[0], 26)}+${r[5]}<small style="opacity:.7">(${x.go[r[0]]})</small></button>`).join("")}</div>` : ""}`;
+    if (o) h += `<button class="sb-cta" style="margin-top:10px" data-a="visit">Walk through ${their()}'s valley</button>`; return ["The river", h, "tall"]; }
+};
+const PLACE = {orders: "board", kitchen: "kitchen", market: "market", oak: "oak", boat: "boat"};
+function openS(s, fly = true) { if (!on()) return; scr = s; sure = ""; shown = ""; if (s !== "plot" && s !== "land") sel = -1; if (W && fly) { if (s === "plot" || s === "land") W.fly(W.X(sel) * .8, W.Z(sel), s === "land" ? 44 : Math.min(W.P.td, 32)); else if (PLACE[s]) { const [x, z] = W.SPOTS[PLACE[s]]; W.fly(x * .8, z - .6, 30); } } show(); }
+function home() { scr = "home"; sel = -1; sure = ""; shown = ""; const u = $("#hv-ui"); if (u) u.innerHTML = msgQ.length ? "" : ""; if (W && W.P.td < 42) W.fly(0, 2.4, 60); hud = dock = ""; paint(); msg(); }
+function show() { const u = $("#hv-ui"); if (!u || !SCR[scr]) return; const [t, h, size] = SCR[scr](); shown = h; u.innerHTML = `<div class="sb-sheet ${size || ""}"><div class="sb-sh">${backB}<h3>${t}</h3></div><div class="sb-bd">${h}</div></div>`; dock = ""; after(); }
+function refresh() { if (press || scr === "home" || !SCR[scr]) return; const u = $("#hv-ui"), q = u && u.querySelector(".sb-bd"); if (!q) return; const [t, h] = SCR[scr](); if (h !== shown) { const at = q.scrollTop, hs = [...q.querySelectorAll(".hv-pn")].map(z => z.scrollLeft); shown = h; q.innerHTML = h; q.scrollTop = at; q.querySelectorAll(".hv-pn").forEach((z, i) => { z.scrollLeft = hs[i] || 0; }); const h3 = u.querySelector("h3"); if (h3.textContent !== t) h3.innerHTML = t; after(); } }
+const after = () => { const cv = $("#em-chart"); if (cv) chart(cv); };
+/* a card in the middle: away, friendship level, a gift */
+const say = (h, k = "Lovely") => { msgQ.push([h, k]); if (scr === "home") msg(); };
+function msg() { const u = $("#hv-ui"); if (!u || !msgQ.length || scr !== "home" && scr !== "msg") return; const [h, k] = msgQ[0]; scr = "msg"; dock = ""; u.innerHTML = `<div class="hv-msg">${typeof h === "function" ? h() : h}<button class="sb-cta" style="margin-top:12px" data-back data-a="okm">${k}</button></div>`; paint(); }
+function away() { if (awayN < 1) return; const n = awayN, s = awayS; awayN = awayS = 0; if (s < 300) return; say(() => `${img("a", 1)}<h3>Welcome back</h3><p>The valley worked on for ${s >= 7200 ? `${Math.floor(s / 3600)} hours` : `${Math.round(s / 60)} minutes`} and gathered <b>${fmt(n)} nuts</b>.</p>`); }
+function levelUps() { while (ups.length) { const n = ups.shift(); say(() => `${img("a", n * 3 % 10)}<h3>Friendship level ${n}</h3><p>The forest likes you a little more. It brings ${prize(n)[1]}, and +2 % nuts everywhere.</p>`); SP.SND.level(); MO.cue("win"); } }
+/* the walk through the other one's valley */
+function goVisit() { const o = other(); if (!o || !W) return; visit = true; scr = "visit"; shown = ""; all = true; msgQ = msgQ; sel = -1; W.fly(0, 2.4, 56); $("#hv-ui").innerHTML = `<div class="hv-tip" style="bottom:22px">${their()}'s valley<button data-back data-a="back">Back home</button></div>`; dock = ""; SP.SND.pop(); FX.splash(.3); }
+
+/* ---------- what a tap does ---------- */
+const A = {
+  home, okm() { msgQ.shift(); scr = "home"; if (msgQ.length) msg(); else home(); }, back() { visit = false; all = true; FX.splash(.3); home(); }, visit: goVisit,
+  orders: () => openS("orders"), kitchen: () => openS("kitchen"), ups: () => openS("ups"), market: () => openS("market"), oak: () => { openS("oak"); }, friends: () => openS("friends"), boat: () => openS("boat"),
+  goal() { const g = goal(); if (!g) return; if (g.ok) { const n = claim(); SP.SND.coin(); SP.toast(`Done! +${fmt(n)} nuts and 3 hearts.`); MO.cue("coin"); if (W) W.shake(); SP.save(); levelUps(); hud = ""; return; } const w = WHERE[X().g], e = E(), free = () => e.plots.findIndex((p, i) => i < e.land && p.k < 0 && p.d < 0); if (w === "tree") return SP.toast("The big tree on the left. Give it a tap."); if (w === "gold") return SP.toast("One falls out of the sky every few minutes. Tap it before it rolls away."); if (w === "land") { sel = e.land; return openS("land"); } if (w === "forest") { tabO = "fo"; return openS("oak"); } if (w === "skill") { tabO = "pk"; return openS("oak"); } if (w === "best") { let b = -1; e.plots.forEach((p, i) => { if (i < e.land && p.k >= 0 && (b < 0 || p.lv > e.plots[b].lv)) b = i; }); if (b >= 0) { sel = b; return openS("plot"); } } if (/^k\d|^free/.test(w)) { const i = w === "free" ? -1 : e.plots.findIndex((p, j) => j < e.land && p.k === +w[1]), j = i >= 0 ? i : free(); if (j < 0) { sel = e.land; return openS("land"); } sel = j; return openS("plot"); } if (w === "land") return; openS(w); },
+  land() { const e = E(), nx = LAND.find(([n]) => n > e.land); if (!nx || nx[1] > e.nuts) return SP.SND.no(); e.nuts -= nx[1]; e.land = nx[0]; fresh(); all = true; SP.SND.level(); FX.rustle(1); MO.cue("win"); SP.toast("Four new plots."); SP.save(); home(); },
+  build(v) { const e = E(), k = +v, c = placeCost(k), p = e.plots[sel]; if (c > e.nuts || !p || p.k >= 0 || placed(k)) return; e.nuts -= c; Object.assign(p, {k, lv: 1, p: 0}); fresh(); all = true; [0, 110, 220].forEach(t => setTimeout(() => FX.knock(.6), t)); setTimeout(() => SP.SND.coin(), 300); MO.cue("land"); if (W) W.burst(sel); SP.save(); show(); },
+  deco(v) { const e = E(), j = +v, c = decoCost(j), p = e.plots[sel]; if (c > e.nuts || !p || p.k >= 0) return; e.nuts -= c; Object.assign(p, blankPlot(), {d: j}); fresh(); all = true; SP.SND.coin(); FX.rustle(.8); if (W) W.burst(sel); SP.save(); show(); },
+  look(v) { const p = E().plots[sel], s = +v; if (!p || p.d < 0 || s >= looks(p.d)) return; p.s = s; all = true; SP.SND.pop(); SP.save(); show(); },
+  lv(v) { const e = E(), p = e.plots[sel]; if (!p || p.k < 0) return; const ns = nextSpeed(p.lv), n = v === "1" ? 1 : v === "10" ? 10 : v === "s" ? (ns ? ns - p.lv : 25) : maxLv(p.k, p.lv - (p.o || 0), e.nuts); level(sel, n); },
+  lvl(v) { const [i, n] = v.split(".").map(Number); level(i, n); },
+  up(v) { const at = v.lastIndexOf("."), id = v.slice(0, at), c = +v.slice(at + 1), e = E(); if (c > e.nuts || e.up.includes(id)) return; e.nuts -= c; e.up.push(id); fresh(); SP.SND.level(); MO.cue("sparkle"); SP.save(); show(); },
+  move() { moving = sel; const n = E().plots[sel]; $("#hv-ui").innerHTML = `<div class="hv-tip">Tap where it should go<button data-back data-a="nomove">Leave it</button></div>`; scr = "move"; dock = ""; if (W) W.fly(0, 0, 54); SP.SND.pop(); }, nomove() { const i = moving; moving = -1; sel = i; openS("plot"); },
+  clear() { if (sure !== "clear") { sure = "clear"; return show(); } const e = E(); e.plots[sel] = blankPlot(); fresh(); all = true; FX.puff({f: 700, f1: 250, dur: .25, vol: .15}); SP.save(); sure = ""; show(); },
+  free() { SP.toast("Pick something to bake below."); }, hot() { SP.toast("Still baking. It waits for you, nothing burns."); },
+  bake(v) { const x = X(), i = Array.from({length: ovens()}, (_, i) => i).find(i => !x.ov[i]); if (i === undefined || !bake(i, v)) return SP.SND.no(); FX.whoosh(.5); FX.knock(.3); SP.save(); show(); },
+  out(v) { const o = takeOut(+v); if (!o) return; SP.SND.coin(); FX.pick(3); MO.cue("coin"); SP.toast(`${o.n} × ${rec(o.r)[1].toLowerCase()} in the pantry.`); SP.save(); show(); },
+  deliver(v) { const p = deliver(+v); if (!p) return; SP.SND.coin(); FX.pick(4); MO.cue("ding"); SP.toast(`${B[p.w][6]} is happy: +${fmt(p.n)} nuts, ${plural(p.h, "heart")}.`); SP.save(); show(); if (ups.length) setTimeout(() => { if (on()) { home(); levelUps(); } }, 500); },
+  skip(v) { const x = X(), i = +v; x.or[i] = newOrder({or: x.or.filter((_, j) => j !== i)}, 2e4); SP.SND.pop(); SP.save(); show(); },
+  sell(v) { const e = E(), S = SP.S, p = price(), lf = Math.max(0, dailyCap() - soldToday()), n = Math.min(e.nuts * +v, lf / p * 1000), ac = Math.floor(n / 1000 * p); if (ac < 1) return SP.SND.no(); e.nuts -= ac / p * 1000; e.sold += ac; S.acorns += ac; SP.SND.coin(); SP.toast(`Sold for ${plural(ac, "acorn")}.`); SP.save(); SP.render(); show(); },
+  inv(v) { const S = SP.S, a = v === "all" ? S.acorns : Math.min(S.acorns, +v); if (a < 1) return; S.acorns -= a; E().inv += a; gain(a * investRate()); SP.SND.coin(); SP.save(); SP.render(); show(); },
+  tabu(v) { tabU = v; SP.SND.pop(); show(); }, tabo(v) { tabO = v; sure = ""; SP.SND.pop(); show(); },
+  perk(v) { const x = X(), p = PERK.find(q => q[0] === v), before = PERK.filter(q => q[1] === p[1]), i = before.indexOf(p); if (leaves() < 1 || x.pk.includes(v) || (i > 0 && !x.pk.includes(before[i - 1][0]))) return; x.pk.push(v); fresh(); SP.SND.level(); FX.rustle(1); MO.cue("sparkle"); SP.toast(`${p[2]}: learned for good.`); SP.save(); refreshNow(); },
+  plant() { if (sure !== "plant") { sure = "plant"; return refreshNow(); } const n = plant(); if (!n) return; sure = ""; all = true; SP.SND.level(); FX.rustle(1); MO.cue("win"); SP.save(); home(); say(`<h3>A new forest</h3><p>${plural(n, "new oak seed")}: everything in the valley makes <b>${Math.round(E().seeds * seedBonus() * 100)} %</b> more from now on. And there is a fresh leaf in the Great Oak.</p>`, "Start building"); },
+  send(v) { const x = X(); if (x.bk.d === today() || !(x.go[v] > 0)) return; x.go[v]--; x.bk = {n: x.bk.n + 1, r: v, t: Date.now(), d: today()}; hearts(5); FX.splash(.4); SP.SND.coin(); SP.toast(`The boat takes it to ${NET.name(NET.partner)}. 5 hearts for you.`); SP.save(); show(); if (ups.length) setTimeout(() => { if (on()) { home(); levelUps(); } }, 600); },
+  open() { const b = basket(), x = X(); if (!b) return; x.bg = b.n; x.go[b.r] = (x.go[b.r] || 0) + 2; const n = secs(900, 60); gain(n); hearts(5); SP.SND.level(); MO.cue("win"); SP.save(); home(); say(() => `<div style="margin:-4px 0 2px">${good(b.r, 92)}</div><h3>From ${their()}</h3><p>Two ${rec(b.r)[1].toLowerCase()} for the pantry, ${fmt(n)} nuts and 5 hearts.</p>`, "How sweet"); levelUps(); },
+  give(v) { if (!give(v, 1)) return; FX.pick(2); SP.SND.pop(); SP.save(); show(); },
+  prize() { const t = feastPrize(); if (!t) return; SP.SND.level(); MO.cue("win"); SP.toast(`From the feast: ${t}.`); SP.save(); SP.render(); show(); if (ups.length) setTimeout(() => { if (on()) { home(); levelUps(); } }, 600); }
+};
+const refreshNow = () => { const p = press; press = false; shown = ""; refresh(); press = p; };
+const WHERE = ["k0", "k0", "tree", "k1", "kitchen", "orders", "k0", "k2", "k1", "free", "k3", "orders", "land", "k4", "ups", "market", "gold", "orders", "best", "k5", "orders", "k6", "land", "orders", "k7", "forest", "skill", "k8", "best", "k9", "land", "orders", "orders", "best", "forest", "orders", "best", "forest"];
+function level(i, n) { const e = E(), p = e.plots[i]; if (!p || p.k < 0 || n < 1) return false; const c = lvCost(p.k, p.lv - (p.o || 0), n); if (c > e.nuts) { SP.SND.no(); return false; } const a = speedups(p.lv), g0 = stage(p.lv); e.nuts -= c; p.lv += n; fresh(); if (stage(p.lv) !== g0) all = true; if (speedups(p.lv) > a) { SP.SND.level(); MO.cue("sparkle"); SP.toast(`${B[p.k][1]}: twice as fast now.`); if (W) W.burst(i, 26); } else { FX.pick(p.lv % 6); if (W) W.burst(i, 5); } if (scr === "plot" || scr === "ups") refreshNow(); SP.save(); return true; }
+function golden1() { const e = E(); e.gold++; goldEnd = 0; if (W) { const g = W.goldAt(); W.gold(false); if (g) W.bits.burst(g[0], .8, g[1], ["#f2c94c", "#fff3cf", "#ffd84a"], 34, 2.4, 3.4, .16, 1.1, {g: 5}); } if (Math.random() < .5) { golden = {until: Date.now() + (perk("gold2") ? 6e4 : 3e4), x: 7}; SP.toast("Golden rush: seven times the nuts!"); } else { const n = Math.max(nps(true) * 900, 50 + e.plots.reduce((s, p, i) => s + (p.k >= 0 ? perCycle(i) : 0), 0) * 3); gain(n); SP.toast(`A golden hazelnut: +${fmt(n)} nuts.`); } SP.SND.level(); MO.cue("win"); hud = ""; SP.save(); }
+function popAt(x, y, t) { const o = $("#hv-tags"); if (!o || o.querySelectorAll(".hv-p").length > 9) return; const d = document.createElement("div"); d.className = "hv-p"; d.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translateX(-50%)`; d.innerHTML = `<b>+${t}</b>`; o.appendChild(d); setTimeout(() => d.remove(), 1100); }
+function tree() { const n = shakeOak(), s = W ? W.atSpot("oak", 4) : [80, 300]; if (!n) { FX.rustle(.3); return; } if (W) W.shake(); FX.rustle(1); FX.knock(.4); setTimeout(() => FX.pick(1), 260); MO.cue("drop"); popAt(s[0], s[1], fmt(n)); SP.save(); }
+/** the real hedgehog: his nose lends a paw to the building that is open, or a little to all of them; shaking him shakes the oak */
+function nose() { if (!on() || visit) return; if (scr === "plot" && sel >= 0 && E().plots[sel].k >= 0) { help(sel); if (W) W.pay(sel, true); } else E().plots.forEach((p, i) => { if (i < E().land && p.k >= 0) { help(i, .5); if (W) W.pay(i); } }); FX.pick(E().taps % 6); MO.cue("tick"); }
+function tap(x, y) { if (!W) return; const h = W.pick(x, y); if (visit) return; if (h && h.gold) return golden1(); if (scr === "msg") return; const e = E(); if (moving >= 0) { if (h && h.plot !== undefined && h.plot < e.land) { const a = moving, b = h.plot; moving = -1; if (a !== b) { const t = e.plots[a]; e.plots[a] = e.plots[b]; e.plots[b] = t; fresh(); all = true; FX.knock(.7); W.burst(b, 10); SP.save(); } sel = b; openS("plot"); } return; }
+  if (!h) { if (scr !== "home") home(); return; } if (h.spot) { if (h.spot === "oak" && scr === "home") return tree(); return A[{board: "orders", kitchen: "kitchen", market: "market", oak: "oak", boat: "boat"}[h.spot]](); } const i = h.plot; if (i >= e.land) { if (i >= e.land + 4 && scr !== "home") return home(); sel = e.land; return openS("land"); } const p = e.plots[i]; if (p.k >= 0) { const f = help(i); W.pay(i, f > .6); if (f > .3) { FX.knock(.25 + f * .3); FX.pick(p.k % 6); MO.cue("tick"); } else FX.pick(0); } if (sel !== i || scr !== "plot") { const was = scr === "plot"; sel = i; if (p.k < 0) SP.SND.pop(); openS("plot", !was || !seen(i)); } }
+const seen = i => { const s = W.at(i, .5); return s[0] > 40 && s[0] < W.st.w - 40 && s[1] > 60 && s[1] < W.st.h * .48; };
+
+/* ---------- keeping it up to date (ten times a second) ---------- */
+function paint() { if (!on()) return; const e = E(), x = e.x, pl = $("#g-pill"); if (pl && SP.G.id === "empire") { const t = fmt((visit && other() ? other() : e).nuts); if (pl.dataset.t !== t || !pl.querySelector(".nu")) { pl.dataset.t = t; pl.innerHTML = `${nut.replace('"nu"', '"ap"')}<span id="g-score">${t}</span>`; } }
+  const rush = Date.now() < golden.until, f = friend(), g = goal(), h = visit ? "" : `<div class="hv-c ${rush ? "rush" : ""}">${ic("i-hazel", 22)}${fmt(nps())}<small>a second${rush ? `, ×7 for ${Math.ceil((golden.until - Date.now()) / 1000)} s` : ""}</small></div><button class="hv-c hv-fr" data-a="friends" aria-label="Friendship level ${f.n}">${ic("i-heart", 24)}${f.n}<i><u style="width:${(f.h / f.of * 100).toFixed(0)}%"></u></i></button>${g && scr === "home" ? `<button class="hv-goal ${g.ok ? "dn" : ""}" data-a="goal">${g.t}${g.ok ? `<span>+${fmt(goalNuts())}</span>` : ""}</button>` : ""}`; if (h !== hud && !press) { hud = h; const q = $("#hv-hud"); if (q) q.innerHTML = h; }
+  const O = orders(), ready = O.filter(can).length, baked = x.ov.filter((o, i) => i < ovens() && done(o)).length, lv = leaves(), up = B.reduce((n, b, k) => { if (!placed(k)) return n; for (let j = 0; j < 6; j++) if (!e.up.includes(`x3:${k}:${j}`)) return n + (upCost(k, j) <= e.nuts ? 1 : 0); return n; }, 0) + GLOBAL.filter(([c, , , pr]) => !e.up.includes("g" + c) && pr <= e.nuts).length, D = [["orders", "i-hv-board", "Orders", ready], ["kitchen", "i-hv-oven", "Kitchen", baked], ["ups", "i-hv-up", "Upgrades", up], ["market", "i-sb-market", "Market", 0], ["oak", "i-hv-oak", "Oak", lv]].map(([k, i, t, n]) => `<button data-a="${k}">${ic(i, 28)}${t}${n > 0 ? `<i>${n}</i>` : ""}</button>`).join(""); const dk = $("#hv-dock"); if (dk) { dk.classList.toggle("off", scr !== "home"); if (D !== dock && !press) { dock = D; dk.innerHTML = D; } }
+  if (++beat % 4 === 0) refresh();
+  if (W) { bubble("board", !visit && ready > 0 && scr === "home", "i-hv-board", "orders"); bubble("kitchen", !visit && baked > 0 && scr === "home", "i-hv-" + ((x.ov.find(done) || {}).r || "roast"), "kitchen"); bubble("boat", !visit && scr === "home" && (basket() || (feast().got < 4 && feast().mine + feast().theirs >= FEAST[feast().got][0])), basket() ? "i-heart" : "i-hv-cake", "boat"); bubble("market", !visit && scr === "home" && price() > 1.45 && soldToday() < dailyCap() && e.nuts / 1000 * price() >= 10, "i-acorn2", "market");
+    while (pops.length) { const [i, n, at] = pops.shift(); if (Date.now() - at > 700 || visit || (scr !== "home" && scr !== "plot" && scr !== "land")) continue; const s = W.at(i, 1.7); W.pay(i); if (s[0] > 0 && s[0] < W.st.w && s[1] > 0) popAt(s[0], s[1], fmt(n)); } } }
+function bubble(k, show2, icon, act) { const o = $("#hv-tags"); let b = bub[k]; if (!show2) { if (b) { b.remove(); delete bub[k]; } return; } if (!o) return; if (!b) { b = bub[k] = document.createElement("button"); b.className = "hv-b"; b.dataset.a = act; b.setAttribute("aria-label", k); o.appendChild(b); } if (b.dataset.i !== icon) { b.dataset.i = icon; b.innerHTML = ic(icon, 28); } }
+function frame(dt) { const e = visit && other() ? other() : E(), o = $("#hv-tags"); if (all) { all = false; W.sync({land: e.land, plots: e.plots}, stage, visit ? [(NET.partnerSave || {}).wear || {}, SP.S.wear || {}] : [SP.S.wear || {}, (NET.partnerSave || {}).wear || {}]); }
+  const now = Date.now(); if (!visit) { if (!goldAt) goldAt = now + 25e3 + Math.random() * 4e4; if (!goldEnd && now > goldAt && scr === "home") { goldEnd = now + 15e3; goldAt = now + (9e4 + Math.random() * 15e4) * (perk("gold1") ? .5 : 1); W.gold(true); FX.whoosh(.6); } else if (goldEnd && now > goldEnd) { goldEnd = 0; W.gold(false); } }
+  const homeN = scr === "home" || scr === "move" || scr === "msg" || scr === "visit"; e.plots.forEach((p, i) => { const b = i < e.land && p.k >= 0; W.ring(i, b ? (visit ? (now / 1000 / cycle(p)) % 1 : cycle(p) < .5 ? 1 : p.p % 1) : 0, i === sel && (scr === "plot" || scr === "land") || moving >= 0 && i < e.land, i === moving ? [1, .5, .4] : [1, .84, .3]); let t = tags[i]; if (!b) { if (t) { t.remove(); tags[i] = null; } return; } if (!t && o) { t = tags[i] = document.createElement("div"); t.className = "hv-t"; o.appendChild(t); } if (t && o) { const s = W.st.at(W.X(i), .05, W.Z(i) + 1.3), ns = nextSpeed(p.lv), upN = !visit && ns && lvCost(p.k, p.lv - (p.o || 0), ns - p.lv) <= e.nuts, txt = `${p.lv}`; if (t.textContent !== txt) t.textContent = txt; t.classList.toggle("up", !!upN); t.style.transform = `translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) translate(-50%,-50%)`; } });
+  for (const k in bub) { const s = W.atSpot(k, k === "boat" ? 1.6 : 2.5); bub[k].style.transform = `translate(${clamp(s[0], 28, W.st.w - 28).toFixed(1)}px,${s[1].toFixed(1)}px)`; }
+  const n = X().ov.filter(v => v && !done(v)).length; W.draw(dt, {oven: n, ship: partnerBonus() || basket() || visit ? 1 : 0, up: homeN ? 0 : scr === "plot" || scr === "land" ? .2 : .25, held: ptr.size > 0});
+  if (now > amb) { if (amb) W.night ? FX.cricket() : Math.random() < .7 && FX.bird(); amb = now + 5e3 + Math.random() * 9e3; } }
+
+/* ---------- fingers ---------- */
+const ptr = new Map(); let moved = 0, tapT = 0, pinch = 0, mid = null;
+const at = ev => { const r = box.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+function down(ev) { if (!W) return; ptr.set(ev.pointerId, at(ev)); try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {} if (ptr.size === 1) { moved = 0; tapT = performance.now(); } else { moved = 99; const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } W.P.vx = W.P.vz = 0; }
+function move(ev) { const o = ptr.get(ev.pointerId); if (!o || !W) return; const p = at(ev), dx = p[0] - o[0], dy = p[1] - o[1]; moved += Math.hypot(dx, dy); if (ptr.size === 1) { if (moved > 9) W.pan(dx, dy); ptr.set(ev.pointerId, p); } else { ptr.set(ev.pointerId, p); const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 20) W.zoom(pinch / d); pinch = d; W.pan(dx / 2, dy / 2); W.P.vx = W.P.vz = 0; } }
+function up(ev) { const o = ptr.get(ev.pointerId); if (!o) return; ptr.delete(ev.pointerId); if (ev.type === "pointerup" && !ptr.size && moved < 12 && performance.now() - tapT < 600) tap(...o); }
+function act(ev) { const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return; ev.stopPropagation(); if (held) { held = 0; return; } const f = A[b.dataset.a]; if (f) f(b.dataset.v); }
+let hold = 0, held = 0; const unhold = () => { press = false; clearTimeout(hold); clearInterval(hold); };
+function pdown(ev) { press = true; held = 0; const b = ev.target.closest('[data-a="lv"]'); if (!b || b.disabled || b.dataset.v === "m" || b.dataset.v === "s") return; const v = b.dataset.v; clearTimeout(hold); hold = setTimeout(() => { hold = setInterval(() => { held = 1; const e = E(), p = e.plots[sel]; if (!p || p.k < 0 || lvCost(p.k, p.lv - (p.o || 0), +v) > e.nuts) return clearInterval(hold); A.lv(v); }, 130); }, 420); }
+
+function start() { dead = false; open = true; box = $("#hv-3d"); if (!box) return; const root = box.parentNode; want(true); MO.profile = ""; scr = "home"; sel = moving = -1; visit = false; hud = dock = shown = ""; all = true; msgQ = []; goldAt = goldEnd = 0; pops.length = 0; tags.length = 0; for (const k in bub) delete bub[k]; ptr.clear(); fresh(); offline(); const e = E(), x = e.x; if (!W) $("#hv-ui").innerHTML = `<div class="sb-load">The path into the valley…</div>`;
+  MO.h.noseDown = nose; MO.h.swing = MO.h.shake = () => on() && !visit && tree(); const inp = $("#hv-in"); inp.onpointerdown = down; inp.onpointermove = move; inp.onpointerup = inp.onpointercancel = up; inp.onwheel = v => { if (W) W.zoom(v.deltaY > 0 ? 1.1 : .9); }; root.addEventListener("click", act); root.addEventListener("pointerdown", v => { if (!v.target.closest("#hv-in")) pdown(v); }); root.addEventListener("pointerup", unhold); root.addEventListener("pointercancel", unhold);
+  SP.G.key = v => { if (v.key === " ") { v.preventDefault(); nose(); } };
+  if (x.hi || e.migrated) { x.hi = 0; delete e.migrated; say(() => `${img("b", 1, 2)}<h3>Your clearing grew into a valley</h3><p>Everything you built is still here and still working. New: a kitchen and a notice board by the river, skills in the Great Oak, and a boat to the other valley.</p>`, "Let me see"); } away(); paint();
+  K.load().then(() => { if (!on()) return; W = window.SPENCER_VALLEY.World(box); W.P.d = 34; W.P.z = 5; window.addEventListener("resize", onR); if (scr === "home") { $("#hv-ui").innerHTML = ""; msg(); } else if (scr === "msg") { scr = "home"; msg(); } let lt = performance.now(); const f = now => { if (!on()) return; const ms = now - lt; lt = now; W.st.pace(ms); frame(clamp(ms / 1000, 0, .05)); raf = SP.G.loop = requestAnimationFrame(f); }; raf = SP.G.loop = requestAnimationFrame(f); }).catch(err => { console.error(err); const u = $("#hv-ui"); if (u) u.innerHTML = `<div class="sb-load">The valley didn't load. Try again with a connection.</div>`; }); }
+const onR = () => { if (W) W.st.size(); };
+function stop() { dead = true; open = false; cancelAnimationFrame(raf); unhold(); window.removeEventListener("resize", onR); if (W) { W.dispose(); W = null; } const p = $("#g-pill"); if (p) { delete p.dataset.t; p.innerHTML = `<span id="g-score">0</span>`; } SP.save(); }
+function chart(cv) { const [c, w, h] = SP.fitCanvas(cv), now = Date.now() / 3.6e6, P = [], dark = getComputedStyle(cv).colorScheme === "dark" || matchMedia("(prefers-color-scheme: dark)").matches, ink = dark ? "#cfc6ad" : "#6b5a40"; for (let k = -24; k <= 6; k += .25) P.push([k, price(now + k)]); const x = k => (k + 24) / 30 * (w - 20) + 10, y = p => h - 12 - (p - .3) / 2.1 * (h - 34); c.strokeStyle = ink + "44"; c.lineWidth = 1; for (const v of [.5, 1, 1.5, 2]) { c.beginPath(); c.moveTo(10, y(v)); c.lineTo(w - 10, y(v)); c.stroke(); } const line = (L, col, d) => { c.setLineDash(d); c.strokeStyle = col; c.lineWidth = 3; c.lineJoin = c.lineCap = "round"; c.beginPath(); L.forEach(([k, p], i) => i ? c.lineTo(x(k), y(p)) : c.moveTo(x(k), y(p))); c.stroke(); c.setLineDash([]); }; const past = P.filter(q => q[0] <= 0), G = c.createLinearGradient(0, 0, 0, h); G.addColorStop(0, "#d23a2c55"); G.addColorStop(1, "#d23a2c00"); c.fillStyle = G; c.beginPath(); past.forEach(([k, p], i) => i ? c.lineTo(x(k), y(p)) : c.moveTo(x(k), y(p))); c.lineTo(x(0), h); c.lineTo(x(-24), h); c.fill(); line(past, "#d23a2c", []); line(P.filter(q => q[0] >= 0), "#d23a2c88", [2, 7]); c.fillStyle = "#fff"; c.strokeStyle = "#d23a2c"; c.lineWidth = 3; c.beginPath(); c.arc(x(0), y(price(now)), 5.5, 0, 7); c.fill(); c.stroke(); c.fillStyle = ink; c.font = "500 12px Nunito,sans-serif"; c.fillText("yesterday", 10, 15); c.textAlign = "right"; c.fillText("the next hours", w - 10, 15); }
+
+window.SPENCER_EMPIRE = {E, nps, worth, fmt, price, B, R, perCycle, cycle, lvCost, placeCost, likeBonus, tick, migrate, friend, leaves, stage, get W() { return W; }, get scr() { return scr; }, A, tap, nose, golden1, say, t: {bake, takeOut, orders, can, pays, deliver, hearts, plant, help, shakeOak, basket, feast, give, feastPrize, goal, claim, GOALS, WHERE, PERK, LEVEL, ovens, notes, known, offline, gain, fresh, level, sync: () => { all = true; }, away}};
+SP.EXT.empire = {title: "Hazelnut Valley", icon: "i-hazel", noIntro: true, noBest: () => true, html: `<div class="sb hv"><div id="hv-3d"></div><div id="hv-in"></div><div id="hv-tags"></div><div id="hv-hud"></div><div id="hv-dock"></div><div id="hv-ui"></div></div>`, start, stop, reward: () => 0, open: () => { SP.startGame("empire"); }, sub: () => { const x = E().x, n = orders().filter(can).length, b = x.ov.filter(done).length; return basket() ? "a basket came down the river" : n ? `${plural(n, "order")} ready to bring` : b ? "something is ready in the oven" : `${fmt(nps())} nuts a second`; }};
+SP.section({title: "Hazelnut Valley", sleepOk: true, note: () => "A forest full of small businesses. They work while you're away.",
+  items: () => [{id: "empire", name: "Hazelnut Valley", icon: "i-hazel", sub: () => SP.EXT.empire.sub()}]});
 })();
