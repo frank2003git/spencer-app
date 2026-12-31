@@ -483,123 +483,15 @@ const RIDE = window.SPENCER_RIDE = {on: false, s: null, wind: null, gusts: 0, su
     for (let i = 0; i < 6; i++) SP.tone(160 + Math.random() * 120, 60, .35, "sawtooth", .025, i * .08);
     return true;
   }};
-window.SPENCER_ARC = {gyroRate: () => gyroRate(), stopMotion, hud, CITIES, TRIP, journey, passed, MO, fit, live, want, ping, RIDE, touchSim, keySim, how, egg, EGGS};
+window.SPENCER_ARC = {gyroRate: () => gyroRate(), stopMotion, hud, CITIES, TRIP, journey, passed, MO, fit, live, want, ping, RIDE, touchSim, keySim, how, egg, EGGS, euler};
 
 /* Hoglet roll lives in tilt.js since v0.9.7 (3D). */
 
-/* ===================== 4. Mirror me (v0.5.6 makeover: Simon says, with poses) =====================
-   Owner: "improve the visuals and the mechanics of mirror me". Spencer shows a sequence of poses, each with its own colour
-   and note; you repeat it from memory. With the real hedgehog: strike each pose and hold it a moment. Without him: tap the
-   pose cards. Every round adds a pose; three mistakes and it's over. A small live 3D mirror shows what your hedgehog does. */
-const POSES = [   // id, name, roll, pitch, note (Hz), colour, side|front view, angle of the drawing
-  ["up", "Nose up", 0, 0.75, 392, "#4f86d6", "side", -38], ["down", "Nose down", 0, -0.75, 330, "#e0a21b", "side", 38],
-  ["left", "Lean left", -0.7, 0, 262, "#4f8f2d", "front", -32], ["right", "Lean right", 0.7, 0, 523, "#d23a2c", "front", 32],
-  ["tail", "On his tail", 0, 1.45, 659, "#9a5bd6", "side", -82], ["flip", "Upside down", Math.PI, 0, 196, "#2f9d9a", "side", 180]];
-{ // v0.9.0 Spencer for Mirror me: from the side he's the one from the home screen, from the front the same coat (both in art.js)
+/* Mirror me lives in theatre.js since v0.9.7 (3D). */
+{ // Spencer as a symbol (tiles, Mirror me's cards): from the side he's the one from the home screen, from the front the same coat (both in art.js)
   const side = `<g transform="translate(-1 32) scale(.62)">${SP.miniHog({}, "open", true).replace(/<ellipse cx="4" cy="2.500"[^>]*>/, "")}</g>`, front = `<g transform="translate(0 -8)">${window.SP_ART.hogFront()}</g>`;
   document.querySelector('svg[aria-hidden="true"]').insertAdjacentHTML("beforeend", `<symbol id="i-hogside" viewBox="-60 -50 120 100" overflow="visible">${side}</symbol><symbol id="i-hogfront" viewBox="-60 -50 120 100" overflow="visible">${front}</symbol>`);
 }
-const mrCss = document.createElement("style");
-mrCss.textContent = `.mr{position:absolute;inset:0 10px;display:flex;flex-direction:column;gap:10px}
-.mr-stage{position:relative;flex:1;min-height:0;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff7de,#e6efcf 55%,#cfe3b8);box-shadow:inset 0 -30px 60px #6f8b3333}
-:root[data-theme=dark] .mr-stage{background:radial-gradient(circle at 50% 35%,#3a4a2e,#25331f 60%,#1b2617)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mr-stage{background:radial-gradient(circle at 50% 35%,#3a4a2e,#25331f 60%,#1b2617)}}
-.mr-hog{position:absolute;left:50%;top:52%;width:min(62%,250px);aspect-ratio:1.2;transform:translate(-50%,-50%)}
-.mr-hog svg{position:absolute;inset:0;width:100%;height:100%;transition:transform .38s cubic-bezier(.3,1.4,.5,1),opacity .2s;overflow:visible}
-.mr-ground{position:absolute;left:50%;top:78%;width:86%;height:11%;transform:translateX(-50%);border-radius:50%;background:#6f8b3355}
-.mr-say{position:absolute;top:14px;left:12px;right:12px;text-align:center;font:600 22px/1.2 Fredoka,sans-serif;color:var(--ink);text-shadow:0 1px 0 #fff8}
-.mr-say small{display:block;font:500 14px Fredoka,sans-serif;color:var(--soft);margin-top:4px}
-.mr-hearts{position:absolute;top:14px;left:14px;font-size:18px;letter-spacing:2px;color:#e0475f}.mr-round{position:absolute;top:14px;right:14px;font:600 14px Fredoka,sans-serif;background:#1b2418cc;color:#f6f1e4;padding:4px 10px;border-radius:12px}
-.mr-me{position:absolute;right:10px;bottom:10px;width:118px;height:118px;border-radius:50%;overflow:hidden;background:#fffdf6aa;box-shadow:0 2px 10px #0003;display:none}
-.mr-me.on{display:block}.mr-me span{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:600 11px Fredoka,sans-serif;color:#2b2418}
-.mr-seq{display:flex;gap:6px;justify-content:center;min-height:16px}.mr-seq i{width:14px;height:14px;border-radius:50%;background:var(--line);transition:transform .15s,background .15s}.mr-seq i.ok{transform:scale(1.15)}
-.mr-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:6px}
-.mr-card{position:relative;min-height:84px;border-radius:18px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px Fredoka,sans-serif;color:#fff;background:var(--c);opacity:.72;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 60%,#000);transition:transform .12s,opacity .12s,box-shadow .12s,filter .12s;touch-action:manipulation}
-.mr-card svg{width:46px;height:38px;overflow:visible}.mr-card.lit{opacity:1;transform:translateY(-3px) scale(1.06);filter:brightness(1.12);box-shadow:0 7px 0 color-mix(in srgb,var(--c) 60%,#000),0 0 22px var(--c)}
-.mr-card:disabled{opacity:.3;filter:grayscale(.7)}.mr-card.hold::after{content:"";position:absolute;left:10%;right:10%;bottom:6px;height:4px;border-radius:3px;background:#fff;transform-origin:left;transform:scaleX(var(--k,0))}
-.mr-shake{animation:mrShake .4s}@keyframes mrShake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}`;
-document.head.appendChild(mrCss);
-const poseUse = id => `<use href="#${id}" x="-60" y="-50" width="120" height="100"/>`;
-const poseIcon = P => `<svg viewBox="-60 -50 120 100"><g transform="${P[0] === "flip" ? "scale(1,-1)" : `rotate(${P[7]})`}">${poseUse(P[6] === "front" ? "i-hogfront" : "i-hogside")}</g></svg>`;
-function mirror() {
-  want(true); keySim("turn");
-  const stage = $("#mr-stage"), say = $("#mr-say"), side = $("#mr-side"), front = $("#mr-front"), cards = $("#mr-cards"), seqEl = $("#mr-seq"), me = $("#mr-me");
-  const on = () => SP.G.on && stage.isConnected;   // v0.9.0: a timer of this game used to run on into the next one
-  let seq = [], phase = "intro", step = 0, hearts = 3, round = 0, showT = 0, idle = 0, held = "", holdT = 0, armed = true, t = 0, last = performance.now(), r3 = false, meSized = false;
-  const avail = () => POSES.filter((P, i) => i < (round < 3 ? 4 : round < 5 ? 5 : 6));
-  cards.innerHTML = POSES.map((P, i) => `<button class="mr-card" data-p="${i}" style="--c:${P[5]}">${poseIcon(P)}${P[1]}</button>`).join("");
-  const cardEls = [...cards.children];
-  const enableCards = () => cardEls.forEach((b, i) => { b.disabled = i >= avail().length; });
-  const showPose = (i, lit = true) => {   // the big Spencer strikes a pose; its card lights up and sings its note
-    const P = i < 0 ? null : POSES[i];
-    side.style.opacity = !P || P[6] === "side" ? 1 : 0; front.style.opacity = P && P[6] === "front" ? 1 : 0;
-    const tr = P ? (P[0] === "flip" ? "scaleY(-1)" : `rotate(${P[7]}deg)`) : "none";
-    (P && P[6] === "front" ? front : side).style.transform = tr; if (!P || P[6] === "front") side.style.transform = "none"; if (!P || P[6] === "side") front.style.transform = "none";
-    cardEls.forEach((b, k) => b.classList.toggle("lit", lit && k === i));
-    if (P && lit) { SP.tone(P[4], P[4], .32, "triangle", .14); SP.tone(P[4] * 2, P[4] * 2, .2, "sine", .04); }
-  };
-  const dots = () => { seqEl.innerHTML = seq.map((_, k) => `<i class="${phase === "play" && k < step ? "ok" : ""}" style="${phase === "play" && k < step ? `background:${POSES[seq[k]][5]}` : ""}"></i>`).join(""); };
-  const head = (a, b) => { say.innerHTML = `${a}${b ? `<small>${b}</small>` : ""}`; };
-  const stats = () => { $("#mr-hearts").textContent = "♥".repeat(hearts) + "♡".repeat(3 - hearts); $("#mr-round").textContent = `round ${round + 1}`; };
-  function nextRound() {
-    const av = avail(); let p; do p = Math.floor(Math.random() * av.length); while (seq.length && p === seq[seq.length - 1]);
-    seq.push(p); enableCards(); show();
-  }
-  function show() { phase = "show"; step = 0; showT = -0.6; dots(); stats(); head("Watch Spencer…", `${seq.length} pose${seq.length > 1 ? "s" : ""}`); showPose(-1, false); }
-  function play() { phase = "play"; step = 0; idle = 0; armed = true; dots(); showPose(-1, false);
-    head("Your turn!", MO.here() ? "Strike each pose with the hedgehog and hold it, or tap the cards" : "Tap the poses in the same order"); }
-  function input(i) {
-    if (phase !== "play") return;
-    idle = 0; showPose(i);
-    if (i === seq[step]) {
-      step++; dots(); setTimeout(() => { if (phase === "play") cardEls[i].classList.remove("lit"); }, 260);
-      if (step === seq.length) { round++; SP.G.score = round; $("#g-score").textContent = round; phase = "won"; SP.SND.coin(); SP.blush(); MO.cue && MO.cue("coin");
-        head(["Perfect!", "Brilliant!", "Spot on!", "Yes!"][round % 4], `${seq.length} in a row`); setTimeout(() => { if (on()) nextRound(); }, 1100); }
-    } else {
-      hearts--; stats(); SP.SND.no(); MO.cue && MO.cue("oops"); stage.classList.remove("mr-shake"); void stage.offsetWidth; stage.classList.add("mr-shake");
-      phase = "oops"; head("Oops!", hearts ? `That was ${POSES[i][1].toLowerCase()}. Watch again.` : "Out of hearts");
-      setTimeout(() => { if (!on()) return; if (hearts <= 0) return SP.endGame(); show(); }, 1300);
-    }
-  }
-  cardEls.forEach((b, i) => b.onclick = () => input(i));
-  // the real hedgehog: which pose is he holding?
-  const ang = (a, b) => Math.acos(clamp(dot(a, b), -1, 1));
-  const posed = () => { for (let i = 0; i < avail().length; i++) { const P = POSES[i], e = euler(P[2], P[3], MO.yaw); if (ang(e.F, MO.F) < 0.5 && ang(e.U, MO.U) < 0.55) return i; } return -1; };
-  three().then(() => { if (!on()) return; r3 = true; const box = $("#mm"); attach3D(box); R3.ghost.visible = false; touchSim(R3.renderer.domElement, "turn"); }).catch(() => {});
-  function frame(now) {
-    if (!on()) return;
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;
-    if (phase === "show") {
-      showT += dt; const per = Math.max(.55, .95 - round * .03), k = Math.floor(showT / per);
-      if (showT >= 0 && k < seq.length) { const into = showT - k * per; if (into < dt + .001 || (step !== k + 1)) { step = k + 1; showPose(seq[k]); } else if (into > per * .78) showPose(seq[k], false); }
-      if (k >= seq.length) play();
-    }
-    if (phase === "play") {
-      idle += dt; if (idle > 12) show();   // forgot? Spencer shows it once more
-      if (live()) {
-        const i = posed();
-        if (i !== held) { held = i; holdT = 0; if (i < 0) armed = true; }
-        else if (i >= 0) { holdT += dt; cardEls.forEach((b, k) => { b.classList.toggle("hold", k === i && armed); if (k === i) b.style.setProperty("--k", Math.min(1, holdT / .45)); });
-          if (armed && holdT >= .45) { armed = false; input(i); } }
-        if (held < 0 || !armed) cardEls.forEach(b => b.classList.remove("hold"));
-      }
-    }
-    const L = live(); me.classList.toggle("on", L && r3);
-    if (L && r3 && !meSized) { meSized = true; attach3D($("#mm")); }   // it was measured while hidden
-    if (L && r3) { pose(R3.hog, MO.F, MO.L, MO.U, yawRef()); R3.renderer.render(R3.scene, R3.cam); const i = posed(); $("#mr-me-t").textContent = i >= 0 ? POSES[i][1] : "you"; }
-    SP.G.loop = requestAnimationFrame(frame);
-  }
-  stats(); head("Mirror me", "Remember Spencer's poses"); showPose(-1, false); enableCards();
-  setTimeout(() => { if (on()) nextRound(); }, 900);
-  EXT.mirror.peek = () => ({phase, seq: seq.slice(), step, hearts, round});
-  SP.G.loop = requestAnimationFrame(frame);
-}
-EXT.mirror = {title: "Mirror me", icon: "i-mirror",
-  html: `<div class="mr"><div class="mr-stage" id="mr-stage"><div class="mr-hog"><div class="mr-ground"></div><svg id="mr-side" viewBox="-60 -50 120 100">${poseUse("i-hogside")}</svg><svg id="mr-front" viewBox="-60 -50 120 100" style="opacity:0">${poseUse("i-hogfront")}</svg></div>
-    <div class="mr-say" id="mr-say"></div><div class="mr-hearts" id="mr-hearts"></div><div class="mr-round" id="mr-round"></div><div class="mr-me" id="mr-me"><div id="mm" style="position:absolute;inset:0"></div><span id="mr-me-t">you</span></div></div>
-    <div class="mr-seq" id="mr-seq"></div><div class="mr-cards" id="mr-cards"></div></div>`,
-  intro: () => `Spencer strikes a few poses, each with its own colour and note. Copy them in the same order ${how("with the real hedgehog: strike each pose and hold it a moment (tapping the cards works too)", "by tapping the pose cards (or with the real hedgehog, when it's connected)")}. Every round adds one. Three mistakes and it's over.`,
-  start: mirror, stop: () => { stopMotion(); if (R3) R3.ghost.visible = false; }, reward: s => s * 4};
 
 /* The nut sorter lives in stall.js since v0.9.7 (3D). */
 
