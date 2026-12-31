@@ -279,7 +279,7 @@ function announceLetters() {
   if (!fresh.length) return;
   fresh.forEach(l => S.seenL.push(letterId(l))); save();
   flyEnvelope(); $("#maildot").style.display = "block";
-  toast(`${S.name} the Messenger brought you ${fresh.length > 1 ? fresh.length + " letters" : "a letter"} ✉️`);
+  toast(`${S.name} the Messenger brought you ${fresh.length > 1 ? fresh.length + " letters" : "a letter"}`);
 }
 function flyEnvelope() {   // an envelope flies across the meadow into the Letters button
   const b = $("#b-mail"); if (!b) return;

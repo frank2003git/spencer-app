@@ -461,7 +461,7 @@ function book(W, sel) {
   if (sel == null) sel = Wd.fish.findIndex((_, i) => has(W, i)); if (sel < 0) sel = 0;
   el.innerHTML = `<div class="fb-hd"><h2>Fish book</h2><button class="fb-x" data-back aria-label="Close the book">✕</button></div>
     <div class="fb-tot">${all} of ${WATERS.length * 9} fish · three in a row on a page is a bingo</div>
-    <div class="fb-tabs">${WATERS.map((x, i) => `<button data-w="${i}" aria-pressed="${i === W}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}"></i>${i < s.open ? esc(x.n) : "🔒 ???"}</button>`).join("")}</div>
+    <div class="fb-tabs">${WATERS.map((x, i) => `<button data-w="${i}" aria-pressed="${i === W}" ${i < s.open ? "" : "disabled"}><i style="background:${DOT[i]}"></i>${i < s.open ? esc(x.n) : SP.em("lock") + " not yet"}</button>`).join("")}</div>
     <div class="fb-page"><div class="fb-ban"><canvas width="680" height="192"></canvas><div><b>${esc(Wd.n)}</b><small>${esc(Wd.sub)}${Wd.lang ? ` · names in ${Wd.lang}` : ""}</small></div><span>${kinds(W)}/9 · ${dl.size}/8 lines${s.full[Wd.id] ? " · ★ full card" : ""}</span></div>
     <div class="fb-gridw"><div class="fb-rows">${RARITY.map((r, i) => `<b style="color:${RCOL[i]}">${r}</b>`).join("")}</div><div class="fb-grid">${Wd.fish.map((f, i) => { const got = s.c[f.key], rc = RCOL[Math.floor(i / 3)];
       return `<button class="fb-cell${got ? " got" : ""}${i === 8 ? " leg" : ""}${i === sel ? " sel" : ""}" data-f="${i}" style="--rc:${rc}" aria-label="${got ? esc(f.n) : "Not caught yet"}"><canvas width="200" height="100"></canvas><b>${got ? esc(f.n) : "???"}</b><small>${got ? fmtKg(got[1]) : "&nbsp;"}</small>${got ? `<span class="fb-st">✓</span>` : ""}</button>`; }).join("")}

@@ -77,7 +77,7 @@ let told = 0;
 function after() {
   SP.mailDot(); const c = $("#ow-card"); if (c) { c.innerHTML = cardInner(); wireCard(); }
   if ($("#ow-list")) draw(); if ($("#ow-sent")) sent($("#ow-sent"));
-  const n = fresh().length, k = n - told; if (k > 0) { SP.toast(k > 1 ? `${k} letters for later from ${them()} ✉️` : `A letter for later from ${them()} ✉️`); SP.flyEnvelope(); SP.blush(2500); } told = n;
+  const n = fresh().length, k = n - told; if (k > 0) { SP.toast(k > 1 ? `${k} letters for later from ${them()}` : `A letter for later from ${them()}`); SP.flyEnvelope(); SP.blush(2500); } told = n;
 }
 
 /* ---------- reading ---------- */

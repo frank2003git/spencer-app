@@ -238,15 +238,15 @@ function loSheet() {
     .lo-on{width:100%;min-height:52px;border-radius:16px;font-weight:600;margin-top:10px;background:#f2c94c!important;color:#1b2418!important}
     .lo-note{font-size:13px;color:var(--soft);margin-top:12px!important}</style>
     ${!linked ? `<p>Link your hedgehog first (settings → your hedgehog).</p>` : `
-    <div class="lo-now"><div class="lo-moon">${s.on ? "🌙" : "💡"}</div><div><b>${s.on ? (s.forever ? "Lights out until you turn them on" : `Lights out until ${hhmm(s.until)}`) : "His lights are on"}</b>
+    <div class="lo-now"><div class="lo-moon">${SP.em(s.on ? "moon" : "bulb")}</div><div><b>${s.on ? (s.forever ? "Lights out until you turn them on" : `Lights out until ${hhmm(s.until)}`) : "His lights are on"}</b>
       <small>${s.on ? (s.forever ? "Hold the mushroom again to switch them back on." : `back on in ${left(s.until)}, by himself`) : "Pick how long it stays dark. They fade out softly."}</small></div></div>
-    ${s.on ? `<button class="lo-on" data-lo="0">💡 Lights on now</button><h3>Or change it</h3>` : ""}
+    ${s.on ? `<button class="lo-on" data-lo="0">${SP.em("bulb")} Lights on now</button><h3>Or change it</h3>` : ""}
     <div class="lo-grid">${opts.map(([u, t]) => `<button data-lo="${u}" ${fw ? "" : "disabled"}>${t}</button>`).join("")}
-      <button class="lo-wide" data-lo="1">🌙 Until I turn them on</button></div>
+      <button class="lo-wide" data-lo="1">${SP.em("moon")} Until I turn them on</button></div>
     <p class="lo-note">The mushroom, the base and his cheeks all go dark. Boops still buzz and still count, and the update and Wi-Fi lights still show.${fw ? "" : " The timers need firmware 0.5.11 on your hedgehog; until then it stays dark until you turn the lights back on."}</p>`}`);
   document.querySelectorAll("[data-lo]").forEach(b => b.onclick = () => {
     const u = +b.dataset.lo; setLO(u); SP.closeSheet();
-    SP.toast(!u ? "Lights back on." : u === 1 ? "Lights out until you turn them on. 🌙" : `Lights out until ${hhmm(u)}. 🌙`);
+    SP.toast(!u ? "Lights back on." : u === 1 ? "Lights out until you turn them on." : `Lights out until ${hhmm(u)}.`);
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
   });
 }

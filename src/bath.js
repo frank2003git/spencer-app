@@ -436,7 +436,7 @@ ACTS.teeth = {
       if (X.p.every(v => v <= 0)) { X.phase = "rinse"; X.howNow(); X.tools(); }
     } else if (X.phase === "rinse") {
       if (X.live && (MO.pitch < X.p0 - .4 || X.noseEdge)) ACTS.teeth.rinse(X);
-    } else if (X.phase === "spit") { X.spitT -= dt; if (X.spitT <= 0) { X.phase = "done"; X.mouth = "grin"; X.eye = "happy"; X.smile = 1; X.say("✨ sparkly smile!"); cue("polish"); X.doneT = 1.3; } }
+    } else if (X.phase === "spit") { X.spitT -= dt; if (X.spitT <= 0) { X.phase = "done"; X.mouth = "grin"; X.eye = "happy"; X.smile = 1; X.say("sparkly smile!"); cue("polish"); X.doneT = 1.3; } }
     else if (X.phase === "done") { X.doneT -= dt; if (X.doneT <= 0) return true; }
     for (const b of X.bub) { b.life -= dt; b.y -= 10 * dt; } X.bub = X.bub.filter(b => b.life > 0);
     for (const s of X.spit) { s.vy += 800 * dt; s.x += s.vx * dt; s.y += s.vy * dt; } X.spit = X.spit.filter(s => s.y < X.h);
@@ -597,7 +597,7 @@ function tools(X) {
     el.innerHTML = `<button data-t="shake">Shake</button><button data-t="pat">Towel pat</button><button data-t="blow">Hold: blow-dry</button>`;
     el.querySelector("[data-t=shake]").onclick = () => ACTS.dry.shake(X); el.querySelector("[data-t=pat]").onclick = () => ACTS.dry.pat(X);
     const b = el.querySelector("[data-t=blow]"); b.onpointerdown = e => { e.preventDefault(); X.tool = "blow"; b.classList.add("on"); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (X.tool === "blow") X.tool = null; b.classList.remove("on"); };
-  } else if (a === ACTS.teeth && X.phase === "rinse") { el.innerHTML = `<button data-t="rinse">💧 Rinse</button>`; el.querySelector("button").onclick = () => ACTS.teeth.rinse(X); }
+  } else if (a === ACTS.teeth && X.phase === "rinse") { el.innerHTML = `<button data-t="rinse">${SP.em("drop")} Rinse</button>`; el.querySelector("button").onclick = () => ACTS.teeth.rinse(X); }
 }
 function draw(X, a) {
   const {c, w, h} = X; c.clearRect(0, 0, w, h);

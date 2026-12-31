@@ -19,7 +19,7 @@ css.textContent = `
 .tg-card svg{width:46px;height:46px;flex:none}.tg-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#9a9384;margin-right:6px}
 .tg-dot.on{background:#3fae4a;box-shadow:0 0 0 3px #3fae4a33}
 .tg-t{width:100%;border-collapse:collapse;font-size:15px}.tg-t td,.tg-t th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
-.tg-t td:first-child,.tg-t th:first-child{text-align:left;color:var(--soft)}.tg-t .win{font-weight:700}.tg-t .win::after{content:" ♛";color:#e0a21b}
+.tg-t td:first-child,.tg-t th:first-child{text-align:left;color:var(--soft)}.tg-t .win{font-weight:700}.tg-t .win::after{content:"";display:inline-block;width:1.1em;height:1em;margin-left:5px;vertical-align:-.1em;background:#e0a21b;clip-path:polygon(4% 88%,0 26%,26% 52%,50% 6%,74% 52%,100% 26%,96% 88%)}
 .tt-wrap{display:flex;align-items:center;gap:14px;margin:6px 0 14px}.tt-pad{flex:none;width:96px;height:96px;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#4a3a30,#1d1712);box-shadow:0 6px 0 #0003;touch-action:none;transition:transform .06s}
 .tt-pad span{display:block;width:34px;height:24px;margin:auto;border-radius:50%;background:#e8b6c0;opacity:.0;transition:opacity .08s}.tt-pad.on{transform:translateY(4px) scale(.96);box-shadow:0 2px 0 #0003}
 .tt-pad.on span,.tt-pad.in span{opacity:1}.tt-pad.in{box-shadow:0 0 0 8px #ff6fa555}.tt-msg{font-size:15px;color:var(--soft)}
@@ -98,7 +98,7 @@ function wirePad(name) {
     if (!NET.connected) { msg.textContent = "not connected right now"; return; }
     if (Date.now() - ttSent < 2500) { msg.textContent = "one rhythm at a time"; return; }
     ttSent = Date.now(); NET.cmd(NET.partnerHog, "tap " + p); NET.pub(`app/${NET.me}/tap`, {p, t: Date.now()});
-    msg.textContent = `sent ${n} taps to ${name} ♥`; SP.blush(800);
+    msg.textContent = `sent ${n} taps to ${name}`; SP.blush(800);
   };
   pad.onpointerdown = e => {
     e.preventDefault(); clearTimeout(endT); const t = performance.now();
@@ -118,7 +118,7 @@ function playRhythm(p, from) {   // a rhythm arrived: buzz the phone (where it c
   const ms = String(p).split(",").map(Number).filter(v => v > 0).slice(0, 31); if (!ms.length) return;
   if (navigator.vibrate) navigator.vibrate(ms);
   let t = 0; ms.forEach((d, i) => { if (i % 2 === 0) { setTimeout(() => { SP.blush(Math.max(160, d)); SP.tone(990, 990, Math.min(.25, d / 1000), "sine", .07); }, t); } t += d; });
-  SP.toast(`💗 ${NET.name(from)} tapped you a rhythm`); if (SP.moment) SP.moment("tap");
+  SP.toast(`${NET.name(from)} tapped you a rhythm`); if (SP.moment) SP.moment("tap");
   const pad = $("#tt-pad"); if (pad) { let k = 0; ms.forEach((d, i) => { if (i % 2 === 0) setTimeout(() => { pad.classList.add("in"); setTimeout(() => pad.classList.remove("in"), d); }, k); k += d; }); }
 }
 let ttLast = "";

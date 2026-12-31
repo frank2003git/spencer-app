@@ -148,7 +148,7 @@ function addAppSection() {
   if (ct) ct.onclick = async () => {   // v0.6.10: which route works on this network, and why not
     const o = $("#app-ct"), d = NET.diag || {}; ct.disabled = true;
     o.innerHTML = "Testing both routes… (up to 20 seconds)";
-    const r = await NET.testRoutes(), line = (n, x) => `${x.ok ? "✅" : "❌"} <b>${n}</b>: ${SP.esc(x.why)} (${(x.ms / 1000).toFixed(1)} s)`;
+    const r = await NET.testRoutes(), line = (n, x) => `${SP.em(x.ok ? "yes" : "no")} <b>${n}</b>: ${SP.esc(x.why)} (${(x.ms / 1000).toFixed(1)} s)`;
     o.innerHTML = `${line("Direct (port 8084)", r.direct)}<br>${line("Bridge (port 443)", r.bridge)}<br>
       <span style="opacity:.7">Now: ${NET.connected ? "connected via " + NET.route_() : "not connected, trying " + (NET.route_ ? NET.route_() : "?")} · tries direct ${(d.tries || {}).direct || 0}, bridge ${(d.tries || {}).bridge || 0}${d.last ? " · last error " + SP.esc(d.last) : ""}</span>
       ${!NET.connected && r.bridge.ok ? `<br><button id="app-usebr" style="margin-top:6px">Use the bridge now</button>` : ""}`;

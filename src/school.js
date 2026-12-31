@@ -248,9 +248,9 @@ function path(code) {
   $("#g-score").textContent = P.xp;
   const doneN = C.lessons.filter(L => P.done[L.key]).length;
   let h = `<div class="crs"><div class="crs-head"><div class="crs-row"><svg viewBox="0 0 24 24"><use href="#${C.flag}"/></svg><b>${esc(C.name)}</b><span class="sp"></span>
-      <span class="crs-pill" title="Streak">🔥 ${P.streak.n}</span><span class="crs-pill">⭐ ${P.xp}</span><button class="crs-ic" id="crs-set" aria-label="Settings">⚙︎</button></div>
+      <span class="crs-pill" title="Streak">${SP.em("flame")} ${P.streak.n}</span><span class="crs-pill">${SP.em("star")} ${P.xp}</span><button class="crs-ic" id="crs-set" aria-label="Settings"><svg viewBox="0 0 24 24" style="width:24px;height:24px"><use href="#i-gear"/></svg></button></div>
     <div class="crs-prog" title="${doneN} of ${C.lessons.length} lessons"><i style="width:${doneN / C.lessons.length * 100}%"></i></div>
-    <div class="crs-act"><button id="crs-book">📖 Notebook</button><button id="crs-rev" class="${due ? "due" : ""}" ${cur < 1 && !due ? "disabled" : ""}>🔁 Review${due ? `<span class="n">${due > 20 ? "20+" : due}</span>` : ""}</button></div></div>`;
+    <div class="crs-act"><button id="crs-book">${SP.em("book")} Notebook</button><button id="crs-rev" class="${due ? "due" : ""}" ${cur < 1 && !due ? "disabled" : ""}>${SP.em("again")} Review${due ? `<span class="n">${due > 20 ? "20+" : due}</span>` : ""}</button></div></div>`;
   const curUi = cur < C.lessons.length ? C.lessons[cur].ui : C.units.length;
   C.units.forEach((u, ui) => {
     const ls = C.lessons.filter(L => L.ui === ui), open = ls.some(L => L.idx <= cur), allDone = ls.every(L => P.done[L.key]);
@@ -265,10 +265,10 @@ function path(code) {
         ${st ? "★" : L.letters ? "Аб" : L.g ? "✎" : k + 1}${isCur ? `<span class="go">${cur === 0 ? "Start" : "Next"}</span>` : ""}${st ? `<span class="st">${"★".repeat(st)}</span>` : ""}</button>`;
     });
     if (u.story) { const sd = P.story[ui], off = [0, 44, 66, 44, 0, -44, -66, -44][ls.length % 8];
-      h += `<button class="node story ${sd ? "done" : allDone ? "" : "lock"}" data-story="${ui}" style="background:${u.col};--sh:color-mix(in srgb,${u.col} 60%,#000);--tx:translateX(${off}px);transform:translateX(${off}px)" ${allDone ? "" : "disabled"} aria-label="Story: ${esc(u.story.t)}">📖${sd ? `<span class="st">story ✓</span>` : ""}</button>`; }
+      h += `<button class="node story ${sd ? "done" : allDone ? "" : "lock"}" data-story="${ui}" style="background:${u.col};--sh:color-mix(in srgb,${u.col} 60%,#000);--tx:translateX(${off}px);transform:translateX(${off}px)" ${allDone ? "" : "disabled"} aria-label="Story: ${esc(u.story.t)}">${SP.em("book")}${sd ? `<span class="st">story ✓</span>` : ""}</button>`; }
     h += `</div>`;
   });
-  h += cur >= C.lessons.length ? `<div class="crs-end"><div style="font-size:40px">🎓</div><b>You finished the whole path!</b><br>Review keeps it all fresh. The stories are there to reread any time.</div>` : "";
+  h += cur >= C.lessons.length ? `<div class="crs-end"><div style="font-size:40px">${SP.em("grad")}</div><b>You finished the whole path!</b><br>Review keeps it all fresh. The stories are there to reread any time.</div>` : "";
   body.innerHTML = h + `</div>`;
   body.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { SP.SND.pop(); buzz(8); lesson(code, C.lessons[+b.dataset.l]); });
   body.querySelectorAll("[data-story]").forEach(b => b.onclick = () => { SP.SND.pop(); story(code, +b.dataset.story); });
@@ -395,7 +395,7 @@ function lesson(code, L) { run(code, L, buildSteps(code, L)); }
 /* ---------- the jump test ---------- */
 function jumpAsk(code, ui) {
   const C = COURSES[code], cur = curIdx(code), fromUi = C.lessons[cur].ui, t = jumpSteps(code, ui);
-  const o = overlay("Jump ahead?", `<div class="ls-card" style="text-align:left"><div style="font-size:44px;text-align:center">${SP.hogI}⚡</div>
+  const o = overlay("Jump ahead?", `<div class="ls-card" style="text-align:left"><div style="font-size:44px;text-align:center">${SP.hogI}${SP.em("bolt")}</div>
     <p>Already know this? Take one test with the hardest bits of <b>${ui - fromUi === 1 ? `unit ${fromUi + 1}` : `units ${fromUi + 1}–${ui}`}</b> (${esc(C.units.slice(fromUi, ui).map(u => u.title).join(", "))}).</p>
     <p>${t.steps.length} questions, mostly typing and building sentences. Up to ${t.lives - 1} mistake${t.lives - 1 === 1 ? "" : "s"} is fine. Pass and you start at <b>unit ${ui + 1}: ${esc(C.units[ui].title)}</b>; the skipped lessons count as done and their words go into your reviews.</p>
     <p style="color:var(--soft);font-size:14px">Don't pass? Nothing is lost; you'll see what tripped you up.</p></div>
@@ -430,7 +430,7 @@ function story(code, ui) {
     return `<div class="ls-line ${right ? "r" : ""}" style="animation-delay:${k ? 0 : 0}s"><span class="av" style="background:${cols[ci]}">${esc(nm.slice(0, 2))}</span><div class="bub" data-k="${k}" lang="${code}">${esc(l.t)}<small hidden>${esc(l.en)}${gl.length ? `<br>${gl.join(" · ")}` : ""}</small></div></div>`; };
   function draw() {
     body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" data-back aria-label="Close">✕</button><div class="ls-bar"><i style="width:${shown / st.lines.length * 60}%"></i></div></div>
-      <div class="ls-main"><p class="ls-q">📖 ${esc(st.t)} <span style="font-weight:400">· tap a line for its meaning</span></p><div class="ls-story" id="sty">${st.lines.slice(0, shown + 1).map(line).join("")}</div></div>
+      <div class="ls-main"><p class="ls-q">${SP.em("book")} ${esc(st.t)} <span style="font-weight:400">· tap a line for its meaning</span></p><div class="ls-story" id="sty">${st.lines.slice(0, shown + 1).map(line).join("")}</div></div>
       <div class="ls-foot"><button class="ls-go" id="ls-go">${shown + 1 < st.lines.length ? "Next line" : "Questions"}</button></div></div>`;
     $("#ls-x").onclick = () => path(code);
     body.querySelectorAll(".bub").forEach(b => b.onclick = () => { const s = b.querySelector("small"); s.hidden = !s.hidden; speak(st.lines[+b.dataset.k].t, C); buzz(6); });
@@ -453,13 +453,13 @@ function run(code, L, steps) {
   let i = 0, mistakes = 0, firstTry = 0, combo = 0, best = 0, lives = L.lives || 0, failed = false;
   const retried = new Set(), bumped = new Set(), t0 = Date.now(), missed = [];
   const asked = () => steps.filter(x => x.k !== "intro" && x.k !== "rule").length;
-  const sayBtn = (text, label) => hasVoice(C) ? `<button class="ls-say" data-say="${esc(text)}">🔊 ${label || "Hear it"}</button>` : "";
+  const sayBtn = (text, label) => hasVoice(C) ? `<button class="ls-say" data-say="${esc(text)}">${SP.em("hear")} ${label || "Hear it"}</button>` : "";
   const trOf = it => showTr(code, it) ? `<div class="ls-tr">${esc(it.tr)}</div>` : "";
   const textOf = s => s.t || s.w.join(" ");
   function frame(inner, canCheck, q) {
     const total = steps.length;
     body.innerHTML = `<div class="ls"><div class="ls-top"><button id="ls-x" data-back aria-label="Stop">✕</button><div class="ls-bar"><i style="width:${Math.max(3, i / total * 100)}%"></i></div>
-      ${L.test ? `<span class="ls-lives" title="Mistakes left">${"●".repeat(Math.max(0, lives - 1))}<span style="opacity:.25">${"●".repeat(Math.max(0, (L.lives || 0) - Math.max(1, lives)))}</span></span>` : `<span class="ls-combo" id="ls-combo">${combo >= 3 ? `🔥${combo}` : ""}</span>`}</div>
+      ${L.test ? `<span class="ls-lives" title="Mistakes left">${"●".repeat(Math.max(0, lives - 1))}<span style="opacity:.25">${"●".repeat(Math.max(0, (L.lives || 0) - Math.max(1, lives)))}</span></span>` : `<span class="ls-combo" id="ls-combo">${combo >= 3 ? `${SP.em("flame")}${combo}` : ""}</span>`}</div>
       <div class="ls-main">${q ? `<p class="ls-q">${q}</p>` : ""}${inner}</div>
       <div class="ls-foot" id="ls-foot"><div id="ls-fb"></div><button class="ls-go" id="ls-go" ${canCheck ? "disabled" : ""}>${canCheck ? "Check" : "Continue"}</button></div></div>`;
     $("#ls-x").onclick = () => { if (confirmX()) path(code); };
@@ -480,12 +480,12 @@ function run(code, L, steps) {
     else { mistakes++; combo = 0; SP.SND.no(); buzz([30, 50, 30]); missed.push(correct);
       if (L.test) { lives--; if (lives <= 0) failed = true; }
       else if (!retried.has(st)) { retried.add(st); steps.push(st); } }
-    const cb = $("#ls-combo"); if (cb) { cb.textContent = combo >= 3 ? `🔥${combo}` : ""; if (ok && combo >= 3) { cb.classList.remove("pop"); void cb.offsetWidth; cb.classList.add("pop"); } }
+    const cb = $("#ls-combo"); if (cb) { cb.innerHTML = combo >= 3 ? `${SP.em("flame")}${combo}` : ""; if (ok && combo >= 3) { cb.classList.remove("pop"); void cb.offsetWidth; cb.classList.add("pop"); } }
     foot.classList.add(ok ? "ok" : "bad");
     const head = ok ? (extra && extra.note ? "Almost!" : pick(C.cheer)) : L.test ? "Not this time" : "Not quite";
     const why = !ok && st.s && st.s.why ? st.s.why : "";
     $("#ls-fb").innerHTML = `<div class="ls-fb"><b ${ok ? `lang="${code}"` : ""}>${esc(head)}</b>${!ok || (extra && extra.note) ? `<span class="ans">${extra && extra.html ? extra.html : `<span lang="${code}">${esc(correct)}</span>`}</span>` : ""}
-      ${extra && extra.note ? `<span class="why">${esc(extra.note)}</span>` : ""}${extra && extra.hint ? `<span class="why">${esc(extra.hint)}</span>` : ""}${why ? `<span class="why">💡 ${fmt(why)}</span>` : ""}
+      ${extra && extra.note ? `<span class="why">${esc(extra.note)}</span>` : ""}${extra && extra.hint ? `<span class="why">${esc(extra.hint)}</span>` : ""}${why ? `<span class="why">${SP.em("bulb")} ${fmt(why)}</span>` : ""}
       ${!ok && !L.test ? `<small style="display:block;margin-top:4px;color:var(--soft)">It comes back before the end.</small>` : ""}${extra && extra.say && hasVoice(C) ? sayBtn(extra.say, "Hear the right one") : ""}</div>`;
     wireSay(foot);
     body.querySelectorAll(".ls-opts button,.tiles button,.ls-in,.ls-match button").forEach(x => x.disabled = true);
@@ -585,7 +585,7 @@ function run(code, L, steps) {
     }
     if (st.k === "listen") {
       const it = st.it, list = shuffle([it, ...pickOthers(code, it, 3, upto, "t")]);
-      frame(`<div class="ls-card"><button class="ls-play" data-say="${esc(it.t)}" aria-label="Play">🔊</button> <button class="ls-play slow" data-say="${esc(it.t)}" data-slow="1" aria-label="Play slowly">🐢</button></div>` +
+      frame(`<div class="ls-card"><button class="ls-play" data-say="${esc(it.t)}" aria-label="Play">${SP.em("hear")}</button> <button class="ls-play slow" data-say="${esc(it.t)}" data-slow="1" aria-label="Play slowly">${SP.em("slow")}</button></div>` +
         opts(list, it, x => `<span lang="${code}">${esc(x.t)}</span>`, true), true, "What do you hear?" + rv);
       setTimeout(() => speak(it.t, C), 250); wireOpts(st, `${it.t} = ${it.en}`); return;
     }
@@ -600,14 +600,14 @@ function run(code, L, steps) {
     }
     if (st.k === "dictate") {
       const s = st.s;
-      inputStep(st, `<div class="ls-card"><button class="ls-play" data-say="${esc(textOf(s))}" aria-label="Play">🔊</button> <button class="ls-play slow" data-say="${esc(textOf(s))}" data-slow="1" aria-label="Play slowly">🐢</button></div>`,
+      inputStep(st, `<div class="ls-card"><button class="ls-play" data-say="${esc(textOf(s))}" aria-label="Play">${SP.em("hear")}</button> <button class="ls-play slow" data-say="${esc(textOf(s))}" data-slow="1" aria-label="Play slowly">${SP.em("slow")}</button></div>`,
         "Type what you hear" + rv, sentTargets(s), textOf(s), sentItems(C, s), textOf(s), false);
       setTimeout(() => speak(textOf(s), C), 300); return;
     }
     if (st.k === "speak") {
       const s = st.s; let tries = 0;
       frame(`<div class="ls-card"><div class="ls-big mid" lang="${code}">${esc(textOf(s))}</div><div class="ls-en">${esc(s.en)}</div>${sayBtn(textOf(s), "Hear it first")}
-        <button class="ls-mic" id="ls-mic" aria-label="Tap and speak">🎤</button><p class="ls-q" id="ls-heard" style="margin-top:10px">Tap the mic and say it.</p></div>
+        <button class="ls-mic" id="ls-mic" aria-label="Tap and speak">${SP.em("mic")}</button><p class="ls-q" id="ls-heard" style="margin-top:10px">Tap the mic and say it.</p></div>
         <button class="ls-ghost" id="ls-skip">Can't talk now (skips speaking for an hour)</button>`, false, "Say it out loud");
       const go = $("#ls-go"); go.style.display = "none";
       $("#ls-skip").onclick = () => { set().mute = Date.now() + 3600e3; SP.save(); steps.splice(i, 1); steps.forEach((x, j) => { if (j >= i && x.k === "speak") x.k = "build"; }); next(); };
@@ -690,7 +690,7 @@ function run(code, L, steps) {
     const d = today(); if (P.streak.d === d) return "";
     const y = dstr(Date.now() - 864e5), y2 = dstr(Date.now() - 2 * 864e5); let note = "";
     if (P.streak.d === y) P.streak.n++;
-    else if (P.streak.d === y2 && P.streak.fz !== week()) { P.streak.n++; P.streak.fz = week(); note = "You missed a day, but one free day a week keeps the streak going. 🌙"; }
+    else if (P.streak.d === y2 && P.streak.fz !== week()) { P.streak.n++; P.streak.fz = week(); note = "You missed a day, but one free day a week keeps the streak going."; }
     else P.streak.n = 1;
     P.streak.d = d; return note;
   }
@@ -702,18 +702,18 @@ function run(code, L, steps) {
       if (pass) {
         const toFirst = C.lessons.find(x => x.ui === L.toUi).idx;
         for (const x of C.lessons) if (x.idx < toFirst && !P.done[x.key]) { P.done[x.key] = 1; x.n.forEach(t => { const s = P.str[t] = P.str[t] || [0, 0]; s[0] = Math.max(s[0], 2); s[1] = Date.now(); }); }
-        xp = 25; acorns = 15; title = "You passed!"; big = "🚀";
+        xp = 25; acorns = 15; title = "You passed!"; big = SP.em("rocket");
         extra = `<p class="ls-q">You jump to unit ${L.toUi + 1}: ${esc(C.units[L.toUi].title)}. The skipped words now come up in Review.</p>`;
-      } else { xp = 5; acorns = 2; title = "Not yet"; big = "🌱";
+      } else { xp = 5; acorns = 2; title = "Not yet"; big = SP.em("seed");
         extra = `<p class="ls-q">Nothing is lost; your path stays where it was. These tripped you up:</p><div class="ls-card" style="text-align:left;font-size:16px" lang="${code}">${missed.slice(0, 5).map(esc).join("<br>")}</div>`; }
     } else if (L.story != null) {
-      xp = 15; acorns = 8; title = "Story read!"; big = "📖"; P.story[L.story] = 1; stars = mistakes === 0 ? 3 : mistakes <= 1 ? 2 : 1;
+      xp = 15; acorns = 8; title = "Story read!"; big = SP.em("book"); P.story[L.story] = 1; stars = mistakes === 0 ? 3 : mistakes <= 1 ? 2 : 1;
     } else {
       stars = mistakes === 0 ? 3 : acc >= 75 ? 2 : 1; xp = 10 + (L.practice ? Math.min(10, L.fresh || 0) : L.n.length) + (stars === 3 ? 5 : 0);
       acorns = (L.practice ? 3 : 4 + L.n.length) + (stars === 3 ? 3 : 0);
-      title = L.practice ? "Review done!" : "Lesson complete!"; big = stars === 3 ? "🏆" : "🎉";
+      title = L.practice ? "Review done!" : "Lesson complete!"; big = SP.em(stars === 3 ? "cup" : "party");
       if (!L.practice) P.done[L.key] = Math.max(P.done[L.key] || 0, stars);
-      if (!L.practice && acc < 65) extra = `<p class="ls-q">That one was tough. Doing it again tomorrow makes it stick, or do it once more now.</p><button class="ls-ghost" id="ls-again" style="color:var(--pp3)!important;font-weight:700">↻ Do this lesson again</button>`;
+      if (!L.practice && acc < 65) extra = `<p class="ls-q">That one was tough. Doing it again tomorrow makes it stick, or do it once more now.</p><button class="ls-ghost" id="ls-again" style="color:var(--pp3)!important;font-weight:700">${SP.em("again")} Do this lesson again</button>`;
       else if (!L.practice && acc === 100 && mins <= 4) { const nu = C.lessons[curIdx(code)]; if (nu && nu.ui + 1 < C.units.length && nu.li === 0) extra = `<p class="ls-q">Too easy? You can take the jump test on a later unit.</p>`; }
       if (!L.practice && L.n.length) extra += `<p class="ls-q">New: <span lang="${code}">${L.n.map(esc).join(", ")}</span></p>`;
     }
@@ -722,7 +722,7 @@ function run(code, L, steps) {
     SP.SND.level(); buzz([15, 40, 15, 40, 40]);
     body.innerHTML = `<div class="ls"><div class="ls-done" id="ls-done"><div class="big">${big}</div><h3 style="margin:0;font-size:27px">${title}</h3>
       ${stars ? `<div class="ls-stars">${[0, 1, 2].map(k => `<span class="${k < stars ? "" : "off"}" style="animation-delay:${.2 + k * .18}s">★</span>`).join("")}</div>` : ""}
-      <div class="ls-stats"><div>XP<b id="ls-xp">+${xp}</b></div><div>acorns<b>+${acorns}</b></div>${L.test ? `<div>right<b>${n - mistakes}/${n}</b></div>` : `<div>first try<b>${acc}%</b></div>`}${best >= 5 ? `<div>best run<b>🔥${best}</b></div>` : ""}</div>
+      <div class="ls-stats"><div>XP<b id="ls-xp">+${xp}</b></div><div>acorns<b>+${acorns}</b></div>${L.test ? `<div>right<b>${n - mistakes}/${n}</b></div>` : `<div>first try<b>${acc}%</b></div>`}${best >= 5 ? `<div>best run<b>${SP.em("flame")}${best}</b></div>` : ""}</div>
       ${sn ? `<p class="ls-q">${sn}</p>` : ""}${extra}</div>
       <div class="ls-foot"><button class="ls-go" id="ls-back" data-back>Continue</button></div></div>`;
     countUp($("#ls-xp"), xp); if (!L.test || !failed) confetti($("#ls-done"));

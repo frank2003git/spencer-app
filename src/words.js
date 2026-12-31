@@ -160,7 +160,7 @@ css.textContent = `
 .wh-err{color:var(--red);font-size:14px;min-height:20px;text-align:center;margin:4px 0}
 .wh-box{background:var(--btn);border-radius:16px;padding:12px;margin:8px 0;text-align:center}
 .wh-hint{font-size:13px;color:var(--soft);text-align:center;min-height:0;margin-top:2px}
-.wh-fall{position:absolute;top:-30px;z-index:3;pointer-events:none;font-size:22px}
+.wh-fall{position:absolute;top:-30px;z-index:3;pointer-events:none;font-size:22px}.wh-fall svg{width:26px;height:26px}
 .wh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 `;
 document.head.appendChild(css);
@@ -255,7 +255,7 @@ function bounce(r) { if (reduced()) return; for (let i = 0; i < 5; i++) tile(r, 
 function fall() {
   if (reduced()) return; const box = $("#wh"); if (!box) return;
   for (let k = 0; k < 22; k++) {
-    const s = document.createElement("span"); s.className = "wh-fall"; s.textContent = ["🍂", "🌰", "🍁", "✨", "🍄"][k % 5];
+    const s = document.createElement("span"); s.className = "wh-fall"; s.innerHTML = [SP.em("leaf"), SP.ico("i-acorn"), SP.em("leaf"), SP.em("spark"), SP.ico("i-toad")][k % 5];
     s.style.left = Math.random() * 92 + "%"; s.style.fontSize = 16 + Math.random() * 14 + "px"; box.appendChild(s);
     s.animate([{transform: "translateY(0) rotate(0)", opacity: 1}, {transform: `translateY(${box.clientHeight + 40}px) rotate(${Math.random() * 720 - 360}deg)`, opacity: .9}],
       {duration: 1800 + Math.random() * 1400, delay: Math.random() * 500, easing: "cubic-bezier(.3,.1,.6,1)"}).onfinish = () => s.remove();

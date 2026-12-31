@@ -198,7 +198,7 @@ H.cursor = (() => {
     get active() { return !!(el && el.style.display !== "none"); }, get pos() { return [x, y]; },
     pause(on) { paused += on ? 1 : -1; if (paused < 0) paused = 0; if (el && paused) el.style.display = "none"; },
     on(r) {
-      C.off(); root = r; el = document.createElement("div"); el.className = "hio-cur"; el.textContent = "🔍"; el.style.display = "none"; root.appendChild(el);
+      C.off(); root = r; el = document.createElement("div"); el.className = "hio-cur"; el.innerHTML = SP.em("search"); el.style.display = "none"; root.appendChild(el);
       x = root.clientWidth / 2; y = root.clientHeight / 2; ly = MO.yaw; lp = MO.pitch; wasNose = MO.nose; fx = MO.oneEuro(1.2, 0.02); fy = MO.oneEuro(1.2, 0.02);
       stop = loop(() => {
         if (!root || !root.isConnected) return C.off();
