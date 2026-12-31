@@ -28,7 +28,7 @@ const pt = p => p[0].toFixed(1) + " " + p[1].toFixed(1);
 const nearestS = (x, y) => { let best = 0, bd = 1e9; rest.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } }); return best / N; };
 
 const B = {th: 0, v: 0, drag: null, target: 0, leaves: [], fallen: [], grow: 0, t: 0, windT: 0, wind: 0}   // wind 0..1: the real weather, set by sky.js;
-function svgPoint(e) { const m = W.getScreenCTM(); if (!m) return [0, 0]; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, p.y]; }
+function svgPoint(e) { const m = W.getScreenCTM(); if (!m) return [0, 0]; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, p.y - (B.dy || 0)]; }
 
 function bind() {
   const wood = $("#branch-wood"), hit = $("#branch-hit"); if (!wood || !hit) return;
@@ -69,7 +69,7 @@ function shed(n, chance) {
     const p = rot([l.x, l.y], B.th * bendAt(l.s)), f = $("#fallen"); if (!f) return;
     const el = document.createElementNS(NS, "g"), fill = l.el.querySelector("path").getAttribute("fill"); el.innerHTML = `<g transform="translate(-14 0)">${window.SP_ART.leaf(fill)}</g>`;
     f.appendChild(el);
-    B.fallen.push({el, x: p[0], y: p[1], vx: (Math.random() - 0.5) * 30 + B.v * 18, vy: 0, r: l.r + B.th * 57, vr: (Math.random() - 0.5) * 120, ph: Math.random() * TAU, k: l.k, landed: 0, age: 0});
+    B.fallen.push({el, x: p[0], y: p[1] + (B.dy || 0), vx: (Math.random() - 0.5) * 30 + B.v * 18, vy: 0, r: l.r + B.th * 57, vr: (Math.random() - 0.5) * 120, ph: Math.random() * TAU, k: l.k, landed: 0, age: 0});
     SP.tone(1100 + Math.random() * 300, 500, .18, "sine", .015);
   }
 }

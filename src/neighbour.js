@@ -40,7 +40,7 @@ function words(s) {
     : s.k === "dock" ? `${n}'s hedgehog is asleep on the station.` : s.k === "lost" ? "You're not connected right now." : `${n}'s hedgehog is asleep.`;
 }
 const wear = () => (NET.partnerSave && NET.partnerSave.wear) || {};
-const ART = window.SP_ART, drawing = (s, small) => SP.miniHog(wear(), asleep(s.k) ? "closed" : s.k === "play" ? "happy" : "open", small);
+const ART = window.SP_ART, drawing = (s, small) => asleep(s.k) && window.SPENCER_MEADOW ? SPENCER_MEADOW.curlArt() : SP.miniHog(wear(), asleep(s.k) ? "closed" : s.k === "play" ? "happy" : "open", small);
 const lamp = () => `<path d="M-5 1Q-6.500 -10 -3.500 -21H3.500Q6.500 -10 5 1Q0 2.500 -5 1z" fill="#f6f1e4"/><path d="M1.500 -21H3.500Q6.500 -10 5 1L2 1.700Q4.500 -10 1.500 -21z" fill="#d9ccae"/><path d="M-6 -15.500C-5 -18 5 -18 6 -15.500C5 -13.500 -5 -13.500 -6 -15.500z" fill="#fbf7ec"/><path d="M-17.500 -20Q-16 -39 0 -40 16 -39 17.500 -20 0 -16 -17.500 -20z" fill="#d23a2c"/><path d="M17.500 -20Q16 -35 5 -39Q13 -30 11.500 -17.800z" fill="#9c2419" opacity=".35"/><g fill="#fffaf0"><path d="M-11 -26c0 -3 5 -4 6 -1c0 3 -5 4 -6 1zM-3 -34c1 -2.500 7 -2 6.500 .8c-1 2.500 -7 2 -6.500 -.8zM6 -25c0 -3 5.500 -3 5.500 0c-.5 2.500 -5 2.700 -5.500 0zM-3.500 -23c1 -1.800 4 -1.500 4 .3c-1 1.500 -4 1.500 -4 -.3z"/></g><path d="M-17.500 -20Q0 -16 17.500 -20Q16 -16.500 0 -15.500Q-16 -16.500 -17.500 -20z" fill="#f3e6cf"/>`;
 
 /* ---------- on the hill ---------- */
