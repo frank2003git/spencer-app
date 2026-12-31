@@ -261,7 +261,7 @@ function letterOpen(l) {
 function letterWhy(l) {
   const M = {dock: "the first time on the station", boops100: "100 boops", boops1000: "1000 boops", sofia: "riding all the way to Sofia", strike: "the first strike",
     golden: "the golden fish", salon: "a three-star manicure", air: "the first air letter", tap: "the first tap talk", ride100: "100 km on horseback",
-    bath: "the first full bath", bingo: "the first fish-book bingo", water: "a new fishing water", horse: "a second horse in the yard", foal: "the first foal", racewin: "winning a race"};
+    bath: "the first full bath", bingo: "the first fish-book bingo", water: "a new fishing water", horse: "a second horse in the yard", foal: "the first foal", racewin: "winning a race", planet: "the first thing on the planet", planet2: "meeting on the planet"};
   if (l.on) { const t = S.moments && S.moments[l.on]; return `for ${M[l.on] || l.on}${t ? " · " + new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long"}) : ""}`; }
   if (l.at) return new Date(l.at + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
   return `level ${l.lvl}`;
@@ -708,7 +708,7 @@ const CLASSICS = {title: "Classics", items: () => [["snake", "Hoglet snake", "i-
 const DOORS = {
   own: {name: "On your own", sub: "Puzzles, mysteries, a forest business and five languages.", groups: [["Games", ["Classics", "History mysteries", "Hazelnut Valley"]], ["School", ["School"]]]},
   hand: {name: "With him in your hand", sub: "", groups: [["Games", ["Move your hedgehog"]], ["Lights and shows", ["The real hedgehog"]]]},
-  both: {name: "Together", sub: "", groups: [["For the two of you", ["Play together", "Together"]]]},
+  both: {name: "Together", sub: "", groups: [["For the two of you", ["Our little planet", "Play together", "Together"]]]},
 };
 const sectionOf = t => t === "Classics" ? CLASSICS : SECTIONS.find(x => x.title === t);
 const playCard = x => `<button class="card" data-g="${x.id}">${ico(x.icon)}${x.name}<small>${x.sub()}</small></button>`, playGrid = L => `<div class="grid three">${L.map(playCard).join("")}</div>`;
