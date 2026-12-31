@@ -22,14 +22,14 @@ function fireworks(sec) {     // small bursts high in the sky, behind nothing an
       if (u.y <= u.to + 6) { up.splice(i, 1); const n = 26, v = 92 + R() * 46; for (let k = 0; k < n; k++) { const a = k / n * TAU, q = v * (k % 2 ? 1 : .62); sp.push({x: u.x, y: u.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, T: 1.300 + R() * .5, c: u.c}); } } }
     for (let i = sp.length - 1; i >= 0; i--) { const p = sp[i]; p.t += dt; if (p.t > p.T) { sp.splice(i, 1); continue; } p.vx *= 1 - 1.300 * dt; p.vy = p.vy * (1 - 1.300 * dt) + 26 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       const a = 1 - p.t / p.T; g.fillStyle = `rgba(${p.c},${(a * (night ? .95 : 1)).toFixed(2)})`; g.beginPath(); g.arc(p.x, p.y, 1.300 + a * 1.600, 0, TAU); g.fill(); }
-    if (t < sec || up.length || sp.length) requestAnimationFrame(frame); else { c.remove(); show = null; } };
+    if (t < sec || up.length || sp.length) requestAnimationFrame(frame); else { c.remove(); show = null; const n = new Date(); if (n.getMonth() === 0 && n.getDate() <= 3) { SP.S.nyOk = n.getFullYear(); SP.save(); } } };
   requestAnimationFrame(frame);
 }
 const idle = () => !document.hidden && !SP.sheet.classList.contains("on") && !$("#game").classList.contains("on") && !$(".env-ov") && !$(".op");
-let theirs = 0;
+let theirs = 0, again = (performance.getEntriesByType("navigation")[0] || {}).type === "reload";      // a new version of the app may have cut the show short: then once more
 function check() {
   const n = new Date(), y = n.getMonth() === 11 ? n.getFullYear() + 1 : n.getFullYear(), jan = n.getMonth() === 0 && n.getDate() <= 3; if (!idle()) return;
-  if (jan && (SP.S.ny || 0) < y) { SP.S.ny = y; SP.save(); fireworks(12); if (SP.S.asleep) SP.toast("Happy new year!"); else { SP.setFace("happy", 4000); SP.say("happy new year!"); setTimeout(() => { if (idle()) SP.say("happy new year!"); }, 4500); } return; }
+  if (jan && ((SP.S.ny || 0) < y || again && (SP.S.nyOk || 0) < y)) { again = false; SP.S.ny = y; SP.save(); fireworks(12); if (SP.S.asleep) SP.toast("Happy new year!"); else { SP.setFace("happy", 4000); SP.say("happy new year!"); setTimeout(() => { if (idle()) SP.say("happy new year!"); }, 4500); } return; }
   const o = CITY[NET.partner]; if (!o || theirs === y) return; const at = Date.UTC(y - 1, 11, 31, o[1]), own = +new Date(y, 0, 1);
   if (at !== own && n >= at && n - at < 6e4) { theirs = y; fireworks(8); SP.toast(`It's ${y} in ${o[0]} now`); }
 }

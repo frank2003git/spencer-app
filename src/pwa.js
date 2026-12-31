@@ -26,7 +26,7 @@ if (canSW) {
     r.addEventListener("updatefound", () => {
       const n = r.installing; if (!n) return;
       // v0.5: a new version took over: reload straight into it, unless a game is running (then say so; it loads next time)
-      n.addEventListener("statechange", () => { if (n.state === "activated" && hadSW) { if (SP.G && SP.G.on) SP.toast("A new version of Spencer is ready: it opens next time you open the app."); else location.reload(); } });
+      n.addEventListener("statechange", () => { if (n.state === "activated" && hadSW) { if (SP.G && SP.G.on) SP.toast("A new version of Spencer is ready: it opens next time you open the app."); else { const go = () => window.SPENCER_NY && SPENCER_NY.on ? setTimeout(go, 1000) : location.reload(); go(); } } });      // never in the middle of the fireworks
     });
     setInterval(() => r.update().catch(() => {}), 30 * 60000);
     // v0.5: also look for an update whenever the app comes back to the front (a phone often resumes it instead of reloading)
