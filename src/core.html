@@ -390,7 +390,7 @@ function tone(f0, f1, dur, type = "sine", vol = .25, delay = 0) {
     const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .05);
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = Math.min(9000, Math.max(700, Math.max(f0, f1) * (type === "square" || type === "sawtooth" ? 2.600 : 6))); o.connect(lp).connect(g).connect(window.SFX && window.SFX.bus ? window.SFX.bus(AC) : AC.destination); o.start(t); o.stop(t + dur + .05);
   } catch (e) {}
 }
 const SND = {
@@ -834,7 +834,7 @@ function envelope(showPaper, now) {   // now: the seal was already broken with a
 function setSheet() {
   openSheet(head("Settings", "") + `<label for="s-name">Hedgehog's name</label><input id="s-name" type="text" maxlength="16" value="${esc(S.name)}">
   <label for="s-me">Your name (for boop mail)</label><input id="s-me" type="text" maxlength="16" value="${esc(S.me)}">
-  <div class="row" style="margin-top:14px"><button id="s-snd">Sound: ${S.sound ? "on" : "off"}</button><button id="s-reset">Start over…</button></div>
+  <div class="row" style="margin-top:14px"><button id="s-snd">Sound and touch: ${S.sound ? "on" : "off"}</button><button id="s-reset">Start over…</button></div>
   <p style="margin-top:14px">Progress is saved on this phone. Boops so far: ${S.boops}.</p>
   <h3>Move progress</h3><p>Playing on another copy of Spencer (for example the one that talks to the real hedgehog)? Copy this code there.</p>
   <div class="row"><button id="s-copy">Show my code</button></div><input id="s-code" type="text" placeholder="paste a code here to load it" style="margin-top:10px">`, setSheet);
@@ -842,7 +842,7 @@ function setSheet() {
   $("#s-code").onchange = e => { try { const v = e.target.value.trim(); if (!v || v === btoa(unescape(encodeURIComponent(JSON.stringify(S))))) return; const n = JSON.parse(decodeURIComponent(escape(atob(v)))); if (!n || typeof n.lvl !== "number") throw 0; S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); save(); drawWorld(); render(); closeSheet(); toast("Progress loaded."); } catch (x) { toast("That code didn't work."); } };
   $("#s-name").onchange = e => { S.name = e.target.value.trim() || "Spencer"; save(); render(); };
   $("#s-me").onchange = e => { S.me = e.target.value.trim(); save(); };
-  $("#s-snd").onclick = e => { S.sound = !S.sound; e.target.textContent = "Sound: " + (S.sound ? "on" : "off"); save(); };
+  $("#s-snd").onclick = e => { S.sound = !S.sound; e.target.textContent = "Sound and touch: " + (S.sound ? "on" : "off"); save(); };
   $("#s-reset").onclick = e => {
     if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "Tap again to erase"; return; }
     // v0.5.5: a last, clear question before anything is erased
@@ -997,7 +997,7 @@ const wearPic = w => w.slot === "bg" ? `<img alt="" src="${thumb(w.id)}">` : `<s
 /** v0.9.8 what the next levels bring (for the shelf), and how something looks on him (press and hold in the wardrobe) */
 const nextLevel = () => ({lvl: S.lvl + 1, need: need(S.lvl), letter: (LETTERS.filter(l => !l.on && !l.at && l.lvl > S.lvl).sort((x, y) => x.lvl - y.lvl)[0] || {}).lvl || 0, wear: WEAR.filter(w => !w.excl && w.lvl > S.lvl).sort((a, b) => a.lvl - b.lvl).slice(0, 4).map(w => ({name: w.name, lvl: w.lvl, id: w.id, pic: wearPic(w)}))});
 const seeOn = (place, wear, slot) => `<svg viewBox="96 52 252 168" style="background:url('${thumb(place).replace(/'/g, "%27")}') center/cover" aria-hidden="true"><g transform="translate(${slot === "pet" ? 196 : 214} 206) scale(.86)">${miniHog(wear, "happy")}</g>${PETS[wear.pet] ? `<g transform="translate(322 212) scale(1.050)">${PETS[wear.pet]}</g>` : ""}</svg>`;
-window.SP = {nextLevel, seeOn, fitPics: () => fitPics(), wearOf: id => WEAR.find(w => w.id === id), endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, anim: c => anim(c), floaty: (i, n) => floaty(i, n), sheet, fitCanvas, hogHead};
+window.SP = {audio: () => AC = AC || new (window.AudioContext || window.webkitAudioContext)(), nextLevel, seeOn, fitPics: () => fitPics(), wearOf: id => WEAR.find(w => w.id === id), endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, anim: c => anim(c), floaty: (i, n) => floaty(i, n), sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;

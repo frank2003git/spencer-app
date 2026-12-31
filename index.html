@@ -169,7 +169,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612310413";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612310416";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -750,7 +750,7 @@ function tone(f0, f1, dur, type = "sine", vol = .25, delay = 0) {
     const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .05);
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = Math.min(9000, Math.max(700, Math.max(f0, f1) * (type === "square" || type === "sawtooth" ? 2.600 : 6))); o.connect(lp).connect(g).connect(window.SFX && window.SFX.bus ? window.SFX.bus(AC) : AC.destination); o.start(t); o.stop(t + dur + .05);
   } catch (e) {}
 }
 const SND = {
@@ -1194,7 +1194,7 @@ function envelope(showPaper, now) {   // now: the seal was already broken with a
 function setSheet() {
   openSheet(head("Settings", "") + `<label for="s-name">Hedgehog's name</label><input id="s-name" type="text" maxlength="16" value="${esc(S.name)}">
   <label for="s-me">Your name (for boop mail)</label><input id="s-me" type="text" maxlength="16" value="${esc(S.me)}">
-  <div class="row" style="margin-top:14px"><button id="s-snd">Sound: ${S.sound ? "on" : "off"}</button><button id="s-reset">Start over…</button></div>
+  <div class="row" style="margin-top:14px"><button id="s-snd">Sound and touch: ${S.sound ? "on" : "off"}</button><button id="s-reset">Start over…</button></div>
   <p style="margin-top:14px">Progress is saved on this phone. Boops so far: ${S.boops}.</p>
   <h3>Move progress</h3><p>Playing on another copy of Spencer (for example the one that talks to the real hedgehog)? Copy this code there.</p>
   <div class="row"><button id="s-copy">Show my code</button></div><input id="s-code" type="text" placeholder="paste a code here to load it" style="margin-top:10px">`, setSheet);
@@ -1202,7 +1202,7 @@ function setSheet() {
   $("#s-code").onchange = e => { try { const v = e.target.value.trim(); if (!v || v === btoa(unescape(encodeURIComponent(JSON.stringify(S))))) return; const n = JSON.parse(decodeURIComponent(escape(atob(v)))); if (!n || typeof n.lvl !== "number") throw 0; S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); save(); drawWorld(); render(); closeSheet(); toast("Progress loaded."); } catch (x) { toast("That code didn't work."); } };
   $("#s-name").onchange = e => { S.name = e.target.value.trim() || "Spencer"; save(); render(); };
   $("#s-me").onchange = e => { S.me = e.target.value.trim(); save(); };
-  $("#s-snd").onclick = e => { S.sound = !S.sound; e.target.textContent = "Sound: " + (S.sound ? "on" : "off"); save(); };
+  $("#s-snd").onclick = e => { S.sound = !S.sound; e.target.textContent = "Sound and touch: " + (S.sound ? "on" : "off"); save(); };
   $("#s-reset").onclick = e => {
     if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = "Tap again to erase"; return; }
     // v0.5.5: a last, clear question before anything is erased
@@ -1357,7 +1357,7 @@ const wearPic = w => w.slot === "bg" ? `<img alt="" src="${thumb(w.id)}">` : `<s
 /** v0.9.8 what the next levels bring (for the shelf), and how something looks on him (press and hold in the wardrobe) */
 const nextLevel = () => ({lvl: S.lvl + 1, need: need(S.lvl), letter: (LETTERS.filter(l => !l.on && !l.at && l.lvl > S.lvl).sort((x, y) => x.lvl - y.lvl)[0] || {}).lvl || 0, wear: WEAR.filter(w => !w.excl && w.lvl > S.lvl).sort((a, b) => a.lvl - b.lvl).slice(0, 4).map(w => ({name: w.name, lvl: w.lvl, id: w.id, pic: wearPic(w)}))});
 const seeOn = (place, wear, slot) => `<svg viewBox="96 52 252 168" style="background:url('${thumb(place).replace(/'/g, "%27")}') center/cover" aria-hidden="true"><g transform="translate(${slot === "pet" ? 196 : 214} 206) scale(.86)">${miniHog(wear, "happy")}</g>${PETS[wear.pet] ? `<g transform="translate(322 212) scale(1.050)">${PETS[wear.pet]}</g>` : ""}</svg>`;
-window.SP = {nextLevel, seeOn, fitPics: () => fitPics(), wearOf: id => WEAR.find(w => w.id === id), endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, anim: c => anim(c), floaty: (i, n) => floaty(i, n), sheet, fitCanvas, hogHead};
+window.SP = {audio: () => AC = AC || new (window.AudioContext || window.webkitAudioContext)(), nextLevel, seeOn, fitPics: () => fitPics(), wearOf: id => WEAR.find(w => w.id === id), endSoon: ms => endSoon(ms), miniHog, envelope, flyEnvelope, earn: id => earn(id), checkEarn: () => checkEarn(), eggTap: k => eggTap(k), get S() { return S; }, setS: n => { S = Object.assign(JSON.parse(JSON.stringify(DEF)), n); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} drawWorld(); drawWear(); render(); }, DEF, SAVE_HOOKS, END_HOOKS, sleep: (on, quiet) => sleep(on, quiet), gain: (xp, a) => gain(xp, a), mailDot: () => mailDot(), lettersSheet: () => lettersSheet(), setFace: (f, ms) => setFace(f, ms), gameStartHooks: [], gameCloseHooks: [], drawWorld,  moment, announceLetters, usePack: p => { usePack(p); birthdayCheck(); mailDot(); }, get LETTERS() { return LETTERS; }, EXT, section: s => SECTIONS.push(s), save, gain, SND, tone, toast, clamp, esc, ico, head, openSheet, closeSheet, hideSheet, NAV, reIntro: () => { const g = $("#g-go"), o = g && g.closest(".over"); if (o) { o.remove(); intro(); } }, render, G, endGame, closeGame, startGame, say, blush, anim: c => anim(c), floaty: (i, n) => floaty(i, n), sheet, fitCanvas, hogHead};
 
 /* ---------------- dock + loop ---------------- */
 $("#b-feed").onclick = feedSheet; $("#b-play").onclick = playSheet; $("#b-wear").onclick = wearSheet; $("#b-mail").onclick = lettersSheet; $("#b-set").onclick = setSheet;
@@ -2311,7 +2311,9 @@ SP.section({title: "Move your hedgehog", note: () => MO.here() ? "The real hedge
    Everything is made in the phone: filtered noise for grass, sand and water, struck partials for wood, glass and the cup.
    No files, no downloads. Follows Settings → Sound. SFX.<name>(strength 0..1). loop(kind) = a sound that goes on (rolling). */
 const SP = window.SP; let AC = null, noise = null, out = null;
-const ctx = () => { if (!SP.S.sound) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); if (!out) { out = AC.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(AC.destination); } return AC; } catch (e) { return null; } };
+const ctx = () => { if (!SP.S.sound) return null; try { AC = AC || SP.audio(); if (AC.state === "suspended") AC.resume(); if (!out) { out = AC.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(AC.destination); room(); } return AC; } catch (e) { return null; } };
+/** a small wooden room: a short, dark echo behind everything, so nothing sounds like it comes straight from a chip */
+function room() { try { const n = Math.floor(AC.sampleRate * .42), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const e = Math.pow(1 - i / n, 3.200); l += ((Math.random() * 2 - 1) - l) * (.55 - .4 * i / n); d[i] = l * e; } const c = AC.createConvolver(), g = AC.createGain(); c.buffer = b; g.gain.value = .22; out.connect(c).connect(g).connect(AC.destination); } catch (e) {} }
 const buf = () => { if (noise) return noise; const n = AC.sampleRate * 2, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return noise = b; };
 /** a puff of noise: f → f1 (Hz), q = how narrow, a = seconds to swell, dur = seconds to die away */
 function puff({f = 800, f1 = f, q = 1, dur = .2, a = .004, vol = .2, at = 0, type = "bandpass"}) {
@@ -2321,7 +2323,10 @@ function puff({f = 800, f1 = f, q = 1, dur = .2, a = .004, vol = .2, at = 0, typ
 function hit(parts, vol = .2, at = 0) { const A = ctx(); if (!A) return; const t = A.currentTime + at; for (const [f, v, d] of parts) { const o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(f * 1.012, t); o.frequency.exponentialRampToValueAtTime(f, t + .03); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * vol, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .03); } }
 const r = (a, b) => a + Math.random() * (b - a);
 const LOOPS = {grass: [900, .7, "bandpass"], sand: [2600, .5, "bandpass"], wood: [320, 1.6, "bandpass"], gravel: [1500, .6, "bandpass"], water: [520, .5, "lowpass"], wind: [420, .8, "bandpass"]};
-window.SFX = {puff, hit,
+/** something like a small voice: a buzzy source through two mouth resonances */
+function voice(f0, f1, dur, vol = .2, at = 0, open = 900) { const A = ctx(); if (!A) return; const t = A.currentTime + at, o = A.createOscillator(), g = A.createGain(), a = A.createBiquadFilter(), b = A.createBiquadFilter(), v = A.createOscillator(), vg = A.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); v.frequency.value = 6.500; vg.gain.value = f0 * .012; v.connect(vg).connect(o.frequency); a.type = "lowpass"; a.frequency.setValueAtTime(open * .8, t); a.frequency.linearRampToValueAtTime(open * 1.700, t + dur * .35); a.frequency.linearRampToValueAtTime(open, t + dur); b.type = "peaking"; b.frequency.value = open * 1.500; b.Q.value = 2.500; b.gain.value = 9; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.025, dur * .3)); g.gain.setValueAtTime(vol, t + dur * .55); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .04); o.connect(a).connect(b).connect(g).connect(out); o.start(t); v.start(t); o.stop(t + dur + .08); v.stop(t + dur + .08); }
+const blip = (f0, f1, dur, vol) => { const A = ctx(); if (!A) return; const t = A.currentTime, o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .02); o.connect(g).connect(out); o.start(t); o.stop(t + dur + .04); };
+window.SFX = {puff, hit, voice, blip, bus: () => ctx() ? out : null,
   putt: (p = .5) => { hit([[r(1700, 1850), .5, .05], [r(2900, 3150), .3, .03], [r(520, 580), .8, .06]], .1 + p * .16); puff({f: 3200, f1: 1800, q: .8, dur: .035, vol: .06 + p * .1}); },
   knock: (p = .5) => { const f = r(.92, 1.08); hit([[210 * f, 1, .12], [520 * f, .55, .07], [1180 * f, .25, .04]], .08 + p * .3); puff({f: 900, f1: 400, q: .7, dur: .04, vol: .05 + p * .1}); },
   boing: (p = .5) => { hit([[r(150, 170), 1, .22], [r(310, 330), .5, .16]], .14 + p * .2); puff({f: 300, f1: 160, q: 1.2, dur: .1, vol: .1}); },
@@ -2334,8 +2339,8 @@ window.SFX = {puff, hit,
   hoof: (p = .3, stone = false) => { const f = r(.9, 1.1); if (stone) { hit([[900 * f, 1, .035], [1900 * f, .5, .02], [260 * f, .7, .05]], p * .55); puff({f: 2600, q: .8, dur: .02, vol: p * .16}); } else { hit([[105 * f, 1, .08], [190 * f, .5, .05]], p * .8); puff({f: 420 * f, f1: 200, q: .7, dur: .06, vol: p * .3, type: "lowpass"}); } },
   pick: (n = 0) => { const f = 660 * Math.pow(1.0595, [0, 2, 4, 7, 9, 12][n % 6]); hit([[f, 1, .16], [f * 2, .35, .1]], .13); puff({f: 3800, q: .7, dur: .03, vol: .04}); },
   pin: (p = .5) => { const f = r(.88, 1.14); hit([[780 * f, 1, .07], [1490 * f, .7, .05], [2630 * f, .4, .03], [330 * f, .5, .08]], .05 + p * .2); puff({f: 2400 * f, f1: 1100, q: .8, dur: .025, vol: .03 + p * .12}); },
-  bird: () => { const A = ctx(); if (!A) return; const t = A.currentTime, f = r(2400, 3400), n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { const o = A.createOscillator(), g = A.createGain(), at = t + i * r(.1, .15); o.frequency.setValueAtTime(f * r(.95, 1.1), at); o.frequency.exponentialRampToValueAtTime(f * r(1.15, 1.35), at + .05); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(.018, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + .08); o.connect(g).connect(out); o.start(at); o.stop(at + .1); } },
-  cricket: () => { for (let i = 0; i < 3; i++) hit([[r(4200, 4400), 1, .035]], .012, i * .055); },
+  bird: (v = 1) => { const A = ctx(); if (!A) return; const t = A.currentTime, f = r(2400, 3400), n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { const o = A.createOscillator(), g = A.createGain(), at = t + i * r(.1, .15); o.frequency.setValueAtTime(f * r(.95, 1.1), at); o.frequency.exponentialRampToValueAtTime(f * r(1.15, 1.35), at + .05); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(.018 * v, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + .08); o.connect(g).connect(out); o.start(at); o.stop(at + .1); } },
+  cricket: (v = 1) => { const f = r(4100, 4500); for (let i = 0; i < 3; i++) hit([[f, 1, .035]], .012 * v, i * .055); },
   /** a sound that goes on: const l = SFX.loop("grass"); l.set(volume 0..1, speed 0..1); l.stop() */
   loop(kind) { let s = null, b, g; const [f, q, ty] = LOOPS[kind] || LOOPS.grass; return {
     set(v, sp = .5) { if (v < .004 && !s) return; const A = ctx(); if (!A) { if (s) this.stop(); return; } if (!s) { s = A.createBufferSource(); b = A.createBiquadFilter(); g = A.createGain(); s.buffer = buf(); s.loop = true; b.type = ty; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(0, Math.random()); }
@@ -14631,6 +14636,61 @@ const pinId = b => b.dataset.note ? "n" + b.dataset.note : b.dataset.mine ? "m" 
 function pins() { const L = SP.S.pins || []; if (!L.length) return; for (const b of [...SP.sheet.querySelectorAll(".letter")]) { const on = L.includes(pinId(b)); if (on === !!b.querySelector(".hd-pin")) continue; if (!on) { b.querySelector(".hd-pin").remove(); continue; } b.insertAdjacentHTML("beforeend", `<span class="hd-pin"></span>`); const d = b.closest("details"), list = d || b.parentNode, first = d ? d.parentNode.querySelector(".letter") : list.querySelector(".letter"); if (first && first !== b && !first.querySelector(".hd-pin")) first.before(b); } }
 add(".sheet .letter", b => { const id = pinId(b); if (!id) return; const L = pinL(), on = L.includes(id); SP.S.pins = on ? L.filter(x => x !== id) : [id, ...L].slice(0, 12); SP.save(); SP.toast(on ? "No longer on top." : "This one stays on top."); const y = SP.sheet.scrollTop; SP.lettersSheet(); SP.sheet.scrollTop = on ? y : 0; }, {ok: b => !!pinId(b)});
 window.SPENCER_HOLD = {add, get carrying() { return !!C; }, pins, marks};
+})();
+</script>
+<script>
+/* ===================== how it feels (v0.9.8, polish 37 and 40) =====================
+   37  a game grows out of its card and shrinks back into it, a door in the Play menu really opens and you walk through it.
+   40  every sound is made of something: wood, water, a kalimba, a voice; the meadow itself is audible (very softly); a light tick in the hand
+       goes with the buttons. Settings › Spencer › Sound and touch turns all of it off. */
+(() => {
+const SP = window.SP, X = window.SFX, $ = s => document.querySelector(s), calm = matchMedia("(prefers-reduced-motion: reduce)"), r = (a, b) => a + Math.random() * (b - a), {hit, puff} = X;
+
+/* ---------- one switch for sound and touch ---------- */
+const buzz0 = navigator.vibrate && navigator.vibrate.bind(navigator); if (buzz0) try { Object.defineProperty(navigator, "vibrate", {configurable: true, value: p => SP.S.sound === false ? false : buzz0(p)}); } catch (e) {}
+
+/* ---------- the small sounds, made of real things ---------- */
+const bar = (f, v = 1, at = 0, d = .55) => { hit([[f, .9, d], [f * 3.93, .22, d * .3], [f * 9.1, .07, .05]], .17 * v, at); puff({f: Math.min(5200, f * 4), q: 1.200, dur: .014, vol: .035 * v, at}); };      // a kalimba
+const voice = (f0, f1, dur, vol, at = 0, open = 900) => X.voice ? X.voice(f0, f1, dur, vol, at, open) : SP.tone(f0, f1, dur, "triangle", vol, at);
+Object.assign(SP.SND, {
+  boop: () => { voice(330, 250, .11, .2, 0, 620); puff({f: 500, f1: 240, q: 1, dur: .05, vol: .12, at: .1, type: "lowpass"}); voice(420, 210, .26, .3, .12, 760); hit([[150, 1, .16]], .16, .12); },
+  eat: () => { for (let i = 0; i < 3; i++) { const at = i * .13; for (let k = 0; k < 4; k++) puff({f: r(1500, 3400), f1: r(600, 1200), q: 1.600, dur: r(.018, .045), vol: r(.05, .13), at: at + k * r(.008, .02)}); hit([[r(210, 280), 1, .05]], .09, at); } },
+  coin: () => { hit([[1180, .5, .05], [2350, .25, .03], [410, .9, .07]], .16); bar(1318.500, .7, .06, .4); bar(1975.500, .55, .13, .5); },
+  giggle: () => { [0, .1, .19, .29].forEach((at, i) => voice(560 - i * 38 + r(-20, 20), 690 - i * 46, .075, .15, at, 1250)); },
+  level: () => { [523.250, 659.260, 783.990, 1046.500].forEach((f, i) => bar(f, 1, i * .105, .7)); bar(1318.500, .5, .42, .9); puff({f: 6000, f1: 9000, q: .8, dur: .5, a: .15, vol: .02, at: .4, type: "highpass"}); },
+  no: () => { hit([[196, 1, .11], [392, .35, .06]], .24); hit([[147, 1, .15], [294, .35, .08]], .26, .12); puff({f: 500, f1: 300, q: .8, dur: .04, vol: .05, at: .12}); },
+  pop: () => { hit([[520, 1, .045], [1040, .3, .03]], .13); if (X.blip) X.blip(420, 980, .05, .12); }});
+
+/* ---------- a tick under the finger: buttons are wood, cards are paper ---------- */
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button,[role=button],summary"); if (!b || b.disabled || !SP.S.sound || e.detail === 0 || b.closest(".wh-kb,.tl,#qd-body .qd-grid,.ls-main,.dock")) return; if (navigator.vibrate) navigator.vibrate(5); if (b.classList.contains("card") || b.classList.contains("letter")) puff({f: 2600, f1: 1500, q: .7, dur: .05, a: .008, vol: .035}); else hit([[r(620, 680), .9, .03], [r(1450, 1600), .35, .018]], .055); }, true);
+
+/* ---------- the meadow at home: birds by day, crickets by night, rain, wind and sea. Very soft, and it falls asleep when nobody touches the screen ---------- */
+let touched = 0, vol = 0, next = 2, bed = {}, tm = 0, tl = 0; for (const n of ["pointerdown", "keydown"]) addEventListener(n, () => { touched = Date.now(); if (!tm && SP.S.sound) tm = setInterval(tick, 200); }, {passive: true});
+const loop = k => bed[k] || (bed[k] = X.loop(k));
+function tick() {
+  const n0 = performance.now(), dt = Math.min(1, (n0 - tl) / 1000 || .2); tl = n0;
+  const busy = SP.G.on || document.hidden || !SP.S.sound || $(".env-ov") || SP.S.asleep && SP.S.dock, idle = Date.now() - touched, want = busy || idle > 75e3 ? 0 : SP.sheet.classList.contains("on") ? .35 : 1; vol += (want - vol) * (1 - Math.exp(-dt * (want < vol ? 3 : .8)));
+  if (want === 0 && vol < .02) { for (const k in bed) bed[k].stop(); bed = {}; if (idle > 80e3 || document.hidden || !SP.S.sound) { clearInterval(tm); tm = 0; } return; }
+  const M = window.SPENCER_MEADOW, E = M && M.env || {}, w = window.SPENCER_SKY && SPENCER_SKY.now ? SPENCER_SKY.now() : null, sea = SP.S.wear.bg === "sea", wet = w && (w.k === "rain" || w.k === "drizzle" || w.k === "storm"), night = E.dark !== undefined ? E.dark > .5 : (() => { const h = new Date().getHours(); return h < 6 || h > 20; })(), t = performance.now() / 1000;
+  if (sea) loop("water").set((.10 + .07 * Math.sin(t * .7)) * vol, .25 + .1 * Math.sin(t * .4)); else { const gust = Math.max(0, Math.sin(t * .23) * .5 + Math.sin(t * .11 + 2) * .5); loop("wind").set((.018 + (w ? w.wind : .1) * .13 * gust) * vol, .3 + gust * .35); if (wet) loop("gravel").set((.035 + w.lv * .07) * vol, 1.300); }
+  next -= dt; if (next > 0) return; if (sea) { next = r(5, 12); X.drip(); return; }
+  if (night) { next = wet || w && w.k === "snow" ? 9 : r(.7, 1.600); if (!wet && !(w && w.k === "snow") && vol > .3) X.cricket(vol); if (Math.random() < .015 && vol > .5) { voice(400, 380, .22, .05, 0, 500); voice(390, 330, .5, .06, .42, 480); } }
+  else { next = wet ? r(9, 20) : r(4, 11); if (vol > .4) X.bird(.5 * vol); }
+}
+
+/* ---------- a game grows out of its card ---------- */
+let from = null; const gm = $("#game");
+const rectOf = id => { const c = [...SP.sheet.querySelectorAll(`[data-g="${id}"]`)].find(q => q.offsetParent), b = c && c.getBoundingClientRect(); return b && b.width && b.bottom > 0 && b.top < innerHeight ? b : null; };
+document.addEventListener("click", e => { const c = e.target.closest && e.target.closest(".sheet [data-g],[data-ba]"); from = c ? {r: c.getBoundingClientRect(), t: performance.now(), ic: c.querySelector("svg") ? c.querySelector("svg").outerHTML : ""} : null; const d = e.target.closest && e.target.closest("[data-door]"); if (d) door(d); }, true);
+const inset = (b, q = 22) => `inset(${Math.max(0, b.top).toFixed(0)}px ${Math.max(0, innerWidth - b.right).toFixed(0)}px ${Math.max(0, innerHeight - b.bottom).toFixed(0)}px ${Math.max(0, b.left).toFixed(0)}px round ${q}px)`;
+SP.gameStartHooks.push(() => { const f = from; from = null; if (!f || calm.matches || performance.now() - f.t > 700) return; gm.animate([{clipPath: inset(f.r), filter: "brightness(1.080)"}, {clipPath: "inset(0px 0px 0px 0px round 0px)", filter: "none"}], {duration: 360, easing: "cubic-bezier(.3,.9,.3,1)"});
+  if (f.ic) { const g = document.createElement("div"); g.className = "gz"; g.innerHTML = f.ic; g.style.cssText = `position:fixed;z-index:8;pointer-events:none;left:${f.r.left}px;top:${f.r.top}px;width:${f.r.width}px;height:${f.r.height}px;display:grid;place-items:center;background:var(--btn);border-radius:22px`; document.body.appendChild(g); const s = g.firstChild; if (s && s.style) { s.style.width = s.style.height = "56px"; } g.animate([{transform: "none", opacity: 1}, {transform: `translate(${(innerWidth / 2 - f.r.left - f.r.width / 2).toFixed(0)}px,${(innerHeight / 2 - f.r.top - f.r.height / 2).toFixed(0)}px) scale(2.400)`, opacity: 0}], {duration: 330, easing: "cubic-bezier(.3,.9,.3,1)"}).onfinish = () => g.remove(); } });
+
+/* leaving: a picture of the last screen would cost a frame, so an empty sheet in the game's colour shrinks back into the card */
+SP.gameCloseHooks.push(id => { if (calm.matches || document.hidden || !gm.classList.contains("on")) return; setTimeout(() => { if (SP.G.on && gm.classList.contains("on")) return; const b = rectOf(id), g = document.createElement("div"); g.style.cssText = "position:fixed;inset:0;z-index:8;pointer-events:none;background:var(--bg)"; document.body.appendChild(g); g.animate(b ? [{clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1}, {clipPath: inset(b), opacity: .9, offset: .82}, {clipPath: inset(b), opacity: 0}] : [{opacity: 1, transform: "none"}, {opacity: 0, transform: "scale(.94)"}], {duration: b ? 330 : 200, easing: "cubic-bezier(.4,.1,.3,1)", fill: "forwards"}).onfinish = () => g.remove(); }, 0); });
+/* ---------- a door that opens: the wooden leaf swings, and you go in ---------- */
+function door(b) { if (calm.matches) return; const v = b.querySelector("svg"), q = v && v.getBoundingClientRect(); if (!q || !q.width) return; puff({f: 340, f1: 620, q: 5, dur: .2, a: .05, vol: .05}); hit([[170, 1, .09], [340, .4, .05]], .12, .02); const g = document.createElement("div"); g.style.cssText = `position:fixed;z-index:9;pointer-events:none;left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`; g.innerHTML = v.outerHTML; document.body.appendChild(g); g.firstChild.style.cssText = "width:100%;height:100%;display:block"; g.animate([{transform: "scale(1)", opacity: 1}, {transform: "scale(1.120)", opacity: 1, offset: .3}, {transform: `translate(${(innerWidth / 2 - q.left - q.width / 2).toFixed(0)}px,${(innerHeight * .55 - q.top - q.height / 2).toFixed(0)}px) scale(${(innerWidth / q.width * 1.700).toFixed(2)})`, opacity: 0}], {duration: 460, easing: "cubic-bezier(.45,.05,.4,1)"}).onfinish = () => g.remove(); }
+window.SPENCER_FEEL = {tick, get vol() { return vol; }, get bed() { return Object.keys(bed); }, bar};
 })();
 </script>
 </body>
