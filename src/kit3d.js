@@ -36,7 +36,8 @@ K.stage = (box, {fov = 50, near = .15, far = 160} = {}) => {
     /** a point in the scene → pixels in the box */
     at(x, y, z) { const v = new T.Vector3(x, y, z).project(cam); return [(v.x * .5 + .5) * st.w, (.5 - v.y * .5) * st.h, v.z < 1]; },
     dispose() { if (box.isConnected && box.offsetWidth) try { R.render(scene, cam); box.style.background = `center/cover url(${R.domElement.toDataURL("image/jpeg", .82)})`; } catch (e) {}      // the last picture stays, under the end card
-      scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { for (const k in m.uniforms || {}) { const t = m.uniforms[k].value; if (t && t.isTexture) t.dispose(); } m.dispose(); } }); R.dispose(); try { R.forceContextLoss(); } catch (e) {} R.domElement.remove(); }};
+      scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { for (const k in m.uniforms || {}) { const t = m.uniforms[k].value; if (t && t.isTexture) t.dispose(); } m.dispose(); } }); R.dispose(); try { R.forceContextLoss(); } catch (e) {} R.domElement.remove();
+      const g0 = new T.BufferGeometry(), m0 = new T.MeshBasicMaterial(); scene.traverse(o => { if (o.geometry) { o.geometry = g0; o.material = m0; if (o.isInstancedMesh) { o.count = 0; o.instanceMatrix = new T.InstancedBufferAttribute(new Float32Array(16), 16); o.instanceColor = null; } } }); scene.clear(); }};   // a closed game lets go of its shapes, also when something still points at it
   st.size(); return st;
 };
 /** the light of this moment: day, dusk or night by Sofia's clock (h can be given for tests) */
