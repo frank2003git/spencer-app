@@ -115,5 +115,5 @@ const map = inner => `<svg viewBox="0 0 400 372" class="qd-mapsvg" aria-hidden="
 
 /* ---------- out ---------- */
 const svg = (b, s, cls) => `<svg viewBox="${b === "64 74" ? "0 -5 64 79" : "0 0 " + b}" class="${cls || "qi"}" aria-hidden="true">${s}</svg>`, pick = (T, C0, x) => T[C0.id + "." + x.icon] || T[x.icon] || c(24, 24, 14, "stone");
-window.SPENCER_MYST_ART = {who: (C0, x) => { const w = WHO[C0.id + "." + x.id]; if (!w) return svg("64 74", bust({})); const s = typeof w === "string"; return svg("64 74", `<rect y="-5" width="64" height="80" fill="${s ? "#dfe4cf" : w.bg}"/>` + (s ? w : bust(w)), "qi who"); }, thing: (C0, x) => svg("48 48", pick(THING, C0, x)), place: (C0, x) => svg("48 48", pick(PLACE, C0, x), "qi pl"), art: id => svg("64 64", ART[id] || ""), map, pin, WHO, THING, PLACE, ART};
+window.SPENCER_MYST_ART = {k: {p, c, e, r, g, thin, C, INK, bust, sword, scroll, cup, pistol},who: (C0, x) => { const w = WHO[C0.id + "." + x.id]; if (!w) return svg("64 74", bust({})); const s = typeof w === "string"; return svg("64 74", `<rect y="-5" width="64" height="80" fill="${s ? "#dfe4cf" : w.bg}"/>` + (s ? w : bust(w)), "qi who"); }, thing: (C0, x) => svg("48 48", pick(THING, C0, x)), place: (C0, x) => svg("48 48", pick(PLACE, C0, x), "qi pl"), art: id => svg("64 64", ART[id] || ""), map, pin, WHO, THING, PLACE, ART};
 })();

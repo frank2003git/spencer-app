@@ -555,7 +555,7 @@ function run(code, L, steps) {
     }
     if (st.k === "intro") {
       const it = st.it;
-      frame(`<div class="ls-card"><div class="ls-pic">${it.pic || ""}</div><div class="ls-big ${it.letter ? "letter" : it.t.length > 14 ? "mid" : ""}" lang="${code}">${esc(it.t)}</div>${C.tr && it.tr ? `<div class="ls-tr">${esc(it.tr)}</div>` : ""}<div class="ls-en">${esc(it.en)}</div>${sayBtn(it.t)}</div>`,
+      frame(`<div class="ls-card"><div class="ls-pic">${SP.wordPic(it.pic)}</div><div class="ls-big ${it.letter ? "letter" : it.t.length > 14 ? "mid" : ""}" lang="${code}">${esc(it.t)}</div>${C.tr && it.tr ? `<div class="ls-tr">${esc(it.tr)}</div>` : ""}<div class="ls-en">${esc(it.en)}</div>${sayBtn(it.t)}</div>`,
         false, it.letter ? "A new letter" : "A new word");
       if (hasVoice(C) && SP.S.sound) speak(it.t, C);
       $("#ls-go").onclick = () => { i++; next(); }; return;
@@ -565,7 +565,7 @@ function run(code, L, steps) {
       for (let g = 0; g < 60 && fake.size < 3; g++) { const chars = [...it.t]; const j = Math.floor(Math.random() * chars.length), o = lettersKnown[Math.floor(Math.random() * lettersKnown.length)];
         const tr = chars.map((ch, k) => { const L2 = lettersKnown.find(x => x.t.endsWith(k === j ? o.t.slice(-1) : ch)); return L2 ? L2.tr : ch; }).join("").replace("'", ""); if (tr !== it.tr) fake.add(tr); }
       const list = shuffle([it.tr, ...fake]);
-      frame(`<div class="ls-card"><div class="ls-big" lang="${code}">${esc(it.t)}</div><div class="ls-en">${it.pic || ""} ${esc(it.en)}</div></div>` + opts(list, it.tr, esc), true, "Read it: how does it sound?");
+      frame(`<div class="ls-card"><div class="ls-big" lang="${code}">${esc(it.t)}</div><div class="ls-en">${SP.wordPic(it.pic)} ${esc(it.en)}</div></div>` + opts(list, it.tr, esc), true, "Read it: how does it sound?");
       wireOpts(st, it.tr, null, {say: it.t}); return;
     }
     if (st.k === "meaning") {
@@ -580,7 +580,7 @@ function run(code, L, steps) {
     }
     if (st.k === "word") {
       const it = st.it, list = shuffle([it, ...pickOthers(code, it, 3, upto, "t")]);
-      frame(`<div class="ls-card"><div class="ls-pic">${it.pic || ""}</div><div class="ls-big mid">${esc(it.en)}</div></div>` +
+      frame(`<div class="ls-card"><div class="ls-pic">${SP.wordPic(it.pic)}</div><div class="ls-big mid">${esc(it.en)}</div></div>` +
         opts(list, it, x => `<span lang="${code}">${esc(x.t)}</span>${showTr(code, x) ? `<small>${esc(x.tr)}</small>` : ""}`), true, `How do you say this in ${esc(C.name)}?` + rv);
       wireOpts(st, it.t, null, {say: it.t}); return;
     }
@@ -592,7 +592,7 @@ function run(code, L, steps) {
     }
     if (st.k === "type") {
       const it = st.it;
-      inputStep(st, `<div class="ls-card"><div class="ls-pic">${it.pic || ""}</div><div class="ls-big mid">${esc(it.en)}</div></div>`, `Type it in ${esc(C.name)}` + rv,
+      inputStep(st, `<div class="ls-card"><div class="ls-pic">${SP.wordPic(it.pic)}</div><div class="ls-big mid">${esc(it.en)}</div></div>`, `Type it in ${esc(C.name)}` + rv,
         [it.t].concat(it.tr && C.tr ? [it.tr] : []), it.t + (it.tr && C.tr ? ` (${it.tr})` : ""), [it], it.t); return;
     }
     if (st.k === "write") {
