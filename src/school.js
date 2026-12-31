@@ -82,8 +82,8 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .ls-opts.two{grid-template-columns:1fr 1fr}.ls-opts button small{display:block;color:var(--soft);font-size:13px}
 .ls-match{display:grid;grid-template-columns:1fr 1fr;gap:9px}.ls-match button{min-height:54px;font-size:17px;border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:4px 8px;box-shadow:0 3px 0 var(--line);transition:opacity .25s,transform .25s}
 .ls-match button.sel,.tiles button.sel{border-color:var(--pp);background:var(--pp2);color:var(--ink)}.ls-match button.gone{opacity:0;transform:scale(.85);pointer-events:none}
-.ok{border-color:var(--ok)!important;background:var(--okbg)!important;color:var(--ink)!important;animation:lsPop .35s}
-.bad{border-color:var(--badc)!important;background:var(--badbg)!important;color:var(--ink)!important;animation:lsShake .4s}
+:where(.ls) .ok{border-color:var(--ok)!important;background:var(--okbg)!important;color:var(--ink)!important;animation:lsPop .35s}
+:where(.ls) .bad{border-color:var(--badc)!important;background:var(--badbg)!important;color:var(--ink)!important;animation:lsShake .4s}
 @keyframes lsPop{40%{transform:scale(1.06)}}@keyframes lsShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:54px;align-content:flex-start;justify-content:center}
 .tiles button{min-height:46px;font-size:18px;border:2px solid var(--line);background:var(--panel);padding:0 13px;border-radius:12px;box-shadow:0 3px 0 var(--line);animation:tileIn .2s}
