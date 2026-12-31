@@ -119,5 +119,5 @@ function wire(b, f) { let id = null, x0 = 0, y0 = 0, c = null, px = 0, dragged =
 SP.onTray = () => { if (!open) return; open = false; cam(false); const c = cur; cur = null; if (c) { if (c.paid && c.k < c.f.n) SP.setFace("happy", 900); c.el && c.el.remove(); } const g = $("#ml-food"); if (g) g.innerHTML = ""; document.querySelectorAll(".ml-drag").forEach(e => e.remove()); tray = null; };
 window.addEventListener("resize", () => { if (open) cam(true); });
 SP.meal = meal; /** a yawn (meadow.js: before he sleeps, after he wakes) */ let yT = 0; function yawn(sec = 1.2) { if (open || cur || yT) return; const t0 = performance.now(); yT = 1; SP.setFace("sleepy", sec * 1000 + 200); const f = n => { const k = Math.min(1, (n - t0) / sec / 1000), s = Math.sin(k * Math.PI); if (open || cur) { yT = 0; return; } H.o = s * .95; H.rot = -13 * s; H.lean = -2 * s; paint(); if (k < 1) requestAnimationFrame(f); else { yT = 0; Object.assign(H, {o: 0, rot: 0, lean: 0}); paint(); } }; requestAnimationFrame(f); }
-window.SPENCER_MEAL = {paint: () => { if (!yT) paint(); }, yawn, FOOD, dream, dreamt, H, get cur() { return cur; }, get open() { return open; }, day};
+window.SPENCER_MEAL = {get running() { return !!raf; }, paint: () => { if (!yT) paint(); }, yawn, FOOD, dream, dreamt, H, get cur() { return cur; }, get open() { return open; }, day};
 }
