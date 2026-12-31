@@ -169,7 +169,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612310335";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612310338";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -9777,26 +9777,28 @@ const I = {
 };
 const css = document.createElement("style");
 css.textContent = `
-.wh{position:absolute;inset:0 10px;display:flex;flex-direction:column;--wh-ok:#5b8f2d;--wh-in:#d4a021;--wh-no:light-dark(#8c8374,#4b463c);--wh-key:light-dark(#e2dbc6,#33402f);--gap:6px;--t:58px;--kh:clamp(44px,7.2vh,58px)}
+.wh{position:absolute;inset:0 10px;display:flex;flex-direction:column;--wh-ok:#4f8526;--wh-in:#c98a12;--wh-no:light-dark(#857665,#5b5144);--wh-key:light-dark(#f0e2c4,#4a3d2b);--tray1:light-dark(#d9b277,#6b4a2b);--tray2:light-dark(#bd8d50,#4a321c);--hole:light-dark(#a8763e99,#2c1d1099);--gap:6px;--t:58px;--kh:clamp(44px,7.2vh,58px)}
 .wh.hc{--wh-ok:#e8672e;--wh-in:#4aa0dd}
 .wh-bar{display:flex;align-items:center;gap:2px;padding:0 0 6px;border-bottom:1px solid var(--line)}
 .wh-bar button{position:relative;width:42px;min-height:40px;padding:0;display:grid;place-items:center;background:none;border-radius:12px;color:var(--ink)}
 .wh-bar button svg{width:24px;height:24px}.wh-bar button.on{background:var(--btn);color:var(--moss)}
 .wh-bar button i{position:absolute;top:5px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg)}
 .wh-bar .sp{flex:1}
-.wh-pal{font-size:13.5px;color:var(--soft);text-align:center;min-height:19px;margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wh-pal b{color:var(--ink);font-weight:600}
-.wh-mid{flex:1;position:relative;display:grid;place-items:center;min-height:0;padding:4px 0}
-.wh-board{display:grid;grid-template-rows:repeat(6,var(--t));gap:var(--gap)}
-.wh-row{display:grid;grid-template-columns:repeat(5,var(--t));gap:var(--gap)}
-.wh-t{display:grid;place-items:center;border:2px solid var(--line);border-radius:calc(var(--t)*.17);font-weight:600;font-size:calc(var(--t)*.54);line-height:1;text-transform:uppercase;background:var(--panel);color:var(--ink);backface-visibility:hidden}
-.wh-t[data-s=tbd]{border-color:color-mix(in srgb,var(--ink) 50%,transparent)}
-.wh-t[data-s=ok],.wh-k[data-s=ok]{background:var(--wh-ok);border-color:var(--wh-ok);color:#fff}
-.wh-t[data-s=in],.wh-k[data-s=in]{background:var(--wh-in);border-color:var(--wh-in);color:#fff}
-.wh-t[data-s=no],.wh-k[data-s=no]{background:var(--wh-no);border-color:var(--wh-no);color:#fff}
+.wh-top{display:flex;align-items:flex-end;gap:8px;height:clamp(46px,9.4vh,74px);margin:0 auto -3px;flex:none;width:calc(var(--t)*5 + 44px);max-width:100%;position:relative;z-index:2;pointer-events:none}
+.wh-hog{flex:none;height:100%;aspect-ratio:1.42;margin-left:4px}.wh-hog svg{width:100%;height:100%;display:block;overflow:visible}
+.wh-say{position:relative;align-self:center;margin-bottom:8px;background:var(--panel);color:var(--ink);border-radius:15px;padding:7px 13px;font-size:14.5px;line-height:1.25;box-shadow:0 2px 9px #0002;max-width:calc(100% - 100px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wh-tail{position:relative;align-self:center;width:11px;height:11px;margin:0 -14px 8px 0;background:var(--panel);transform:rotate(45deg);border-radius:2px;flex:none}.wh-say b{font-weight:600}
+.wh-mid{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:4px 0}
+.wh-board{display:grid;grid-template-rows:repeat(6,var(--t));gap:var(--gap);padding:11px;border-radius:20px;background:repeating-linear-gradient(91deg,#5d391408 0 3px,#5d391400 3px 11px,#5d39140d 11px 13px,#5d391400 13px 23px),linear-gradient(170deg,var(--tray1),var(--tray2));box-shadow:inset 0 2px 0 #fff4,inset 0 -3px 0 #0002,0 6px 18px #0003}
+.wh-row{display:grid;grid-template-columns:repeat(5,var(--t));gap:var(--gap);perspective:600px}
+.wh-t{display:grid;place-items:center;border-radius:calc(var(--t)*.19);font:700 calc(var(--t)*.56)/1 Fredoka,sans-serif;text-transform:uppercase;color:#4a2f17;background:var(--hole);box-shadow:inset 0 2px 4px #0005,inset 0 -1px 0 #fff3;backface-visibility:hidden}
+.wh-t:not([data-s=""]){text-shadow:0 1px 0 #fff5;background:repeating-linear-gradient(93deg,#9a6a3000 0 6px,#9a6a301c 6px 8px,#9a6a3000 8px 15px),linear-gradient(170deg,#f8e8c6,#e4c691);box-shadow:inset 0 2px 0 #fff9,inset 0 -3px 0 #a87b4166,0 2px 3px #0004}
+.wh-t[data-s=ok]:not([data-s=""]),.wh-t[data-s=in]:not([data-s=""]),.wh-t[data-s=no]:not([data-s=""]){color:#fff;text-shadow:0 1px 1px #0006;background:repeating-linear-gradient(93deg,#0000 0 6px,#00000012 6px 8px,#0000 8px 15px),linear-gradient(170deg,color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 92%,#000));box-shadow:inset 0 2px 0 #fff4,inset 0 -3px 0 #0003,0 2px 3px #0004}
+.wh-t[data-s=ok],.wh-k[data-s=ok]{--c:var(--wh-ok)}.wh-t[data-s=in],.wh-k[data-s=in]{--c:var(--wh-in)}.wh-t[data-s=no],.wh-k[data-s=no]{--c:var(--wh-no)}
+.wh-k[data-s=ok],.wh-k[data-s=in],.wh-k[data-s=no]{background:var(--c);color:#fff}.wh-k[data-s=no]{opacity:.62;box-shadow:none}
 .wh-kb{padding:6px 0 6px;display:flex;flex-direction:column;gap:7px}
 .wh-kr{display:flex;gap:5px}
-.wh-k{flex:1;height:var(--kh);min-height:0;padding:0;border-radius:9px;background:var(--wh-key);color:var(--ink);font-weight:600;font-size:18px;text-transform:uppercase;display:grid;place-items:center;touch-action:manipulation;transition:background .15s}
+.wh-k{flex:1;height:var(--kh);min-height:0;padding:0;border-radius:9px;background:var(--wh-key);color:var(--ink);font-weight:600;font-size:19px;text-transform:uppercase;display:grid;place-items:center;touch-action:manipulation;transition:background .15s;box-shadow:inset 0 -3px 0 light-dark(#b98f5440,#0004),0 1px 2px #0002}
 .wh-k:active{filter:brightness(.88)}.wh-k.wide{flex:1.55;font-size:13px;letter-spacing:.02em}.wh-k.half{flex:.5;visibility:hidden}.wh-k svg{width:26px;height:26px}
 .wh-toasts{position:absolute;top:2px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:4;pointer-events:none}
 .wh-toast{background:var(--ink);color:var(--panel);padding:10px 15px;border-radius:12px;font-weight:600;font-size:15px;box-shadow:0 4px 18px #0003;max-width:92%;text-align:center}
@@ -9808,7 +9810,7 @@ css.textContent = `
 .wh-nums{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}.wh-nums b{display:block;font-size:30px;font-weight:600;line-height:1.1}.wh-nums small{font-size:12px;line-height:1.15;display:block}
 .wh-dist{display:grid;grid-template-columns:14px 1fr;gap:5px 8px;align-items:center;font-size:14px}
 .wh-dist i{display:block;font-style:normal;color:#fff;font-weight:600;text-align:right;padding:2px 8px;border-radius:6px;background:var(--wh-no);min-width:max-content}.wh-dist i.on{background:var(--wh-ok)}
-.wh-foot{display:flex;align-items:center;gap:12px;margin-top:16px}.wh-foot>div{flex:1;text-align:center}.wh-foot b{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.wh-foot small svg{width:19px;height:19px;vertical-align:-3px}.wh-foot{display:flex;align-items:center;gap:12px;margin-top:16px}.wh-foot>div{flex:1;text-align:center}.wh-foot b{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
 .wh-go{background:var(--wh-ok);color:#fff;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;gap:8px}.wh-go svg{width:20px;height:20px}
 .wh-alt{background:var(--btn);font-weight:600}
 .wh-mini{display:inline-grid;grid-template-columns:repeat(5,14px);gap:3px;margin:4px auto}.wh-mini span{width:14px;height:14px;border-radius:3px;background:var(--wh-no)}.wh-mini span[data-c="2"]{background:var(--wh-ok)}.wh-mini span[data-c="1"]{background:var(--wh-in)}
@@ -9821,7 +9823,9 @@ css.textContent = `
 .wh-note{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px}
 .wh-err{color:var(--red);font-size:14px;min-height:20px;text-align:center;margin:4px 0}
 .wh-box{background:var(--btn);border-radius:16px;padding:12px;margin:8px 0;text-align:center}
-.wh-hint{font-size:13px;color:var(--soft);text-align:center;min-height:0;margin-top:2px}
+.wh-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 4px}.wh-duo>div{background:var(--btn);border-radius:16px;padding:12px 6px 10px;text-align:center;font-size:14px;display:flex;flex-direction:column;align-items:center}.wh-duo .wh-mini{grid-template-columns:repeat(5,min(22px,5.2vw));gap:4px;margin:0 0 8px}.wh-duo .wh-mini span{width:auto;height:auto;aspect-ratio:1;border-radius:5px;box-shadow:inset 0 -2px 0 #0002}.wh-duo .wh-mini.zz span{background:light-dark(#d9cdb2,#3c4a37);box-shadow:none}.wh-duo b{font-weight:600;font-size:16px}
+.wh-wd{display:flex;justify-content:center;gap:5px;margin:2px 0 10px;--t:46px}.wh-wd .wh-t{width:46px;height:46px}
+.wh-lg{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;font-size:15.5px;margin:12px 0;--t:40px}.wh-lg .wh-t{width:40px;height:40px}
 .wh-fall{position:absolute;top:-30px;z-index:3;pointer-events:none;font-size:22px}.wh-fall svg{width:26px;height:26px}
 .wh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 `;
@@ -9837,19 +9841,20 @@ function build() {
       <span class="sp"></span>
       <button id="wh-prac" aria-label="Practice words">${I.practice}</button><button id="wh-mail" aria-label="Words between the two of you">${I.mail}</button>
       <button id="wh-stats" aria-label="Statistics">${I.stats}</button><button id="wh-set" aria-label="Settings">${I.gear}</button></div>
-    <div class="wh-pal" id="wh-pal"></div><div class="wh-hint" id="wh-hint"></div>
+    
     <div class="wh-mid" id="wh-mid"><div class="wh-toasts" id="wh-toasts" role="status" aria-live="polite"></div>
+      <div class="wh-top"><div class="wh-hog" id="wh-hog"></div><i class="wh-tail"></i><div class="wh-say" id="wh-pal"></div></div>
       <div class="wh-board" id="wh-board">${Array.from({length: ROWS}, (_, r) => `<div class="wh-row" data-r="${r}">${'<div class="wh-t" data-s=""></div>'.repeat(5)}</div>`).join("")}</div></div>
     <div class="wh-kb" id="wh-kb">${keyRow("qwertyuiop")}${keyRow("asdfghjkl", '<span class="wh-k half"></span>', '<span class="wh-k half"></span>')}${keyRow("zxcvbnm", '<button class="wh-k wide" data-k="enter">Enter</button>', `<button class="wh-k wide" data-k="back" aria-label="Delete">${I.back}</button>`)}</div>
     <div class="wh-sr" id="wh-sr" aria-live="polite"></div>`;
   box.querySelectorAll("[data-k]").forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => press(b.dataset.k); });
-  $("#wh-help").onclick = helpModal; $("#wh-stats").onclick = statsModal; $("#wh-set").onclick = setModal; $("#wh-mail").onclick = mailModal;
+  $("#wh-help").onclick = helpModal; $("#wh-stats").onclick = () => statsModal(); $("#wh-set").onclick = setModal; $("#wh-mail").onclick = mailModal;
   $("#wh-sniff").onclick = sniff; $("#wh-prac").onclick = () => setMode(mode === "practice" ? "daily" : "practice", !!(W().P && W().P.done));
   fitBoard(); new ResizeObserver(fitBoard).observe($("#wh-mid"));
 }
 function fitBoard() {
   const mid = $("#wh-mid"), box = $("#wh"); if (!mid || !box) return;
-  const gap = 6, t = Math.floor(Math.min(64, (mid.clientWidth - 4 * gap) / 5, (mid.clientHeight - 8 - 5 * gap) / 6));
+  const gap = 6, t = Math.floor(Math.min(64, (mid.clientWidth - 24 - 4 * gap) / 5, (mid.clientHeight - 30 - ($("#wh-hog") || {offsetHeight: 60}).offsetHeight - 5 * gap) / 6));
   box.style.setProperty("--t", Math.max(30, t) + "px");
 }
 function bar() {
@@ -9862,11 +9867,25 @@ function bar() {
   $("#wh-sniff").style.opacity = gm.done || gm.hint || gm.hard ? .35 : 1;
   SP.G && ($("#g-score").textContent = mode === "practice" ? "practice" : mode === "gift" ? "gift" : label(gm.n));
   palLine();
-  const h = gm.hint; $("#wh-hint").textContent = h ? (h.pos ? `Spencer: the ${ORD[h.i]} letter is ${h.l.toUpperCase()}` : `Spencer: there's ${an(h.l)} ${h.l.toUpperCase()} in it`) : "";
+}
+/* Spencer sits on the edge of the tray: he sees every try, and says what he thinks of it */
+let sayT = 0, face = "";
+function hogFace(f, ms) { const b = $("#wh-hog"); if (!b) return; if (f !== face || !b.firstChild) { face = f; b.innerHTML = `<svg viewBox="-104 -126 212 136" aria-hidden="true">${SP.miniHog(SP.S.wear || {}, f, true)}</svg>`; } if (ms) setTimeout(() => { if (face === f) hogFace("open"); }, ms); }
+function hogDo(k) { const g = $("#wh-hog svg"); if (!g || reduced()) return; g.animate(k === "hop" ? [0, -20, 0, -12, 0].map(y => ({transform: `translateY(${y}px)`})) : k === "no" ? [0, -6, 6, -4, 4, 0].map(x => ({transform: `translateX(${x}px)`})) : [{transform: "none"}, {transform: "rotate(3deg) translateY(2px)"}, {transform: "none"}], {duration: k === "hop" ? 800 : 420, easing: "ease-out"}); }
+function say(txt, ms = 3600) { const el = $("#wh-pal"); if (!el) return; el.textContent = txt; clearTimeout(sayT); sayT = setTimeout(palLine, ms); }
+function comment(sc, n) {
+  const g = sc.filter(x => x === 2).length, y = sc.filter(x => x === 1).length, N = ["No", "One", "Two", "Three", "Four", "Five"], left = ROWS - n;
+  if (g + y === 5) return ["happy", "All five are there. Only shuffle them!"];
+  if (g === 4) return ["happy", "Four in place. One to go!"];
+  if (g >= 2) return ["happy", `${N[g]} in the right place.${y ? ` ${N[y]} more ${y === 1 ? "is" : "are"} in it.` : ""}`];
+  if (!g && !y) return ["open", n === 1 ? "None of those. That tells us a lot." : left === 1 ? "None. Take your time, one try left." : "None of those five."];
+  const t = g ? `${N[g]} in place${y ? `, ${N[y].toLowerCase()} somewhere else` : ""}.` : `${N[y]} ${y === 1 ? "is" : "are"} in it, just not there.`;
+  return ["open", left === 1 ? t + " One try left." : t];
 }
 function palLine() {
   const el = $("#wh-pal"); if (!el) return;
-  const w = W();
+  const w = W(), h = game().hint; clearTimeout(sayT);
+  if (h && !game().done) { el.innerHTML = h.pos ? `The ${ORD[h.i]} letter is <b>${h.l.toUpperCase()}</b>.` : `I smell ${an(h.l)} <b>${h.l.toUpperCase()}</b> in there.`; return; }
   if (mode === "practice") { el.textContent = "Practice: as many words as you like."; return; }
   if (mode === "gift") { el.innerHTML = `A word from <b>${nm(w.I.from)}</b>`; return; }
   if (!linked()) { el.textContent = "A new word every day."; return; }
@@ -9952,7 +9971,7 @@ function press(k) {
 async function submit() {
   const gm = game(), r = gm.g.length, a = answer(gm);
   if (cur.length < 5) { shake(r); return toast("Not enough letters"); }
-  if (!valid(cur) && cur !== a) { shake(r); return toast("Not in word list"); }
+  if (!valid(cur) && cur !== a) { shake(r); hogDo("no"); say("I don't know that word.", 2200); return toast("Not in word list"); }
   if (gm.hard) { const why = hardProblem(cur, gm.g[r - 1], a); if (why) { shake(r); return toast(why); } }
   const g = cur, sc = score(g, a); cur = ""; busy = true;
   gm.g.push(g);
@@ -9962,8 +9981,9 @@ async function submit() {
   await reveal(r, sc);
   keys(); bar();
   $("#wh-sr").textContent = `${g.toUpperCase()}: ` + sc.map((s, i) => `${g[i].toUpperCase()} ${["not in the word", "in the word, other spot", "right spot"][s]}`).join(", ");
-  if (won) { toast(WIN[r], 1800); bounce(r); }
-  if (lost) toast(a.toUpperCase(), 4000);
+  if (won) { toast(WIN[r], 1800); bounce(r); hogFace("happy", 6000); hogDo("hop"); say(["In one?! You can smell words!", "Two tries. I'm speechless.", "Three. That was quick!", "You found it!", "Got it. I never doubted you.", "Just in time. Phew!"][r], 6000); }
+  else if (lost) { toast(a.toUpperCase(), 4000); hogFace("closed", 5000); say("So close. We get the next one.", 6000); }
+  else { const [f, t] = comment(sc, gm.g.length); hogFace(f, 2600); hogDo(f === "happy" ? "hop" : "nod"); say(t); }
   if (won || lost) await finish(gm, won);
   busy = false;
 }
@@ -9991,7 +10011,7 @@ async function finish(gm, won) {
   if (won) { SP.SND.level(); fall(); }
   await wait(won ? 1900 : 2300);
   if (!isOpen() || game().k !== gm.k) return;
-  if (gm.k === "i") giftDoneModal(); else if (gm.k === "p") practiceDoneModal(won); else statsModal();
+  if (gm.k === "i") giftDoneModal(); else if (gm.k === "p") practiceDoneModal(won); else doneModal();
 }
 
 /* ---------- Spencer sniffs out a letter (10 acorns, once a word, not in hard mode) ---------- */
@@ -10011,7 +10031,7 @@ function sniff() {
   gm.hint = {i, l: a[i], pos: !fresh.length};
   SP.S.acorns -= 10; save(); SP.render(); SP.SND.giggle();
   if (gm.k === "d") pubDaily();
-  keys(); bar(); toast("Sniff sniff…", 900);
+  keys(); bar(); toast("Sniff sniff…", 900); hogFace("happy", 1500); hogDo("nod");
   const k = $(`#wh-kb [data-k="${a[i]}"]`); if (k && !reduced()) k.animate([{transform: "scale(1)"}, {transform: "scale(1.25)"}, {transform: "scale(1)"}], {duration: 500, iterations: 2});
 }
 
@@ -10029,28 +10049,33 @@ async function share(gm) {
 }
 const mini = code => `<div class="wh-mini">${String(code || "").split(",").filter(Boolean).map(r => [...r].map(c => `<span data-c="${c}"></span>`).join("")).join("")}</div>`;
 function countdown() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, Math.round((m - n) / 1000)); return [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":"); }
+const wood = (word, st) => `<div class="wh-wd">${[...word].map((c, i) => `<div class="wh-t" data-s="${st || "tbd"}">${c}</div>`).join("")}</div>`;
+/** after today's word: the word itself, and the two grids side by side */
+function doneModal() {
+  if (!isOpen()) return; const w = W(), D = daily(); if (!D.done) return statsModal();
+  const p = w.pal, pal = linked() && p && p.d === D.n, who = nm(), both = pal && p.done, empty = `<div class="wh-mini zz">${"<span></span>".repeat(5 * Math.max(1, D.g.length))}</div>`;
+  const say = !both ? "" : D.done === 1 && p.n ? (D.g.length === p.n ? "Exactly as many tries. Of course." : D.g.length < p.n ? `You were ${p.n - D.g.length === 1 ? "one try" : p.n - D.g.length + " tries"} faster today.` : `${cap(who)} was ${D.g.length - p.n === 1 ? "one try" : D.g.length - p.n + " tries"} faster today.`) : !p.n && D.done !== 1 ? "A hard one: neither of you got it." : "";
+  modal(`<h3>${D.done === 1 ? `Found in ${D.g.length}!` : "Tomorrow a new one"}</h3>${wood(answer(D), D.done === 1 ? "ok" : "tbd")}
+    ${linked() ? `<div class="wh-duo"><div>${mini(rowsCode(D))}<b>You</b><small>${D.done === 1 ? D.g.length : "X"}/6</small></div><div>${both ? mini(p.r) : empty}<b>${cap(who)}</b><small>${both ? `${p.n || "X"}/6${p.h ? "*" : ""}` : pal ? `still playing: ${p.p}/6` : "hasn't played yet"}</small></div></div>${say ? `<p style="text-align:center">${say}</p>` : ""}${both ? "" : `<div class="row" style="justify-content:center;margin-top:8px"><button class="wh-alt" id="wh-nudge">Nudge ${who}</button></div>`}` : `<div style="text-align:center">${mini(rowsCode(D))}</div>`}
+    <div class="wh-foot"><div><small>Next word in</small><b id="wh-cd">${countdown()}</b></div><div><small>Streak</small><b>${curStreak()}${D.paid ? ` <small style="font-weight:500">+${D.paid} ${SP.ico("i-acorn")}</small>` : ""}</b></div></div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="wh-go" id="wh-share">Share</button><button class="wh-alt" id="wh-more">Practice</button><button class="wh-alt" id="wh-all">Numbers</button></div>`, "done");
+  $("#wh-share").onclick = () => share(D); $("#wh-more").onclick = () => { closeModal(); setMode("practice", true); }; $("#wh-all").onclick = () => statsModal(); tickDown(D);
+  const nb = $("#wh-nudge"); if (nb) nb.onclick = () => { NET.cmd(NET.partnerHog, "alert word"); push(NET.partner, "wordnudge", `${NET.name(NET.me)} found today's word`, "Your turn! Open Wordhog."); nb.disabled = true; nb.textContent = "Nudged!"; };
+}
+function tickDown(D) { cdT = setInterval(() => { const c = $("#wh-cd"); if (c) c.textContent = countdown(); if (dayNum() !== D.n) { closeModal(); rollover(); } }, 1000); }
 function statsModal() {
   if (!isOpen()) return;
-  const w = W(), st = w.st, D = daily(), max = Math.max(1, ...st.dist), today = D.done === 1 ? D.g.length - 1 : -1;
-  const p = w.pal, mine = D.done, pal = linked() && p && p.d === D.n;
-  let palHtml = "";
-  if (linked()) {
-    if (mine && pal && p.done) palHtml = `<h4>Today, the two of you</h4><div class="wh-pals"><div>${mini(rowsCode(D))}<small>you · ${D.done === 1 ? D.g.length : "X"}/6</small></div><div>${mini(p.r)}<small>${nm()} · ${p.n || "X"}/6${p.h ? "*" : ""}</small></div></div>`;
-    else if (mine) palHtml = `<h4>${cap(nm())}</h4><div class="wh-box">${pal ? `Still playing (${p.p}/6). No peeking at your grid until they're done.` : "Hasn't played today's word yet."}<div style="margin-top:10px"><button class="wh-alt" id="wh-nudge">Nudge ${nm()}</button></div></div>`;
-    else if (pal && p.done) palHtml = `<div class="wh-box">${cap(nm())} already ${p.n ? `found it in ${p.n}` : "played"}. Their grid shows here once you're done.</div>`;
-  }
-  modal(`<h3>Statistics</h3>
-    <div class="wh-nums"><div><b>${st.played}</b><small>Played</small></div><div><b>${st.played ? Math.round(st.won / st.played * 100) : 0}</b><small>Win %</small></div><div><b>${curStreak()}</b><small>Current streak</small></div><div><b>${st.max}</b><small>Max streak</small></div></div>
-    <h4>Guess distribution</h4><div class="wh-dist">${st.dist.map((v, i) => `<span>${i + 1}</span><div><i class="${i === today ? "on" : ""}" style="width:${Math.max(7, v / max * 100)}%">${v}</i></div>`).join("")}</div>
-    ${mine ? `<div class="wh-foot"><div><small>Next word in</small><b id="wh-cd">${countdown()}</b></div><button class="wh-go" id="wh-share">Share</button></div>${D.paid ? `<p style="text-align:center;margin-top:10px"><small>+${D.paid} acorns for Spencer</small></p>` : ""}` : ""}
-    ${palHtml}
-    ${mine ? `<div class="row" style="justify-content:center;margin-top:14px"><button class="wh-alt" id="wh-more">Practice a word</button></div>` : ""}`, "stats");
-  if (mine) { $("#wh-share").onclick = () => share(D); $("#wh-more").onclick = () => { closeModal(); setMode("practice", true); }; cdT = setInterval(() => { const c = $("#wh-cd"); if (c) c.textContent = countdown(); if (dayNum() !== D.n) { closeModal(); rollover(); } }, 1000); }
-  const nb = $("#wh-nudge"); if (nb) nb.onclick = () => { NET.cmd(NET.partnerHog, "alert word"); push(NET.partner, "wordnudge", `${NET.name(NET.me)} found today's word`, "Your turn! Open Wordhog."); nb.disabled = true; nb.textContent = "Nudged!"; };
+  const w = W(), st = w.st, D = daily(), max = Math.max(1, ...st.dist), today = D.done === 1 ? D.g.length - 1 : -1, p = w.pal, pal = linked() && p && p.d === D.n && p.done && !D.done;
+  modal(`<h3>Your numbers</h3>
+    <div class="wh-nums"><div><b>${st.played}</b><small>Played</small></div><div><b>${st.played ? Math.round(st.won / st.played * 100) : 0}%</b><small>Found</small></div><div><b>${curStreak()}</b><small>Streak now</small></div><div><b>${st.max}</b><small>Longest</small></div></div>
+    <h4>Found in how many tries</h4><div class="wh-dist">${st.dist.map((v, i) => `<span>${i + 1}</span><div><i class="${i === today ? "on" : ""}" style="width:${Math.max(7, v / max * 100)}%">${v}</i></div>`).join("")}</div>
+    ${pal ? `<div class="wh-box">${cap(nm())} already ${p.n ? `found it in ${p.n}` : "played"}. You see each other's grid once you're done.</div>` : ""}
+    ${D.done ? `<div class="row" style="justify-content:center;margin-top:16px"><button class="wh-alt" id="wh-tod">Today's word</button></div>` : ""}`, "stats");
+  const t = $("#wh-tod"); if (t) t.onclick = doneModal;
 }
 function practiceDoneModal(won) {
   const P = W().P;
-  modal(`<h3>${won ? "Got it!" : "Not this time"}</h3><div class="wh-box"><small>The word was</small><div style="font-size:28px;font-weight:600;letter-spacing:.12em">${P.a.toUpperCase()}</div></div>
+  modal(`<h3>${won ? "Got it!" : "Not this time"}</h3>${wood(P.a, won ? "ok" : "tbd")}
     <p style="text-align:center"><small>Practice words don't touch your streak.${P.paid ? ` +${P.paid} acorns.` : ""}</small></p>
     <div class="row" style="justify-content:center;margin-top:10px"><button class="wh-go" id="wh-next">Next word</button><button class="wh-alt" id="wh-daily">Today's word</button></div>`, "practice");
   $("#wh-next").onclick = () => { closeModal(); practiceGame(true); save(); cur = ""; render(); };
@@ -10058,7 +10083,7 @@ function practiceDoneModal(won) {
 }
 function giftDoneModal() {
   const G = W().I, won = G.done === 1;
-  modal(`<h3>${won ? `Found in ${G.g.length}!` : "So close"}</h3><div class="wh-box"><small>${cap(nm(G.from))}'s word</small><div style="font-size:28px;font-weight:600;letter-spacing:.12em">${dec(G.w).toUpperCase()}</div>
+  modal(`<h3>${won ? `Found in ${G.g.length}!` : "So close"}</h3><div class="wh-box"><small>${cap(nm(G.from))}'s word</small>${wood(dec(G.w), won ? "ok" : "tbd")}
     ${G.note ? `<p style="font-size:17px;margin-top:10px">“${esc(G.note)}”</p>` : ""}</div>
     <p style="text-align:center"><small>${cap(nm(G.from))} sees how you did${G.paid ? ` · +${G.paid} acorns` : ""}.</small></p>
     <div class="row" style="justify-content:center;margin-top:10px"><button class="wh-go" id="wh-share">Share</button><button class="wh-alt" id="wh-daily">Today's word</button></div>`, "gift");
@@ -10096,15 +10121,10 @@ function mailModal() {
 }
 
 /* ---------- help + settings ---------- */
-const ex = (word, at, s) => `<div class="wh-ex">${[...word].map((c, i) => `<div class="wh-t" data-s="${i === at ? s : "tbd"}">${c}</div>`).join("")}</div>`;
 function helpModal() {
-  modal(`<h3>How to play</h3><p>Find the hidden word in 6 tries. Each guess is a real 5-letter word. The colours show how close you are.</p>
-    ${ex("acorn", 0, "ok")}<p><b>A</b> is in the word, in the right spot.</p>
-    ${ex("hedge", 2, "in")}<p><b>D</b> is in the word, but in another spot.</p>
-    ${ex("quill", 1, "no")}<p><b>U</b> isn't in the word at all.</p>
-    <h4>Also</h4><ul><li>A new word every day at midnight${linked() ? `, the same one for ${nm()}. Once you're both done you see each other's grid` : ""}.</li>
-    <li>Stuck? Tap the nose: Spencer sniffs out a letter for 10 acorns.</li><li>The arrows give practice words; they don't count for your streak.</li>
-    ${linked() ? `<li>The envelope: send ${nm()} a word with a note.</li>` : ""}</ul>
+  const L = (c, s, t) => `<div class="wh-t" data-s="${s}">${c}</div><div>${t}</div>`;
+  modal(`<h3>Find the word in six tries</h3><div class="wh-lg">${L("a", "ok", "<b>Green:</b> right letter, right place.")}${L("c", "in", "<b>Gold:</b> it's in the word, somewhere else.")}${L("o", "no", "<b>Brown:</b> not in the word.")}</div>
+    <p>A new word every day${linked() ? `, the same one for ${nm()}` : ""}. Stuck? Tap the nose: Spencer sniffs out a letter for 10 acorns.</p>
     <div class="row" style="justify-content:center;margin-top:12px"><button class="wh-go" id="wh-ok">Let's play</button></div>`, "help");
   $("#wh-ok").onclick = closeModal;
   if (!W().help) { W().help = 1; save(); }
@@ -10146,10 +10166,10 @@ function onKey(e) {
 }
 function start() {
   const w = W(); daily(); mode = w.I && !w.I.done && mode === "gift" ? "gift" : "daily"; cur = ""; busy = false;
-  build(); render(); SP.G.key = onKey;
+  face = ""; build(); hogFace("open"); render(); SP.G.key = onKey;
   clearInterval(tick); tick = setInterval(rollover, 20000);
   if (!w.help) setTimeout(helpModal, 250);
-  else if (daily().done) setTimeout(() => { if (isOpen() && !modalOpen && mode === "daily") statsModal(); }, 450);
+  else if (daily().done) setTimeout(() => { if (isOpen() && !modalOpen && mode === "daily") doneModal(); }, 450);
   else if (w.I && !w.I.done) setTimeout(() => toast(`${cap(nm(w.I.from))} sent you a word: tap the envelope`, 2400), 400);
 }
 function stop() { clearInterval(tick); clearInterval(cdT); modalOpen = false; busy = false; cur = ""; }
