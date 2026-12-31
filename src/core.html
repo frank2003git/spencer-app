@@ -708,7 +708,7 @@ const CLASSICS = {title: "Classics", items: () => [["snake", "Hoglet snake", "i-
 const DOORS = {
   own: {name: "On your own", sub: "Puzzles, mysteries, a forest business and five languages.", groups: [["Games", ["Classics", "History mysteries", "Hazelnut Valley"]], ["School", ["School"]]]},
   hand: {name: "With him in your hand", sub: "", groups: [["Games", ["Move your hedgehog"]], ["Lights and shows", ["The real hedgehog"]]]},
-  both: {name: "Together", sub: "", groups: [["For the two of you", ["Our little planet", "Play together", "Together"]]]},
+  both: {name: "Together", sub: "", groups: [["For the two of you", ["Our little planet", "The island", "Play together", "Together"]]]},
 };
 const sectionOf = t => t === "Classics" ? CLASSICS : SECTIONS.find(x => x.title === t);
 const playCard = x => `<button class="card" data-g="${x.id}">${ico(x.icon)}${x.name}<small>${x.sub()}</small></button>`, playGrid = L => `<div class="grid three">${L.map(playCard).join("")}</div>`;
