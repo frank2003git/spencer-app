@@ -9,7 +9,7 @@ const K = window.SP3, H = K.hex, mix3 = K.mix3, PI = Math.PI, TAU = PI * 2, clam
 const GLOW = [2.8, 2.05, 1], IRON = "#34343a", WHITE = [1.1, 1.07, 1.0], TH = window.SPENCER_THINGS = {};
 /** leaning tilt from straight up, towards az (0 = +z), turned about itself by roll */
 const pose = (T, x, y, z, az = 0, tilt = 0, roll = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(tilt, az, 0, "YXZ")).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, roll, 0))), new T.Vector3(sx, sy, sz));
-const start = (st, at = [0, 0, 0, 1, 0], o = {}) => { const [x, y, z, s = 1, ry = 0] = at, b = K.maker(st, Object.assign({side: st.T.DoubleSide, near: .4}, o)); b.from([x, y, z, s, s, s, ry]); /** a place on the thing → in the yard */ b.out = (px, py, pz) => { const c = Math.cos(ry), n = Math.sin(ry); return [x + (px * c + pz * n) * s, y + py * s, z + (-px * n + pz * c) * s]; }; return b; };
+const start = (st, at = [0, 0, 0, 1, 0], o = {}) => { const [x, y, z, s = 1, ry = 0] = at, b = K.maker(st, Object.assign({side: st.T.DoubleSide, near: .4}, o)); b.from([x, y, z, s, s, s, ry]).ground(y); /** a place on the thing → in the yard */ b.out = (px, py, pz) => { const c = Math.cos(ry), n = Math.sin(ry); return [x + (px * c + pz * n) * s, y + py * s, z + (-px * n + pz * c) * s]; }; return b; };
 const put = (st, b) => { const m = b.mesh(); st.scene.add(m); return m; };
 
 /* ---------- flowers and leaves ---------- */
