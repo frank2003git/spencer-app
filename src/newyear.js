@@ -25,7 +25,7 @@ function fireworks(sec) {     // small bursts high in the sky, behind nothing an
     if (t < sec || up.length || sp.length) requestAnimationFrame(frame); else { c.remove(); show = null; } };
   requestAnimationFrame(frame);
 }
-const idle = () => !document.hidden && !SP.sheet.classList.contains("on") && !$("#game").classList.contains("on") && !$(".env-ov");
+const idle = () => !document.hidden && !SP.sheet.classList.contains("on") && !$("#game").classList.contains("on") && !$(".env-ov") && !$(".op");
 let theirs = 0;
 function check() {
   const n = new Date(), y = n.getMonth() === 11 ? n.getFullYear() + 1 : n.getFullYear(), jan = n.getMonth() === 0 && n.getDate() <= 3; if (!idle()) return;

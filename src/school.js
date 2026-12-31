@@ -139,7 +139,7 @@ const words = (C, text, lower) => { const w = (lower ? tokNorm(text) : text.norm
 const keyOf = (C, t) => words(C, t, true).join(" ");
 const splitItems = s => s.split("|").map(x => x.trim()).filter(Boolean).map(x => x.split("=").map(y => y.trim()));
 function parseSentence(x) {   // "Target ~ alt | English ~ alt | why"  or the v0.5 form [[words], English, "Written."]
-  if (Array.isArray(x)) return {w: x[0], en: x[1], t: x[2], alts: [], enAlts: []};
+  if (Array.isArray(x)) { const e = x[1], p = (x[2].match(/[.!?]$/) || [""])[0]; return {w: x[0], en: /[.!?]$/.test(e) ? e : e[0].toUpperCase() + e.slice(1) + p, t: x[2], alts: [], enAlts: []}; }
   const [tg, en, why] = x.split("|").map(y => (y || "").trim()), ts = tg.split("~").map(y => y.trim()), es = en.split("~").map(y => y.trim());
   return {t: ts[0], alts: ts.slice(1), en: es[0], enAlts: es.slice(1), why: why || ""};
 }

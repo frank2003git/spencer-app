@@ -4,7 +4,7 @@ const OLD = [{"title":"The alphabet","col":"#8a5ad0","tip":"Bulgarian is written
 /* units 1–9 (v0.5) stay exactly as they were; v0.6 adds notes, can-do lines, rule cards and stories */
 const add = (i, o) => { const g = o.g; delete o.g; Object.assign(OLD[i], o); if (g) for (const k in g) OLD[i].lessons[k].g = g[k]; };
 add(0, {can: "Read every Bulgarian word out loud.",
-  notes: ["Bulgarian is written in **Cyrillic**: 30 letters, and each letter always sounds the same. Once you can read it, you can read any word aloud.",
+  notes: ["Bulgarian is written in **Cyrillic**: 30 letters, and each letter nearly always sounds the same. Once you can read it, you can read any word aloud.",
     "The look-alikes that fool you:", ["В в|v (not b)", "Н н|n (not h)", "Р р|r, rolled (not p)", "С с|s (not c)", "У у|u (not y)", "Х х|h, as in 'loch'"],
     "New shapes: **Ж** zh, **Ц** ts, **Ч** ch, **Ш** sh, **Щ** sht, **Ъ** ă (the 'u' in 'but'), **Ю** yu, **Я** ya, **Й** y."],
   culture: "Cyrillic was created in the First Bulgarian Empire in the 9th century. 24 May, the Day of the Bulgarian alphabet, is a national holiday."});
@@ -40,8 +40,8 @@ add(4, {can: "Say what you eat and drink, and whether it's tasty.",
     q: ["What is Ivan drinking?|Water|Coffee|Beer", "What is Ivan eating?|Bread with cheese|An apple|Nothing"]}});
 add(5, {can: "Use colours and count to five.",
   notes: ["Colours change like other describing words: _червен_ (m), _червена_ (f), _червено_ (n), _червени_ (plural).", "Two: _две_ for feminine and neuter words (_две ябълки_), but _два_ for masculine ones (_два хляба_)."],
-  story: {t: "At the market", who: {A: "Maria", B: "Seller"}, gl: "червени=red (plural)|или=or|зелени=green (plural)|заповядай=here you go",
-    l: ["A: Две ябълки, моля.|Two apples, please.", "B: Червени или зелени?|Red or green?", "A: Червени, благодаря.|Red, thanks.", "B: Заповядай. Две червени ябълки.|Here you go. Two red apples.", "A: Благодаря! Чао!|Thanks! Bye!"],
+  story: {t: "At the market", who: {A: "Maria", B: "Seller"}, gl: "червени=red (plural)|или=or|зелени=green (plural)|заповядайте=here you go (polite)",
+    l: ["A: Две ябълки, моля.|Two apples, please.", "B: Червени или зелени?|Red or green?", "A: Червени, благодаря.|Red, thanks.", "B: Заповядайте. Две червени ябълки.|Here you go. Two red apples.", "A: Благодаря! Чао!|Thanks! Bye!"],
     q: ["How many apples does Maria buy?|Two|Three|Five", "Which colour?|Red|Green|White"]}});
 add(6, {can: "Say where you're going and what you want to buy.",
   notes: ["Bulgarian has no infinitive ('to buy'). Instead: **да** + the verb in the right person: _искам да купя_ = I want to buy (literally 'I want that I buy').", "_В магазина_ = to / in the shop."],
@@ -121,7 +121,7 @@ const NEW = [
       s: ["Винаги ставам рано.|I always get up early.", "Понякога работя късно.|Sometimes I work late.", "Никога не пия кафе вечер.|I never drink coffee in the evening.|Bulgarian needs both: никога + не (a double negative)."]},
   ],
   story: {t: "Early bird", who: {A: "Tom", B: "Maria"}, gl: "ставаш=you get up|а=and (а ти? = and you?)|ще спя=I'll sleep|дълго=long",
-    l: ["A: В колко часа ставаш?|What time do you get up?", "B: В седем. А ти?|At seven. And you?", "A: Аз ставам рано, в шест.|I get up early, at six.", "B: В шест! Много рано!|At six! Very early!", "A: Да, работя в седем и половина.|Yes, I start work at half past seven.", "B: Аз днес не работя. Ще спя дълго!|I'm not working today. I'll sleep in!"],
+    l: ["A: В колко часа ставаш?|What time do you get up?", "B: В седем. А ти?|At seven. And you?", "A: Аз ставам рано, в шест.|I get up early, at six.", "B: В шест! Много рано!|At six! Very early!", "A: Да, работя от седем и половина.|Yes, I work from half past seven.", "B: Аз днес не работя. Ще спя дълго!|I'm not working today. I'll sleep in!"],
     q: ["When does Tom get up?|At six|At seven|At half past seven", "When does Tom start work?|7:30|8:30|6:00", "Is Maria working today?|No|Yes, early|Yes, late"]}},
 {title: "At the café", col: "#9a6a3a", can: "Order drinks and food politely, and pay.",
   notes: ["Ordering: name it with **едно** (one, for neuter words like _кафе_), **един** (masculine), **една** (feminine): _едно кафе, моля_.",
@@ -137,7 +137,7 @@ const NEW = [
     {n: "торта=cake=🍰|парче=piece=🧩|баница=banitsa (cheese pastry)=🥧|айрян=ayran (yoghurt drink)=🥛|да ям=to eat (I)=🍴",
       s: ["Едно парче торта, моля.|A piece of cake, please.", "Искам да ям баница.|I want to eat banitsa.|No infinitive: 'I want that I eat' = искам да ям.", "Бих искал баница и айрян.|I'd like banitsa and ayran. ~ I would like banitsa and ayran"]},
     {n: "сметката=the bill=🧾|мога=can (I)=👍|да платя=to pay (I)=💳|карта=card=💳|евро=euro=💶",
-      s: ["Сметката, моля.|The bill, please.", "Мога ли да платя с карта?|Can I pay by card?", "Искам да платя.|I want to pay. ~ I'd like to pay", "Това е пет евро.|That's five euros. ~ That is five euros ~ That's five euro"]},
+      s: ["Сметката, моля.|The bill, please.", "Мога ли да платя с карта?|Can I pay by card?", "Искам да платя.|I want to pay. ~ I'd like to pay", "Това са пет евро.|That's five euros. ~ That is five euros ~ That's five euro|Five euros are many, so: това **са**."]},
   ],
   story: {t: "Coffee and cake", who: {A: "Waiter", B: "Maria", C: "Tom"}, gl: "добър ден=good afternoon / hello|а=and|нещо=something|за ядене=to eat|парчета=pieces|разбира се=of course",
     l: ["A: Добър ден! Какво искате?|Hello! What would you like?", "B: Едно кафе с мляко, моля.|A coffee with milk, please.", "C: А аз бих искал чай.|And I'd like tea.", "A: Нещо за ядене?|Something to eat?",
@@ -200,18 +200,18 @@ const NEW = [
   lessons: [
     {g: ["Finished actions in the past (aorist): for 'I' the ending is usually **-х**:", ["работя → работих|I work → I worked", "готвя → готвих|I cook → I cooked", "живея → живях|I live → I lived"]],
       n: "вчера=yesterday=⏪|работих=worked (I)=💼|готвих=cooked (I)=🍳|живях=lived (I)=🏠|дълго=a long time=⏳",
-      s: ["Вчера работих.|Yesterday I worked. ~ I worked yesterday", "Живях дълго в София.|I lived in Sofia for a long time. ~ For a long time I lived in Sofia", "Вчера готвих баница.|Yesterday I made banitsa. ~ Yesterday I cooked banitsa ~ I made banitsa yesterday"]},
-    {n: "ядох=ate (I)=🍽️|пих=drank (I)=🥤|видях=saw (I)=👀|направи=did (you)=✅|филм=film=🎬",
-      s: ["Какво направи вчера?|What did you do yesterday?", "Видях един филм.|I saw a film. ~ I watched a film ~ I saw a movie ~ I watched a movie", "Ядох торта.|I ate cake. ~ I had cake", "Пих много кафе.|I drank a lot of coffee. ~ I had a lot of coffee"]},
+      s: ["Вчера работих.|Yesterday I worked. ~ I worked yesterday", "Живях дълго в София.|I lived in Sofia for a long time. ~ For a long time I lived in Sofia", "Вчера готвих за семейството.|Yesterday I cooked for the family. ~ I cooked for the family yesterday ~ Yesterday I cooked for my family"]},
+    {n: "ядох=ate (I)=🍽️|пих=drank (I)=🥤|видях=saw (I)=👀|прави=did (you)=✅|филм=film=🎬",
+      s: ["Какво прави вчера?|What did you do yesterday?|For 'you' the past of правя is just прави: yesterday (вчера) tells you it's over.", "Видях един филм.|I saw a film. ~ I watched a film ~ I saw a movie ~ I watched a movie", "Ядох торта.|I ate cake. ~ I had cake", "Пих много кафе.|I drank a lot of coffee. ~ I had a lot of coffee"]},
     {g: ["**Бях** = I was, **беше** = you were / he / she was."],
       n: "бях=was (I)=⏪|беше=was (you / he / she)|отидох=went (I)=🚶|вкъщи=at home=🏠|снощи=last night=🌙",
       s: ["Отидох в магазина.|I went to the shop.", "Снощи бях вкъщи.|Last night I was at home. ~ I was at home last night ~ Last night I was home", "Къде беше вчера?|Where were you yesterday?", "Хубаво ли беше?|Was it nice? ~ Was it lovely"]},
     {n: "миналата седмица=last week=⏮️|ваканцията=the holiday=🏖️|Испания=Spain=🇪🇸|забавно=fun=🎉",
       s: ["Миналата седмица бях болен.|Last week I was ill. ~ I was ill last week ~ Last week I was sick", "Бях в Испания.|I was in Spain. ~ I've been to Spain", "Забавно ли беше?|Was it fun?", "Ваканцията беше супер!|The holiday was great!"]},
   ],
-  story: {t: "Back home", who: {A: "Maria", B: "Tom"}, gl: "спах=slept (I)|а=and|валя=it rained|цяла седмица=all week|разбира се=of course",
-    l: ["A: Как беше ваканцията?|How was the holiday?", "B: Супер! Бях в Испания.|Great! I was in Spain.", "A: Хубаво! Какво направи?|Lovely! What did you do?", "B: Ядох много и спах дълго.|I ate a lot and slept late.",
-      "A: А времето?|And the weather?", "B: Топло! Винаги беше топло.|Warm! It was always warm.", "A: Тук валя цяла седмица.|Here it rained all week.", "B: Разбира се!|Of course!"],
+  story: {t: "Back home", who: {A: "Maria", B: "Tom"}, gl: "спах=slept (I)|всеки ден=every day|а=and|валя=it rained|цяла седмица=all week|разбира се=of course",
+    l: ["A: Как беше ваканцията?|How was the holiday?", "B: Супер! Бях в Испания.|Great! I was in Spain.", "A: Хубаво! Какво прави там?|Lovely! What did you do?", "B: Ядох много и спах дълго.|I ate a lot and slept late.",
+      "A: А времето?|And the weather?", "B: Топло! Всеки ден беше топло.|Warm! It was warm every day.", "A: Тук валя цяла седмица.|Here it rained all week.", "B: Разбира се!|Of course!"],
     q: ["Where was Tom?|Spain|Bulgaria|Utrecht", "What did Tom do?|Ate a lot and slept late|Worked a lot|Cooked every day", "What was the weather like where Maria was?|Rain all week|Sunny|Snow"]}},
 ];
 
