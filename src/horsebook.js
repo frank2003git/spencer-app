@@ -99,6 +99,8 @@ const care = (t, now, full) => clamp(1 - (now - t) / full, .12, 1);
 const state = (h, now = Date.now()) => ({clean: care(h.cl, now, 30 * HOUR), fed: care(h.fd, now, 20 * HOUR), age: age(h, now), grown: age(h, now) >= 1, ready: !h.rt || now >= h.rt, restMs: Math.max(0, (h.rt || 0) - now), hearts: Math.min(5, Math.floor((h.bo || 0) / 20))});
 /** what counts in a race or over a fence: trained talent, a little more for a clean, fed horse that likes you */
 const power = (h, now = Date.now()) => { const s = state(h, now), k = 1 + .03 * (s.clean > .6) + .03 * (s.fed > .6) + .008 * s.hearts; return h.c.map(v => clamp(v * k, 5, 112)); };
+/** how much of every talent you feel under the saddle: 0 = a beginner, 1 = everything there is. The same numbers count on the road to Sofia, on the island, in races and rounds */
+const feel = pw => (pw || [0, 0, 0, 0]).map(v => clamp((v - 25) / 75, 0, 1.15)), HEART4 = 60;
 const worth = h => { const p = parts(h).reduce((a, i) => a + BY[i].price, 0) / parts(h).length, t = h.p.reduce((a, v) => a + v, 0) / 4, rare = 1 + .25 * !!gen(h, "L") + .15 * !!gen(h, "T") + .2 * (gen(h, "C") > 0) + .12 * !!gen(h, "D") + .15 * !!gen(h, "Z") + .1 * !!gen(h, "R") + 1.2 * (gen(h, "U") === 2) + 1.4 * (gen(h, "V") === 2) + .8 * !!(gen(h, "M") && h.mg); return Math.round(p * (.45 + t / 120) * (p > 1000 ? 1 : rare) / 5) * 5; };
 /** training: how much of what is still missing one session gives; q 0…1 how well it went */
 const train = (h, k, q) => { const left = h.p[k] - h.c[k], g = Math.min(left, Math.max(1, Math.round(1.5 + left * (.06 + .12 * q) + q * 1.5))); h.c[k] += Math.max(0, g); h.bo = Math.min(100, (h.bo || 0) + 2); return Math.max(0, g); };
@@ -134,6 +136,6 @@ const COURSES = [{n: "Garden poles", f: 6, hgt: .5, pay: 14}, {n: "Orchard round
 const TASKS = [["ride", "Ride 1 km towards Sofia", 1, 15], ["wash", "Wash a horse until it shines", 1, 12], ["brush", "Brush a horse", 1, 10], ["feed", "Feed every horse in the yard", 1, 10], ["race", "Finish a race", 1, 15], ["win", "Come in the first three in a race", 1, 20], ["jump", "Finish a jumping round", 1, 15], ["clear", "Jump a round without a fault", 1, 25], ["train", "Train a horse twice", 2, 15], ["apple", "Pick up 25 apples", 25, 12], ["hoof", "Clean four hooves", 1, 10], ["visit", "Look in at the other yard", 1, 10]];
 const tasks = day => { const r = rng(day * 53 + 11), p = TASKS.slice(), out = []; while (out.length < 3) out.push(p.splice(Math.floor(r() * p.length), 1)[0]); return out; };
 
-const API = {GENES, BREEDS, BY, breedName, avgShape, heightOf, make, cross, base, colour, look, chances, carries, gen, state, age, power, worth, train, market, NAMES, TACK, item, wear, YARD, BARN, RACES, COURSES, TASKS, tasks, rng, BORN, GROW, REST, HOUR, k: h => heightOf(h) / 160};
+const API = {GENES, BREEDS, BY, breedName, avgShape, heightOf, make, cross, base, colour, look, chances, carries, gen, state, age, power, feel, HEART4, worth, train, market, NAMES, TACK, item, wear, YARD, BARN, RACES, COURSES, TASKS, tasks, rng, BORN, GROW, REST, HOUR, k: h => heightOf(h) / 160};
 if (typeof window !== "undefined") window.SPENCER_HORSES = API; if (typeof module !== "undefined") module.exports = API;
 }
