@@ -44,7 +44,7 @@ function inboxHtml() {
 function inboxInner() {
   const r = readList(), list = fromPartner(), who = NET.name(NET.partner);
   let h = list.length ? `<h3>From ${SP.esc(who)}</h3>` : "";
-  h += list.map(n => `<button class="letter" data-note="${SP.esc(n.id)}">${SP.ico("i-letter")}<span><b>${SP.esc(n.title || "A letter")}</b><br><small>${fmtDate(n.at)}${r.includes(n.id) ? "" : " · new"}</small></span></button>`).join("");
+  const nw = n => !r.includes(n.id); h += SP.post.pile(list.slice().sort((a, b) => nw(b) - nw(a) || b.at - a.at).map(n => SP.post.env({attr: `data-note="${SP.esc(n.id)}"`, id: n.id, title: SP.esc(n.title || "A letter"), sub: fmtDate(n.at) + (nw(n) ? " · new" : ""), nw: nw(n), at: n.at})), Math.max(3, list.filter(nw).length), `older ones from ${SP.esc(who)}`);
   return h + (list.length ? `<h3>From ${SP.esc(SP.S.name)} the Messenger</h3>` : "");
 }
 function refreshInbox() { const box = $("#ml-inbox"); if (box) { box.innerHTML = inboxInner(); wireInbox(); } }
@@ -66,19 +66,17 @@ function render(box) {
   if (!NET.me) { box.innerHTML = `<p style="margin-top:16px;font-size:14px">Connect once (setup QR code) to write letters to each other.</p>`; return; }
   wireInbox();
   const list = mine(), who = NET.name(NET.partner);
-  box.innerHTML = `<h3 style="margin:16px 0 8px">Write to ${SP.esc(who)}</h3>
-    <div class="row"><button id="ml-new" style="background:var(--red);color:#fff">Write a letter</button><button id="ml-when">Write one for later</button></div>
-    <div id="ow-sent"></div>
-    ${list.length ? `<h3 style="margin:16px 0 8px">Sent to ${SP.esc(who)}</h3>` + list.map(n => `<button class="letter" data-mine="${SP.esc(n.id)}">${SP.ico("i-letter")}<span><b>${SP.esc(n.title || "A letter")}</b><br><small>${fmtDate(n.at)}${n.ed ? " · edited" : ""}</small></span></button>`).join("") : ""}`;
-  $("#ml-new").onclick = () => compose();
-  if (window.SPENCER_WHEN) { $("#ml-when").onclick = () => window.SPENCER_WHEN.write(); window.SPENCER_WHEN.sent($("#ow-sent")); }
+  box.innerHTML = `<div id="ow-sent"></div>
+    ${list.length ? `<h3 style="margin:16px 0 8px">Sent to ${SP.esc(who)}</h3>` + SP.post.pile(list.map(n => SP.post.env({attr: `data-mine="${SP.esc(n.id)}"`, id: n.id, title: SP.esc(n.title || "A letter"), sub: fmtDate(n.at) + (n.ed ? " · edited" : ""), at: n.at})), 2, "more you sent") : ""}`;
+  if ($("#ml-new")) $("#ml-new").onclick = () => compose();
+  if (window.SPENCER_WHEN && $("#ml-when")) { $("#ml-when").onclick = () => window.SPENCER_WHEN.write(); window.SPENCER_WHEN.sent($("#ow-sent")); }
   box.querySelectorAll("[data-mine]").forEach(b => b.onclick = () => compose(b.dataset.mine));
 }
 function compose(editId, title0) {
   const n = editId ? mine().find(x => x.id === editId) : null, who = NET.name(NET.partner);
   SP.openSheet(SP.head(n ? "Edit your letter" : `A letter to ${SP.esc(who)}`, n ? "" : `${SP.esc(SP.S.name)} delivers it to ${SP.esc(who)}'s Letters straight away.`) + `
     <label for="ml-title">Title</label><input id="ml-title" type="text" maxlength="60" value="${SP.esc(n ? n.title : title0 || "")}" placeholder="for example: Good morning">
-    <label for="ml-body">Letter</label><textarea id="ml-body" maxlength="${MAX_BODY}" rows="9" style="width:100%;font:inherit;border-radius:14px;border:2px solid var(--line);padding:10px;background:var(--btn);color:inherit;resize:vertical">${SP.esc(n ? n.body : "")}</textarea>
+    <label for="ml-body">Letter</label><textarea id="ml-body" maxlength="${MAX_BODY}" rows="9" class="hand">${SP.esc(n ? n.body : "")}</textarea>
     <p id="ml-count" style="font-size:13px;color:var(--soft);margin:4px 0 10px"></p>
     <div class="row"><button id="ml-send" style="background:var(--red);color:#fff;font-weight:600">${n ? "Save changes" : "Send"}</button>
     <button id="ml-cancel">Cancel</button>${n ? `<button id="ml-del">Take back</button>` : ""}</div>`);
@@ -109,5 +107,6 @@ function compose(editId, title0) {
   };
 }
 
-window.SPENCER_MAIL = {render, inboxHtml, unread, compose, mail};
+const topHtml = () => NET.me ? `<div class="row" style="margin:2px 0 16px"><button id="ml-new" style="background:var(--red);color:#fff;font-weight:600;flex:1.3">Write a letter</button><button id="ml-when" style="flex:1">One for later</button></div>` : "";
+window.SPENCER_MAIL = {topHtml, render, inboxHtml, unread, compose, mail};
 })();

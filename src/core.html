@@ -802,8 +802,8 @@ function lettersSheet() {
   $("#maildot").style.display = "none";
   const got = LETTERS.filter(letterOpen).sort((x, y) => (letterOrder(y) - letterOrder(x))), next = LETTERS.filter(l => !l.on && !l.at && l.lvl > S.lvl).sort((x, y) => x.lvl - y.lvl)[0];
   const secret = LETTERS.filter(l => (l.on || l.at) && !letterOpen(l)).length;
-  let html = head("Letters", `${esc(S.name)} the Messenger brings a letter at some levels and on special moments.`) + (window.SPENCER_WHEN ? window.SPENCER_WHEN.card() : "") + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
-  html += got.length ? got.map((l, i) => `<button class="letter env ${S.read.includes(letterId(l)) ? "" : "new"}" data-l="${i}">${ico("i-letter")}<span><b>${esc(l.title)}</b><br><small>${esc(letterWhy(l))}</small></span></button>`).join("") : `<p>No letters yet. Keep booping.</p>`;
+  let html = head("Letters", `${esc(S.name)} the Messenger brings a letter at some levels and on special moments.`) + (window.SPENCER_WHEN ? window.SPENCER_WHEN.card() : "") + (window.SPENCER_MAIL && window.SPENCER_MAIL.topHtml ? window.SPENCER_MAIL.topHtml() : "") + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
+  const nw = l => !S.read.includes(letterId(l)); html += got.length ? window.SP.post.pile(got.map((l, i) => [nw(l) ? 0 : 1, i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([o, i, l]) => window.SP.post.env({attr: `data-l="${i}"`, id: letterId(l), title: esc(l.title), sub: esc(letterWhy(l)) + (o ? "" : " · new"), nw: !o})), Math.max(3, got.filter(nw).length)) : `<p>No letters yet. Keep booping.</p>`;
   if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
   if (secret) html += `<p style="font-size:14px">${secret === 1 ? "One more letter is" : secret + " more letters are"} waiting for a special moment…</p>`;
   html += `<div id="mailbox"></div>`;

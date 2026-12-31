@@ -25,8 +25,8 @@ const css = document.createElement("style"); css.textContent = `
 .qa-two svg{width:min(100%,120px);display:block;margin:0 auto 6px}.qa-two .no{opacity:.45}
 .qa-ans{margin-top:14px;padding:16px 20px 18px;font-size:25px;line-height:32px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
 .qa-ans b{display:block;font:600 13px/1.3 Nunito,system-ui;color:#a5533a;margin-bottom:6px}
-.qa-ans.new{animation:qaIn .7s cubic-bezier(.2,1.2,.4,1) both}.qa-ans.new+.qa-ans.new{animation-delay:.45s}
-@keyframes qaIn{from{opacity:0;transform:translateY(26px) rotate(-1.5deg) scale(.96)}}
+.qa-both{perspective:1100px}.qa-ans.new{position:relative;transform-style:preserve-3d;animation:qaTurn 1.25s cubic-bezier(.45,.05,.25,1) both}.qa-ans.new::after{content:"";position:absolute;inset:0;border-radius:inherit;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='%23b9252c'/%3E%3Cpath d='M24 36c-17-10-12-22-6-22 3.500 0 6 2.500 6 5 0-2.500 2.500-5 6-5 6 0 11 12-6 22z' fill='%23ffd9dc'/%3E%3C/svg%3E") 50% 54%/46px 46px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60 42 26M100 60 58 26' stroke='%23d0ab66' vector-effect='non-scaling-stroke' stroke-width='2'/%3E%3Cpath d='M0 0 50 34 100 0z' fill='%23ecc98a' stroke='%23d0ab66' vector-effect='non-scaling-stroke' stroke-width='2'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,linear-gradient(160deg,#f0d7a4,#e6c587);box-shadow:0 5px 14px #0003}.qa-ans.new>*{animation:qaShow 1.25s step-end both}
+@keyframes qaTurn{0%{transform:rotateY(180deg)}30%{transform:rotateY(180deg) translateZ(40px) scale(1.03)}100%{transform:none}}@keyframes qaShow{0%{visibility:hidden}62%{visibility:visible}}
 .qa-go{background:var(--red);color:#fff;font-weight:600}.qa-row{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;min-height:52px}
 .qa-row small{color:var(--soft);display:block}.qa-row b{font-weight:600}
 #q-tag .sw{transform-origin:0 0;animation:qaSw 5s ease-in-out infinite}@keyframes qaSw{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
@@ -170,11 +170,11 @@ function draw() {
       <div class="row"><button class="qa-go" id="qa-send">${m && m.a ? "Save" : "Seal my answer"}</button>${m ? `<button id="qa-back">Cancel</button>` : `<button id="qa-pass">Pass</button>`}${!m && !theirs(d) && spicy(d) ? `<button id="qa-mild">Something milder</button>` : ""}</div>`;
   } else if (st === "wait") h += `<div class="qa-two"><div>${envelope(true)}You</div><div class="no">${envelope(false)}${E(them())}</div></div>
       <p style="text-align:center">Sealed. Both open as soon as ${E(them())} has answered.</p>${answer("You wrote", m)}<div class="row" style="margin-top:12px"><button id="qa-edit">Change it</button></div>`;
-  else if (st === "both") h += seen().includes(d) ? answer("You", m, opened === d ? "new" : "") + answer(them(), t, opened === d ? "new" : "")
+  else if (st === "both") h += seen().includes(d) ? `<div class="qa-both">` + answer("You", m, opened === d ? "new" : "") + answer(them(), t, opened === d ? "new" : "") + `</div>`
       : `<div class="qa-two"><div>${envelope(true)}You</div><div>${envelope(true)}${E(them())}</div></div><div class="row" style="justify-content:center"><button class="qa-go" id="qa-open">Open both</button></div>`;
   else if (st === "passed") h += `<p style="margin-top:14px">You passed on this one.${t && t.a ? ` ${E(them())}'s answer stays closed.` : ""}</p><div class="row"><button id="qa-edit">Answer after all</button></div>`;
   else h += answer("You wrote", m) + `<p style="margin-top:12px">${E(them())} passed on this one.</p>`;
-  b.innerHTML = h + foot(d === iso()); wire();
+  const again = b.dataset.d === d; b.innerHTML = h + foot(d === iso()); if (again) { const q = b.querySelector(".qa-q"); if (q) q.style.animation = "none"; } b.dataset.d = d; wire();   // the question itself only slides in once
 }
 const they = d => { const t = theirs(d); return !t ? `${them()} hasn't answered yet.` : t.p ? `${them()} passed on this one.` : `${them()} has answered. You can read it once you've answered too.`; };
 const line = (d, sub) => `<button class="qa-row" data-qd="${d}"><b>${E(question(d).q)}</b><small>${E(nice(d))}${sub ? " · " + sub : ""}</small></button>`;

@@ -169,7 +169,7 @@ label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
 .mill{transform-origin:50% 50%;animation:mill 9s linear infinite}@keyframes mill{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pet-in *,.mill,.breathe,.float,.game.on,.sheet.swap > *,.spane.on{animation:none}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612310322";</script></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efd9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10170f"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><script>window.APP_VERSION = "spencer-202612310335";</script></head>
 <body>
 <div id="app">
   <header class="top glass">
@@ -1162,8 +1162,8 @@ function lettersSheet() {
   $("#maildot").style.display = "none";
   const got = LETTERS.filter(letterOpen).sort((x, y) => (letterOrder(y) - letterOrder(x))), next = LETTERS.filter(l => !l.on && !l.at && l.lvl > S.lvl).sort((x, y) => x.lvl - y.lvl)[0];
   const secret = LETTERS.filter(l => (l.on || l.at) && !letterOpen(l)).length;
-  let html = head("Letters", `${esc(S.name)} the Messenger brings a letter at some levels and on special moments.`) + (window.SPENCER_WHEN ? window.SPENCER_WHEN.card() : "") + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
-  html += got.length ? got.map((l, i) => `<button class="letter env ${S.read.includes(letterId(l)) ? "" : "new"}" data-l="${i}">${ico("i-letter")}<span><b>${esc(l.title)}</b><br><small>${esc(letterWhy(l))}</small></span></button>`).join("") : `<p>No letters yet. Keep booping.</p>`;
+  let html = head("Letters", `${esc(S.name)} the Messenger brings a letter at some levels and on special moments.`) + (window.SPENCER_WHEN ? window.SPENCER_WHEN.card() : "") + (window.SPENCER_MAIL && window.SPENCER_MAIL.topHtml ? window.SPENCER_MAIL.topHtml() : "") + (window.SPENCER_MAIL ? window.SPENCER_MAIL.inboxHtml() : "");
+  const nw = l => !S.read.includes(letterId(l)); html += got.length ? window.SP.post.pile(got.map((l, i) => [nw(l) ? 0 : 1, i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([o, i, l]) => window.SP.post.env({attr: `data-l="${i}"`, id: letterId(l), title: esc(l.title), sub: esc(letterWhy(l)) + (o ? "" : " · new"), nw: !o})), Math.max(3, got.filter(nw).length)) : `<p>No letters yet. Keep booping.</p>`;
   if (next) html += `<p>Next letter at level ${next.lvl}.</p>`;
   if (secret) html += `<p style="font-size:14px">${secret === 1 ? "One more letter is" : secret + " more letters are"} waiting for a special moment…</p>`;
   html += `<div id="mailbox"></div>`;
@@ -2370,6 +2370,14 @@ const S = {
 const host = document.querySelector('svg[aria-hidden="true"]'); host.insertAdjacentHTML("beforeend", Object.entries(S).map(([k, v]) => `<symbol id="em-${k}" viewBox="0 0 24 24">${v}</symbol>`).join(""));
 const css = document.createElement("style"); css.textContent = `.em{width:1.2em;height:1.2em;vertical-align:-.24em;display:inline-block;flex:none;overflow:visible}`; document.head.appendChild(css);
 window.SP.em = (id, k = 1) => `<svg class="em" viewBox="0 0 24 24" aria-hidden="true"${k !== 1 ? ` style="width:${1.2 * k}em;height:${1.2 * k}em"` : ""}><use href="#em-${id}"/></svg>`; window.SP.EMS = Object.keys(S);
+})();
+/* ===================== the post (v0.9.8, polish 28): letters as real envelopes with a stamp and a postmark; older ones in a bundle with a ribbon ===================== */
+(() => {
+const SP = window.SP, PIC = ["i-toad", "i-acorn", "i-heart", "i-hog", "i-moon", "i-fish", "i-horse", "i-planet", "i-leaf", "i-berry"], COL = ["#cfe3b8", "#f6dfb0", "#f8d3da", "#d6e6f2", "#d9d3ee", "#cdeae6", "#f2dcc4", "#dfe8f6", "#e3edc4", "#e6d8f0"], hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const css = document.createElement("style"); css.textContent = `.letter.ev{display:block;padding:15px 92px 14px 18px;min-height:88px;margin-bottom:12px;border-radius:9px;color:#3e2b1e;transform:rotate(var(--r));background:linear-gradient(160deg,#fdf5e2,#f3e2bf);box-shadow:0 2px 0 #d9bd8a,0 7px 16px #0002;overflow:hidden}.letter.ev::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #e6cf9f88}.letter.ev b{display:block;font:400 28px/1.02 "Hand","Segoe Print",cursive;overflow-wrap:anywhere;position:relative}.letter.ev small{display:block;font-size:13.5px;line-height:1.3;color:#7a5a3c;margin-top:5px;position:relative}.letter.ev.new{background:linear-gradient(160deg,#fffaf0,#fbe3da);box-shadow:0 0 0 2.5px #e88a98,0 2px 0 #d9bd8a,0 8px 18px #0003;padding-left:70px}.letter.ev.new b::after{content:""}.ev-w{position:absolute;left:15px;top:50%;width:42px;height:42px;margin-top:-21px;border-radius:50% 47% 52% 48%;background:radial-gradient(circle at 35% 30%,#e8564a,#a81d18);box-shadow:inset 0 0 0 4px #c8302855,0 2px 4px #0004;display:grid;place-items:center}.ev-w svg{width:22px;height:22px;filter:brightness(0) invert(1);opacity:.85}.ev-s{position:absolute;right:13px;top:11px;width:56px;height:66px;padding:5px;box-sizing:border-box;background:radial-gradient(circle at 4px 4px,transparent 2.3px,#fffdf6 2.6px) -4px -4px/8px 8px;filter:drop-shadow(0 1px 1px #0003)}.ev-s i{display:grid;place-items:center;width:100%;height:100%;background:var(--c)}.letter .ev-s svg{width:34px;height:34px}.ev-p{position:absolute;right:44px;top:20px;width:84px;height:48px;opacity:.42;pointer-events:none;color:#4a3f6a}.letter .ev-p{width:84px;height:48px}.ev-b{margin:0 0 14px}.ev-b summary{list-style:none;position:relative;display:flex;align-items:center;min-height:78px;padding:0 18px 0 20px;border-radius:9px;cursor:pointer;color:#3e2b1e;font:600 16px Fredoka,sans-serif;background:linear-gradient(160deg,#fbf0d8,#eed9b0);box-shadow:0 3px 0 #e6cf9f,0 5px 0 #d2b57e,0 8px 0 #ecd8ae,0 10px 0 #d2b57e,0 16px 18px #0002;margin-bottom:22px}.ev-b summary::-webkit-details-marker{display:none}.ev-b summary::before{content:"";position:absolute;left:62%;top:0;bottom:-10px;width:15px;background:linear-gradient(90deg,#b9252c,#e0475f 45%,#b9252c)}.ev-b summary::after{content:"";position:absolute;left:62%;top:50%;width:46px;height:30px;margin:-15px 0 0 -16px;background:radial-gradient(circle at 50% 50%,#a81d28 6px,transparent 6.5px),radial-gradient(ellipse 12px 9px at 25% 45%,#e0475f 98%,transparent),radial-gradient(ellipse 12px 9px at 75% 45%,#e0475f 98%,transparent)}.ev-b[open] summary{min-height:52px;box-shadow:0 2px 0 #d2b57e;margin-bottom:12px}.ev-b[open] summary::before,.ev-b[open] summary::after{display:none}.sheet textarea.hand{display:block;width:100%;box-sizing:border-box;min-height:230px;resize:vertical;font:400 25px/32px "Hand","Segoe Print",cursive;color:#3a2e1c;border:0;border-radius:12px;padding:14px 18px;user-select:text;-webkit-user-select:text;background:repeating-linear-gradient(#fffaf0 0 31px,#e6dcc4 31px 32px) 0 14px local;background-color:#fffaf0;box-shadow:0 2px 0 #d9bd8a,0 7px 18px #0002}.sheet textarea.hand:focus{outline:3px solid var(--red);outline-offset:1px}`; document.head.appendChild(css);
+const mark = d => `<svg class="ev-p" viewBox="0 0 84 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="14.500"/><text x="24" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none" font-family="Nunito,sans-serif">${d}</text><path d="M46 13q5-4 10 0t10 0t10 0M46 21q5-4 10 0t10 0t10 0M46 29q5-4 10 0t10 0t10 0M46 37q5-4 10 0t10 0t10 0"/></svg>`;
+SP.post = {/** one envelope. title and sub are HTML already */ env: ({attr, id = "", title, sub, nw, at}) => { const h = hash(id || title), k = h % PIC.length, d = at ? new Date(at).toLocaleDateString("en-GB", {day: "numeric", month: "short"}) : ""; return `<button class="letter env ev ${nw ? "new" : ""}" ${attr} style="--r:${((h >> 4) % 13 - 6) / 10}deg">${nw ? `<i class="ev-w">${SP.ico("i-heart")}</i>` : ""}<b>${title}</b><small>${sub}</small><span class="ev-s" style="--c:${COL[k]}"><i>${SP.ico(PIC[k])}</i></span>${nw ? "" : mark(d)}</button>`; },
+  /** the first few lie open on the desk, the rest is a bundle */ pile: (L, n = 3, w = "older letters") => L.length <= n + 1 ? L.join("") : L.slice(0, n).join("") + `<details class="ev-b"><summary>${L.length - n} ${w}</summary>${L.slice(n).join("")}</details>`};
 })();
 </script>
 <script>
@@ -11250,7 +11258,7 @@ function inboxHtml() {
 function inboxInner() {
   const r = readList(), list = fromPartner(), who = NET.name(NET.partner);
   let h = list.length ? `<h3>From ${SP.esc(who)}</h3>` : "";
-  h += list.map(n => `<button class="letter" data-note="${SP.esc(n.id)}">${SP.ico("i-letter")}<span><b>${SP.esc(n.title || "A letter")}</b><br><small>${fmtDate(n.at)}${r.includes(n.id) ? "" : " · new"}</small></span></button>`).join("");
+  const nw = n => !r.includes(n.id); h += SP.post.pile(list.slice().sort((a, b) => nw(b) - nw(a) || b.at - a.at).map(n => SP.post.env({attr: `data-note="${SP.esc(n.id)}"`, id: n.id, title: SP.esc(n.title || "A letter"), sub: fmtDate(n.at) + (nw(n) ? " · new" : ""), nw: nw(n), at: n.at})), Math.max(3, list.filter(nw).length), `older ones from ${SP.esc(who)}`);
   return h + (list.length ? `<h3>From ${SP.esc(SP.S.name)} the Messenger</h3>` : "");
 }
 function refreshInbox() { const box = $("#ml-inbox"); if (box) { box.innerHTML = inboxInner(); wireInbox(); } }
@@ -11272,19 +11280,17 @@ function render(box) {
   if (!NET.me) { box.innerHTML = `<p style="margin-top:16px;font-size:14px">Connect once (setup QR code) to write letters to each other.</p>`; return; }
   wireInbox();
   const list = mine(), who = NET.name(NET.partner);
-  box.innerHTML = `<h3 style="margin:16px 0 8px">Write to ${SP.esc(who)}</h3>
-    <div class="row"><button id="ml-new" style="background:var(--red);color:#fff">Write a letter</button><button id="ml-when">Write one for later</button></div>
-    <div id="ow-sent"></div>
-    ${list.length ? `<h3 style="margin:16px 0 8px">Sent to ${SP.esc(who)}</h3>` + list.map(n => `<button class="letter" data-mine="${SP.esc(n.id)}">${SP.ico("i-letter")}<span><b>${SP.esc(n.title || "A letter")}</b><br><small>${fmtDate(n.at)}${n.ed ? " · edited" : ""}</small></span></button>`).join("") : ""}`;
-  $("#ml-new").onclick = () => compose();
-  if (window.SPENCER_WHEN) { $("#ml-when").onclick = () => window.SPENCER_WHEN.write(); window.SPENCER_WHEN.sent($("#ow-sent")); }
+  box.innerHTML = `<div id="ow-sent"></div>
+    ${list.length ? `<h3 style="margin:16px 0 8px">Sent to ${SP.esc(who)}</h3>` + SP.post.pile(list.map(n => SP.post.env({attr: `data-mine="${SP.esc(n.id)}"`, id: n.id, title: SP.esc(n.title || "A letter"), sub: fmtDate(n.at) + (n.ed ? " · edited" : ""), at: n.at})), 2, "more you sent") : ""}`;
+  if ($("#ml-new")) $("#ml-new").onclick = () => compose();
+  if (window.SPENCER_WHEN && $("#ml-when")) { $("#ml-when").onclick = () => window.SPENCER_WHEN.write(); window.SPENCER_WHEN.sent($("#ow-sent")); }
   box.querySelectorAll("[data-mine]").forEach(b => b.onclick = () => compose(b.dataset.mine));
 }
 function compose(editId, title0) {
   const n = editId ? mine().find(x => x.id === editId) : null, who = NET.name(NET.partner);
   SP.openSheet(SP.head(n ? "Edit your letter" : `A letter to ${SP.esc(who)}`, n ? "" : `${SP.esc(SP.S.name)} delivers it to ${SP.esc(who)}'s Letters straight away.`) + `
     <label for="ml-title">Title</label><input id="ml-title" type="text" maxlength="60" value="${SP.esc(n ? n.title : title0 || "")}" placeholder="for example: Good morning">
-    <label for="ml-body">Letter</label><textarea id="ml-body" maxlength="${MAX_BODY}" rows="9" style="width:100%;font:inherit;border-radius:14px;border:2px solid var(--line);padding:10px;background:var(--btn);color:inherit;resize:vertical">${SP.esc(n ? n.body : "")}</textarea>
+    <label for="ml-body">Letter</label><textarea id="ml-body" maxlength="${MAX_BODY}" rows="9" class="hand">${SP.esc(n ? n.body : "")}</textarea>
     <p id="ml-count" style="font-size:13px;color:var(--soft);margin:4px 0 10px"></p>
     <div class="row"><button id="ml-send" style="background:var(--red);color:#fff;font-weight:600">${n ? "Save changes" : "Send"}</button>
     <button id="ml-cancel">Cancel</button>${n ? `<button id="ml-del">Take back</button>` : ""}</div>`);
@@ -11315,7 +11321,8 @@ function compose(editId, title0) {
   };
 }
 
-window.SPENCER_MAIL = {render, inboxHtml, unread, compose, mail};
+const topHtml = () => NET.me ? `<div class="row" style="margin:2px 0 16px"><button id="ml-new" style="background:var(--red);color:#fff;font-weight:600;flex:1.3">Write a letter</button><button id="ml-when" style="flex:1">One for later</button></div>` : "";
+window.SPENCER_MAIL = {topHtml, render, inboxHtml, unread, compose, mail};
 })();
 </script>
 <script>
@@ -13277,8 +13284,8 @@ const css = document.createElement("style"); css.textContent = `
 .qa-two svg{width:min(100%,120px);display:block;margin:0 auto 6px}.qa-two .no{opacity:.45}
 .qa-ans{margin-top:14px;padding:16px 20px 18px;font-size:25px;line-height:32px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
 .qa-ans b{display:block;font:600 13px/1.3 Nunito,system-ui;color:#a5533a;margin-bottom:6px}
-.qa-ans.new{animation:qaIn .7s cubic-bezier(.2,1.2,.4,1) both}.qa-ans.new+.qa-ans.new{animation-delay:.45s}
-@keyframes qaIn{from{opacity:0;transform:translateY(26px) rotate(-1.5deg) scale(.96)}}
+.qa-both{perspective:1100px}.qa-ans.new{position:relative;transform-style:preserve-3d;animation:qaTurn 1.25s cubic-bezier(.45,.05,.25,1) both}.qa-ans.new::after{content:"";position:absolute;inset:0;border-radius:inherit;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='%23b9252c'/%3E%3Cpath d='M24 36c-17-10-12-22-6-22 3.500 0 6 2.500 6 5 0-2.500 2.500-5 6-5 6 0 11 12-6 22z' fill='%23ffd9dc'/%3E%3C/svg%3E") 50% 54%/46px 46px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60 42 26M100 60 58 26' stroke='%23d0ab66' vector-effect='non-scaling-stroke' stroke-width='2'/%3E%3Cpath d='M0 0 50 34 100 0z' fill='%23ecc98a' stroke='%23d0ab66' vector-effect='non-scaling-stroke' stroke-width='2'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,linear-gradient(160deg,#f0d7a4,#e6c587);box-shadow:0 5px 14px #0003}.qa-ans.new>*{animation:qaShow 1.25s step-end both}
+@keyframes qaTurn{0%{transform:rotateY(180deg)}30%{transform:rotateY(180deg) translateZ(40px) scale(1.03)}100%{transform:none}}@keyframes qaShow{0%{visibility:hidden}62%{visibility:visible}}
 .qa-go{background:var(--red);color:#fff;font-weight:600}.qa-row{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;min-height:52px}
 .qa-row small{color:var(--soft);display:block}.qa-row b{font-weight:600}
 #q-tag .sw{transform-origin:0 0;animation:qaSw 5s ease-in-out infinite}@keyframes qaSw{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
@@ -13422,11 +13429,11 @@ function draw() {
       <div class="row"><button class="qa-go" id="qa-send">${m && m.a ? "Save" : "Seal my answer"}</button>${m ? `<button id="qa-back">Cancel</button>` : `<button id="qa-pass">Pass</button>`}${!m && !theirs(d) && spicy(d) ? `<button id="qa-mild">Something milder</button>` : ""}</div>`;
   } else if (st === "wait") h += `<div class="qa-two"><div>${envelope(true)}You</div><div class="no">${envelope(false)}${E(them())}</div></div>
       <p style="text-align:center">Sealed. Both open as soon as ${E(them())} has answered.</p>${answer("You wrote", m)}<div class="row" style="margin-top:12px"><button id="qa-edit">Change it</button></div>`;
-  else if (st === "both") h += seen().includes(d) ? answer("You", m, opened === d ? "new" : "") + answer(them(), t, opened === d ? "new" : "")
+  else if (st === "both") h += seen().includes(d) ? `<div class="qa-both">` + answer("You", m, opened === d ? "new" : "") + answer(them(), t, opened === d ? "new" : "") + `</div>`
       : `<div class="qa-two"><div>${envelope(true)}You</div><div>${envelope(true)}${E(them())}</div></div><div class="row" style="justify-content:center"><button class="qa-go" id="qa-open">Open both</button></div>`;
   else if (st === "passed") h += `<p style="margin-top:14px">You passed on this one.${t && t.a ? ` ${E(them())}'s answer stays closed.` : ""}</p><div class="row"><button id="qa-edit">Answer after all</button></div>`;
   else h += answer("You wrote", m) + `<p style="margin-top:12px">${E(them())} passed on this one.</p>`;
-  b.innerHTML = h + foot(d === iso()); wire();
+  const again = b.dataset.d === d; b.innerHTML = h + foot(d === iso()); if (again) { const q = b.querySelector(".qa-q"); if (q) q.style.animation = "none"; } b.dataset.d = d; wire();   // the question itself only slides in once
 }
 const they = d => { const t = theirs(d); return !t ? `${them()} hasn't answered yet.` : t.p ? `${them()} passed on this one.` : `${them()} has answered. You can read it once you've answered too.`; };
 const line = (d, sub) => `<button class="qa-row" data-qd="${d}"><b>${E(question(d).q)}</b><small>${E(nice(d))}${sub ? " · " + sub : ""}</small></button>`;
